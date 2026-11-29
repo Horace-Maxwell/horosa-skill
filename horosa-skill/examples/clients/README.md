@@ -33,5 +33,7 @@
 | — | OpenClaw（经 mcporter） | `client openclaw-setup --workspace …` | 全技法 | [openclaw-mcp.md](./openclaw-mcp.md) |
 | — | Open WebUI / 任何 streamable-http 客户端 | `serve --transport streamable-http --token …` | 全量 133 | [openwebui-streamable-http.md](./openwebui-streamable-http.md) |
 | — | claude.ai / ChatGPT 连接器 | 只接 OAuth：需要终结 OAuth 的 HTTPS 网关 | 同 HTTP | [remote-connectors-oauth-gateway.md](./remote-connectors-oauth-gateway.md) |
+| — | Hermes Agent | profile 级 `<profile-dir>/config.yaml` 的 `mcp_servers.horosa` + profile 内 `skills/horosa-agent/` | 精简 11 | [hermes-agent.md](./hermes-agent.md) |
+| — | Google Antigravity（App / CLI） | 插件包 `mcp_config.json`；工具名带插件命名空间 | 精简 11 | [antigravity.md](./antigravity.md) |
 
 第三方事实（路径 / 超时 / 预算）的来源与核实日期记在 [`contracts/third_party_facts.json`](../../contracts/third_party_facts.json)。
