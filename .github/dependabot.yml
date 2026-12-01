@@ -5,6 +5,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # codeql-action 的 init / analyze 必须同一版本（不同版本时 analyze 报「Loaded a configuration file for version X, but running version Y」）。
+      # 不分组时 Dependabot 各提一个 PR 各升一半，两个都红（4.39.4、4.39.5 两轮都是）→ 归一组一起提；tests/test_ci_workflow_shape.py 守。
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
   - package-ecosystem: docker
     directory: /horosa-skill
     schedule:

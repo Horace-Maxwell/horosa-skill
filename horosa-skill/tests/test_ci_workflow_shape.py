@@ -277,3 +277,63 @@ def test_the_full_benchmark_runs_in_the_darwin_lane_without_blocking() -> None:
     step = text[text.index("- name: HorosaBench (full suite, record only)"):]
     step = step[: step.index("- name: Upload lane evidence")]
     assert "matrix.platform == 'darwin-arm64'" in step and "continue-on-error: true" in step and "--require-full" in step
+
+
+def codeql_pin_problems(workflow_text: str, dependabot_text: str) -> list[str]:
+    """codeql-action 的 init / analyze 必须钉同一个提交（不同版本时 analyze 报「Loaded a configuration file for version X, but running
+    version Y」），且 Dependabot 把它们归在同一组里一起提——不分组时它各提一个 PR 各升一半，两个都红（4.39.4、4.39.5 两轮）。"""
+    from fnmatch import fnmatch
+
+    problems: list[str] = []
+    pins = dict(re.findall(r"uses:\s*github/codeql-action/([\w-]+)@([0-9a-f]{40})", workflow_text))
+    if {"init", "analyze"} - set(pins):
+        problems.append(f"codeql workflow does not use both init and analyze: {sorted(pins)}")
+    elif len(set(pins.values())) != 1:
+        problems.append(f"codeql-action steps pinned to different commits: {pins}")
+    patterns = _github_actions_group_patterns(dependabot_text)
+    if not any(all(fnmatch(f"github/codeql-action/{step}", p) for step in ("init", "analyze")) for p in patterns):
+        problems.append("dependabot.yml has no group that covers github/codeql-action/init and /analyze together")
+    return problems
+
+
+def _github_actions_group_patterns(text: str) -> list[str]:
+    """dependabot.yml 里 github-actions 那一项 `groups:` 键底下的全部列表项（按缩进走结构；仓里没有 YAML 解析库）。"""
+    ecosystem, groups_indent, out = None, None, []
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        if (m := re.match(r"^\s*-\s*package-ecosystem:\s*(\S+)", line)):
+            ecosystem, groups_indent = m.group(1), None
+            continue
+        if groups_indent is not None and indent <= groups_indent:
+            groups_indent = None
+        if ecosystem == "github-actions" and re.fullmatch(r"\s*groups:\s*", line):
+            groups_indent = indent
+            continue
+        if groups_indent is not None and (item := re.fullmatch(r'\s*-\s*"?([^"\s]+)"?\s*', line)):
+            out.append(item.group(1))
+    return out
+
+
+def test_codeql_steps_share_one_pin_and_one_dependabot_group() -> None:
+    workflow = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+    dependabot = (WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8")
+    assert codeql_pin_problems(workflow, dependabot) == []
+
+
+def test_codeql_guard_catches_a_split_bump_and_a_missing_group() -> None:
+    """负向对照：PR #44 / #45 的形状（init 升了、analyze 没升）与没有分组的 dependabot.yml 各自报出来。"""
+    a, b = "a" * 40, "b" * 40
+    split = f"      - uses: github/codeql-action/init@{a}  # v4\n      - uses: github/codeql-action/analyze@{b}  # v4\n"
+    grouped = "    groups:\n      codeql-action:\n        patterns:\n          - \"github/codeql-action*\"\n"
+    eco0 = "updates:\n  - package-ecosystem: github-actions\n    directory: /\n"
+    assert codeql_pin_problems(split, eco0 + grouped) == [f"codeql-action steps pinned to different commits: {{'init': '{a}', 'analyze': '{b}'}}"]
+    same = split.replace(b, a)
+    assert codeql_pin_problems(same, "updates: []\n") == ["dependabot.yml has no group that covers github/codeql-action/init and /analyze together"]
+    eco = "updates:\n  - package-ecosystem: github-actions\n    directory: /\n"
+    assert codeql_pin_problems(same, eco + grouped.replace("codeql-action*", "codeql-action/init")) != []  # 只罩住一半
+    assert codeql_pin_problems(same, eco + grouped.replace("groups:", "xgroups:")) != []                # 键名不对
+    other = "updates:\n  - package-ecosystem: docker\n    directory: /\n"
+    assert codeql_pin_problems(same, other + grouped) != []                                              # 分在别的生态下
+    assert codeql_pin_problems(same, eco + grouped) == []
