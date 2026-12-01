@@ -10,7 +10,7 @@
 </picture>
 
 ### 地表最强全能玄学术数Skill
-### A local-first MCP server &amp; CLI that exposes 119 real astrology &amp; Chinese metaphysics techniques from Horosa (星阙) to any AI client.
+### A local-first MCP server & CLI that exposes 119 real astrology & Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
