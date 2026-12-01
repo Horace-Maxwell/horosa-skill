@@ -891,6 +891,18 @@
         "horosa-skill/src/horosa_skill/reports/renderers.py",
         "horosa-skill/src/horosa_skill/reports/app_charts.py"
       ]
+    },
+    {
+      "id": "glama.listing-claim",
+      "subject": "glama",
+      "fact": "Glama (glama.ai/mcp/servers) indexes this repo at /mcp/servers/Horace-Maxwell/horosa-skill. Ownership is claimed by a repo-root `glama.json` validated against https://glama.ai/mcp/schemas/server.json: one required key `maintainers` (array of unique GitHub usernames). The score badge lives at <listing>/badges/score.svg (200 image/svg+xml on 2026-12-01). punkpeye/awesome-mcp-servers checks for a README backlink to the Glama listing before merging a listing PR.",
+      "source_url": "https://glama.ai/mcp/schemas/server.json",
+      "verified_on": "2026-12-01",
+      "affects": [
+        "glama.json",
+        "README.md",
+        "README_EN.md"
+      ]
     }
   ]
 }

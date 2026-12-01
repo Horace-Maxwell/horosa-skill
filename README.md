@@ -24,6 +24,7 @@
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
 <a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+<a href="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill"><img src="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill/badges/score.svg" alt="horosa-skill MCP server on Glama" height="20" /></a>
 
 **[🚀 快速开始 Quickstart](#快速开始)** · **[🖼 截图 Screenshots](#截图)** · [🧭 技法总览 Techniques](#技法总览) · [🔌 接入客户端 Clients](#接入-ai-客户端) · [❓ 常见问题 FAQ](#常见问题) · [💬 ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
@@ -283,7 +284,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | Intel Mac | ❌ 不支持载荷；JS 引擎可装（自 0.50.0） | arm64 载荷**不能**在 Rosetta 下跑（内含 JDK/Python 是原生 arm64）；本轮明确不做 x86_64 载荷。`install` 自动只装 JS 引擎（需 Node.js ≥ 20.10），其余技法走网关模式 |
 
 > [!TIP]
-> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，119 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，普通用户无需手改。
+> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，119 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，`glama.json` 声明 [Glama 目录条目](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill)的维护者，普通用户都无需手改。
 
 > [!TIP]
 > **繁体输出**：在 Claude Desktop 扩展设置 / Claude Code 插件设置里勾「繁體中文輸出」，或设 `HOROSA_OUTPUT_SCRIPT=zh-Hant`（香港字形用 `zh-Hant-HK`；`setup --client <名> --output-script zh-Hant` 直接写进客户端配置）。排盘正文、段名、提示与报告转成繁体；回显的入参、设置值、选项、错误码保持原样（AI 原样送回也对得上），不设就是简体、与原来逐字相同。术数用字按 `沖 / 剋 / 曆` 而非 `衝 / 克 / 歷`。

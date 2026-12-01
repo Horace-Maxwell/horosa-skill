@@ -24,6 +24,7 @@
 <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-1c1917?style=flat-square" alt="Platforms" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
 <a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+<a href="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill"><img src="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill/badges/score.svg" alt="horosa-skill MCP server on Glama" height="20" /></a>
 
 **[🚀 Quickstart 快速开始](#quick-start)** · **[🖼 Screenshots 截图](#screenshots)** · [🧭 Techniques 技法总览](#capability-map-119-tools) · [🔌 Clients 接入客户端](#supported-ai-clients) · [❓ FAQ 常见问题](#faq--boundaries) · [💬 Hosted in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
@@ -589,7 +590,7 @@ checkout-free command (`uvx --from "git+…#subdirectory=horosa-skill"`; the PyP
 | Linux | ⚠️ no payload (experimental); JS engine installable (since 0.50.0) | `install` installs only the platform-independent JS engine (needs Node.js >= 20.10), so the local JS techniques work; for the rest use **gateway mode**: point `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` at a supported machine |
 | Intel Mac | ❌ no payload; JS engine installable (since 0.50.0) | The arm64 payload **cannot** run under Rosetta (its JDK/Python are native arm64); no x86_64 payload this round. `install` installs only the JS engine (needs Node.js >= 20.10); use gateway mode for the rest |
 
-> `server.json` at the repo root is MCP Registry metadata — regular users never edit it.
+> `server.json` at the repo root is MCP Registry metadata, and `glama.json` names the maintainer of the [Glama listing](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill) — regular users never edit either.
 
 > Configured it but the client shows no horosa tools? Run `uv run horosa-skill client check` —
 > it reads what each client **actually** has and names unexpanded placeholders, a missing
