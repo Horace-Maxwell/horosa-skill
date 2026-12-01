@@ -162,7 +162,7 @@ def check_versions(version: str) -> None:
 TOOL_COUNT_CLAIMS = {
     "README.md": (
         r"星阙 (\d+) 个术数",
-        r"星阙（Horosa）的 (\d+) 个真实术数",
+        r"星阙 Horosa 的 (\d+) 个真实术数",
         r"exposes (\d+) real astrology",
         r"(\d+) 技法一次装齐",
         r"本地进程 · (\d+) 工具",
@@ -322,6 +322,8 @@ COUNT_DOCS = [
     # v0.48.x：README 横幅改由 gen_readme_diagrams.py 生成（明暗两版），旧 banner.svg 退役。
     "docs/assets/readme/hero-zh-light.svg",
     "docs/assets/readme/hero-zh-dark.svg",
+    # 2026-11 公开展示：社交预览图源文件写了技法数（PNG 是它的渲染件，数一变要重渲 docs/assets/social-preview.png）。
+    "docs/assets/src/social.html",
     # v0.33.0 批 III-5 盲区修补：examples/ 客户端文档与 .agents 镜像也写工具数——此前不在扫描面，
     # 计数漂移在这两处永不报警（claude-code.md 的门面数就这样陈旧了两个版本）。
     "horosa-skill/examples/clients/codex.md",

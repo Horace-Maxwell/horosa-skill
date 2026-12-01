@@ -1,3 +1,7 @@
+<a name="readme-top"></a>
+
+**简体中文** · [English](./README_EN.md)
+
 <div align="center">
 
 <picture>
@@ -5,31 +9,38 @@
   <img src="./docs/assets/readme/hero-zh-light.svg" alt="Horosa Skill — 把星阙 119 个术数 / 占星技法做成任何 AI 都能本地调用的 MCP server 与 CLI" width="100%" />
 </picture>
 
-<sub>A local-first MCP server &amp; CLI that exposes 119 real astrology / metaphysics techniques from Horosa (星阙) to any AI client.</sub>
+### 地表最强全能玄学术数Skill
+### A local-first MCP server &amp; CLI that exposes 119 real astrology &amp; Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
-<p>
-  <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
-  <img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-  <img src="https://img.shields.io/badge/测试-8201_passed-3e7c6f?style=flat-square" alt="8201 passed" />
-  <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
-  <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1c1917?style=flat-square" alt="AGPL-3.0" /></a>
-</p>
+[![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](./horosa-skill/pyproject.toml)
+[![MCP](https://img.shields.io/badge/MCP-server%20%C2%B7%20CLI-1c1917?style=for-the-badge&logo=anthropic&logoColor=white)](#接入-ai-客户端)
 
-<b>简体中文</b> · <a href="./README_EN.md">English</a>
-&nbsp;&nbsp;|&nbsp;&nbsp;
-<a href="#快速开始">快速开始</a> ·
-<a href="#架构">架构</a> ·
-<a href="#技法总览">技法总览</a> ·
-<a href="#接入-ai-客户端">接入客户端</a> ·
-<a href="#可信度体系">可信度</a> ·
-<a href="#文档">文档</a>
+<a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
+<img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
+<img src="https://img.shields.io/badge/测试-8201_passed-3e7c6f?style=flat-square" alt="8201 passed" />
+<img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
+<img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
+<a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
+<a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+
+**[🚀 快速开始 Quickstart](#快速开始)** · **[🖼 截图 Screenshots](#截图)** · [🧭 技法总览 Techniques](#技法总览) · [🔌 接入客户端 Clients](#接入-ai-客户端) · [❓ 常见问题 FAQ](#常见问题) · [💬 ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
 </div>
 
-<br/>
+**在 AI 里装 / In your AI agent**（Claude Code）：
 
-**Horosa Skill 把星阙（Horosa）的 119 个真实术数 / 占星技法，做成任何 AI 都能本地调用的 MCP server 与 CLI。** 克隆仓库、装一次离线 runtime，Claude Code / Claude Desktop / Codex / Cursor / Open WebUI 等客户端就能通过 **MCP** 或 **JSON-first CLI** 直接调用真实的星阙方法：西洋本命 / 推运 / 卜卦 / 择日，八字 / 紫微 / 大六壬 / 奇门 / 太乙 / 金口诀 / 三式合一，六爻 / 塔罗 / 天文地占 / 灵棋经 / 小六壬 / 飞宫小奇门 / 小成图 / 皇极轨策 / 神数正传，以及全 14 路神数。
+```
+/plugin marketplace add Horace-Maxwell/horosa-skill
+/plugin install horosa@horosa-skill
+```
+
+**其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+
+---
+
+**Horosa Skill 把星阙 Horosa 的 119 个真实术数 / 占星技法，做成任何 AI 都能本地调用的 MCP server 与 CLI。** 克隆仓库、装一次离线 runtime，Claude Code / Claude Desktop / Codex / Cursor / Open WebUI 等客户端就能通过 **MCP** 或 **JSON-first CLI** 直接调用真实的星阙方法：西洋本命 / 推运 / 卜卦 / 择日，八字 / 紫微 / 大六壬 / 奇门 / 太乙 / 金口诀 / 三式合一，六爻 / 塔罗 / 天文地占 / 灵棋经 / 小六壬 / 飞宫小奇门 / 小成图 / 皇极轨策 / 神数正传，以及全 14 路神数。
 
 算法在本机运行，断网可用；每个技法返回统一 envelope 与星阙式导出结构，并附一张确定性的**技法依据卡**；每次调用自动落成可检索的本地记录。与星阙桌面端共用同一套后端、逐值同源（导出契约 v18 镜像桌面端 aiExport v68）。
 
@@ -57,6 +68,17 @@
 > [!TIP]
 > **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。完整 119 技法、本地记忆和报告导出仍需安装本仓。
 
+## 截图
+
+<table>
+  <tr>
+    <td width="44%" align="center" valign="top"><img src="./docs/assets/shot-chart.png" alt="西洋本命盘（`chart`）" width="100%" /><br/><sub>西洋本命盘（`chart`）</sub></td>
+    <td width="56%" align="center" valign="top"><img src="./docs/assets/shot-ziwei.png" alt="紫微斗数命盘（`ziwei_birth`）" width="100%" /><br/><sub>紫微斗数命盘（`ziwei_birth`）</sub></td>
+  </tr>
+</table>
+
+<sub>两张图都由 `horosa_report_render {style: "chart"}` 直接从引擎结果生成，没有 AI 参与；输入是项目自带的虚构样例（命主「匿名」）。</sub>
+
 <details>
 <summary><b>完整特性清单</b></summary>
 
@@ -76,6 +98,8 @@
 - **同源后端。** 奇门 / 太乙 / 金口诀走星阙 `ken` 后端；14 路神数走 chart 服务上挂载的 kentang 引擎；结果由 headless JS 层重排为 `aiExport.js` 段结构。
 
 </details>
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
 ## 架构
 
@@ -108,6 +132,8 @@ headless JS 层 horosa-core-js（把结果重排成 `aiExport.js` 段结构）�
 > [!NOTE]
 > 最短路径为 **2 次工具调用 + 1 次本地分析**：起盘拿到 `run_id`，本地撰写 `ai_report`，再 `report_render` 出 Word 并自动归档。一问需要多技法互证时，改用一次 `horosa_hecan` 并行起盘（见[可信度体系](#可信度体系)）。全程算法在本机、AI 只负责解读、结构永不丢。
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 快速开始
 
 > [!TIP]
@@ -137,6 +163,9 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > github.com 直连不通（镜像 / API 直链 / U 盘离线搬运 / 代理与企业证书）见 [docs/INSTALL_RESTRICTED_NETWORK.md](./docs/INSTALL_RESTRICTED_NETWORK.md)。
 > PyPI 通道（`uvx horosa-skill …`）已就绪但**暂未开通**（等维护者完成一次性 Trusted Publisher 配置），开通后命令更短、行为不变。
 
+<details>
+<summary><b>Linux / Intel Mac / Docker（实验）</b></summary>
+
 > [!NOTE]
 > **Linux / Intel Mac / Docker（实验）**：离线 runtime 只发布 macOS(arm64) / Windows(x64) 两个 payload。其它平台上
 > `horosa-skill install` 自 0.50.0 起改装**平台无关的 JS 引擎资产**（`horosa-core-js-v<版本>.tar.gz`，约 7 MB，装到 runtime 根下的 `core-js/`；
@@ -147,6 +176,8 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > 必须设上面两个变量；绑 0.0.0.0 必须给 `HOROSA_MCP_TOKEN`；以非 root 的 10001 运行，数据在卷 `horosa_skill_data_v2:/data`，
 > compose 只在宿主回环上发布端口。从旧卷迁移：`docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`）；
 > 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（PyPI 尚未开通，装的是发布页的 wheel）。
+
+</details>
 
 <details>
 <summary><b>安装排障与升级 / 卸载</b></summary>
@@ -172,6 +203,8 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 | 卸载 | `uv run horosa-skill uninstall`（默认仅打印将删清单，`--yes` 执行，`--purge-data` 才动用户数据：只删本工具自己写的文件，数据目录里别的东西原地保留并列在 `left_in_place`） |
 
 </details>
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
 ## 接入 AI 客户端
 
@@ -257,6 +290,8 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 > [!TIP]
 > 配好了却在客户端里看不到 horosa？跑 `uv run horosa-skill client check` —— 它读的是各客户端**实际写着什么**，能指出未展开的占位符、缺失的 `--transport stdio`、搬走的目录、以及 Codex 的默认超时。
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
 ## 技法总览
 
@@ -455,6 +490,8 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 > [!NOTE]
 > 明确排除项：`fengshui`（风水尚未完成 headless 化，不作为可发布能力）。
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 输出契约与澄清闸
 
 ### 输出契约
@@ -509,6 +546,8 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 标准流程：用户说出需求 → 参数不足则查 `horosa_agent_guidance` 或直接询问 → 用户明确回答 → 把事实写进载荷，设置类再带 `agent_confirmed_settings: true` + `clarification_notes` 调真实工具 → 用 `export_snapshot` 解释，不自行手算。
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 可信度体系
 
 > [!IMPORTANT]
@@ -551,6 +590,8 @@ TypeSafe 的 Jev（System One 决策模型，只回类型化的选择/概率，�
 | 每次自陈 | `data.technique_card.decisions[]` / `horosa_dispatch` 的 `decision_layer`（模型 id、选项、置信、是否采纳）；`horosa-skill jev status` / `jev events`（本地账本） |
 | 权限边界 | 代码持有权限：确定性路径永远是权威；`enforce` 需在自家中文标注集上晋升过的阈值锁；任何失败关闭式回落并写进 `warnings` |
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 本地记忆与报告
 
 本地数据默认写入 `~/.horosa-skill/`（Windows：`%APPDATA%/HorosaSkill/`）。每次 run 沉淀：run 元信息、tool call 记录、entity 索引、JSON artifact、run manifest、原始 `query_text`、用户问题、AI 最终回答与可选结构化回答。
@@ -574,6 +615,8 @@ uv run horosa-skill memory query                 # 按 tool / entity / run_id / 
 uv run horosa-skill memory show <run_id>         # 精确回看某次完整调用
 ```
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 项目结构
 
 <picture>
@@ -590,6 +633,8 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 用户运行层 | `~/.horosa/runtime/current` | 用户安装后本地执行算法的 runtime |
 
 奇门 / 太乙 / 金口诀（及三式合一中的奇门 + 太乙）走星阙 `ken` 后端；14 路神数走 chart 服务上挂载的 kentang 引擎；结果由 headless JS 层重排为 `aiExport.js` 段结构，与星阙桌面端逐值同源。配套阅读：[Offline Runtime Releases](./docs/OFFLINE_RUNTIME_RELEASES.md) · [Runtime Manifest Spec](./docs/RUNTIME_MANIFEST_SPEC.md) · [Repo Layout](./docs/REPO_LAYOUT.md)。
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
 ## 质量与验证
 
@@ -619,6 +664,59 @@ uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导�
 > [!WARNING]
 > 审计推运 / 神数类工具时不要只看短预览——其正文通常先写本命盘再写返照 / 推运 / 流年 / 主限表格，只截前若干字符可能只看到本命盘。应打开完整 artifact，按 `export_snapshot.sections` 逐段检查。详见 [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md)。
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
+## 常见问题
+
+<details>
+<summary><b>需要联网吗？</b></summary>
+
+只有安装时需要：离线 runtime 约 730 MB，从 GitHub Releases 下载一次（断点续传，可走镜像）。之后排盘、地名解析、存档都在本机，断网可用，不上传任何数据。
+</details>
+
+<details>
+<summary><b>直接让 ChatGPT / Claude 排盘不行吗？</b></summary>
+
+大模型自己排盘，节气交接、真太阳时、星历位置都容易算错，而且错了也看不出来。这里由星阙引擎计算，AI 只负责读结果；缺生辰、地点、时区、流派时先追问，不替你乱补；每次结果附技法依据卡，写明用了什么口径、谁算的。
+</details>
+
+<details>
+<summary><b>支持哪些系统？</b></summary>
+
+macOS（Apple 芯片）和 Windows（x64）有完整离线 runtime。Linux、Intel Mac 和 Docker 上只装约 7 MB 的 JS 引擎，八字、六爻、大六壬、塔罗、黄历等可用；紫微、西占、三式、神数等要通过 MCP 网关连到一台装了完整 runtime 的机器，见 [快速开始](#快速开始)。
+</details>
+
+<details>
+<summary><b>不想安装可以用吗？</b></summary>
+
+可以用 ChatGPT 里的 [Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)：免费、免注册，含 23 个常用计算工具。完整 119 技法、本地记忆和报告导出要装本仓。
+</details>
+
+<details>
+<summary><b>结果和星阙桌面版一样吗？</b></summary>
+
+一样。两边用同一套后端和导出格式，本仓不另写简化算法，也禁止 AI 用代码或搜索自己算盘。
+</details>
+
+<details>
+<summary><b>可以商用吗？</b></summary>
+
+代码按 [AGPL-3.0](./LICENSE) 开源：可以免费使用和修改；如果把改过的版本作为网络服务提供给别人，需要同样公开源码。随包的三个 `ken` 引擎是 MIT 许可，见 [致谢与许可证](#致谢与许可证)。
+</details>
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
+## 路线图
+
+- [x] 119 个技法离线可用，MCP 与 CLI 两种接入
+- [x] 官方 MCP Registry 收录；ChatGPT 托管插件上线
+- [ ] 跟随星阙上游每个新版本同步（持续进行）
+- [ ] PyPI 通道（`uvx horosa-skill …`）：代码已就绪，尚未开通
+
+想要的功能可以在 [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions) 提。
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 文档
 
 | 文档 | 内容 |
@@ -632,6 +730,27 @@ uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导�
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | 逐版本经验台账 · 领域名词表 |
 | [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | AI 客户端行为策略源 · Agent 总规则与路由 |
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
+## 参与贡献
+
+欢迎提 issue、在 [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions) 提需求，或按 [CONTRIBUTING.md](./CONTRIBUTING.md) 提 PR。
+
+<a href="https://github.com/Horace-Maxwell/horosa-skill/graphs/contributors"><img src="https://contrib.rocks/image?repo=Horace-Maxwell/horosa-skill" alt="Contributors" /></a>
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
+## Star History
+
+<a href="https://star-history.com/#Horace-Maxwell/horosa-skill&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Horace-Maxwell/horosa-skill&type=Date&theme=dark" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Horace-Maxwell/horosa-skill&type=Date" width="100%" />
+  </picture>
+</a>
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 致谢与许可证
 
 奇门遁甲 / 太乙神数 / 金口诀（及三式合一中的奇门 + 太乙）的盘面，由 [kentang2017](https://github.com/kentang2017) 开源的三个 Python 引擎计算，随离线 runtime 一起分发：
@@ -642,9 +761,15 @@ uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导�
 
 上述三个 `ken` 引擎为第三方 MIT 组件。本仓库其余术数实现——统摄法、十年大运，以及奇门 / 太乙 / 金口 / 大六壬 / 星盘 / 推运 / 卜卦 / 择日 / 神数等的 `aiExport.js` 格式化与 headless 适配——均为星阙自有算法，按根目录 `GNU AGPL-3.0-only` 授权。传统术数体系本身（京房八宫、希腊十年星限等）属公共知识，不构成第三方版权。
 
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
+
 ## 作者的其他项目
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**：自托管每日新闻助手，每晚读约 400 个信源，早上发带链接的简报到聊天。
+- **星阙 Horosa 工作站**：[Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
+- **[UI-Evaluator](https://github.com/Horace-Maxwell/UI-Evaluator)**：网页界面审查 Agent Skill
+
+<div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
 <br/>
 
