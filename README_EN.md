@@ -635,6 +635,10 @@ The full self-check covers: each tool is callable → returns a uniform envelope
 
 **What's the most important quality signal?** Not badges or screenshots, but whether these five hold at once: tools really call · exports are really stable structured · every answer is really traceable to its technique and settings · results really persist and write back · benchmark / self-check / faithfulness evaluation really keep passing.
 
+## More from the author
+
+- **[FactPack](https://github.com/Horace-Maxwell/factpack)**: a self-hosted daily briefing agent that reads ~400 sources overnight and messages you one short, checked brief with links each morning.
+
 <br/>
 
 <div align="center">

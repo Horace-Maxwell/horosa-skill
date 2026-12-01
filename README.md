@@ -642,6 +642,10 @@ uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导�
 
 上述三个 `ken` 引擎为第三方 MIT 组件。本仓库其余术数实现——统摄法、十年大运，以及奇门 / 太乙 / 金口 / 大六壬 / 星盘 / 推运 / 卜卦 / 择日 / 神数等的 `aiExport.js` 格式化与 headless 适配——均为星阙自有算法，按根目录 `GNU AGPL-3.0-only` 授权。传统术数体系本身（京房八宫、希腊十年星限等）属公共知识，不构成第三方版权。
 
+## 作者的其他项目
+
+- **[FactPack](https://github.com/Horace-Maxwell/factpack)**：自托管每日新闻助手，每晚读约 400 个信源，早上发带链接的简报到聊天。
+
 <br/>
 
 <div align="center">
