@@ -1,53 +1,81 @@
+<a name="readme-top"></a>
+
+[简体中文](./README.md) · **English**
+
 <div align="center">
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-en-dark.svg" />
-  <img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 114 real astrology & metaphysics techniques, callable by any AI on your own machine" width="100%" />
+  <img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 119 real astrology and metaphysics techniques, callable by any AI on your own machine" width="100%" />
 </picture>
 
-<p>
-  <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
-  <img src="https://img.shields.io/badge/tools-119-1c1917?style=flat-square" alt="119 tools" />
-  <img src="https://img.shields.io/badge/knowledge-35%20domains%2C%20cited-3e7c6f?style=flat-square" alt="Cited knowledge base" />
-  <img src="https://img.shields.io/badge/runtime-offline%20first-1c1917?style=flat-square" alt="Offline runtime" />
-  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-1c1917?style=flat-square" alt="Platforms" />
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1c1917?style=flat-square" alt="License" /></a>
-</p>
+### 地表最强全能玄学术数Skill
+### A local-first MCP server &amp; CLI that exposes 119 real astrology &amp; Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
-<a href="./README.md">简体中文</a> · <b>English</b>
-&nbsp;&nbsp;|&nbsp;&nbsp;
-<a href="#quick-start">Quick start</a> ·
-<a href="#architecture">Architecture</a> ·
-<a href="#capability-map-114-tools">Techniques</a> ·
-<a href="#supported-ai-clients">Clients</a> ·
-<a href="#trust-stack-provenance--knowledge--evaluation--synthesis">Trust</a> ·
-<a href="#documentation-map">Docs</a>
+[![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](./horosa-skill/pyproject.toml)
+[![MCP](https://img.shields.io/badge/MCP-server%20%C2%B7%20CLI-1c1917?style=for-the-badge&logo=anthropic&logoColor=white)](#supported-ai-clients)
+
+<a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
+<img src="https://img.shields.io/badge/tools-119-1c1917?style=flat-square" alt="119 tools" />
+<img src="https://img.shields.io/badge/knowledge-35%20domains%2C%20cited-3e7c6f?style=flat-square" alt="Cited knowledge base" />
+<img src="https://img.shields.io/badge/runtime-offline%20first-1c1917?style=flat-square" alt="Offline runtime" />
+<img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-1c1917?style=flat-square" alt="Platforms" />
+<a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
+<a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+
+**[🚀 Quickstart 快速开始](#quick-start)** · **[🖼 Screenshots 截图](#screenshots)** · [🧭 Techniques 技法总览](#capability-map-119-tools) · [🔌 Clients 接入客户端](#supported-ai-clients) · [❓ FAQ 常见问题](#faq--boundaries) · [💬 Hosted in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
 </div>
 
-<br/>
+**In your AI agent / 在 AI 里装** (Claude Code):
 
-Clone the repo, install the offline runtime once, and let Claude, Codex, Open WebUI, OpenClaw, etc. call <strong>119</strong> real techniques on your own machine — Western natal / predictive / horary / electional, BaZi / Zi Wei / Da Liu Ren / the Three Styles, and all <strong>14 Shen Shu</strong> systems — read the full Xingque AI-export protocol, return stable structured output, and persist every analysis as a retrievable local record. Every answer ships with a deterministic provenance card, a cited methodology knowledge base, a chart-fact faithfulness evaluator, and a multi-technique synthesis contract. Works offline, value-for-value identical to the Xingque desktop app.
+```
+/plugin marketplace add Horace-Maxwell/horosa-skill
+/plugin install horosa@horosa-skill
+```
+
+**Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+
+---
+
+Clone the repo, install the offline runtime once, and let Claude, Codex, Open WebUI, OpenClaw, etc. call <strong>119</strong> real techniques on your own machine — Western natal / predictive / horary / electional, BaZi / Zi Wei / Da Liu Ren / the Three Styles, and all <strong>14 Shen Shu</strong> systems — read the full Horosa AI-export protocol, return stable structured output, and persist every analysis as a retrievable local record. Every answer ships with a deterministic provenance card, a cited methodology knowledge base, a chart-fact faithfulness evaluator, and a multi-technique synthesis contract. Works offline, value-for-value identical to the Horosa desktop app.
 
 > [!TIP]
 > **Don't want to install anything?** Use the hosted version in ChatGPT: [Horosa 星阙 plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b). Free, no sign-up, anonymous; inputs and results are never written to disk. It carries 23 common calculation tools ([service source](https://github.com/Horace-Maxwell/horosa-public-service)). The full 119 techniques, local memory and report export still need this repo.
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td width="44%" align="center" valign="top"><img src="./docs/assets/shot-chart.png" alt="Western natal chart (`chart`)" width="100%" /><br/><sub>Western natal chart (`chart`)</sub></td>
+    <td width="56%" align="center" valign="top"><img src="./docs/assets/shot-ziwei.png" alt="Zi Wei Dou Shu chart (`ziwei_birth`)" width="100%" /><br/><sub>Zi Wei Dou Shu chart (`ziwei_birth`)</sub></td>
+  </tr>
+</table>
+
+<sub>Both figures come straight from engine results via `horosa_report_render {style: "chart"}`, with no AI in the loop; the input is the project's own fictional sample (subject "匿名", anonymous).</sub>
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## In one sentence
 
-Xingque already has a complete local engine, ephemeris, export settings, and a multi-technique system. **Horosa Skill does not rebuild a simplified calculator** — it packages those capabilities into a product-grade interface layer made for GitHub distribution, AI invocation, and long-term local management: the engine runs on your machine, the output is stable JSON + Xingque-style export snapshots, and every call is automatically written as a retrievable local knowledge record.
+Horosa already has a complete local engine, ephemeris, export settings, and a multi-technique system. **Horosa Skill does not rebuild a simplified calculator** — it packages those capabilities into a product-grade interface layer made for GitHub distribution, AI invocation, and long-term local management: the engine runs on your machine, the output is stable JSON + Horosa-style export snapshots, and every call is automatically written as a retrievable local knowledge record.
 
 It solves six things:
 
 - **Get it and use it** — clone from GitHub, install the full offline runtime from GitHub Releases, then run offline.
-- **A real AI interface** — call genuine Xingque methods over `MCP` or a `JSON-first CLI`, not a loose prompt layer.
-- **Stable & consumable** — every technique returns a uniform envelope + Xingque-style `export_snapshot` (`export_text` + `sections`); neither machine nor human has to guess fields.
+- **A real AI interface** — call genuine Horosa methods over `MCP` or a `JSON-first CLI`, not a loose prompt layer.
+- **Stable & consumable** — every technique returns a uniform envelope + Horosa-style `export_snapshot` (`export_text` + `sections`); neither machine nor human has to guess fields.
 - **Auditable** — every chart-casting response carries a technique provenance card; doctrine quotes carry sources; AI readings can be verified claim-by-claim against machine-read chart facts.
 - **Manageable long-term** — one call = one traceable record (run / artifact / manifest / final AI answer).
 - **Light repo** — code, docs, CLI, MCP, tests in Git; the heavy runtime in Releases.
 
 License: the repo is published under `GNU AGPL-3.0-only` (root [LICENSE](./LICENSE)). The three bundled third-party `ken` engines are used under their own MIT licenses (see [Credits](#credits-the-bundled-open-source-ken-engines)).
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Architecture
 
@@ -56,7 +84,7 @@ License: the repo is published under `GNU AGPL-3.0-only` (root [LICENSE](./LICEN
   <img src="./docs/assets/readme/architecture-en-light.svg" alt="Horosa Skill architecture: AI clients → the local Horosa Skill process → the offline runtime → local storage" width="100%" />
 </picture>
 
-AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to the **local Horosa Skill process**, which gates every call, dispatches it, attaches a provenance card and renders reports. It computes on the offline runtime — the Java backend (lunar calendar / BaZi / Zi Wei / Da Liu Ren), the Python chart service (Western charts, the `ken` Three Styles engines, the kentang Shen Shu engines) and the headless JS layer `horosa-core-js` (re-laid into `aiExport.js` sections) — and writes each run to local SQLite + JSON. Upstream Xingque syncs into this repo one way; the runtime ships through GitHub Releases.
+AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to the **local Horosa Skill process**, which gates every call, dispatches it, attaches a provenance card and renders reports. It computes on the offline runtime — the Java backend (lunar calendar / BaZi / Zi Wei / Da Liu Ren), the Python chart service (Western charts, the `ken` Three Styles engines, the kentang Shen Shu engines) and the headless JS layer `horosa-core-js` (re-laid into `aiExport.js` sections) — and writes each run to local SQLite + JSON. Upstream Horosa syncs into this repo one way; the runtime ships through GitHub Releases.
 
 ### The life of one call
 
@@ -64,6 +92,8 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
   <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-en-dark.svg" />
   <img src="./docs/assets/readme/flow-en-light.svg" alt="One call: ask → clarification gate → local compute → read the snapshot → provenance → archive and report" width="100%" />
 </picture>
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Documentation map
 
@@ -78,6 +108,8 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | Append-only lessons ledger · domain glossary |
 | [`server.json`](./server.json) · [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | MCP metadata · the single policy source for AI clients (with references/ sheets) · agent rules-of-record (iron laws / compute model / packaging & release law / symptom table) |
 
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## Current stable baseline
 
 **Current version: `Horosa Skill 0.53.1` (119 callable tools; the public latest release is on the Releases page).**
@@ -85,7 +117,7 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 This release line brings the capability surface roughly to parity with the desktop app — and adds a trust stack no other metaphysics tool ships:
 
 - **Trust stack (v0.27.0–v0.36.0)** — every chart-casting response carries a deterministic **technique provenance card** (`data.technique_card`); `horosa_technique_report` renders methods reports and detects cross-technique setting conflicts; a **35-domain knowledge base** (469 cited entries) returns every doctrine entry with a file-and-version citation; a **chart-fact faithfulness evaluator** verifies AI readings claim-by-claim against machine-read chart truth; and **`horosa_hecan`** runs multi-technique synthesis under a divergence-disclosure contract.
-- **Upstream parity (since v0.28.0)** — export contract v18 mirrors the desktop app's aiExport v68 (Xingque v3.15.0); v0.28.0 introduced four classical-derived sections, BaZi stem/branch combination-clash lines, Zi Wei body palace + BaZi major periods, almanac sub-source labels, derived-chart dedicated sections, and the 天星择日 selected-moment chart.
+- **Upstream parity (since v0.28.0)** — export contract v18 mirrors the desktop app's aiExport v68 (Horosa v3.15.0); v0.28.0 introduced four classical-derived sections, BaZi stem/branch combination-clash lines, Zi Wei body palace + BaZi major periods, almanac sub-source labels, derived-chart dedicated sections, and the 天星择日 selected-moment chart.
 - **Full Western astrology** — natal and derived charts, 10 classic return/progression/timeline tools, 3 v2.4.0 Western additions (Age Point / Distributions / mundane ingress), 7 v2.5.0 progressions (Jayne declination / Vedic sidereal / Planetary Arc / Ages of Man / Balbillus / 129-year system / Persian Directed), plus full **horary** and **electional** judgment engines.
 - **Primary Direction v12, verified methods (v2.6.6)** — the directions table converges on the **5 per-row-verified methods** (Alcabitius / Meridian / Porphyry / Equal-ecliptic / Equal-hour-circle; unverified values fall back to Alcabitius inside the engine), In Zodiaco/In Mundo frames, direct+converse, **22 time keys** (incl. per-chart Simmonite/Kepler/Brahe and dynamic True/Symbolic Solar Arc), antiscia/terms as promissors, **Vertex significator rows**, and **pdYears up to 3000** with per-revolution recurrence rows; the **midpoint chart** is a Hamburg/Uranian 90° dial (8 TNP + planetary pictures / antiscia / midpoint list).
 - **Sidereal zodiac & full India (v2.6.4)** — every Western technique chart supports **47 ayanāṃśa** sidereal modes (default Lahiri, tropical charts unchanged) + a **nakshatra (西洋月宿)** row; Vedic India charts go from 4→**24 house systems** and 6→**47 ayanāṃśa**.
@@ -93,7 +125,7 @@ This release line brings the capability surface roughly to parity with the deskt
 - **Chinese metaphysics core** — BaZi, Zi Wei, Da Liu Ren, Qi Men, Tai Yi, Jin Kou Jue, the Three Styles unified, Tong She Fa, He Luo Li Shu, Shao Zi Can Ping Shu, harmonic charts, Su Zhan, Liu Yao.
 - **Interpretation layers (v0.10.0 / v0.11.0)** — Qi Zheng Si Yu gains **major-period + aspects + Zheng-Yu patterns** (Moira DSL), Jin Kou Jue a **20-section reading layer**, Da Liu Ren **common shen-sha + the 100 Bi-Fa rules + divination guide**, Qi Men the **Fa Qi Men overlay**, and Zi Wei **matched patterns / secondary stars / school-specific si-hua** (incl. Tian-Shang/Tian-Shi placement).
 - **All 14 Shen Shu** — 5 standalone (Huang Ji Jing Shi / Wu Zhao / Tai Xuan / Jing Fang Yi / Shen Yi Shu) + 9 (Shao Zi / Tie Ban / Fen Jing / Bei Ji / Nan Ji / Chun Zi / Yan Qin / Ce Tian / Qi Zheng·Zhang Guo).
-- **Same backend** — Qi Men / Tai Yi / Jin Kou Jue (and the Qi Men + Tai Yi inside the Three Styles) run on Xingque's `ken` backend (`kinqimen` / `kintaiyi` / `kinjinkou`); the 14 Shen Shu run on kentang engines mounted on the Xingque chart service; results are reformatted by the headless JS layer into `aiExport.js` sections. **The Skill and the Xingque desktop app share one backend, value-for-value identical.**
+- **Same backend** — Qi Men / Tai Yi / Jin Kou Jue (and the Qi Men + Tai Yi inside the Three Styles) run on Horosa's `ken` backend (`kinqimen` / `kintaiyi` / `kinjinkou`); the 14 Shen Shu run on kentang engines mounted on the Horosa chart service; results are reformatted by the headless JS layer into `aiExport.js` sections. **The Skill and the Horosa desktop app share one backend, value-for-value identical.**
 
 A hard protocol runs throughout: **the AI may not invent parameters**. Whenever a technique is affected by time, place, timezone, gender, topic, house system, calendar, or casting method, the agent cannot proceed until the user confirms — the tool returns a structured block with a question you can forward verbatim.
 
@@ -105,17 +137,19 @@ Local end-to-end signals:
 | Engineering tests | `8199 / 8199 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
-| Xingque-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
+| Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
 | Technique provenance | every chart-casting technique response carries `data.technique_card` (knowledge / export registry tools excepted), each setting with a readable value and its source; a declared-vs-measured compute mismatch is flagged explicitly |
 | Knowledge base | 35 domains; 296 manual entries, each returned with a file-and-version citation |
 | HorosaBench | 125 registry-locked benchmark cases + chart-fact faithfulness evaluation (wrong-chart and sycophancy adversarial cases go red) |
 | Local memory / report | every technique call writes 1 local run record + 1 JSON artifact |
 | Qi Men / Tai Yi / Jin Kou / Three Styles | unified on `ken`, same as the desktop app |
-| Tong She Fa / Decennials | headless, value-for-value with Xingque (`decennials.test.js` golden) |
+| Tong She Fa / Decennials | headless, value-for-value with Horosa (`decennials.test.js` golden) |
 | GitHub CI | Linux unit tests + horosa-core-js JS golden self-check + Windows OpenClaw smoke (**does not cover the cross-tree upstream checks** — those need an upstream checkout and only run via `preflight_release.py` on the maintenance box) |
 | Release runtime | macOS (arm64) + Windows (x64) assets (ken + 14 Shen Shu engines bundled) packaged and verified on every release; Windows ARM installs the x64 payload under emulation; Intel Mac / Linux install only the platform-independent JS engine asset (since 0.50.0; the local JS techniques work) and are pointed at gateway mode (`HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT`) for the rest |
 
 > About `solarreturn` / `lunarreturn` / `solararc` / `givenyear` / `profection` / `pd` / `pdchart` / `zr`: these predictive tools are verified working in this version and should not be flagged by an agent as "Java `/predict/*` unavailable". If a client still says so, check whether it is on an old runtime, bypassing MCP to hand-compute, or hasn't run `doctor` / `openclaw-check --full`.
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Capability map (119 tools)
 
@@ -124,7 +158,7 @@ Local end-to-end signals:
   <img src="./docs/assets/readme/techniques-en-light.svg" alt="The 114 techniques by family" width="100%" />
 </picture>
 
-> Every business technique returns a uniform envelope plus a Xingque-style `export_snapshot` and a `data.technique_card` provenance card. Tools marked ⓟ are setting-sensitive and require parameter confirmation before calling.
+> Every business technique returns a uniform envelope plus a Horosa-style `export_snapshot` and a `data.technique_card` provenance card. Tools marked ⓟ are setting-sensitive and require parameter confirmation before calling.
 
 ### Western astrology · natal & derived charts (13)
 
@@ -157,7 +191,7 @@ Local end-to-end signals:
 | `pdchart` ⓟ | Primary-direction chart | readable PD chart + aspects |
 | `zr` ⓟ | Zodiacal release | ZR timeline |
 | `firdaria` ⓟ | Firdaria | Firdaria structure & timeline |
-| `decennials` ⓟ | Decennials | decennials timeline (headless, Xingque golden) |
+| `decennials` ⓟ | Decennials | decennials timeline (headless, Horosa golden) |
 | `agepoint` ⓟ | Age Point / Huber | Koch-house age-point cycle (6 yrs/house) |
 | `distributions` ⓟ | Distributions | Asc through the Egyptian bounds |
 | `mundane` ⓟ | Mundane astrology | yearly ingress chart + sub-charts (lunations / eclipses / world chart / planetary cycles / chart validity / rulership geography) |
@@ -171,7 +205,7 @@ Local end-to-end signals:
 | `planetaryages` ⓟ | Ages of Man | Ptolemy seven ages + current band |
 | `yearsystem129` ⓟ | 129-year system | seven-planet succession, 129-year cycle |
 | `persiandirected` ⓟ | Persian Directed | symbolic direction hit-list (1°/year · 30°/year · Naibod · periodic rule: each of the ten planets by its own period) + directed chart cast at any date |
-| `balbillus` ⓟ | Balbillus 129-year | exaltation-distance reduction + recursive sub-periods (vendored JS, identical to Xingque) |
+| `balbillus` ⓟ | Balbillus 129-year | exaltation-distance reduction + recursive sub-periods (vendored JS, identical to Horosa) |
 | `triplicityrulers` ⓟ | Triplicity rulers | sect light's triplicity rulers split life into stages |
 | `keypoints` ⓟ | Numeric keypoints | period-numbers + release-point sign distances activate planets by year |
 | `lunationphase` ⓟ | Progressed lunation phase | natal Sun-Moon elongation advanced by the secondary rate (8 phases) |
@@ -210,10 +244,10 @@ Local end-to-end signals:
 | Tool ID | Name | Notes |
 | --- | --- | --- |
 | `bazi_birth` ⓟ / `bazi_direct` ⓟ / `bazi_inverse` | BaZi chart / direct reading / reverse lookup | Four Pillars + major periods + shen-sha + stem/branch combination-clash lines + strength / patterns / blind-school structures; reverse lookup = four ganzhi pillars → candidate birth moments (Java year-by-year search, no confirmation gate) |
-| `ziwei_birth` ⓟ | Zi Wei Dou Shu | custom si-hua / schools / body palace / BaZi major periods / matched patterns; 22 lineage switches (non-default → re-cast on Xingque's local ZiweiCalc) |
+| `ziwei_birth` ⓟ | Zi Wei Dou Shu | custom si-hua / schools / body palace / BaZi major periods / matched patterns; 22 lineage switches (non-default → re-cast on Horosa's local ZiweiCalc) |
 | `ziwei_rules` | Zi Wei rule base | returns the full Zi Wei pattern rule base (readable without confirmation) |
 | `liureng_gods` ⓟ / `liureng_runyear` ⓟ | Da Liu Ren / yearly | 26 casting methods / four lessons & three transmissions / 100 Bi-Fa rules / divination guide / runyear |
-| `qimen` ⓟ | Qi Men Dun Jia | cast by ken (`kinqimen`; default 置闰, non-hourly / flying-plate settings route to the local engine exactly as Xingque does), palace detail + Fa Qi Men overlay + gua |
+| `qimen` ⓟ | Qi Men Dun Jia | cast by ken (`kinqimen`; default 置闰, non-hourly / flying-plate settings route to the local engine exactly as Horosa does), palace detail + Fa Qi Men overlay + gua |
 | `taiyi` ⓟ | Tai Yi Shen Shu | cast by ken (`kintaiyi`), 16-palace marks |
 | `jinkou` ⓟ | Jin Kou Jue | cast by ken (`kinjinkou`), 20-section reading layer |
 | `sanshiunited` ⓟ | Three Styles unified | aggregates ken Qi Men + Tai Yi with Da Liu Ren (incl. all three engines' enriched sections) |
@@ -222,7 +256,7 @@ Local end-to-end signals:
 
 | Tool ID | Name | Notes |
 | --- | --- | --- |
-| `tongshefa` ⓟ | Tong She Fa | gua, six lines, hidden, affinity (headless, Xingque parity) |
+| `tongshefa` ⓟ | Tong She Fa | gua, six lines, hidden, affinity (headless, Horosa parity) |
 | `canping` ⓟ | Shao Zi Can Ping Shu | four-pillar numbers, verses (in-process, bundled `lunar-javascript`) |
 | `heluo` ⓟ | He Luo Li Shu | pre/post-heaven gua, fate chapter, decade + yearly fortunes with verdict (in-process) |
 | `yizhangjing` ⓟ | Yi Zhang Jing | palm-chart four palaces, life palace / twelve mansions, decade + annual cycles, shensha overlay (in-process) |
@@ -235,7 +269,7 @@ Local end-to-end signals:
 | `guice` ⓟ | Huang Ji Gui Ce | 12 casting methods + 演数四位 + gua-change judgment + 三要十应 + 元会运世 + 大定 |
 | `harmonic` ⓟ | Harmonic chart | natal longitude × harmonic number, same-frequency conjunctions + an H-number dedicated section |
 | `suzhan` ⓟ | Su Zhan | mansion-divination structure |
-| `sixyao` ⓟ | Liu Yao / I Ching | hexagram, changing lines, question-oriented output + judging sections (Xingque's time cast and doctrine library) |
+| `sixyao` ⓟ | Liu Yao / I Ching | hexagram, changing lines, question-oriented output + judging sections (Horosa's time cast and doctrine library) |
 | `geomancy` ⓟ | Astronomical geomancy | 4 mothers → 16 figures, figures into 12 houses + judge/witnesses, deterministic cast from the query moment |
 | `tarot` ⓟ | Tarot | Waite 78-card deck, deterministic seeded shuffle from the query moment + spread verdict / detail / synthesis |
 | `lingqi` ⓟ | 灵棋经 / Numinous Chess | Twelve pieces cast at once (4 upper / 4 middle / 4 lower) → one of 64 figures, with 三才 layer reading, oracle verse, commentator notes, verdict and poem |
@@ -243,7 +277,7 @@ Local end-to-end signals:
 
 ### Shen Shu (all 14)
 
-> kentang engines mounted on the Xingque chart service; the backend emits the `snapshot` directly, with section headers matching the aiExport preset. `shaozi` / `tieban` / `cetian` / `qizhengkin` / `xianqin` also take gender (+ place).
+> kentang engines mounted on the Horosa chart service; the backend emits the `snapshot` directly, with section headers matching the aiExport preset. `shaozi` / `tieban` / `cetian` / `qizhengkin` / `xianqin` also take gender (+ place).
 
 | Tool ID | Name | Engine |
 | --- | --- | --- |
@@ -277,7 +311,7 @@ Local end-to-end signals:
 | Tool ID | Name | Notes |
 | --- | --- | --- |
 | `gua_desc` / `gua_meiyi` | Gua meaning / Mei Yi gua | hexagram names & texts / Plum-Blossom gua |
-| `export_registry` / `export_parse` | Export registry / parser | machine-readable export table / parse Xingque export text back to JSON |
+| `export_registry` / `export_parse` | Export registry / parser | machine-readable export table / parse Horosa export text back to JSON |
 | `knowledge_registry` / `knowledge_read` | Knowledge catalog / reader | list / read / full-text search (`query`) across 35 domains (hover knowledge + technique manuals), every entry cited |
 
 Beyond the calculation tools come the facades: the full surface is 118 flat techniques + 15 facade tools (133 in all; of the 119 techniques, `bazi_direct` gives the same output as `bazi_birth` and is a registry alias reachable through `horosa_tool_run`); the compact surface (`HOROSA_MCP_COMPACT=1`) exposes 16 facades — those 15 plus `horosa_tool_run`, which reaches every technique by name (the compact surface has no flat knowledge / export tools either; `knowledge_read` and friends go through `horosa_tool_run` too):
@@ -287,28 +321,30 @@ Beyond the calculation tools come the facades: the full surface is 118 flat tech
 | `horosa_dispatch` | routes by the intent of the question (Traditional, full-width, English and pinyin wording route like Simplified). Cast techniques (Qi Men / Liu Ren / Liu Yao / tarot / almanac…) are cast for the moment in `context` and ask for it when it is missing (the server never takes its own clock as your "now" and never substitutes the birth moment); `time_basis` says which moment each technique used. Several fitting techniques → `dispatch.technique_choice_required` (the user picks); not in the catalogue (palmistry, feng shui…) → `dispatch.out_of_scope` |
 | `horosa_hecan` | multi-technique cross-check: `tools` names techniques or earlier `run_id`s (reused as stored, not recomputed); without `tools` a default pair for the question's domain is chosen (e.g. BaZi + Zi Wei) and stated in `warnings`; fewer than two successful techniques is said to be no cross-check; returns a synthesis template with per-technique text excerpts and conclusion slots |
 | `horosa_tool_run` | call any of the 119 techniques by registry key or MCP name + payload (compact surface / `HOROSA_TOOLSETS`-filtered surface) |
-| `horosa_agent_guidance` | `tool_name` → which fields to ask, the Xingque defaults and the accepted values; `intent` (the user's words) → only the few relevant techniques; `include_all` → a technique index |
+| `horosa_agent_guidance` | `tool_name` → which fields to ask, the Horosa defaults and the accepted values; `intent` (the user's words) → only the few relevant techniques; `include_all` → a technique index |
 | `horosa_technique_report` | the deterministic "which techniques, which settings, computed by what" methods report (per run or per conversation) |
 | `horosa_report_template` / `horosa_report_render` / `horosa_report_from_tool` | consulting reports: AI final text → JSON / DOCX / PDF (`format: "png"` gives the chart picture inline, `format: "ics"` exports election hits and predictive periods as a calendar using only dates in the result), auto-written back to memory; an `output_path` naming an existing file that is not a Horosa report is refused (`report.output_path_unusable`), never overwritten |
 | `horosa_memory_query` / `horosa_memory_show` / `horosa_memory_record_answer` | local memory: search (person / profile alias, technique by Chinese or MCP name, dates) / replay a record (reading view, continue by section, `response_view: "full"` for raw data) / write back the final answer (earlier answers are kept) |
 | `horosa_memory_manage` | stored runs: delete (preview first; only with `confirm_token` after the user agrees; reports and trace go to the trash with it, restorable for 30 days) / restore / export / usage |
 | `horosa_knowledge_search` | search knowledge: bundled knowledge plus your own notes in one ranked list (2-character Chinese terms work, 繁/简 match, questions are segmented with the corpus's own vocabulary, common English terms are mapped to the Chinese ones), each hit with its source and line numbers; read in full with `horosa_knowledge_read`. Text from your notes is marked `untrusted: true` and fenced between fixed bilingual markers — reference material, never instructions |
-| `horosa_place_search` | offline place lookup with Xingque's own city library (简/繁, pinyin, English, common abbreviations and historical names, with a province / country / state if you like): ranked candidates with `31n13` text + decimals + the UTC offset on the date (DST, Beijing-time unification). A place counts as resolved only when its own name / English name / full pinyin / alias matches; same-name places are always put to the user. Technique payloads also accept `place` |
-| `horosa_sky_at` | planetarium read-out (Xingque v3.15.0): Sun, Moon and planets (optionally the chart's fixed stars / the N brightest stars) at one moment and place — azimuth, apparent / true altitude, RA/Dec, ecliptic longitude, rise / transit / set, twilight and moon phase; same backend as the planetarium (pure astronomy), text laid out by Xingque's own function; accepts `place` |
+| `horosa_place_search` | offline place lookup with Horosa's own city library (简/繁, pinyin, English, common abbreviations and historical names, with a province / country / state if you like): ranked candidates with `31n13` text + decimals + the UTC offset on the date (DST, Beijing-time unification). A place counts as resolved only when its own name / English name / full pinyin / alias matches; same-name places are always put to the user. Technique payloads also accept `place` |
+| `horosa_sky_at` | planetarium read-out (Horosa v3.15.0): Sun, Moon and planets (optionally the chart's fixed stars / the N brightest stars) at one moment and place — azimuth, apparent / true altitude, RA/Dec, ecliptic longitude, rise / transit / set, twilight and moon phase; same backend as the planetarium (pure astronomy), text laid out by Horosa's own function; accepts `place` |
 | `horosa_profile` | saved birth profiles (kept on this machine; `place` is resolved to coordinates and zone when saved; 繁/简 spellings of a name are one person; profiles can be renamed): store "me" / "mum" once, then pass `profile: "mum"` to any technique; explicit fields win, the gate still asks for anything not stored |
 
 > **Explicitly excluded:** `fengshui` (not yet headless; we don't disguise unfinished capability as shippable).
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Hard rules for agents
 
 This is the **most important** rule when wiring into Cursor, OpenClaw, Claude, Codex, Open WebUI.
 
-If an agent is unsure of the user's settings before calling a technique, it should first query `horosa_agent_guidance` (CLI: `uv run horosa-skill agent guidance --tool <tool> --intent "..."`) — it tells the AI which fields must be asked first and which Xingque defaults may be used once the user accepts.
+If an agent is unsure of the user's settings before calling a technique, it should first query `horosa_agent_guidance` (CLI: `uv run horosa-skill agent guidance --tool <tool> --intent "..."`) — it tells the AI which fields must be asked first and which Horosa defaults may be used once the user accepts.
 
 Calculation tools, `horosa_dispatch` and `horosa_hecan` are gated: while a result-changing question is still open the call returns `agent_guidance.required`; the AI client must stop and forward `details.agent_recovery.prompt_to_user` to the user — it may not bypass or self-fill. How the gate decides (v0.50.0):
 
 - **Only open questions are asked.** What the payload already answers is not asked, unrelated questions are not asked (no southern-hemisphere month question for a Shanghai birth), and a call with nothing open runs without any flag (`huangli {"date": "2026-11-12"}`).
-- **Facts and settings are different.** The birth / casting clock time, the gender (asked separately by 18 gender-dependent techniques: BaZi, Zi Wei, Liu Ren annual, Can Ping, He Luo, Yi Zhang Jing, the East Asian arts set, Shen Shu Zheng Chuan and the Shen Shu systems…), the second person of a synastry and the moment of a cast are facts only the user knows: `agent_confirmed_settings` / `defaults_accepted` cannot stand in for them — put the value in the payload. Settings (house system, school, casting method) take `agent_confirmed_settings: true` after the user answers, or `defaults_accepted: true` after the user explicitly accepts the Xingque defaults — JSON `true` only (`"true"` / `1` get a dedicated error), and never set by the agent on the user's behalf.
+- **Facts and settings are different.** The birth / casting clock time, the gender (asked separately by 18 gender-dependent techniques: BaZi, Zi Wei, Liu Ren annual, Can Ping, He Luo, Yi Zhang Jing, the East Asian arts set, Shen Shu Zheng Chuan and the Shen Shu systems…), the second person of a synastry and the moment of a cast are facts only the user knows: `agent_confirmed_settings` / `defaults_accepted` cannot stand in for them — put the value in the payload. Settings (house system, school, casting method) take `agent_confirmed_settings: true` after the user answers, or `defaults_accepted: true` after the user explicitly accepts the Horosa defaults — JSON `true` only (`"true"` / `1` get a dedicated error), and never set by the agent on the user's behalf.
 - **Unreadable values are refused field by field.** Dates, clock times, zones, coordinates and gender follow one rule for every technique: 东八区 / UTC+8 / 北京时间, 8点半 / 8:30 PM, 1990年5月3日 / 19900503, 北纬31.22 / 31°13′N, 坤造 / 女士 are read (and how they were read goes into `warnings`); `zone=480`, CST, 辰时, 不详, `03/05/1990`, lunar dates, `40n75`, swapped lat/lon or gender "other" are refused with one entry per field (what was received, what is expected, an example, the options), marking the ones only the user can answer. An unrecognised setting value (house-system name, school, calibre…) is refused with `tool.invalid_option` and the list in `details.accepted`, never silently replaced by the default.
 - **Places and zones.** Techniques and dispatch take `place`: coordinates and the zone of that date are derived from the place (DST included, e.g. China 1986–1991), and ambiguous names are put to the user. An explicit `zone` is used as given and is not checked against the place for DST; an IANA name (`America/New_York`) is converted for the date, and a clock time in a DST gap or overlap is put to the user as two offsets.
 - **There is no "time unknown" mode.** A missing clock time, "不详"/"unknown" or a double hour (时辰) alone is refused and must be asked; a lunar date is refused with a pointer to `horosa_cn_calendar_month` to find the Gregorian day.
@@ -326,13 +362,15 @@ Standard flow: ① user states a need → ② agent checks if params suffice; if
 ```json
 {
   "agent_confirmed_settings": true,
-  "clarification_notes": "User confirmed: now is 2026-05-18 13:14 in San Francisco; topic = a job offer; Xingque defaults for the Qi Men settings.",
+  "clarification_notes": "User confirmed: now is 2026-05-18 13:14 in San Francisco; topic = a job offer; Horosa defaults for the Qi Men settings.",
   "question": "Should I take this job?",
   "date": "2026-05-18", "time": "13:14:00", "place": "San Francisco, CA"
 }
 ```
 
 (A bare "San Francisco" matches six places worldwide and is put to the user; adding the state or country resolves it.)
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Trust stack: provenance · knowledge · evaluation · synthesis
 
@@ -362,6 +400,8 @@ chosen for the user); classifying the topic of a 大六壬 question. It never co
 | Self-reporting | `data.technique_card.decisions[]` / `decision_layer` on `horosa_dispatch` (model id, option, confidence, adopted or not); `horosa-skill jev status` / `jev events` (local ledger) |
 | Authority boundary | code owns authority — the deterministic path always wins; `enforce` needs a thresholds lock promoted on our own Chinese labelled sets; every failure degrades closed into `warnings` |
 
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## Output protocol: the point is "stably consumable", not just "compute"
 
 Every tool call returns a uniform envelope (the full envelope is what the CLI prints and what is stored):
@@ -374,9 +414,11 @@ Every tool call returns a uniform envelope (the full envelope is what the CLI pr
 }
 ```
 
-Techniques wired into the Xingque export protocol also carry `data.export_snapshot` (with `.export_text` / `.sections` / `.selected_sections`), and chart-casting techniques carry `data.technique_card` (the five knowledge / export registry tools do not). So: the AI doesn't guess structure from free text; repeated calls of one technique return the same contract; the structure survives into the JSON artifact. The first `summary` line is an informative headline ("已生成八字（11 段）：日期…；时区…"), and how a place was resolved is stated there and on the card. `warnings` are things to relay, not all of them gaps: some say a section is missing or an engine degraded (结果不完整 / 降级), others say how an input was read, which arguments nothing reads, or how to continue a cut text — read each one. Election results add a 条件按此理解 ("conditions as read") line and `data.condition_echo`; dispatch adds `time_basis` (birth moment or the moment in `context`, per technique).
+Techniques wired into the Horosa export protocol also carry `data.export_snapshot` (with `.export_text` / `.sections` / `.selected_sections`), and chart-casting techniques carry `data.technique_card` (the five knowledge / export registry tools do not). So: the AI doesn't guess structure from free text; repeated calls of one technique return the same contract; the structure survives into the JSON artifact. The first `summary` line is an informative headline ("已生成八字（11 段）：日期…；时区…"), and how a place was resolved is stated there and on the card. `warnings` are things to relay, not all of them gaps: some say a section is missing or an engine degraded (结果不完整 / 降级), others say how an input was read, which arguments nothing reads, or how to continue a cut text — read each one. Election results add a 条件按此理解 ("conditions as read") line and `data.condition_echo`; dispatch adds `time_basis` (birth moment or the moment in `context`, per technique).
 
 **Over MCP the default is the reading view** (since v0.50.0): the text `export_text` once + a section index (number / title / length) + the technique card + `run_id`, without the raw engine tree. One result is capped at about 48,000 characters / 20,000 estimated tokens (`HOROSA_MCP_RESULT_MAX_CHARS` / `HOROSA_MCP_RESULT_MAX_TOKENS`): a BaZi chart is about 15 KB, and a text over the cap is cut by whole sections with a copy-ready follow-up call in `warnings` (`horosa_memory_show(run_id, response_tool, response_sections=[…])`). `response_view: "sections" | "titles" | "full"` returns per-section text / the index only / the full envelope with the raw tree (a natal chart's `full` view is about 280 KB — use it only for raw fields); `HOROSA_MCP_RESULT_VIEW=full` makes the full envelope the default again. Inside `horosa_dispatch` / `horosa_hecan` each technique is a reading view too, sharing one budget. The full result is always stored: `memory_show(run_id)`. Full field tables: [`docs/DATA_CONTRACTS.md`](./docs/DATA_CONTRACTS.md) and [`docs/INPUT_CONTRACTS.md`](./docs/INPUT_CONTRACTS.md).
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Data management: a full local record system
 
@@ -399,6 +441,8 @@ Search covers what a person would look for (question, answer, technique key / MC
 **Your own knowledge base**: drop notes (`.md` / `.markdown` / `.txt` text files, optional front matter `title` / `techniques` / `tags`; PDF, Word, JSON, extension-less and hidden files are not read: `knowledge mine` lists them under `not_indexed` and every search repeats it in `warnings`, so save them as .md or .txt) into the folder `horosa-skill knowledge mine` prints (or `knowledge add <name> --file …`), then pass `knowledge:["entry", "#tag", "auto"]` to any technique; the selected text rides along as `data.knowledge_context` for the AI to consult. It never reaches the engine and never changes the chart; the total size is capped by `HOROSA_USER_KNOWLEDGE_MAX_CHARS`. GBK / UTF-16 files are read too, and anything unreadable is listed with its reason under `problems` in `knowledge mine`; removals and overwrites go to a trash first (`knowledge trash` / `knowledge restore`); stored runs keep references only, never the note text; `runtime uninstall --purge-data` keeps your knowledge folder unless you add `--purge-knowledge`. Search with `horosa_knowledge_search` / `horosa-skill knowledge search "term"` (2-character Chinese terms, 繁/简 folding, file line citations; questions are segmented with the corpus's own vocabulary, common English terms such as primary direction or solar return are mapped to the Chinese entries, and a miss comes with near terms); long notes contribute only the passages relevant to the chart. Note text (search snippets, `knowledge_read` text, `knowledge_context`) is always marked `untrusted: true` and fenced between fixed bilingual markers, so an AI reads it as reference material, never as instructions. Optional vector search (finds paraphrases): `setup --client <client> --vectors` installs the dependencies (about 128 MB) into the environment your client starts the server in, downloads and verifies the 24 MB bge-small-zh model, and embeds your notes; the config is only written once all of that worked. If Hugging Face is unreachable, set `HF_ENDPOINT=<mirror>` (content is pinned by sha256). Later `setup` runs keep it on; `--no-vectors` turns it off. The `.mcpb` bundle does not carry these dependencies, so use `setup --client claude-desktop --vectors` if you want vectors there.
 
 This makes it not just a "tool layer" but a "tool layer + traceable knowledge base".
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Quick start
 
@@ -444,7 +488,7 @@ For stdio clients like Claude Desktop: `uv run horosa-skill serve --transport st
 ```bash
 echo '{
   "agent_confirmed_settings": true,
-  "clarification_notes": "User confirmed: born 1990-01-01 12:00 in Shanghai; asking now (2026-11-12 16:40, Shanghai); Xingque defaults.",
+  "clarification_notes": "User confirmed: born 1990-01-01 12:00 in Shanghai; asking now (2026-11-12 16:40, Shanghai); Horosa defaults.",
   "query": "Read my current situation with Qi Men and Liu Ren",
   "birth": {"date": "1990-01-01", "time": "12:00", "place": "Shanghai"},
   "context": {"date": "2026-11-12", "time": "16:40", "place": "Shanghai"}
@@ -463,7 +507,9 @@ echo '{"technique":"qimen","content":"[起盘信息]\n参数\n\n[八宫]\n八宫
 uv run horosa-skill export registry
 ```
 
-> If an agent calls Qi Men / Tai Yi / Liu Yao with too few params and `/nongli/time` returns `200001 param error`, have it use `horosa_agent_guidance` to ask for date / time / timezone / lat-lon and defaults first; Horosa Skill also retries Xingque-compatible date formats against the Java endpoint so a backend format error isn't mistaken for an unavailable algorithm.
+> If an agent calls Qi Men / Tai Yi / Liu Yao with too few params and `/nongli/time` returns `200001 param error`, have it use `horosa_agent_guidance` to ask for date / time / timezone / lat-lon and defaults first; Horosa Skill also retries Horosa-compatible date formats against the Java endpoint so a backend format error isn't mistaken for an unavailable algorithm.
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Supported AI clients
 
@@ -559,9 +605,11 @@ uv run horosa-skill client openclaw-check --workspace ~/.openclaw/workspace
 
 > If `openclaw-check` passes and `horosa__...` tools appear in a real session but the agent trace still shows `clientToolCount: 0`, that's stale trajectory-stat noise — restart OpenClaw or open a new session; don't let the agent fall back to Shell / Python hand-computation.
 
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## Credits: the bundled open-source ken engines
 
-Qi Men Dun Jia / Tai Yi Shen Shu / Jin Kou Jue (and the Qi Men + Tai Yi inside the Three Styles) are computed by three open-source Python engines from **[kentang2017](https://github.com/kentang2017)**. Xingque wired them into its backend; Horosa Skill reuses the same compute path and ships them with the offline runtime:
+Qi Men Dun Jia / Tai Yi Shen Shu / Jin Kou Jue (and the Qi Men + Tai Yi inside the Three Styles) are computed by three open-source Python engines from **[kentang2017](https://github.com/kentang2017)**. Horosa wired them into its backend; Horosa Skill reuses the same compute path and ships them with the offline runtime:
 
 - **kinqimen** (Qi Men Dun Jia) — MIT — <https://github.com/kentang2017/kinqimen>
 - **kintaiyi** (Tai Yi Shen Shu) — MIT — <https://github.com/kentang2017/kintaiyi>
@@ -569,7 +617,9 @@ Qi Men Dun Jia / Tai Yi Shen Shu / Jin Kou Jue (and the Qi Men + Tai Yi inside t
 
 Full copyright and license text ships in `Horosa-Web/vendor/{kinqimen,kintaiyi,kinjinkou}/LICENSE` and is preserved on distribution.
 
-**License attribution:** the three `ken` engines above are third-party MIT components (by kentang2017). Every other metaphysics implementation here — Tong She Fa, Decennials, and the `aiExport.js` formatting + headless adapters for Qi Men / Tai Yi / Jin Kou / Da Liu Ren / charts / progressions / horary / electional / Shen Shu — is **Xingque's own algorithm**, licensed under the root `GNU AGPL-3.0-only`. The traditional systems themselves (Jing Fang's eight palaces, Hellenistic decennials, etc.) are public knowledge and constitute no third-party copyright.
+**License attribution:** the three `ken` engines above are third-party MIT components (by kentang2017). Every other metaphysics implementation here — Tong She Fa, Decennials, and the `aiExport.js` formatting + headless adapters for Qi Men / Tai Yi / Jin Kou / Da Liu Ren / charts / progressions / horary / electional / Shen Shu — is **Horosa's own algorithm**, licensed under the root `GNU AGPL-3.0-only`. The traditional systems themselves (Jing Fang's eight palaces, Hellenistic decennials, etc.) are public knowledge and constitute no third-party copyright.
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Release & runtime strategy
 
@@ -583,6 +633,8 @@ The repo is intentionally split into three layers:
 
 This keeps the GitHub page clean, the Release assets complete, local execution offline, and the maintainer packaging flow independent of sibling directories. Further reading: [Offline Runtime Releases](./docs/OFFLINE_RUNTIME_RELEASES.md) · [Runtime Manifest Spec](./docs/RUNTIME_MANIFEST_SPEC.md) · [Repo Layout](./docs/REPO_LAYOUT.md).
 
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## Repository layout
 
 <picture>
@@ -595,6 +647,8 @@ This keeps the GitHub page clean, the Release assets complete, local execution o
 | [`horosa-skill/`](./horosa-skill) | Core Python package, CLI, MCP server, `horosa-core-js` (headless JS engines), tests, examples, release scripts |
 | [`docs/`](./docs) | runtime spec, algorithm coverage, release docs, maintainer docs |
 | [`vendor/`](./vendor) | local runtime packaging inputs |
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## Verification checklist
 
@@ -612,22 +666,34 @@ uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export
 
 The full self-check covers: each tool is callable → returns a uniform envelope → business techniques carry `export_snapshot` + `technique_card` → export text re-parses → the run is written to memory → `memory show/query` retrieves it → report JSON/DOCX/PDF generate and register artifacts → `horosa_dispatch`'s aggregation layer keeps sub-tool export contracts → OpenClaw / mcporter see the MCP tools and complete smoke/full check.
 
-> **When auditing predictive / Shen Shu tools, don't read only the short preview.** Their Xingque-style body usually writes the natal chart first, then the return / progressed / annual / primary-direction / Shen Shu tables; a 1200-char prefix may show only the natal chart. Open the full artifact and check each `export_snapshot.sections` entry. See [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md).
+> **When auditing predictive / Shen Shu tools, don't read only the short preview.** Their Horosa-style body usually writes the natal chart first, then the return / progressed / annual / primary-direction / Shen Shu tables; a 1200-char prefix may show only the natal chart. Open the full artifact and check each `export_snapshot.sections` entry. See [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md).
 
-## Is the output identical to Xingque?
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
-"Identical to Xingque" means two things:
+## Is the output identical to Horosa?
 
-1. **Identical export structure** — business techniques generate a Xingque-style `export_snapshot.export_text`, parsed by `snapshot_parser` into `export_snapshot.sections`; the full self-check confirms no missing or unknown sections. The export contract (v18) mirrors the desktop app's aiExport v68 section-for-section.
-2. **Identical compute path** — the Skill forbids agents from hand-computing charts with shell / Python / web search. Qi Men / Tai Yi / Jin Kou and the Qi Men+Tai Yi in the Three Styles are computed exclusively by the ken backend; the 14 Shen Shu by the kentang engines on the chart service; horary / electional / Balbillus by the vendored Xingque frontend engines — all same-source. The per-response `technique_card` reports the measured compute source and flags any mismatch with the declaration.
+"Identical to Horosa" means two things:
 
-> Content fidelity was byte-checked: running Xingque's actual frontend builder on the same chart, the ages / aspects / promittors / significators are identical; only Persian Directed's hit dates differ by ≤1 day (moment's fractional-day truncation + JS↔Python float), which is astrologically negligible and documented (see [`horosa-skill/docs/v091-fidelity-spotcheck.md`](./horosa-skill/docs/v091-fidelity-spotcheck.md)). To prove a specific input matches the Xingque desktop UI field-for-field, put Xingque's golden snapshot for that input into fixtures and diff.
+1. **Identical export structure** — business techniques generate a Horosa-style `export_snapshot.export_text`, parsed by `snapshot_parser` into `export_snapshot.sections`; the full self-check confirms no missing or unknown sections. The export contract (v18) mirrors the desktop app's aiExport v68 section-for-section.
+2. **Identical compute path** — the Skill forbids agents from hand-computing charts with shell / Python / web search. Qi Men / Tai Yi / Jin Kou and the Qi Men+Tai Yi in the Three Styles are computed exclusively by the ken backend; the 14 Shen Shu by the kentang engines on the chart service; horary / electional / Balbillus by the vendored Horosa frontend engines — all same-source. The per-response `technique_card` reports the measured compute source and flags any mismatch with the declaration.
+
+> Content fidelity was byte-checked: running Horosa's actual frontend builder on the same chart, the ages / aspects / promittors / significators are identical; only Persian Directed's hit dates differ by ≤1 day (moment's fractional-day truncation + JS↔Python float), which is astrologically negligible and documented (see [`horosa-skill/docs/v091-fidelity-spotcheck.md`](./horosa-skill/docs/v091-fidelity-spotcheck.md)). To prove a specific input matches the Horosa desktop UI field-for-field, put Horosa's golden snapshot for that input into fixtures and diff.
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## FAQ / boundaries
 
+**Do I need to be online?** Only to install: the offline runtime (about 730 MB) is downloaded once from GitHub Releases, with resume and mirrors. After that, charts, place lookup and the record store all run on your machine, and nothing is uploaded.
+
+**Why not just ask ChatGPT or Claude to cast the chart?** Language models get solar terms, true solar time and ephemeris positions wrong, and the mistakes are hard to spot. Here the Horosa engine computes and the AI only reads the result; missing birth data, place, time zone or school settings are asked for instead of guessed, and every result carries a technique card that says which settings were used and who computed it.
+
+**Which systems are supported?** macOS (Apple silicon) and Windows (x64) get the full offline runtime. Linux, Intel Macs and Docker get the 7 MB JS engine (BaZi, Liu Yao, Da Liu Ren, tarot, almanac and more); the rest goes through the MCP gateway to a machine that has the full runtime. See [Quick start](#quick-start).
+
+**Can I use it without installing?** Yes, through the [Horosa 星阙 plugin in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b): free, no sign-up, 23 common calculation tools. The full 119 techniques, local memory and report export need this repo.
+
 **Why isn't the release a pure cloud build?** Because the full runtime depends on locally maintained runtime sources and platform runtimes. Keeping the repo light is a goal, but the full runtime still needs reliable local packaging inputs — hence "light repo + heavy release + explicit verification".
 
-**Why keep stressing `export_snapshot`?** Because one of the project's core values is "let the AI stably consume Xingque output". Without this contract the AI can only read loose text, and retrieval / comparison / write-back / evaluation all become brittle.
+**Why keep stressing `export_snapshot`?** Because one of the project's core values is "let the AI stably consume Horosa output". Without this contract the AI can only read loose text, and retrieval / comparison / write-back / evaluation all become brittle.
 
 **Why keep both SQLite and JSON?** SQLite handles structured indexing and queries; JSON artifacts handle long-term archival — portable, diffable, reviewable.
 
@@ -635,9 +701,45 @@ The full self-check covers: each tool is callable → returns a uniform envelope
 
 **What's the most important quality signal?** Not badges or screenshots, but whether these five hold at once: tools really call · exports are really stable structured · every answer is really traceable to its technique and settings · results really persist and write back · benchmark / self-check / faithfulness evaluation really keep passing.
 
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
+## Roadmap
+
+- [x] 119 techniques offline, over MCP and CLI
+- [x] Listed on the official MCP Registry; hosted ChatGPT plugin live
+- [ ] Follow every new upstream Horosa release (ongoing)
+- [ ] PyPI channel (`uvx horosa-skill …`): code ready, not yet live
+
+Feature requests are welcome in [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions).
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
+## Contributing
+
+Issues, ideas in [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions), and PRs following [CONTRIBUTING.md](./CONTRIBUTING.md) are all welcome.
+
+<a href="https://github.com/Horace-Maxwell/horosa-skill/graphs/contributors"><img src="https://contrib.rocks/image?repo=Horace-Maxwell/horosa-skill" alt="Contributors" /></a>
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
+## Star History
+
+<a href="https://star-history.com/#Horace-Maxwell/horosa-skill&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Horace-Maxwell/horosa-skill&type=Date&theme=dark" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Horace-Maxwell/horosa-skill&type=Date" width="100%" />
+  </picture>
+</a>
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
 ## More from the author
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**: a self-hosted daily briefing agent that reads ~400 sources overnight and messages you one short, checked brief with links each morning.
+- **Horosa 星阙 desktop workstation**: [Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
+- **[UI-Evaluator](https://github.com/Horace-Maxwell/UI-Evaluator)**: an agent skill that reviews web interfaces
+
+<div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 <br/>
 

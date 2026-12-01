@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.53.2-dev (2026-11-30) | 按 FactPack 手册做公开展示：社交预览图把技法数画进位图，没有守卫会盯；用 `gh api markdown` 核 README 时徽章全竖排，是 gfm 评论模式把软换行渲成 `<br>` | 位图的 HTML 源进 COUNT_DOCS；核 README 渲染用 `mode: markdown` |
 | v0.53.2-dev (2026-11-24) | v0.53.1 发版后 runtime-matrix macOS lane 红 1：`test_tarot_engine_settings_reach_the_engine` 断言「大牌数字」计时有「个月内」，缺省真随机下另取大牌抽到愚者（0）就是「此事难成于期内」，约 1/22；48926308 把其它起卦 live 用例改了确定性档，漏了这条（real_js，离线 CI 也会抽中） | 走生辰种子档 + 断言 `cast_method == birth_fields`（去掉即确定性红）；AGENTS 真随机条补「断言具体内容走确定性档」 |
 | v0.53.2-dev (2026-11-24) | Windows 复验 v0.53.1 候选：本机门禁镜像 `run_ci_gates.py` 26 步红 1（export-contract mirror 要 aiExport.js），182 条 [upstream-checkout] 测试静默跳过——v0.51.0 起 CI 先浅取钉住的公开上游、设 HOROSA_SOURCE_ROOT，镜像没跟上；mac 维护机有 vendored 树看不见 | `ensure_upstream` 照 ci.yml 取同一份到 `.upstream/horosa-public`（LF、复用、离线 `--no-upstream`）。接上上游后又露出两处 Windows 专属坏：revendor relocate 写反斜杠说明符（112 条假漂移）、五条上游对照用例把裸盘符路径拼进 .mjs import；各修各守 |
 | v0.53.1 (2026-11-24) | v0.53.0 发布后实测：六爻代摇（蓍草 / 掷钱）的正文是一卦、data.lines 与重开配方是另一卦——补卦辞的第二遍 JS 仍带 castMethod、不带 lines，又摇了一次；只在后端回卦辞时出现，原测试只比结构化卦码，因错误的原因通过 | 第二遍钉第一遍的六爻；测试改比快照正文的六爻与重开后的整份快照（负向对照：旧 runner 两例全红） |
@@ -276,6 +277,14 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.53.2-dev / 2026-11-30 — 公开展示：位图里的技法数没人盯；gfm 渲染把徽章排成一竖列
+
+- **现象**：按 `PUBLICIZE-PLAYBOOK.md`（样板 FactPack）给仓库做社交预览图和双语首屏。预览图写了「119 techniques」，而计数守卫只扫 COUNT_DOCS 里的文本文件，
+  技法数一变，PNG 和它的 HTML 源会一直陈旧。用 `gh api markdown`（`mode: gfm`）渲染 README 核首屏时，flat 徽章一行一个排成竖列。
+- **根因**：位图不可扫；它的源 `docs/assets/src/social.html` 不在 COUNT_DOCS。`gfm` 是 GitHub 评论模式，软换行渲成 `<br>`；README 页面走的是 `markdown` 模式。
+- **守卫**：`social.html` 进 COUNT_DOCS；负向对照把 119 改成 118 → `verify_docs_sync` 红两行，改回 → ok。重渲脚本 `docs/assets/src/render.sh` 同时出社交预览图和两张真实盘图。
+- **规则**：写了计数的位图，源文件必须在计数守卫视野里；核 README 渲染用 `mode: markdown`，再用无头 Chrome 截图看。
 
 ### v0.53.2-dev / 2026-11-24 — 塔罗设置用例在缺省真随机下约 1/22 偶发红
 

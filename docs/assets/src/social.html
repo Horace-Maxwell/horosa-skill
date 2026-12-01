@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- 社交预览图源文件（1280×640）。改完跑 `sh docs/assets/src/render.sh` 重渲 docs/assets/social-preview.png。
+     技法数写在这里，verify_docs_sync.py 的 COUNT_DOCS 会盯它；数字一变，改这里并重渲 PNG。 -->
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #0A0A0A; }
+  body {
+    width: 1280px; height: 640px; padding: 64px 76px;
+    display: grid; grid-template-rows: auto 1fr auto;
+    background: radial-gradient(ellipse at 18% 0%, #1d1a15 0%, #0A0A0A 62%);
+    color: #F4EEE2;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+  }
+  .brand { display: flex; align-items: center; gap: 28px; }
+  .brand img { width: 112px; height: 112px; border-radius: 26px; }
+  h1 { font-size: 84px; font-weight: 800; letter-spacing: -0.035em; line-height: 1; }
+  h1 span { color: #E8C486; }
+  .zh { font-family: "Songti SC", STSong, serif; font-size: 52px; font-weight: 700; color: #E8C486; margin-top: 46px; letter-spacing: 0.04em; }
+  .tag { font-size: 34px; font-weight: 600; line-height: 1.25; margin-top: 18px; max-width: 1120px; color: #F4EEE2; }
+  .tag em { font-style: normal; color: #B9AE9A; font-weight: 500; }
+  .facts { display: flex; gap: 12px; align-items: center; }
+  .chip {
+    white-space: nowrap; font: 600 19px ui-monospace, "SF Mono", Menlo, monospace;
+    padding: 10px 16px; border-radius: 12px; border: 1px solid #3a342b; background: #15130f; color: #CFC5B3;
+  }
+  .chip b { color: #E8C486; }
+</style>
+<div class="brand">
+  <img src="../brand/horosa-icon-256.png" alt="">
+  <h1>Horosa <span>Skill</span></h1>
+</div>
+<div>
+  <div class="zh">地表最强全能玄学术数Skill</div>
+  <div class="tag">119 techniques your AI can call. <em>Western astrology, Bazi, Zi Wei, Liu Ren, Qimen and more, computed locally by the Horosa engine.</em></div>
+</div>
+<div class="facts">
+  <span class="chip"><b>119</b> techniques</span>
+  <span class="chip">MCP · CLI</span>
+  <span class="chip">Claude · Codex · Cursor</span>
+  <span class="chip">offline · macOS / Windows</span>
+  <span class="chip">AGPL-3.0</span>
+</div>
