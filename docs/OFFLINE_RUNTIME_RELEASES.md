@@ -150,17 +150,17 @@ See [`runtime-manifest.example.json`](./runtime-manifest.example.json).
 
 For the embedded payload manifest, see [`RUNTIME_MANIFEST_SPEC.md`](./RUNTIME_MANIFEST_SPEC.md).
 
-## PyPI（v0.36.0 通道就绪、**尚未开通**；开通后 `uvx horosa-skill`）
+## PyPI（2026-12-02 自 0.53.1 开通；`uvx horosa-skill`）
 
-- 状态（2026-09-04）：v0.36.0 发布时 publish-pypi 的 build 作业已绿，publish 作业因 pypi.org 侧尚无项目/Trusted Publisher 而失败（预期）；维护者决定暂缓，GitHub Release 仍是安装渠道。开通只需下面的一次性步骤，之后手动 dispatch 一次即可补发 0.36.0。
+- 状态：通道自 v0.36.0（2026-09-04）就绪；2026-12-02 维护者配好 pending publisher，在 tag `v0.53.1` 上 dispatch（先 `dry_run=true` 再正式）发出 0.53.1（wheel + sdist），https://pypi.org/project/horosa-skill/ 。
 
-- 通道：`.github/workflows/publish-pypi.yml`——GitHub Release **published** 自动触发（与 darwin 半同一次发布）或手动
-  dispatch（`dry_run=true` 只构建校验不上传）。认证走 PyPI Trusted Publishing（OIDC），仓库不存任何 token。
-- **一次性人工步骤**（维护者）：在 PyPI 创建 `horosa-skill` 项目并添加 pending publisher（owner `Horace-Maxwell`、
-  repo `horosa-skill`、workflow `publish-pypi.yml`、environment `pypi`）；GitHub 仓库 Settings → Environments 建 `pypi`。
-  没做之前 publish 步骤 403——可见失败，不是静默跳过。
+- 通道：`.github/workflows/publish-pypi.yml`——`release-runtime.yml` 的 publish job 翻公开后显式 dispatch（`--ref <tag>`；
+  GITHUB_TOKEN 翻公开产生的 published 事件不触发它），或手动 `gh workflow run publish-pypi.yml --ref <tag>`（`dry_run=true` 只构建校验不上传）。
+  从 tag dispatch 时同样断言 pyproject 版本 == tag。PyPI 版本不可覆盖，同一版本重发会失败。认证走 PyPI Trusted Publishing（OIDC），仓库不存任何 token。
+- 授权（已完成，2026-12-02）：PyPI 上的 trusted publisher 是 owner `Horace-Maxwell`、repo `horosa-skill`、workflow `publish-pypi.yml`、
+  environment `pypi`；GitHub 仓库有 environment `pypi`。改工作流文件名或 environment 名会让 publish 步骤 403。
 - 守卫：`scripts/verify_wheel_contents.py`（CI + 发布前）重建 wheel 并断言知识包/bench/闸表/Windows 启动模板/入口点
-  都在；`verify_server_json.py` 锁 `server.json` 的 pypi 条目与 `pyproject` 的 name/version；发布工作流断言
+  都在；`verify_server_json.py` 锁 `server.json`（目前只登记 mcpb；pypi 条目要等 PyPI 上那一版的 README 带 `mcp-name:` 标记，标记自 0.53.1 之后的版本起在 `horosa-skill/README.md`）；发布工作流断言
   pyproject 版本 == release tag。
 - wheel **不含** `horosa-core-js`：它随离线 runtime payload 分发（manifest `artifacts.horosa_core_js_root`），0.50.0 起另有平台无关的
   独立资产 `horosa-core-js-v<ver>.tar.gz`（清单顶层 `core_js` 条目；没有 runtime 归档的平台 `install` 自动装它，`install --engine-only` 任何平台可装，
@@ -169,5 +169,5 @@ For the embedded payload manifest, see [`RUNTIME_MANIFEST_SPEC.md`](./RUNTIME_MA
   （draft + 触发 `release-runtime.yml`：派生 Windows 半、双平台清单、真机矩阵）→ 提交 `server.json` 的 mcpb sha 回填（来自这一次 draft 构建）→
   `sync_windows_release.py --check --tag vX --draft` [OK] → `gh workflow run release-runtime.yml -f version=X -f publish=true -f run_matrix=true`
   （转公开；publish 前 `verify_matrix_digests.py` 比对三条 lane 装的 sha 与 draft 资产 digest（v0.38.1 R5）；
-  GITHUB_TOKEN 产生的 published 事件**不**触发下游 workflow，completeness 由 publish job 显式 dispatch，publish-pypi 开通后同理）→
+  GITHUB_TOKEN 产生的 published 事件**不**触发下游 workflow，completeness 与 publish-pypi 都由 publish job 显式 dispatch）→
   `--check` 公开 latest → publish job 再 dispatch 一次 release 模式矩阵（真 https 下载）→ `uvx --from <wheel URL> horosa-skill --version` 烟测。

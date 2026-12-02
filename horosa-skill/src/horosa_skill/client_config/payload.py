@@ -270,12 +270,11 @@ def _build_client_config_payload(
             "docs": "docs/INSTALL_RESTRICTED_NETWORK.md（镜像 / API 直链 / 离线搬运）",
         })
     elif launcher_key == "uvx":
-        # PyPI 分发（v0.36.0 C4）：不需要源码 checkout；离线 runtime 仍由 `uvx horosa-skill install` 装到默认目录。
+        # PyPI 分发（v0.36.0 C4 就绪，2026-12-02 自 0.53.1 开通）：不需要源码 checkout；离线 runtime 仍由 `uvx horosa-skill install` 装到默认目录。
         stdio_command = [*uvx_command, *(("--from", f"horosa-skill[{VECTORS_EXTRA}]") if vectors else ()),
                          "horosa-skill", "serve", "--transport", "stdio"]
     elif launcher_key == "uvx-git":
-        # 🔴 PyPI 尚未开通（`pip install horosa-skill` 现在是 404），所以 `uvx` 那条今天还跑不通。
-        # 直接从 Git 装是**当下唯一可用的零安装路径**；钉当前版本 tag 让配置可复现。
+        # 直接从 Git 装：免 PyPI、钉当前版本 tag 让配置可复现（PyPI 开通前它是唯一的零安装路径）。
         git_source = f"git+https://github.com/Horace-Maxwell/horosa-skill@v{__version__}#subdirectory=horosa-skill"
         stdio_command = [
             *uvx_command, "--from", vectors_source(git_source) if vectors else git_source,

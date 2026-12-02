@@ -331,14 +331,15 @@ def _errors_of(check, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: di
     return errors
 
 
-def test_pypi_install_claims_are_caught_unless_marked_not_live() -> None:
-    assert docs.pypi_claim_errors("README.md", "手工起也行：`pip install horosa-skill` 后 serve") , "旧 README 的这行必须红"
-    assert docs.pypi_claim_errors("README.md", "```\nuvx horosa-skill serve --transport stdio\n```")
-    assert docs.pypi_claim_errors("README.md", 'uvx --from "https://x/horosa_skill-0.38.0-py3-none-any.whl" horosa-skill serve') == []
-    assert docs.pypi_claim_errors("README.md", 'pip install "https://x/horosa_skill-0.38.0-py3-none-any.whl"') == []
-    assert docs.pypi_claim_errors("README.md", "> PyPI 通道（`uvx horosa-skill …`）已就绪但暂未开通") == []
-    assert docs.pypi_claim_errors("README.md", "The PyPI channel (`uvx horosa-skill …`) is wired but not yet live") == []
-    assert docs.pypi_claim_errors("README.md", "run `uvx horosa-skill-other` or uvx horosa-skillet") == []
+def test_stale_pypi_not_live_claims_are_caught() -> None:
+    """PyPI 自 0.53.1 开通：「暂未开通 / not yet live」反倒成了过时说法，必须红；装包命令本身不再红。"""
+    assert docs.pypi_claim_errors("README.md", "> PyPI 通道（`uvx horosa-skill …`）已就绪但暂未开通"), "旧 README 的这行必须红"
+    assert docs.pypi_claim_errors("README.md", "The PyPI channel (`uvx horosa-skill …`) is wired but not yet live")
+    assert docs.pypi_claim_errors("AGENTS.md", "发布件 … SHA256SUMS；PyPI 暂缓。")
+    assert docs.pypi_claim_errors("README.md", "```\nuvx horosa-skill serve --transport stdio\n```") == []
+    assert docs.pypi_claim_errors("README.md", "手工起也行：`pip install horosa-skill` 后 serve") == []
+    assert docs.pypi_claim_errors("README.md", "零安装（无需 git、无需 PyPI）") == []
+    assert docs.pypi_claim_errors("README.md", "这个功能暂缓，与发布渠道无关") == []
 
 
 def test_real_docs_carry_no_pypi_install_claims() -> None:

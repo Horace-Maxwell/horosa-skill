@@ -150,7 +150,15 @@ uv run horosa-skill selfcheck    # 活体验证：起一张盘 → 存 → 读�
 uv run horosa-skill serve        # 启动本地 MCP（默认 http://127.0.0.1:8765/mcp）
 ```
 
-不想 clone 源码？**零安装（无需 git、无需 PyPI）**——每个发布页都附带纯 Python wheel，`uvx` 直接从 URL 起，
+不想 clone 源码？最短的是 [PyPI](https://pypi.org/project/horosa-skill/)（自 0.53.1 起上架）：
+
+```bash
+uvx horosa-skill install                  # 装离线 runtime（同上）
+uvx horosa-skill doctor                   # 体检
+uvx horosa-skill serve --transport stdio  # 给客户端直连；`client config --launcher uvx` 生成对应配置
+```
+
+要钉死版本或走镜像，用**发布页 wheel（无需 git）**——每个发布页都附带纯 Python wheel，`uvx` 直接从 URL 起，
 `HOROSA_RUNTIME_MIRROR` 对 wheel 与 runtime 一并生效：
 
 ```bash
@@ -162,7 +170,6 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 ```
 
 > github.com 直连不通（镜像 / API 直链 / U 盘离线搬运 / 代理与企业证书）见 [docs/INSTALL_RESTRICTED_NETWORK.md](./docs/INSTALL_RESTRICTED_NETWORK.md)。
-> PyPI 通道（`uvx horosa-skill …`）已就绪但**暂未开通**（等维护者完成一次性 Trusted Publisher 配置），开通后命令更短、行为不变。
 
 <details>
 <summary><b>Linux / Intel Mac / Docker（实验）</b></summary>
@@ -176,7 +183,7 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > 仓库附带**实验性**的 `horosa-skill/Dockerfile` + `docker-compose.yml`（网关镜像：自带钉版本的 Node 与 JS 引擎，容器内没有离线 runtime，
 > 必须设上面两个变量；绑 0.0.0.0 必须给 `HOROSA_MCP_TOKEN`；以非 root 的 10001 运行，数据在卷 `horosa_skill_data_v2:/data`，
 > compose 只在宿主回环上发布端口。从旧卷迁移：`docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`）；
-> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（PyPI 尚未开通，装的是发布页的 wheel）。
+> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
 
 </details>
 
@@ -271,7 +278,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 </details>
 
 `--surface full` / `--surface compact` 可覆盖默认；`--launcher uvx-git` 生成免 checkout 的
-零安装命令（`uvx --from "git+…#subdirectory=horosa-skill"`，PyPI 通道尚未开通）。
+零安装命令（`uvx --from "git+…#subdirectory=horosa-skill"`），`--launcher uvx` 则直接从 PyPI 起。
 
 ### 平台
 
@@ -712,7 +719,7 @@ macOS（Apple 芯片）和 Windows（x64）有完整离线 runtime。Linux、Int
 - [x] 119 个技法离线可用，MCP 与 CLI 两种接入
 - [x] 官方 MCP Registry 收录；ChatGPT 托管插件上线
 - [ ] 跟随星阙上游每个新版本同步（持续进行）
-- [ ] PyPI 通道（`uvx horosa-skill …`）：代码已就绪，尚未开通
+- [x] PyPI 上架（`uvx horosa-skill …`，自 0.53.1）
 
 想要的功能可以在 [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions) 提。
 

@@ -666,26 +666,23 @@ def check_platform_table() -> None:
 # saying "仓库暂不提供 Dockerfile / No Dockerfile is shipped yet" (v0.38.0 audit). A doc that denies a
 # tracked file is worse than silence: an agent trusts it and never looks.
 
-# --- 3d. PyPI is not open: no doc may hand the user `pip install horosa-skill` / bare `uvx horosa-skill` (v0.38.1 C2) ---
-# 「PyPI 通道尚未开通」是当前事实：README 曾教 `pip install horosa-skill`（404）。提到未来形态可以，但整行必须带
-# 「尚未开通 / not yet live」一类标记；命令形态一律要 wheel URL / git 直链 / `--from`。
-PYPI_NOT_LIVE_MARKERS = ("未开通", "not yet live", "not open yet", "not yet open", "not open", "尚未上线", "暂缓")
+# --- 3d. PyPI is live (since 0.53.1, 2026-12-02): no doc may still say it is not open ---
+# v0.38.1 C2 起这条闸反过来守「PyPI 未开通」：README 教过 `pip install horosa-skill`（当时 404）。2026-12-02 开通后，
+# 过时的反而是「PyPI 尚未开通 / not yet live」这类话——客户端审计、README、发布手册都写过。凡提到 PyPI 的行再带
+# 「未开通 / not yet live」一类标记就红。docs/LESSONS.md 是历史记录，不扫。
+PYPI_NOT_LIVE_MARKERS = ("未开通", "not yet live", "not open yet", "not yet open", "not open", "尚未上线", "暂缓", "not published")
 PYPI_CLAIM_DOCS = (
     "README.md", "README_EN.md", "horosa-skill/README.md", "skills/horosa-agent/SKILL.md",
     ".agents/skills/horosa-agent/SKILL.md", "CLAUDE.md", "AGENTS.md",
 )
-_BARE_UVX = re.compile(r"(?:^|[`\s(])uvx horosa-skill(?=[\s`)]|$)")
+PYPI_HISTORY_DOCS = frozenset({"docs/LESSONS.md"})
 
 
 def pypi_claim_errors(rel: str, text: str) -> list[str]:
     found: list[str] = []
     for lineno, line in enumerate(text.splitlines(), 1):
-        if any(marker in line for marker in PYPI_NOT_LIVE_MARKERS):
-            continue
-        if "pip install horosa-skill" in line:
-            found.append(f"{rel}:{lineno}: `pip install horosa-skill` points at PyPI, which is not open — use the release wheel URL")
-        if _BARE_UVX.search(line) and "--from" not in line:
-            found.append(f"{rel}:{lineno}: bare `uvx horosa-skill` needs PyPI — write `uvx --from \"<wheel URL>\" horosa-skill …`")
+        if "pypi" in line.lower() and any(marker in line for marker in PYPI_NOT_LIVE_MARKERS):
+            found.append(f"{rel}:{lineno}: says PyPI is not open — horosa-skill is on PyPI since 0.53.1 (2026-12-02)")
     return found
 
 
@@ -693,9 +690,10 @@ def check_no_pypi_install_claims() -> None:
     docs = [ROOT / rel for rel in PYPI_CLAIM_DOCS]
     docs += sorted((ROOT / "docs").glob("*.md")) + sorted((ROOT / "horosa-skill" / "examples" / "clients").glob("*.md"))
     for path in docs:
-        if not path.exists():
+        rel = path.relative_to(ROOT).as_posix()
+        if not path.exists() or rel in PYPI_HISTORY_DOCS:
             continue
-        for problem in pypi_claim_errors(path.relative_to(ROOT).as_posix(), read(path)):
+        for problem in pypi_claim_errors(rel, read(path)):
             err(problem)
 
 

@@ -196,13 +196,8 @@ def _audit_client_entry(
                 "detail": f"配置钉的是 v{pinned.group(1)}，本机 horosa-skill 是 v{__version__}。",
                 "fix": "重跑 `horosa-skill client config --format <client> --launcher uvx-wheel --write <配置>`（或 `setup`）让 URL 跟上版本。",
             })
-    if command.endswith("uvx") and ("--from" not in args or "horosa-skill[vectors]" in args):
-        problems.append({
-            "code": "pypi_not_published",
-            "detail": "`uvx horosa-skill` 依赖 PyPI，而本项目的 PyPI 通道尚未开通。",
-            "fix": "用 `uvx --from \"git+https://github.com/Horace-Maxwell/horosa-skill@v<版本>"
-                   "#subdirectory=horosa-skill\" horosa-skill`，或本地 checkout 走 `uv run --directory`。",
-        })
+    # 2026-12-02 起 PyPI 已开通（0.53.1）：裸 `uvx horosa-skill` / `--from horosa-skill[vectors]` 都是合法启动器，
+    # 原先的 `pypi_not_published` 告警随之撤掉。
     if client == "codex":
         # 缺省 = Codex 默认 startup 10 s / tool 60 s：首次冷启动要解压 runtime、择日扫描本来就几分钟——
         # 「一堆报错」（issue #18）最像的成因就是这两个没写。此前只在**写了且太短**时才报（v0.38.0 B2 补缺席分支）。

@@ -1168,7 +1168,7 @@ def client_check(
     """看每个客户端**实际写着什么**，而不是我们建议它写什么。
 
     🔴 `client config` 只会打印「应该长什么样」。用户配错时（占位符没展开、缺 --transport stdio、
-    目录搬了、Codex 超时是默认的 10/60 秒、`uvx horosa-skill` 指着还没开通的 PyPI）唯一的症状是
+    目录搬了、Codex 超时是默认的 10/60 秒）唯一的症状是
     客户端里安静地少了这个 server —— 没有任何一处会告诉他们哪一步错了。
     """
     _print_json(_client_check_report([client] if client else list(_CLIENT_NAMES), config_path))
@@ -1236,7 +1236,7 @@ def client_config(
         help=(
             "How the client starts the server: `uv` (source checkout) / `uvx-wheel` (zero-install from the "
             "release wheel asset — no git, no PyPI; honours HOROSA_RUNTIME_MIRROR) / `uvx-git` (zero-install "
-            "from this repo; needs git + github.com) / `uvx` (PyPI, not live yet). "
+            "from this repo; needs git + github.com) / `uvx` (PyPI, unpinned: always the latest release). "
             "Default: `uv` inside a source checkout, otherwise `uvx-wheel` (same as setup). "
             "mcporter/openclaw formats always use the checkout."
         ),

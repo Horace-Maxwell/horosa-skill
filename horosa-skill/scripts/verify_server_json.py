@@ -9,8 +9,8 @@ v0.41.0 adds the rules the registry only enforces at PUBLISH time — its `/v0/v
 `mcp-publisher validate`) answered `valid:true` for our old pypi+mcpb file that a real publish would reject:
 - the namespace must spell the GitHub owner exactly as GitHub does (`io.github.Horace-Maxwell/…`): the OIDC grant
   is `io.github.<repository_owner>/*` and the permission check is a case-sensitive prefix match (registry issue #689);
-- no `pypi` package while PyPI is not published (the registry requires the package to exist and carry an
-  `mcp-name:` marker in its README);
+- no `pypi` package yet (the registry requires that version to exist on PyPI and carry an `mcp-name:` marker in
+  its README; PyPI is live since 0.53.1 but that release has no marker and the pipeline does not order PyPI first);
 - `_meta…/publisher-provided` ≤ 4096 bytes; mcpb identifiers are tag-pinned GitHub release URLs.
 The facts and their sources: contracts/third_party_facts.json `mcp-registry.publish`.
 """
@@ -113,10 +113,12 @@ def server_json_problems(payload: dict, *, pyproject_text: str | None = None) ->
         if registry_type not in {"npm", "pypi", "nuget", "cargo", "oci", "mcpb"}:
             errors.append(f"registryType must be a real distribution channel, got {registry_type!r}")
         if registry_type == "pypi":
-            # v0.41.0：PyPI 通道未开通（维护者暂缓）。注册表发布时要求包真实存在且 README 带 `mcp-name:` 标记，
-            # 留着这一条 = 整条记录发不出去（/v0/validate 却说 valid）。开通 PyPI 时连同 pyproject 锁步一起恢复。
+            # v0.41.0 起禁 pypi 条目：注册表发布时要求那一版已在 PyPI 且其 README 带 `mcp-name:` 标记（/v0/validate 却说 valid）。
+            # 2026-12-02 PyPI 已开通，但 0.53.1 的 PyPI README 没有标记（标记从下一版起在 horosa-skill/README.md），而且
+            # release-runtime 里 mcp-registry 与 publish-pypi 是并行的——先把「PyPI 先到、注册表后登」排好序再放开这一条。
             errors.append(
-                "packages[%d] is a pypi package but PyPI is not published — the registry rejects it at publish time; "
+                "packages[%d] is a pypi package — the registry needs that version on PyPI with an `mcp-name:` README marker "
+                "before it is listed, and the release pipeline does not order PyPI before the registry yet; "
                 "list the mcpb bundle only" % index
             )
         if registry_type == "mcpb":
