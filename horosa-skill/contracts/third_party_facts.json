@@ -903,6 +903,21 @@
         "README.md",
         "README_EN.md"
       ]
+    },
+    {
+      "id": "pypi.trusted-publishing",
+      "subject": "pypi",
+      "fact": "horosa-skill is on PyPI since 0.53.1 (first upload 2026-12-02 01:21 UTC, run 46786594484). Publishing uses PyPI Trusted Publishing (GitHub OIDC, no API token): the project was created through a pending publisher bound to owner Horace-Maxwell / repo horosa-skill / workflow file publish-pypi.yml / environment pypi, so renaming the workflow file or the environment makes the upload 403. PyPI never accepts a second upload of the same filename (no overwrite, even after deletion), so a version is published once. The PyPI project page renders horosa-skill/README.md (pyproject `readme`); 0.53.1's carries no `mcp-name:` marker.",
+      "source_url": "https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/",
+      "verified_on": "2026-12-01",
+      "affects": [
+        ".github/workflows/publish-pypi.yml",
+        ".github/workflows/release-runtime.yml",
+        "horosa-skill/scripts/verify_server_json.py",
+        "docs/OFFLINE_RUNTIME_RELEASES.md",
+        "README.md",
+        "README_EN.md"
+      ]
     }
   ]
 }

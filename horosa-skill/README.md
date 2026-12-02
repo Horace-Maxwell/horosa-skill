@@ -1,5 +1,7 @@
 # Horosa Skill Core
 
+<!-- mcp-name: io.github.Horace-Maxwell/horosa-skill -->
+
 `horosa-skill` 是这个仓库真正可运行的核心子项目。它把星阙 / Horosa 的本地算法、AI 导出协议、离线 runtime、MCP 暴露层和本地数据管理统一进一个 Python 包里。
 
 如果根目录 README 讲的是“这个项目是什么”，这里讲的是“这个包具体能做什么”。

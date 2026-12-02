@@ -118,7 +118,7 @@ jobs:
         working-directory: ./horosa-skill
         run: uv run python scripts/verify_mcpb_manifest.py
       - name: Zero-install path works (uvx --from git+…#subdirectory)
-        # 🔴 `#subdirectory=` 是 README 与 server.json 里给用户的唯一零安装命令（PyPI 未开通）。
+        # 🔴 `#subdirectory=` 是 `--launcher uvx-git` 给用户的免 PyPI 零安装命令（PyPI 自 0.53.1 开通后仍保留这条）。
         # 用 file:// 指向本 checkout：不上网、不依赖 tag 已推送，但把「subdirectory 语法解析得对吗」
         # 这一条真的跑一遍 —— 写错时的症状是用户端一句 `Distribution not found`。
         # 🔴 URL 里必须钉一个 rev。actions/checkout 的工作树没有 `refs/remotes/origin/HEAD`，

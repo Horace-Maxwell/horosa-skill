@@ -179,11 +179,11 @@ def test_client_check_catches_a_moved_checkout() -> None:
     assert "directory_missing" in codes
 
 
-def test_client_check_catches_uvx_against_unpublished_pypi() -> None:
-    """PyPI 通道尚未开通 —— `uvx horosa-skill` 的症状是客户端里安静地少了这个 server。"""
+def test_client_check_accepts_bare_uvx_now_that_pypi_is_live() -> None:
+    """PyPI 自 0.53.1 开通（2026-12-02）：裸 `uvx horosa-skill` 是合法启动器，不再报 `pypi_not_published`。"""
     codes = _audit({"command": "/usr/local/bin/uvx",
                     "args": ["horosa-skill", "serve", "--transport", "stdio"]})
-    assert "pypi_not_published" in codes
+    assert "pypi_not_published" not in codes and "missing_transport" not in codes
 
 
 def test_client_check_catches_codex_default_timeouts() -> None:

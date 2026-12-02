@@ -45,7 +45,7 @@ def test_checked_in_server_json_passes_the_publish_time_rules() -> None:
     ("mutate", "needle"),
     [
         (lambda d: d.update(name="io.github.horace-maxwell/horosa-skill"), "case-sensitive"),
-        (lambda d: d["packages"].append({"registryType": "pypi", "identifier": "horosa-skill", "transport": {"type": "stdio"}}), "PyPI is not published"),
+        (lambda d: d["packages"].append({"registryType": "pypi", "identifier": "horosa-skill", "transport": {"type": "stdio"}}), "is a pypi package"),
         (lambda d: d["_meta"]["io.modelcontextprotocol.registry/publisher-provided"].update(blob="x" * 5000), "exceeds 4KB"),
         (lambda d: d["packages"][0].update(identifier="https://github.com/Horace-Maxwell/horosa-skill/releases/latest/download/horosa-skill.mcpb"), "tag-pinned"),
         (lambda d: d["packages"][0].update(fileSha256="ABC"), "64-char"),
