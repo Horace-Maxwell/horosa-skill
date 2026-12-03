@@ -185,3 +185,28 @@ def test_plain_text_boards_drop_the_text_stroke_like_the_page(tool: str) -> None
     assert not [t for t in texts if 'font-weight="100"' in t]
     if tool == "suzhan":
         assert re.search(r'\sstroke="(?!none")[^"]+"', root), "宿占盘根上的线色要留着（宫格框靠它）"
+
+
+@needs_node
+def test_sanshi_board_draws_the_centre_palace_angan_in_the_centre_square() -> None:
+    """上游 v3.16.0：三式合一盘心空处显示排入中五宫的暗干与推演标记（renderCenterBlock → QimenCellOverlay）。
+    负向对照：adapter 的 centerBlock 不调 ovDomSvg → 中五宫的「辛」与标记一个都不出（v3.16 bundle 下实红过）。"""
+    from horosa_skill.reports.figures import extract_figures
+
+    data = copy.deepcopy(FIXTURE["sanshiunited"])
+    by = {c["palaceNum"]: c for c in data["qimen"]["cells"]}
+    by[5].update(anGan="辛", tuiYanTags=["中"])
+    client = HorosaJsEngineClient(Settings.from_env())
+    client._candidate_engine_roots = lambda: [PKG_ROOT / "horosa-core-js"]  # type: ignore[method-assign]
+    figures = app_charts.attach_app_svgs(extract_figures("sanshiunited", data, "sanshiunited"), "sanshiunited", data, client)
+    svg = next(f["app_svg"] for f in figures if f.get("app_kind") == "sanshi")
+    plain = copy.deepcopy(FIXTURE["sanshiunited"])
+    plain_svg = next(f["app_svg"] for f in app_charts.attach_app_svgs(extract_figures("sanshiunited", plain, "sanshiunited"), "sanshiunited", plain, client)
+                     if f.get("app_kind") == "sanshi")
+    # 只看「加了中五宫暗干才多出来的字」——辛 / 中 在盘面别处本来就有（只核字面会因错误的原因通过，实测过）
+    before = {(x, y, t) for x, y, *_rest, t in TEXT_RE.findall(plain_svg)}
+    added = [(float(x), float(y), t) for x, y, *_rest, t in TEXT_RE.findall(svg) if (x, y, t) not in before]
+    assert {"辛", "中"} <= {t for *_xy, t in added}, added
+    # 盘 720 px，盘心块边长 33.4% ≈ 240 px、居中：新增的字横向落在盘心那一列
+    assert all(240 <= x <= 480 for x, _y, t in added if t in ("辛", "中")), added
+

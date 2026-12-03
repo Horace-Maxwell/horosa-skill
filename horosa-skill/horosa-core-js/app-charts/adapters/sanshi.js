@@ -227,6 +227,9 @@ function centerBlock(out, el, ox, oy) {
       });
     });
   }
+  // 上游 v3.16.0 renderCenterBlock：奇门中五宫在这张盘上没有自己的格子，排入中五宫的暗干与推演标记画在盘心空着的右上 / 左下
+  // （QimenCellOverlay + sanshiCenterGeometry，字框相对盘心块）——此前转换器只认四课 / 三传，这一层整个丢掉。
+  out.push(ovDomSvg(el, x, y, styleOf));
 }
 
 function topBox(out, top, y0) {

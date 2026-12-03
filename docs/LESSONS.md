@@ -293,6 +293,9 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
   - 占星地图新增的两块正文（阿拉伯点线、寻宝图评分）在 skill 里没有入口。
   - （全量 pytest 抓到，审计没抓到）塔罗报告盘图的逆位牌不再倒转：上游把 `rotate(180deg)` 从 `.horosa-tarot-card-face` 挪到内层
     `.horosa-tarot-card-visual`（只倒图案、牌名保持正向），重画的 adapter 还在外层找。adapter 从没在注释里引过 `spreadViews.js`，所以审计看不到它。
+  - （用户要求复查时抓到）两条结论写错了：`SanshiUnitedBoard.js` 记成「中宫为既有版式、port_unchanged」，实际上游在盘心新画了中五宫暗干，
+    adapter 的 `centerBlock` 只转四课 / 三传，这一层被整个丢掉；`skyAt.js` 套了「其余差异为页面 UI」的批量说明，实际 sky_at 多了日心 / 行星心与天象搜索两种模式。
+    根因是 64 条「文件级命中、文件内函数另有结论」的说明是脚本批量生成的，没逐个看文件里新增的 JSX 渲染和工具 schema。
 - **根因**：
   - 上游取农历的桥（`preciseCalcBridge.ensureYearGZByLunar`）会给后端 `/nongli/time` 补 `dayBoundaryLunar`，`yinpanTimeJu` 读的正是它。
     skill 的奇门路径直接把后端农历交给 `calcDunJia`，跳过了这座桥。这次没有函数「被抄错」，是**少走了一层上游胶水**。
@@ -306,6 +309,7 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
   `test_qizhengzeri_scan_sends_node_mode_v316`（负向对照：旧 runner 红）。审计台账 `contracts/upstream_port_audit.json` 391 条逐条结论。
 - **规则**：移植上游函数时，连它的**入参是怎么准备的**一起核（取数桥、缓存层补的键）。碰到一张镜像表就整表对拍，不只核变了的那一项。
   后端 diff 要看请求键和缺省值，缺省翻转等于结果变了。重画上游组件的 adapter 要在注释里写明它照的是哪个上游文件，审计才盯得住。
+  文件级命中的结论不能批量套话：逐个看新增的渲染（JSX 新元素）、新导出函数、新的后端调用和工具 schema 字段，再下结论。
 
 ### v0.54.0-dev / 2026-12-03 — 奇门快照首行一直是「奇门遁甲方盘（）」
 
