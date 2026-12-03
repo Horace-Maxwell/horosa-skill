@@ -155,8 +155,8 @@ def test_audit_still_sees_version_drift_behind_the_extra(tmp_path: Path) -> None
     assert "launcher_version_drift" in _problems(spec)
 
 
-def test_audit_knows_the_named_extra_still_needs_pypi() -> None:
-    assert "pypi_not_published" in _problems(["--from", "horosa-skill[vectors]", "horosa-skill", "serve", "--transport", "stdio"])
+def test_audit_accepts_the_named_extra_from_pypi() -> None:
+    assert "pypi_not_published" not in _problems(["--from", "horosa-skill[vectors]", "horosa-skill", "serve", "--transport", "stdio"])
 
 
 # ---- setup 流程

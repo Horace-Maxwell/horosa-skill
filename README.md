@@ -5,12 +5,12 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-zh-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/hero-zh-dark.svg" />
   <img src="./docs/assets/readme/hero-zh-light.svg" alt="Horosa Skill — 把星阙 119 个术数 / 占星技法做成任何 AI 都能本地调用的 MCP server 与 CLI" width="100%" />
 </picture>
 
 ### 地表最强全能玄学术数Skill
-### A local-first MCP server &amp; CLI that exposes 119 real astrology &amp; Chinese metaphysics techniques from Horosa (星阙) to any AI client.
+### A local-first MCP server & CLI that exposes 119 real astrology & Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
@@ -24,6 +24,8 @@
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
 <a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+<a href="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill"><img src="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill/badges/score.svg" alt="horosa-skill MCP server on Glama" height="20" /></a>
+<a href="https://mcpservers.org/servers/horace-maxwell/horosa-skill"><img src="https://img.shields.io/badge/mcpservers.org-listed-1c1917?style=flat-square" alt="mcpservers.org" /></a>
 
 **[🚀 快速开始 Quickstart](#快速开始)** · **[🖼 截图 Screenshots](#截图)** · [🧭 技法总览 Techniques](#技法总览) · [🔌 接入客户端 Clients](#接入-ai-客户端) · [❓ 常见问题 FAQ](#常见问题) · [💬 ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
@@ -104,7 +106,7 @@
 ## 架构
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-zh-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-zh-dark.svg" />
   <img src="./docs/assets/readme/architecture-zh-light.svg" alt="Horosa Skill 架构图：AI 客户端 → Horosa Skill 本地进程 → 离线 runtime → 本地存储" width="100%" />
 </picture>
 
@@ -116,7 +118,7 @@ headless JS 层 horosa-core-js（把结果重排成 `aiExport.js` 段结构）�
 ### 一次调用
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-zh-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-zh-dark.svg" />
   <img src="./docs/assets/readme/flow-zh-light.svg" alt="一次调用：提问 → 澄清闸 → 本机起盘 → 读盘 → 溯源 → 归档出报告" width="100%" />
 </picture>
 
@@ -149,7 +151,15 @@ uv run horosa-skill selfcheck    # 活体验证：起一张盘 → 存 → 读�
 uv run horosa-skill serve        # 启动本地 MCP（默认 http://127.0.0.1:8765/mcp）
 ```
 
-不想 clone 源码？**零安装（无需 git、无需 PyPI）**——每个发布页都附带纯 Python wheel，`uvx` 直接从 URL 起，
+不想 clone 源码？最短的是 [PyPI](https://pypi.org/project/horosa-skill/)（自 0.53.1 起上架）：
+
+```bash
+uvx horosa-skill install                  # 装离线 runtime（同上）
+uvx horosa-skill doctor                   # 体检
+uvx horosa-skill serve --transport stdio  # 给客户端直连；`client config --launcher uvx` 生成对应配置
+```
+
+要钉死版本或走镜像，用**发布页 wheel（无需 git）**——每个发布页都附带纯 Python wheel，`uvx` 直接从 URL 起，
 `HOROSA_RUNTIME_MIRROR` 对 wheel 与 runtime 一并生效：
 
 ```bash
@@ -161,7 +171,6 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 ```
 
 > github.com 直连不通（镜像 / API 直链 / U 盘离线搬运 / 代理与企业证书）见 [docs/INSTALL_RESTRICTED_NETWORK.md](./docs/INSTALL_RESTRICTED_NETWORK.md)。
-> PyPI 通道（`uvx horosa-skill …`）已就绪但**暂未开通**（等维护者完成一次性 Trusted Publisher 配置），开通后命令更短、行为不变。
 
 <details>
 <summary><b>Linux / Intel Mac / Docker（实验）</b></summary>
@@ -175,7 +184,7 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > 仓库附带**实验性**的 `horosa-skill/Dockerfile` + `docker-compose.yml`（网关镜像：自带钉版本的 Node 与 JS 引擎，容器内没有离线 runtime，
 > 必须设上面两个变量；绑 0.0.0.0 必须给 `HOROSA_MCP_TOKEN`；以非 root 的 10001 运行，数据在卷 `horosa_skill_data_v2:/data`，
 > compose 只在宿主回环上发布端口。从旧卷迁移：`docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`）；
-> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（PyPI 尚未开通，装的是发布页的 wheel）。
+> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
 
 </details>
 
@@ -270,7 +279,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 </details>
 
 `--surface full` / `--surface compact` 可覆盖默认；`--launcher uvx-git` 生成免 checkout 的
-零安装命令（`uvx --from "git+…#subdirectory=horosa-skill"`，PyPI 通道尚未开通）。
+零安装命令（`uvx --from "git+…#subdirectory=horosa-skill"`），`--launcher uvx` 则直接从 PyPI 起。
 
 ### 平台
 
@@ -283,7 +292,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | Intel Mac | ❌ 不支持载荷；JS 引擎可装（自 0.50.0） | arm64 载荷**不能**在 Rosetta 下跑（内含 JDK/Python 是原生 arm64）；本轮明确不做 x86_64 载荷。`install` 自动只装 JS 引擎（需 Node.js ≥ 20.10），其余技法走网关模式 |
 
 > [!TIP]
-> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，119 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，普通用户无需手改。
+> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，119 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，`glama.json` 声明 [Glama 目录条目](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill)的维护者，普通用户都无需手改。
 
 > [!TIP]
 > **繁体输出**：在 Claude Desktop 扩展设置 / Claude Code 插件设置里勾「繁體中文輸出」，或设 `HOROSA_OUTPUT_SCRIPT=zh-Hant`（香港字形用 `zh-Hant-HK`；`setup --client <名> --output-script zh-Hant` 直接写进客户端配置）。排盘正文、段名、提示与报告转成繁体；回显的入参、设置值、选项、错误码保持原样（AI 原样送回也对得上），不设就是简体、与原来逐字相同。术数用字按 `沖 / 剋 / 曆` 而非 `衝 / 克 / 歷`。
@@ -296,7 +305,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 ## 技法总览
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/techniques-zh-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/techniques-zh-dark.svg" />
   <img src="./docs/assets/readme/techniques-zh-light.svg" alt="114 个技法按门类分布的环形图" width="100%" />
 </picture>
 
@@ -620,7 +629,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 ## 项目结构
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/repo-zh-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/repo-zh-dark.svg" />
   <img src="./docs/assets/readme/repo-zh-light.svg" alt="仓库结构：horosa-skill Python 包、horosa-core-js、contracts、skills、vendor、docs 与各类清单" width="100%" />
 </picture>
 
@@ -711,7 +720,7 @@ macOS（Apple 芯片）和 Windows（x64）有完整离线 runtime。Linux、Int
 - [x] 119 个技法离线可用，MCP 与 CLI 两种接入
 - [x] 官方 MCP Registry 收录；ChatGPT 托管插件上线
 - [ ] 跟随星阙上游每个新版本同步（持续进行）
-- [ ] PyPI 通道（`uvx horosa-skill …`）：代码已就绪，尚未开通
+- [x] PyPI 上架（`uvx horosa-skill …`，自 0.53.1）
 
 想要的功能可以在 [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions) 提。
 

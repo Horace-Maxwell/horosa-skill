@@ -320,6 +320,10 @@ jobs:
       # documented exception, so the completeness guard is dispatched explicitly here.
       - name: Dispatch the completeness guard (release events from GITHUB_TOKEN start no workflows)
         run: gh workflow run release-completeness.yml --repo "${GITHUB_REPOSITORY}"
+      # PyPI went live 2026-12-02 (0.53.1). Same anti-recursion rule, so dispatch it from the tag; its build job asserts
+      # pyproject version == tag. A version already on PyPI fails the upload (versions are immutable) without touching the release.
+      - name: Dispatch the PyPI publish for this tag
+        run: gh workflow run publish-pypi.yml --repo "${GITHUB_REPOSITORY}" --ref "${{ needs.resolve.outputs.tag }}" -f dry_run=false
       - name: Re-check the public latest
         working-directory: ./horosa-skill
         run: uv run python scripts/sync_windows_release.py --check

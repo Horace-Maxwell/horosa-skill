@@ -3,11 +3,10 @@ name: Publish to PyPI
 # v0.36.0 C4：PyPI 是主分发通道（`uvx horosa-skill install/doctor/serve`）。issue #6/#11/#14 的共同门槛都是
 # 「clone + uv sync + 手改配置」——`uvx` 一条命令消掉它。
 #
-# 触发：GitHub Release 发布（与 darwin runtime 半同一次发布）或手动 dispatch。
-# 认证：PyPI Trusted Publishing（OIDC，无 API token）。**一次性人工步骤**（维护者）：在 PyPI 建 `horosa-skill`
-# 项目并添加 pending publisher：owner=Horace-Maxwell / repo=horosa-skill / workflow=publish-pypi.yml /
-# environment=pypi；GitHub 仓库建 environment `pypi`。没做这一步前本工作流会在 publish 步骤 403——
-# 这是预期的、可见的失败，不是静默跳过。
+# 触发：release-runtime.yml 的 publish job 翻公开后 `gh workflow run publish-pypi.yml --ref <tag>`（GITHUB_TOKEN 翻公开产生的
+# release 事件不触发本工作流），或维护者手动 dispatch 同一条命令。`release: published` 留着给人手翻公开的情形。
+# 认证：PyPI Trusted Publishing（OIDC，无 API token）。2026-12-02 已开通（首发 0.53.1）：PyPI 上的 trusted publisher 是
+# owner=Horace-Maxwell / repo=horosa-skill / workflow=publish-pypi.yml / environment=pypi——改文件名或 environment 名会 403。
 #
 # 守卫：发布前 `scripts/verify_wheel_contents.py` 重建 wheel 并断言知识包/bench/闸表/Windows 模板/入口点都在
 # （wheel 装得上但缺数据 = 用户机器上首次查知识就炸）。
@@ -46,10 +45,10 @@ jobs:
         working-directory: ./horosa-skill
         run: uv build
       - name: Assert the built version matches the release tag
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/')
         working-directory: ./horosa-skill
         run: |
-          TAG="${{ github.event.release.tag_name }}"
+          TAG="${{ github.event.release.tag_name || github.ref_name }}"
           VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -1)"
           if [ "v${VERSION}" != "${TAG}" ]; then
             echo "pyproject version ${VERSION} != release tag ${TAG}" >&2

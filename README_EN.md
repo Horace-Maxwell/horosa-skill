@@ -5,12 +5,12 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/hero-en-dark.svg" />
   <img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 119 real astrology and metaphysics techniques, callable by any AI on your own machine" width="100%" />
 </picture>
 
 ### 地表最强全能玄学术数Skill
-### A local-first MCP server &amp; CLI that exposes 119 real astrology &amp; Chinese metaphysics techniques from Horosa (星阙) to any AI client.
+### A local-first MCP server & CLI that exposes 119 real astrology & Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
@@ -24,6 +24,8 @@
 <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-1c1917?style=flat-square" alt="Platforms" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
 <a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
+<a href="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill"><img src="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill/badges/score.svg" alt="horosa-skill MCP server on Glama" height="20" /></a>
+<a href="https://mcpservers.org/servers/horace-maxwell/horosa-skill"><img src="https://img.shields.io/badge/mcpservers.org-listed-1c1917?style=flat-square" alt="mcpservers.org" /></a>
 
 **[🚀 Quickstart 快速开始](#quick-start)** · **[🖼 Screenshots 截图](#screenshots)** · [🧭 Techniques 技法总览](#capability-map-119-tools) · [🔌 Clients 接入客户端](#supported-ai-clients) · [❓ FAQ 常见问题](#faq--boundaries) · [💬 Hosted in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
@@ -80,7 +82,7 @@ License: the repo is published under `GNU AGPL-3.0-only` (root [LICENSE](./LICEN
 ## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-en-dark.svg" />
   <img src="./docs/assets/readme/architecture-en-light.svg" alt="Horosa Skill architecture: AI clients → the local Horosa Skill process → the offline runtime → local storage" width="100%" />
 </picture>
 
@@ -89,7 +91,7 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 ### The life of one call
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-en-dark.svg" />
   <img src="./docs/assets/readme/flow-en-light.svg" alt="One call: ask → clarification gate → local compute → read the snapshot → provenance → archive and report" width="100%" />
 </picture>
 
@@ -154,7 +156,7 @@ Local end-to-end signals:
 ## Capability map (119 tools)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/techniques-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/techniques-en-dark.svg" />
   <img src="./docs/assets/readme/techniques-en-light.svg" alt="The 114 techniques by family" width="100%" />
 </picture>
 
@@ -458,7 +460,15 @@ uv run horosa-skill selfcheck    # live check: cast one chart -> store -> read b
 uv run horosa-skill serve        # start local MCP (default http://127.0.0.1:8765/mcp)
 ```
 
-No checkout needed: **zero-install (no git, no PyPI)** — every release ships a pure-Python wheel, and `uvx` starts
+No checkout needed: the shortest route is [PyPI](https://pypi.org/project/horosa-skill/) (listed since 0.53.1):
+
+```bash
+uvx horosa-skill install                  # install the offline runtime (same as above)
+uvx horosa-skill doctor                   # health check
+uvx horosa-skill serve --transport stdio  # stdio for clients; `client config --launcher uvx` emits matching configs
+```
+
+To pin the version or go through a mirror, use the **release wheel (no git)** — every release ships a pure-Python wheel, and `uvx` starts
 straight from its URL; `HOROSA_RUNTIME_MIRROR` rewrites the wheel URL and the runtime URLs alike:
 
 ```bash
@@ -470,10 +480,9 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # stdio for clients; `
 ```
 
 > Restricted network (mirror prefix / assets API / offline USB / proxies & corporate CAs): see [docs/INSTALL_RESTRICTED_NETWORK.md](./docs/INSTALL_RESTRICTED_NETWORK.md).
-> The PyPI channel (`uvx horosa-skill …`) is wired but **not yet live** (it needs the maintainer's one-time Trusted Publisher setup); once on, the commands get shorter and behave the same.
 
 > [!NOTE]
-> 🐳 **Linux / Intel Mac / Docker (experimental)**: the offline runtime is published for macOS (arm64) and Windows (x64) only. On any other platform `horosa-skill install` (from 0.50.0) installs the **platform-independent JS engine asset** instead (`horosa-core-js-v<version>.tar.gz`, about 7 MB, under the runtime root's `core-js/`; it needs Node.js >= 20.10 on the machine — without one the engine is still installed and the result says what to install), so the local JS techniques (BaZi, Liuyao, Liuren, Heluo, Canping, Yizhangjing, tarot, almanac …) work; `install --engine-only` installs just that on any platform and `uninstall --engine-only` removes just that. Techniques computed by the Java / chart services (Ziwei, Western charts, the three cosmic boards, Shenshu …) go through the **MCP gateway**: point `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` at a host or another machine that has the runtime. An **experimental** `horosa-skill/Dockerfile` + `docker-compose.yml` ship with the repo (gateway image: it carries a pinned Node and the JS engine but no offline runtime, so those two variables are mandatory; binding 0.0.0.0 requires `HOROSA_MCP_TOKEN`; it runs as non-root uid 10001 with data in the `horosa_skill_data_v2:/data` volume, and compose publishes the port on the host's loopback only — to migrate the old volume: `docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`); by hand, `pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` (the release wheel — PyPI is not open yet) then `horosa-skill serve --transport streamable-http` is the gateway.
+> 🐳 **Linux / Intel Mac / Docker (experimental)**: the offline runtime is published for macOS (arm64) and Windows (x64) only. On any other platform `horosa-skill install` (from 0.50.0) installs the **platform-independent JS engine asset** instead (`horosa-core-js-v<version>.tar.gz`, about 7 MB, under the runtime root's `core-js/`; it needs Node.js >= 20.10 on the machine — without one the engine is still installed and the result says what to install), so the local JS techniques (BaZi, Liuyao, Liuren, Heluo, Canping, Yizhangjing, tarot, almanac …) work; `install --engine-only` installs just that on any platform and `uninstall --engine-only` removes just that. Techniques computed by the Java / chart services (Ziwei, Western charts, the three cosmic boards, Shenshu …) go through the **MCP gateway**: point `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` at a host or another machine that has the runtime. An **experimental** `horosa-skill/Dockerfile` + `docker-compose.yml` ship with the repo (gateway image: it carries a pinned Node and the JS engine but no offline runtime, so those two variables are mandatory; binding 0.0.0.0 requires `HOROSA_MCP_TOKEN`; it runs as non-root uid 10001 with data in the `horosa_skill_data_v2:/data` volume, and compose publishes the port on the host's loopback only — to migrate the old volume: `docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`); by hand, `pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.53.1/horosa_skill-0.53.1-py3-none-any.whl"` (the release wheel; `pip install horosa-skill` from PyPI works too) then `horosa-skill serve --transport streamable-http` is the gateway.
 
 Troubleshooting install: `uv: command not found` -> install uv first (one-liner above); BaZi / Liuyao / Liuren … fail with `js_engine.cli_missing`, or `doctor` shows `js_engine.state: absent` -> this machine has no JS engine (Linux / Intel Mac / a pip gateway outside Docker / `install` never ran): `uv run horosa-skill install --engine-only` (any OS, about 7 MB), then install Node.js >= 20.10 so `node` is on PATH (or set `HOROSA_NODE_BIN`); doctor's `js_engine` should read `ready` with `engine_source: engine_asset` (offline: download `horosa-core-js-v<version>.tar.gz` from the release page and run `install --engine-only --archive <file> --sha256 <manifest core_js.sha256>`); slow/broken network -> re-run `install` (resumes from the partial download) or set `HOROSA_RUNTIME_MIRROR=<mirror-prefix>`; low disk / busy ports / an unfamiliar doctor code -> `doctor --explain` adds 6–10 plain-language lines on stderr (stdout stays JSON) and `advice[]` gives every issue / warning code a `user_summary` + `next_action`, `--probe-network` checks the manifest URL through every mirror (the default makes no external request); macOS: the runtime will not start and leaves no log, or `doctor` reports `quarantine:runtime_binaries` -> the browser-downloaded archive carries Gatekeeper's quarantine attribute, run the `xattr -dr com.apple.quarantine <runtime/current>` command from `quarantine.fix`, then `runtime restart`; Windows `runtime.path_not_ascii` (or doctor issue `windows:runtime_root_not_ascii`; bazi / ziwei / liureng fail and chart-side techniques report parameter errors) -> the runtime path contains non-ASCII characters (the default path under a Chinese user name does) and the bundled Java 17 and Swiss Ephemeris access files through narrow-character APIs: `setx HOROSA_RUNTIME_ROOT C:\horosa`, open a new terminal, restart your AI client, rerun `install` / `setup`; Windows `runtime.install_long_path` -> `doctor.windows.headroom_chars` below zero means install will refuse: set `HOROSA_RUNTIME_ROOT=C:\horosa` or enable `LongPathsEnabled` (v0.38.0 shortens the install temp prefix, ~20 characters more headroom); slow or proxied downloads -> `HOROSA_RUNTIME_DOWNLOAD_TIMEOUT_SECONDS` (default 120) and `HOROSA_RUNTIME_DOWNLOAD_ATTEMPTS` (default 3, per mirror); a Windows Firewall prompt on first start or `doctor` warning `listener:not_loopback_only` -> the old launcher bound Java to 0.0.0.0; after upgrading run `uv run horosa-skill runtime restart` to re-apply the template (pins 127.0.0.1); services not starting under a Windows user name with spaces/CJK -> fixed in v0.38.0 (every path argument is quoted), `runtime restart` after upgrading; Codex showing a pile of errors or no tools on the first turn -> usually the timeouts are unset (Codex defaults 10 s/60 s): `uv run horosa-skill client check --client codex` names the missing keys and `client config --format codex --write ~/.codex/config.toml` merges the fix in place; `uvx` works in a terminal but a GUI client cannot start it -> GUI clients do not inherit your shell PATH, rerun `client config` (it now writes absolute paths) and `client check` reports `command_not_on_path`; upgrade -> `uv run horosa-skill upgrade` (skips the download when already current); uninstall -> `uv run horosa-skill uninstall` (dry-run by default).
 
@@ -577,7 +586,7 @@ gives agents without MCP a pure-CLI contract (`tool run --input/--output`, exit 
 | **ChatGPT / claude.ai remote connectors** | streamable-http | As above, plus an **OAuth-terminating HTTPS gateway** (Cloudflare Access / oauth2-proxy) — both connectors speak OAuth only, this server offers a static Bearer token only, so the gateway exchanges the OAuth session for an injected `Authorization: Bearer <HOROSA_MCP_TOKEN>` | full (133) | **No hosted endpoint**; recipe: [guide](./horosa-skill/examples/clients/remote-connectors-oauth-gateway.md) |
 
 `--surface full` / `--surface compact` overrides the default. `--launcher uvx-git` emits a
-checkout-free command (`uvx --from "git+…#subdirectory=horosa-skill"`; the PyPI channel is not open yet).
+checkout-free command (`uvx --from "git+…#subdirectory=horosa-skill"`); `--launcher uvx` starts straight from PyPI.
 
 ### Platforms
 
@@ -589,7 +598,7 @@ checkout-free command (`uvx --from "git+…#subdirectory=horosa-skill"`; the PyP
 | Linux | ⚠️ no payload (experimental); JS engine installable (since 0.50.0) | `install` installs only the platform-independent JS engine (needs Node.js >= 20.10), so the local JS techniques work; for the rest use **gateway mode**: point `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` at a supported machine |
 | Intel Mac | ❌ no payload; JS engine installable (since 0.50.0) | The arm64 payload **cannot** run under Rosetta (its JDK/Python are native arm64); no x86_64 payload this round. `install` installs only the JS engine (needs Node.js >= 20.10); use gateway mode for the rest |
 
-> `server.json` at the repo root is MCP Registry metadata — regular users never edit it.
+> `server.json` at the repo root is MCP Registry metadata, and `glama.json` names the maintainer of the [Glama listing](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill) — regular users never edit either.
 
 > Configured it but the client shows no horosa tools? Run `uv run horosa-skill client check` —
 > it reads what each client **actually** has and names unexpanded placeholders, a missing
@@ -638,7 +647,7 @@ This keeps the GitHub page clean, the Release assets complete, local execution o
 ## Repository layout
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/repo-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/repo-en-dark.svg" />
   <img src="./docs/assets/readme/repo-en-light.svg" alt="Repository layout: the horosa-skill Python package, horosa-core-js, contracts, skills, vendor, docs and manifests" width="100%" />
 </picture>
 
@@ -708,7 +717,7 @@ The full self-check covers: each tool is callable → returns a uniform envelope
 - [x] 119 techniques offline, over MCP and CLI
 - [x] Listed on the official MCP Registry; hosted ChatGPT plugin live
 - [ ] Follow every new upstream Horosa release (ongoing)
-- [ ] PyPI channel (`uvx horosa-skill …`): code ready, not yet live
+- [x] Listed on PyPI (`uvx horosa-skill …`, since 0.53.1)
 
 Feature requests are welcome in [Discussions](https://github.com/Horace-Maxwell/horosa-skill/discussions).
 
