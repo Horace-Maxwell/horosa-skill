@@ -1,6 +1,6 @@
 name: publish-mcp-registry
 
-# v0.41.0: list a PUBLIC release on the official MCP Registry (registry.modelcontextprotocol.io) as an MCPB-only entry.
+# v0.41.0: list a PUBLIC release on the official MCP Registry (registry.modelcontextprotocol.io) (mcpb entry; + the PyPI package since v0.54.0).
 # Goose / Junie / Copilot's `/mcp search` / PulseMCP / Glama all read the registry, so this one step reaches all of them.
 #
 # Called by release-runtime.yml right after the draft flips public (the registry HEADs the asset at publish time and draft
@@ -10,6 +10,10 @@ name: publish-mcp-registry
 #      main is backfilled after the tag, so the tag's copy is stale) + the registry's own HEAD probe
 #      (horosa-skill/scripts/render_registry_server_json.py — it also runs verify_server_json's publish-time rules);
 #   2. skip if that version is already listed (registry versions are immutable; a re-run must be a no-op, not a failure);
+#   2b. (v0.54.0) the entry also lists the PyPI package, and the registry refuses a pypi package whose version is not on
+#      PyPI yet (with an `mcp-name:` README marker). release-runtime only DISPATCHES publish-pypi (its Trusted Publisher is
+#      bound to the publish-pypi.yml file, so it cannot run as a reusable job here) — so wait for PyPI to serve this exact
+#      version, up to 10 minutes, and fail rather than list an entry whose package is missing;
 #   3. pinned mcp-publisher (sha256 from the registry's own checksums file) → validate → login github-oidc → publish.
 # OIDC grants exactly `io.github.<repository_owner>/*` with GitHub's casing — hence `io.github.Horace-Maxwell/…` in
 # server.json (verify_server_json.py enforces it). No secrets involved.
@@ -39,7 +43,7 @@ jobs:
   publish:
     if: github.repository_owner == 'Horace-Maxwell'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20   # ≤ 10 min of it is the PyPI wait (step 2b)
     env:
       TAG: ${{ inputs.tag }}
       REGISTRY: https://registry.modelcontextprotocol.io
@@ -62,6 +66,36 @@ jobs:
           CODE="$(curl -s -o /dev/null -w '%{http_code}' "${REGISTRY}/v0.1/servers/${NAME}/versions/${TAG#v}")"
           echo "registry answered ${CODE} for ${NAME} ${TAG#v}"
           echo "listed=$([ "${CODE}" = 200 ] && echo true || echo false)" >> "${GITHUB_OUTPUT}"
+      - name: Wait until PyPI serves this version with the mcp-name marker (pypi entry only; ≤ 10 min, then fail)
+        if: steps.probe.outputs.listed != 'true'
+        run: |
+          set -euo pipefail
+          python3 - "${RUNNER_TEMP}/server.json" <<'PY'
+          import json, sys, time, urllib.error, urllib.request
+          server = json.load(open(sys.argv[1], encoding="utf-8"))
+          pypi = [p for p in server.get("packages") or [] if p.get("registryType") == "pypi"]
+          if not pypi:
+              print("no pypi package in the entry — nothing to wait for")
+              sys.exit(0)
+          name, version, marker = pypi[0]["identifier"], pypi[0]["version"], f"mcp-name: {server['name']}"
+          url = f"https://pypi.org/pypi/{name}/{version}/json"
+          deadline = time.monotonic() + 600
+          while True:
+              try:
+                  with urllib.request.urlopen(url, timeout=20) as response:  # noqa: S310 - fixed https PyPI URL
+                      description = (json.load(response).get("info") or {}).get("description") or ""
+                  if marker not in description:
+                      sys.exit(f"::error::PyPI {name} {version} is up but its README has no `{marker}` marker — the registry would refuse it")
+                  print(f"PyPI serves {name} {version} with the marker")
+                  sys.exit(0)
+              except urllib.error.HTTPError as exc:
+                  if exc.code != 404:
+                      raise
+              if time.monotonic() > deadline:
+                  sys.exit(f"::error::PyPI still has no {name} {version} after 10 minutes — did publish-pypi fail? Not listing an entry whose package is missing")
+              print(f"PyPI has no {name} {version} yet; retrying in 20 s")
+              time.sleep(20)
+          PY
       - name: Install the pinned mcp-publisher (sha256-checked)
         if: steps.probe.outputs.listed != 'true'
         run: |

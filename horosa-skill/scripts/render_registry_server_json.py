@@ -101,6 +101,10 @@ def render(checked_in: dict, *, tag: str, sums_text: str) -> tuple[dict, list[st
             if declared != digest:
                 # main 上的回填与发布资产不一致 = 有人重打过包；release-completeness 同样会红。先修 main，再上注册表。
                 problems.append(f"checked-in fileSha256 {str(declared)[:12]}… != published {digest[:12]}… for {bundle}")
+    # v0.54.0：pypi 条目跟 tag 的版本走（给更早的公开版补登记时 main 已 bump）；PyPI 上有没有这一版由工作流的等待步核。
+    for package in payload.get("packages") or []:
+        if package.get("registryType") == "pypi":
+            package["version"] = version
     payload_text = json.dumps(payload, ensure_ascii=False)
     for stale in re.findall(r"/releases/download/v(\d+\.\d+\.\d+)/", payload_text):
         if stale != version:

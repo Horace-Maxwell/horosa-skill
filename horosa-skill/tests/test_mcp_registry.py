@@ -1,4 +1,4 @@
-"""官方 MCP Registry 上架（v0.41.0）：MCPB-only 条目 + 发布后自动登记。
+"""官方 MCP Registry 上架（v0.41.0）：发布后自动登记；v0.54.0 起条目含 mcpb + pypi（注册表等 PyPI 先到）。
 
 **为什么旧检查抓不到**：`verify_server_json.py` 与注册表的 `/v0/validate`（`mcp-publisher validate`）对旧的 pypi+mcpb 文件
 都说 valid——而真发布会被拒两次：命名空间小写（OIDC 授予 `io.github.Horace-Maxwell/*`，前缀比较区分大小写，issue #689）、
@@ -38,14 +38,19 @@ def test_checked_in_server_json_passes_the_publish_time_rules() -> None:
     pyproject = (PKG_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert guard.server_json_problems(SERVER, pyproject_text=pyproject) == []
     assert SERVER["name"] == "io.github.Horace-Maxwell/horosa-skill"
-    assert [p["registryType"] for p in SERVER["packages"]] == ["mcpb"]
+    assert [p["registryType"] for p in SERVER["packages"]] == ["mcpb", "pypi"]
+    workflow = (REPO_ROOT / ".github" / "workflows" / "publish-mcp-registry.yml").read_text(encoding="utf-8")
+    assert guard.registry_workflow_problems(SERVER, workflow) == []
 
 
 @pytest.mark.parametrize(
     ("mutate", "needle"),
     [
         (lambda d: d.update(name="io.github.horace-maxwell/horosa-skill"), "case-sensitive"),
-        (lambda d: d["packages"].append({"registryType": "pypi", "identifier": "horosa-skill", "transport": {"type": "stdio"}}), "is a pypi package"),
+        (lambda d: d["packages"][1].update(version="0.0.1"), "must equal the server version"),
+        (lambda d: d["packages"][1].update(identifier="horosa_skill"), "PyPI project `horosa-skill`"),
+        (lambda d: d["packages"][1].update(runtimeHint="npx"), "runtimeHint must be 'uvx'"),
+        (lambda d: d["packages"][1].update(packageArguments=[{"type": "positional", "value": "install"}]), "serve --transport stdio"),
         (lambda d: d["_meta"]["io.modelcontextprotocol.registry/publisher-provided"].update(blob="x" * 5000), "exceeds 4KB"),
         (lambda d: d["packages"][0].update(identifier="https://github.com/Horace-Maxwell/horosa-skill/releases/latest/download/horosa-skill.mcpb"), "tag-pinned"),
         (lambda d: d["packages"][0].update(fileSha256="ABC"), "64-char"),
@@ -114,7 +119,52 @@ def test_registry_workflow_runs_after_publish_idempotently_with_a_pinned_publish
     login_at = steps.index("login github-oidc")
     publish_at = steps.index('mcp-publisher" publish')
     assert render_at < probe_at < login_at < publish_at, "渲染 → 已登记则跳过 → 登录 → 发布，顺序不能乱"
-    assert text.count("if: steps.probe.outputs.listed != 'true'") == 2, "安装与发布两步都要被「已登记」短路"
+    # v0.54.0 加了 PyPI 等待步，也被「已登记」短路（已登记的版本不必再等 PyPI）
+    assert text.count("if: steps.probe.outputs.listed != 'true'") == 3, "等 PyPI、安装、发布三步都要被「已登记」短路"
     assert re.search(r'MCP_PUBLISHER_VERSION: "\d+\.\d+\.\d+"', text)
     assert re.search(r'MCP_PUBLISHER_SHA256: "[a-f0-9]{64}"', text) and "sha256sum -c" in text
     assert "releases/latest/download/mcp-publisher" not in text, "publisher 必须钉版本 + 校验 sha"
+
+
+# ── v0.54.0：pypi 条目 + 「PyPI 先到、注册表后登」 ────────────────────────────────────────────────────────────
+
+
+def _workflow() -> str:
+    return (REPO_ROOT / ".github" / "workflows" / "publish-mcp-registry.yml").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("edit", "needle"),
+    [
+        (lambda w: w.replace("Wait until PyPI serves this version", "Look at PyPI"), "no 'Wait until PyPI serves this version' step"),
+        (lambda w: w.replace("time.monotonic() + 600", "time.monotonic() + 6000"), "give up after 10 minutes"),
+        (lambda w: w.replace("mcp-name: ", "mcp_name "), "`mcp-name:` README marker"),
+        (lambda w: w.replace('sys.exit(f"::error::PyPI still has no', 'print(f"PyPI still has no'), "a timeout must fail the step"),
+    ],
+)
+def test_registry_workflow_must_wait_for_pypi_before_publishing(edit, needle: str) -> None:
+    """注册表拒收「PyPI 上还没有那一版」的 pypi 条目；release-runtime 只异步 dispatch publish-pypi（Trusted Publisher 绑定
+    publish-pypi.yml 文件，不能当 reusable job 调）→ 等待步是唯一的排序保证。负向对照：逐项改坏工作流 → 守卫红。"""
+    workflow = _workflow()
+    assert guard.registry_workflow_problems(SERVER, workflow) == []
+    problems = guard.registry_workflow_problems(SERVER, edit(workflow))
+    assert any(needle in p for p in problems), problems
+
+
+def test_wait_must_come_before_publish_and_mcpb_only_entries_need_no_wait() -> None:
+    workflow = _workflow()
+    wait = workflow[workflow.index("      - name: Wait until PyPI serves this version"):workflow.index("      - name: Install the pinned mcp-publisher")]
+    moved = workflow.replace(wait, "") + "\n" + wait
+    assert any("only AFTER publishing" in p for p in guard.registry_workflow_problems(SERVER, moved))
+    mcpb_only = copy.deepcopy(SERVER)
+    mcpb_only["packages"] = [p for p in mcpb_only["packages"] if p["registryType"] != "pypi"]
+    assert guard.registry_workflow_problems(mcpb_only, "") == []
+
+
+def test_render_pins_the_pypi_version_to_the_tag() -> None:
+    sums = f"{SHA}  horosa-skill-9.9.9.mcpb\n"
+    payload, problems = render_mod.render(SERVER, tag="v9.9.9", sums_text=sums)
+    assert problems == [], problems
+    [pypi] = [p for p in payload["packages"] if p["registryType"] == "pypi"]
+    assert pypi["version"] == "9.9.9" and pypi["identifier"] == "horosa-skill"
+
