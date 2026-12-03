@@ -108,7 +108,7 @@ export const WUXING_COLOR = {
 	木: 'var(--horosa-bazi-wood, #237a45)',
 	火: 'var(--horosa-bazi-fire, #c72d22)',
 	土: 'var(--horosa-bazi-earth, #7a4f2a)',
-	金: 'var(--horosa-bazi-metal, #ab5500)',
+	金: 'var(--horosa-bazi-metal, #5e6266)',
 	水: 'var(--horosa-bazi-water, #275fc7)',
 };
 

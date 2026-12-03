@@ -2,7 +2,7 @@
 // 🔒 段头与 aiExport.js AI_EXPORT_PRESET_SECTIONS.tianxing 逐字成对(改一处必同步另一处,
 //    否则该段在「AI导出设置」永远选不到——四同步铁律)。
 import { conditionSummaryText } from './conditionGlyph.js';
-import { appendZeriHitRows } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
 import { JOINER_CN } from './conditionTypes.js';
 import { HOUSE_SYSTEM_OPTIONS } from '../../../constants/AstroConst.js';
 // 选中时刻整张星盘的判读正文(右栏=占星主页同款七页签,快照曾只有搜索条件与命中区间——
@@ -49,7 +49,7 @@ function describeTreeLines(node, depth, out, idx){
 
 /**
  * buildTianxingSnapshot(chart, fields, extra, ctx)
- *  ctx = { cfg, tree, results, truncated }(TianxingElectionMain state 快照)。
+ *  ctx = { cfg, tree, results, truncated, cancelled }(TianxingElectionMain 扫描冻结的口径 + 结果)。
  * 返回格式化快照文本;完全无内容时返回 ''(挂载契约:空=missing,勿硬凑表头)。
  */
 export function buildTianxingSnapshot(chart, fields, extra, ctx){
@@ -96,9 +96,10 @@ export function buildTianxingSnapshot(chart, fields, extra, ctx){
 			formatRow: (row, i)=>`${i + 1}. ${row.start} ~ ${row.end}（${row.durationMin >= 90 ? `${(row.durationMin / 60).toFixed(1)}小时` : `${Math.round(row.durationMin)}分`}）`,
 			tail: (total, cap)=>`……(其余 ${total - cap} 条略)`,
 			maxRows: ctx && ctx.maxRows, explainRows: ctx && ctx.explainRows, explainAt: ctx && ctx.explainAt, uiTree: ctx && ctx.tree, leafSummary: conditionSummaryText,
+			cancelled: ctx && ctx.cancelled, action: '搜索',
 		});
 	}else{
-		lines.push(results ? '时间段内无满足全部条件的时刻。' : '(尚未执行搜索)');
+		lines.push(results ? (ctx && ctx.cancelled ? zeriCancelledEmptyText(ctx.cancelled, '搜索') : '时间段内无满足全部条件的时刻。') : '(尚未执行搜索)');
 	}
 	// [选中时刻星盘] 右栏七页签的判读底盘(整张盘 headerless 并入本段;无盘不产段,零回归)。
 	if(chart){

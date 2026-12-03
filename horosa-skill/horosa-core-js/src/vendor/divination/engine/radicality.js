@@ -10,9 +10,18 @@ import { bodyPartsOf, degreePosition, moleSide, moleFrontBack } from '../data/bo
 import { aspectBetween, aspectsOf } from './aspectsEngine.js';
 import { isBesieged } from './conditions.js';
 import { norm360, angularDist, chartYearFromFacts } from './utils.js';
+import { resolveMoonVoc } from './moon.js';
 import { mutualReceptionBetween } from './reception.js';
 
 function cn(k){ return (PLANETS[k] || {}).cn || k; }
+// 月空单源:调用方给了 moonVoc 就用它;没给按 opts 里的空亡口径取(随盘六口径结果优先,同 resolveMoonVoc),
+// 不读后端那面按全局 / 本次请求口径算的 isVOC 旗 —— 否则流派绑定的口径与这里各说各的。
+// moon.js 引了本文件(燃烧之路),这里在调用时取,避开循环初始化。
+function moonVocOf(facts, opts){
+	if(typeof opts.moonVoc === 'boolean'){ return opts.moonVoc; }
+	// eslint-disable-next-line global-require
+	return !!resolveMoonVoc(facts, opts).voc;
+}
 
 export function ascRulerKey(facts){
 	const s = facts.meta.ascSign;
@@ -49,7 +58,7 @@ export function radicality(facts, opts){
 		else if(ad > lateDeg) warnings.push({ key: 'asc_late', text: `上升落星座极晚（${ad.toFixed(1)}°>${lateDeg}°）：事已成定局/问者已知答案，慎判。` });
 	}
 	const moon = facts.planets.moon;
-	const resolvedMoonVoc = (typeof opts.moonVoc === 'boolean') ? opts.moonVoc : (moon && moon.isVOC);
+	const resolvedMoonVoc = moon ? moonVocOf(facts, opts) : false;
 	if(moon){
 		if(resolvedMoonVoc) warnings.push({ key: 'moon_voc', text: '月亮空相：问题可能不真或无果。' });
 		if(moon.combustion === 'combust') warnings.push({ key: 'moon_combust', text: '月亮燃烧：受克严重，慎判。' });
@@ -182,7 +191,7 @@ export function considerations19(facts, opts){
 		text_zh: `上升过晚（>${lateDeg}°）：事已定局/已问过他人`,
 	});
 	// 3 月空（救济：金牛/巨蟹/射手/双鱼 或 主要象征星极强）
-	const vocHit = (typeof opts.moonVoc === 'boolean') ? opts.moonVoc : !!(moon && moon.isVOC);
+	const vocHit = moon ? moonVocOf(facts, opts) : false;
 	const strongSig = sigKeys.some((k) => facts.planets[k] && facts.planets[k].dignityScore >= 4);
 	const exemptSign = moon && ['taurus', 'cancer', 'sagittarius', 'pisces'].indexOf(moon.sign) >= 0;
 	add(3, 'moon_voc', vocHit, {
@@ -264,7 +273,49 @@ export function considerations19(facts, opts){
 	// 19 技术性误差（现代精确时钟消解 → 恒 info 不命中）
 	add(19, 'technical_error', false, { severity: 'info', text_zh: '起盘数据误差（现代精确时钟与星历下已消解）' });
 
+	// 「几乎弃用」档略去命度早晚(适合度与警示里都不算):表里照列(可查),标「本档不计」,总判也不数它们
+	if(opts.considerationsMode === 'ignore'){
+		list.forEach((c)=>{ if(IGNORE_MODE_KEYS.indexOf(c.key) >= 0){ c.notCounted = true; } });
+	}
 	return { mode: opts.considerationsMode || 'warn', items: list };
+}
+
+// 「几乎弃用」档略去的判断前考量(与 radicality 的 ignoreConsider 同一组:命度早晚;月与七宫主刑冲不在 19 条表里)
+const IGNORE_MODE_KEYS = ['asc_early', 'asc_late'];
+
+// 定盘考量总判(页面「定盘考量」与快照同一份阶梯):按考量硬度数「未救济、计入本档」的命中条数。
+//   宽松 = 命中一律降为注记,总判恒可判;严格 = 零容忍(一条即慎判,两条以上建议另择);
+//   警示 / 几乎弃用 = 现行阶梯(1–2 条慎判,3 条以上建议另择;几乎弃用档不数命度早晚)。
+// 回 { tone: 'pos' | 'mid' | 'neg', icon, word, sub, counted }
+export const CONSIDERATIONS_MODE_CN = { warn: '警示', strict: '严格', lenient: '宽松', ignore: '几乎弃用' };
+// 各档怎么数(页面「定盘」图例与帮助手册「考量硬度」一行同一套说法;与下面 groundingVerdict 的阶梯一一对应)
+export const CONSIDERATIONS_MODE_DESC = {
+	warn: '命中只作提示、不拒判；未救济的命中 1–2 条慎判，3 条以上建议改述问题或另择时。',
+	strict: '零容忍；未救济的命中 1 条即慎判，2 条以上建议改述问题或另择时。',
+	lenient: '命中一律降为注记，不阻断判读，断语自行斟酌。',
+	ignore: '命度早晚两条不计（表里照列、标「本档不计」）；其余照警示档数：1–2 条慎判，3 条以上建议另择时。',
+};
+// 几乎弃用档的总判专属措辞:不论数到几条,先写明本档没数命度早晚
+const IGNORE_MODE_PREFIX = '几乎弃用档：命度早晚两条不计；';
+export function groundingVerdict(items, mode){
+	const m = mode || 'warn';
+	const v = groundingVerdictLadder(items, m);
+	return m === 'ignore' ? { ...v, sub: IGNORE_MODE_PREFIX + v.sub } : v;
+}
+function groundingVerdictLadder(items, m){
+	const hits = (items || []).filter((c)=>c && c.hit && !c.mitigated && c.severity === 'warn' && !c.notCounted);
+	const n = hits.length;
+	const clear = { tone: 'pos', icon: '✓', word: '可判', sub: '未见未救济的判前考量命中,盘面可径行判读。', counted: n };
+	if(n === 0){ return clear; }
+	if(m === 'lenient'){
+		return { tone: 'pos', icon: '✓', word: '可判（宽松档）', sub: `宽松档:${n} 条考量命中一律降为注记,不阻断判读——下断语自行斟酌。`, counted: n };
+	}
+	if(m === 'strict'){
+		return n === 1 ? { tone: 'mid', icon: '◑', word: '慎判（严格档）', sub: '严格档零容忍:已有考量命中且未救济——断语须显著收敛。', counted: n }
+			: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '严格档:两条以上考量命中——此盘不宜径判,宜改述问题或改日再问。', counted: n };
+	}
+	return n <= 2 ? { tone: 'mid', icon: '◑', word: '慎判', sub: '有少量考量命中且未救济——可判,但下断语须收敛、注明保留。', counted: n }
+		: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '多条考量命中——按传统此盘根基不稳,宜重新表述问题或改日再问。', counted: n };
 }
 
 // 痣验证（可选增强）：列出对应身体部位 + 颜色 + 左右 + 前后 + 上中下

@@ -185,7 +185,7 @@ export const QIZHENG_WUXING_COLOR = {
 	'木': 'var(--horosa-bazi-wood, #66c486)',
 	'火': 'var(--horosa-bazi-fire, #ff5f50)',
 	'土': 'var(--horosa-bazi-earth, #c08a4c)',
-	'金': 'var(--horosa-bazi-metal, #eda34a)',
+	'金': 'var(--horosa-bazi-metal, #aab9c9)',
 	'水': 'var(--horosa-bazi-water, #5f8fff)',
 };
 

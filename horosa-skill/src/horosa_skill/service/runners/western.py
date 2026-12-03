@@ -40,6 +40,7 @@ from horosa_skill.service.text.western import (
     _derived_cn,
     _derived_conjunction_lines,
     _derived_position_lines,
+    _DIAL_TNP as _GERMANY_TNP_IDS,
     _dial_points,
     _reloc_display_degree,
     _with_natal_planet_sign,
@@ -142,7 +143,7 @@ class WesternRunners:
     _ACG_CCG_KEYS = ("ccgDate", "ccgTime", "ccgMix")
     _ACG_REL_KEYS = ("relMode", "relDate", "relTime", "relZone", "relLat", "relLon")
     # 快照图层开关（纯渲染；进 uiState 决定 [占星地图] 的 ◆ 子块，AstroAcg.js:277-287）。
-    _ACG_LAYER_KEYS = ("paranMode", "showLS", "showGeodetic", "showStarParans", "climes", "climesObliquity")
+    _ACG_LAYER_KEYS = ("paranMode", "showLS", "showGeodetic", "showStarParans", "climes", "climesObliquity", "showLots", "showTreasure")
     # 日食路径（上游 v3.14.0 genParams :390-393）：`eclipse !== 'off'` 才下发 eclipse + eclipseFilter（关 = 零回归）。
     _ACG_ECLIPSE_KEYS = ("eclipse", "eclipseFilter")
     # 后端回显 meta 的有效值：请求值与之不符 = 后端不认、按缺省算了（ACGraph 静默归一）→ 说出来。
@@ -300,7 +301,14 @@ class WesternRunners:
             # v3.14.0 snapshotUiState（AstroAcg.js:296-297）：气候带图层与黄赤交角口径。
             "climes": payload.get("climes") or "off",
             "climesObliquity": payload.get("climesObliquity") or "date",
+            # v3.16.0 snapshotUiState（AstroAcg.js:281-283）：阿拉伯点线 / 寻宝图评分开着才进正文；lines=null = 全部行星线
+            # （skill 不做逐线勾选，与页面缺省全选同）。
+            "showLots": self._acg_flag(payload.get("showLots")) == "1",
+            "showTreasure": self._acg_flag(payload.get("showTreasure")) == "1",
+            "lines": None,
         }
+        if ui_state["showTreasure"] and not point:
+            _degrade("acg: showTreasure without a point", note="占星地图寻宝图评分要落点（clickLat/clickLon）才算；本次没有落点分析，未成块。")
         if payload.get("climesObliquity") and ui_state["climes"] == "off":
             _degrade("acg: climesObliquity given without climes", note="占星地图 climesObliquity 须配 climes（klimata / parallels）才起作用；本次未开气候带，未成块。")
         # 日食路径（后端 ACGraph._eclipse）：开了却没回 = 引擎没找到 / 不认这个键（旧引擎）→ 「◆ 日食路径」不成块，说出来；
@@ -425,9 +433,13 @@ class WesternRunners:
         # rectifyEvents 只喂 [校时预览]（前端纯函数 rectificationHits），不下发后端。
         rectify_events = payload.get("rectifyEvents")
         chart_payload = {**{key: value for key, value in payload.items() if key != "rectifyEvents"}, "predictive": 0}
+        # 上游 v3.16.0 germanyMidpointRequestParams：东点 / 宿命点的黄经随六宫框回包带回——任一开着就要框数据（六宫框段照旧随 frames 显示）
+        if any(payload.get(key) in (True, 1, "1", "true") for key in ("showEastPoint", "showVertex")):
+            chart_payload["frames"] = True
         chart_response = self._call_remote("/chart", chart_payload)
         germany_result = self._call_remote("/germany/midpoint", chart_payload)
-        snapshot_text = _build_germany_snapshot_text(chart_payload, chart_response, germany_result, rectify_events=rectify_events)
+        snapshot_text = _build_germany_snapshot_text({**chart_payload, "frames": payload.get("frames")}, chart_response, germany_result,
+                                                     rectify_events=rectify_events)
         snapshot_text = self._germany_upstream_tail(payload, chart_payload, chart_response, germany_result, snapshot_text)
         result = {
             "chart": chart_response.get("chart"),
@@ -442,6 +454,8 @@ class WesternRunners:
     # 汉堡要素的门（上游 buildHamburgLines 的 showHamburg）里 skill 接得上的那几键：流派非 classic / 差值表 / 严格因子集 / 戴维森第二人。
     # 门内正文全由上游函数出；门外不起 node（缺省调用零开销，正文与上游缺省同样没有这几段）。
     _GERMANY_TIME_KEYS = ("transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd")
+    # 上游 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride）：东点 / 宿命点入点集、聚焦因子、15° 固定星座镜轴、次限推运推至时刻。
+    _GERMANY_V316_KEYS = ("showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt")
 
     def _germany_upstream_tail(
         self, payload: dict[str, Any], chart_payload: dict[str, Any], chart_response: dict[str, Any], germany_result: Any, text: str,
@@ -454,7 +468,7 @@ class WesternRunners:
         - [图形星历] = graphicEphemerisText：给了 ephemStart / ephemEnd 才出，/astroextra/ephemeris 逐日黄经。
         三段都经报告盘图 bundle 的 app-text 通道跑上游原函数；bundle / 后端不可用 → 该段不出 + warnings（上游同：取不到就不出）。
         """
-        disp: dict[str, Any] = {k: payload[k] for k in ("school", "orb", "strictFactors", *self._GERMANY_TIME_KEYS)
+        disp: dict[str, Any] = {k: payload[k] for k in ("school", "orb", "strictFactors", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)
                                 if payload.get(k) not in (None, "")}
         if payload.get("personalOrb") not in (None, ""):
             disp["orbPersonal"] = payload["personalOrb"]
@@ -463,16 +477,20 @@ class WesternRunners:
         if isinstance(payload.get("davison"), dict):
             disp["showDavison"] = True
         tnp = germany_result.get("tnp") if isinstance(germany_result, dict) else None
+        # 上游 v3.16.0 buildHamburgLines 的门只认与本段内容有关的介入：流派 / 差值表 / 已选合盘叠加对象（skill = davison 第二人）/
+        # 严格因子集 / 东点 / 宿命点。
         hamburg_gate = disp.get("school", "classic") != "classic" or bool(disp.get("showDiffList")) or bool(disp.get("strictFactors")) \
-            or bool(disp.get("showDavison"))
+            or bool(disp.get("showDavison")) or bool(disp.get("showEastPoint")) or bool(disp.get("showVertex"))
         want_transit = bool(disp.get("transitAt"))
         want_gephem = bool(disp.get("ephemStart")) and bool(disp.get("ephemEnd"))
-        if not (hamburg_gate or want_transit or want_gephem):
+        want_prog = bool(disp.get("progressedAt"))
+        if not (hamburg_gate or want_transit or want_gephem or want_prog):
             return text
         dial_points = _dial_points((chart_response.get("chart") or {}).get("objects"), tnp)
         first = [
             {"name": "germany_hamburg", "args": {"disp": disp, "dialPoints": dial_points, "result": germany_result}},
-            {"name": "germany_points", "args": {"chart": chart_response, "tnp": tnp}},
+            {"name": "germany_points", "args": {"chart": chart_response, "tnp": tnp, "natal": True, "disp": disp,
+                                                "houseFrames": germany_result.get("houseFrames") if isinstance(germany_result, dict) else None}},
             {"name": "germany_gephem_plan", "args": {"disp": disp}},
         ]
         runs = self.js_client.run_app_texts(first)
@@ -494,7 +512,7 @@ class WesternRunners:
             try:
                 t_chart = self._call_remote("/chart", transit_payload)
                 t_mid = self._call_remote("/germany/midpoint", transit_payload)
-                second.append({"name": "germany_points", "args": {"chart": t_chart, "tnp": (t_mid or {}).get("tnp") if isinstance(t_mid, dict) else None}})
+                second.append({"name": "germany_points", "args": {"chart": t_chart, "tnp": (t_mid or {}).get("tnp") if isinstance(t_mid, dict) else None, "disp": disp}})
             except Exception as exc:  # noqa: BLE001 — 上游：行运盘取不到 → 不出时间层
                 _degrade("germany transit chart failed: %s", exc, note=f"[行运接触] 本次未产出（{at} 的行运盘取不到）。")
         if want_gephem and isinstance(plan, dict):
@@ -510,6 +528,29 @@ class WesternRunners:
                                                                       "base": plan.get("base"), "range": rg}})
             except Exception as exc:  # noqa: BLE001 — 上游：星历取不到 → 不出该段
                 _degrade("germany graphic ephemeris failed: %s", exc, note="[图形星历] 本次未产出（逐日星历取不到）。")
+        if want_prog and isinstance(natal_points, list):
+            # 上游 v3.16.0 uranianProgressedSection：/astroextra/progressions 的 secondary（一天 = 一年），推运因子落本命单点 / 中点轴
+            at = f"{disp['progressedAt']}".strip()
+            date_part, _, time_part = at.replace("T", " ").partition(" ")
+            time_text = (time_part or "12:00")[:8]
+            time_text = f"{time_text}:00" if len(time_text) == 5 else time_text
+            prog_payload = {k: v for k, v in chart_payload.items() if k not in ("davison", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)}
+            prog_payload.update(targetDate=date_part.replace("/", "-"), targetTime=time_text, orb=1.5)
+            try:
+                res = self._call_remote("/astroextra/progressions", prog_payload)
+                methods = res.get("methods") if isinstance(res, dict) else None
+                sec = next((m for m in methods or [] if isinstance(m, dict) and m.get("method") == "secondary"), None)
+                positions = [{"id": x.get("id"), "lon": float(x.get("lon"))} for x in (sec or {}).get("positions") or []
+                             if isinstance(x, dict) and isinstance(x.get("lon"), (int, float))]
+                if positions:
+                    pdate = (sec or {}).get("progressedDate")
+                    second.append({"name": "germany_progressed", "args": {
+                        "disp": disp, "natalPts": natal_points,
+                        "progPts": [p for p in positions if not (disp.get("showTnp") is False and p["id"] in _GERMANY_TNP_IDS)],
+                        "progressedDate": f"{pdate.get('date')}" if isinstance(pdate, dict) and pdate.get("date") else "",
+                    }})
+            except Exception as exc:  # noqa: BLE001 — 上游：推运取不到 → 不出该段
+                _degrade("germany progressions failed: %s", exc, note=f"[次限推运接触] 本次未产出（{at} 的次限推运取不到）。")
         if not second:
             return text
         runs2 = self.js_client.run_app_texts(second)
@@ -526,8 +567,8 @@ class WesternRunners:
                     tail.append(f"{t3[0].get('value')}".strip())
             else:
                 tail.append(f"{run.get('value')}".strip())
-        # 上游顺序：正文 → [行运接触] → [图形星历]
-        tail.sort(key=lambda s: 0 if s.startswith("[行运接触]") else 1)
+        # 上游顺序：正文 → [行运接触] → [图形星历] → [次限推运接触]
+        tail.sort(key=lambda s: 0 if s.startswith("[行运接触]") else (2 if s.startswith("[次限推运接触]") else 1))
         for block in tail:
             if block:
                 text = f"{text}\n{block}"

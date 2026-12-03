@@ -11,14 +11,22 @@
 // `getYearInGanZhiExact()`（立春**交节时刻**界，比"按日期查立春"更严），且已过真太阳时
 // (timeAlg) 校正，是全仓最可信的干支年真值；本件只做「干支 → 公历年」的一步映射。
 
+import { addDisplayYears } from '../bazi/dateStrSafe.js';
+
+// 年份一律是「显示年」(历史纪年:公元前 1 年 = -1,没有公元 0 年)。干支按天文年(公元前 1 年 = 0)排:
+// 公元 4 年甲子、公元 1 年辛酉、公元前 1 年庚申。此前直接拿显示年取模,公元前的年份干支整体错一位
+// (公元前 500 年辛丑被认成公元前 499 年),跨公元元年时还会出现不存在的「0 年」。
+const toAstroYear = (y)=>(y < 0 ? y + 1 : y);
+
 const GANS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 const ZHIS = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 
 /** 公历年 → 该年（立春后）的年干支。注意：反向用途才安全，勿拿生日公历年当干支年。 */
 export function ganzhiOfSolarYear(year){
 	const y = Number(year);
-	if(!Number.isFinite(y)){ return ''; }
-	return GANS[((y - 4) % 10 + 10) % 10] + ZHIS[((y - 4) % 12 + 12) % 12];
+	if(!Number.isFinite(y) || y === 0){ return ''; }
+	const a = toAstroYear(y);
+	return GANS[((a - 4) % 10 + 10) % 10] + ZHIS[((a - 4) % 12 + 12) % 12];
 }
 
 /**
@@ -37,7 +45,8 @@ export function ganzhiYearBase(approxYear, yearPillar){
 	if(gz.length < 2){ return base; }
 	// 立春界最多差一年：本年 → 前一年 → 后一年（后者防未来口径变动，仍恒等收敛）
 	for(const delta of [0, -1, 1]){
-		if(ganzhiOfSolarYear(base + delta) === gz){ return base + delta; }
+		const cand = addDisplayYears(base, delta);
+		if(ganzhiOfSolarYear(cand) === gz){ return cand; }
 	}
 	return base;
 }

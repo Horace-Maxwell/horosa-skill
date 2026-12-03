@@ -396,6 +396,7 @@ AstroTxtMsg[AstroConst.PURPLE_CLOUDS] = '紫气';
 AstroTxtMsg[AstroConst.PARS_FORTUNA] = '福点';
 AstroTxtMsg[AstroConst.VERTEX] = '宿命点';
 AstroTxtMsg[AstroConst.ANTIVERTEX] = '反宿命点';
+AstroTxtMsg[AstroConst.EAST_POINT] = '东点';   // 量化盘可选点(赤道上升);此前文字口径缺它,快照与读数里露出英文 id
 AstroTxtMsg[AstroConst.CHIRON] = '凯龙';
 AstroTxtMsg[AstroConst.SYZYGY] = '月亮朔望点';
 AstroTxtMsg[AstroConst.INTP_APOG] = '月亮平均远地点';
@@ -420,7 +421,7 @@ AstroTxtMsg[AstroConst.IC] = '天底';
 // 不再硬编码岁差 Lahiri(现支持 47 ayanāṃśa);具体岁差由各处用 AstroConst.zodiacalDisplayText(zodiacal, siderealAyanamsa) 拼接。
 AstroTxtMsg[AstroConst.SIDEREAL] = '恒星黄道';
 
-AstroTxtMsg[AstroConst.PARS_SPIRIT] = '灵点';
+AstroTxtMsg[AstroConst.PARS_SPIRIT] = '精神点';   // Lot of Spirit;全站统一叫「精神点」(此前各页叫法不一)
 AstroTxtMsg[AstroConst.PARS_FAITH] = '信心点';
 AstroTxtMsg[AstroConst.PARS_SUBSTANCE] = '占有点';
 AstroTxtMsg[AstroConst.PARS_WEDDING_MALE] = '婚姻点（男性）';

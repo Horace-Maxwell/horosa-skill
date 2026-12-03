@@ -1,5 +1,6 @@
 import { buildLocalJieqiYearSeed, getDayGanZhi } from '../vendor/utils/localNongliAdapter.js';
 import { makeFields, normalizeDateTimeInput } from '../shared/fields.js';
+import { buildLocalBaziResult } from '../vendor/bazi/baziLunarLocal.js';
 import { unwrapNamedObject, unwrapResultEnvelope } from '../shared/unpack.js';
 import { dateKeyOfStr, parseDateParts } from '../vendor/bazi/dateStrSafe.js';
 import {
@@ -114,12 +115,49 @@ function buildYearSeed(result, year, zone) {
   return buildLocalJieqiYearSeed(year, zone);
 }
 
+// 上游 v3.16.0 preciseCalcBridge.ensureYearGZByLunar / completeNongliLocalFields 的同口径补键：后端 /nongli/time
+// 不产 yearGZByLunar，也没有 ziwei*（随日界进位后的农历月日）——上游取农历的桥按同一份本地历法
+// （buildLocalNongliFallback → buildLocalBaziResult(...).bazi.nongli）补上 yearGZByLunar 与 dayBoundaryLunar，
+// 奇门「阴盘·时间起局」（yinpanTimeJu）读后者：不补则「23 点算第二天」的那一小时农历日少一天、局数错一档。
+// 入参 = 本盘的起局口径（Python _qimen_effective_options 已把日界两开关落成生效值）；已带键 / 本地历法补不出 → 原样。
+function completeNongliLocalFields(nongli, normalized, options) {
+  if (!nongli || typeof nongli !== 'object') {
+    return nongli;
+  }
+  const needYear = !nongli.yearGZByLunar;
+  const needRoll = (nongli.ziweiDayNum === undefined || nongli.ziweiDayNum === null) && !nongli.dayBoundaryLunar;
+  if (!needYear && !needRoll) {
+    return nongli;
+  }
+  const bit = (v, def) => (v === undefined || v === null || v === '' ? def : (Number(v) === 1 ? 1 : 0));
+  try {
+    const local = buildLocalBaziResult({
+      date: normalized.date, time: normalized.time, zone: normalized.zone, lon: normalized.lon,
+      timeAlg: bit(options.timeAlg ?? normalized.timeAlg, 0),
+      after23NewDay: bit(options.after23NewDay ?? normalized.after23NewDay, 1),
+      lateZiHourUseNextDay: bit(options.lateZiHourUseNextDay ?? normalized.lateZiHourUseNextDay, 1),
+    });
+    const ln = local && local.bazi ? local.bazi.nongli : null;
+    const add = {};
+    if (ln && needYear && ln.yearGZByLunar) { add.yearGZByLunar = ln.yearGZByLunar; }
+    if (ln && needRoll && ln.ziweiDayNum !== undefined && ln.ziweiDayNum !== null) {
+      add.dayBoundaryLunar = { monthNum: ln.ziweiMonthNum, dayNum: ln.ziweiDayNum, leap: !!ln.ziweiLeap };
+    }
+    if (Object.keys(add).length) {
+      return { ...nongli, ...add };
+    }
+  } catch (e) {
+    // 与上游同：本地历法失败 → 不补，行为与此前一致
+  }
+  return nongli;
+}
+
 export function runQimen(payload) {
   const normalized = normalizeDateTimeInput(payload);
   const fields = makeFields(normalized);
-  const nongli = unwrapNamedObject(normalized.nongli, 'nongli') || null;
-  const year = inferYear(fields);
   const options = normalized.options || {};
+  const nongli = completeNongliLocalFields(unwrapNamedObject(normalized.nongli, 'nongli') || null, normalized, options);
+  const year = inferYear(fields);
   const seeds = {
     [year - 1]: buildYearSeed(normalized.jieqi_year_prev, year - 1, normalized.zone),
     [year]: buildYearSeed(normalized.jieqi_year_current, year, normalized.zone),

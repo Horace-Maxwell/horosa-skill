@@ -35,8 +35,8 @@ def test_the_reported_segmentation_is_fixed_and_leftover_single_characters_are_d
     result = store.search_knowledge({"query": "八字里的用神怎么选", "limit": 3})
     assert result["expanded_query"] == "八字 用神"
     assert (result["matches"][0]["domain"], result["matches"][0]["key"]) == ("bazi", "geju")
-    # 连着两个以上没落在词上的字仍作弱线索（已记录的取舍：「塔罗怎么读牌」→「塔罗 读 牌」）
-    assert store.search_knowledge({"query": "塔罗怎么读牌"})["expanded_query"] == "塔罗 读 牌"
+    # 连着两个以上没落在词上的字仍作弱线索。v3.16.0 手册改写后「读牌」在语料里出现了，切成「塔罗 读牌」（此前「塔罗 读 牌」）。
+    assert store.search_knowledge({"query": "塔罗怎么读牌"})["expanded_query"] == "塔罗 读牌"
 
 
 def test_without_a_vocabulary_the_segmenter_behaves_as_before() -> None:

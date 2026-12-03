@@ -14,9 +14,6 @@ export const HUANGLI_MAX_TOTAL_HITS = 1000;
 export const HUANGLI_MAX_SPAN_DAYS_TOTAL = 1830;
 const CHUNK_DAYS = 64;
 
-function pad2(n){
-	return n < 10 ? `0${n}` : `${n}`;
-}
 // 日序号(自 1970-01-01 起的民用日序,结果行 startOrd / endOrd 对外口径;1583 年起与 Date.UTC ÷ 一日逐值相同)⇄ 民用日期
 // (civilCalendar 单源:1582 以前儒略历,世纪年 2 月 29 日照扫;1582-10-04 的次日是 10-15,缺口里的 10 天不当真日期;0–99 年不当 19xx)。
 const EPOCH_JDN = civilJdnOfYmd(1970, 1, 1);
@@ -131,7 +128,7 @@ export async function scanHuangli({ cfg, tree, onProgress, signal, limits }){
 	const report = ()=>{
 		if(typeof onProgress === 'function'){
 			try{
-				onProgress({ done, total, hits: rows.length, partial: rows.slice() });
+				onProgress({ done, total, hits: rows.length, partial: rows.slice(), at: done > 0 ? ymdText(ordToYmd(o0 + done - 1)) : '' });   // at:已扫到的那一天
 			}catch(e){
 				// 进度回调异常不阻断
 			}

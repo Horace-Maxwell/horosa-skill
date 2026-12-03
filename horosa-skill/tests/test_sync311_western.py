@@ -354,8 +354,9 @@ def test_guolao_node_mode_and_life_mode_change_the_reading(tmp_path: Path) -> No
     assert "罗计：北罗南计" in info and "七政命度：遇卯安命(古法)" in info
     # 值级：[星曜庙旺与星点动态] 的罗/计两行随换位对调（上游 buildStarDignityMotionSection：罗=NORTH_NODE、计=SOUTH_NODE）。
     dignity_title = "星曜庙旺与星点动态（殿垣庙旺乐喜怒 · 顺逆留伏迟速）"
-    assert "| 罗 | 酉 | - | 逆 |" in _section(plain.data["snapshot_text"], dignity_title)
-    assert "| 罗 | 卯 | 旺 | 逆 |" in _section(swapped.data["snapshot_text"], dignity_title)
+    # 上游 v3.16.0 更正：缺省「北计南罗」= 计都在升交点 → 缺省档整盘换位，「北罗南计」原样（此前方向画反，两档的罗 / 计行随之对调）。
+    assert "| 罗 | 卯 | 旺 | 逆 |" in _section(plain.data["snapshot_text"], dignity_title)
+    assert "| 罗 | 酉 | - | 逆 |" in _section(swapped.data["snapshot_text"], dignity_title)
 
 
 # ─────────────────────────── F18 巴比伦：纪元 / 数理星历位置源 ───────────────────────────

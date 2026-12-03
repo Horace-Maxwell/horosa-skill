@@ -2,7 +2,8 @@
 // 追加段逐字成对(preflight 对偶锁);基底=紫微全文快照(ZiWeiMain 同链),此处只拼择时态。
 import { ziweiLeafSummary } from './ziweiZeriConditionTypes.js';
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
+import { ZWEngineOptions, ZIWEI_ZERI_SCAN_FIELDS, LATE_ZI_OPTIONS } from '../../ziwei/ziweiOptions.js';
 
 function treeLines(node, depth, index, out){
 	if(!node){
@@ -19,7 +20,6 @@ function treeLines(node, depth, index, out){
 	return out;
 }
 
-import { ZWEngineOptions, ZIWEI_ZERI_SCAN_FIELDS, LATE_ZI_OPTIONS } from '../../ziwei/ziweiOptions.js';
 
 // 紫微 14 个排盘引擎键是全局可变单例(ZWEngineOptions,主页/择日显示盘同读);工作台扫描口径独立冻结,
 // 不回写全局(回写=悄悄改用户全局紫微设置)→ 改在快照配置段明标「扫描口径 vs 显示盘口径」,消除
@@ -55,7 +55,7 @@ export function ziweiZeriCalibreLine(options, engine){
 		: '扫描口径:与显示盘(全局紫微设置)一致';
 }
 
-export function buildZiweiZeriSnapshotExtra({ cfg, geo, natal, tree, results, truncated, options, explainAt, maxRows, explainRows }){
+export function buildZiweiZeriSnapshotExtra({ cfg, geo, natal, tree, results, truncated, cancelled, options, explainAt, maxRows, explainRows }){
 	const lines = [];
 	lines.push('[择时搜索配置]');
 	lines.push(`时间范围:${(cfg && cfg.startDate) || '?'} ${(cfg && cfg.startTime) || ''} ~ ${(cfg && cfg.endDate) || '?'} ${(cfg && cfg.endTime) || ''}`);
@@ -77,13 +77,14 @@ export function buildZiweiZeriSnapshotExtra({ cfg, geo, natal, tree, results, tr
 		// 清单上限全局可配(设置弹窗,缺省 60)+ 前 N 行附判读树(设定 vs 实际)——共用 appendZeriHitRows,
 		// 行格式 / 尾句 / 截断句字节不变;explainAt 由宿主传入(同步引擎直算 / 异步预取缓存),缺则只列清单。
 		appendZeriHitRows(lines, rows, {
+			cancelled,
 			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${r.durationMin}分)${r.mingText ? ` ${r.mingText}` : ''}${r.juText ? `·${r.juText}` : ''}`,
 			tail: (total, cap)=>`…共 ${total} 段(仅列前 ${cap})`,
 			truncated, truncatedText: '(扫描达上限截断,清单不完整)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: ziweiLeafSummary,
 		});
 	}else{
-		lines.push('(尚未择时或无命中)');
+		lines.push(cancelled ? zeriCancelledEmptyText(cancelled) : '(尚未择时或无命中)');
 	}
 	return lines.join('\n');
 }

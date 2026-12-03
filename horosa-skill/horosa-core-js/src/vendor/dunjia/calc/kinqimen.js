@@ -42,7 +42,7 @@ export function qimenLocalOnlyOverrides(options){
 export function isQimenLocalRoute(options){
 	const o = options || {};
 	if(!isKinqimenMode(o.paiPanType)){ return true; }
-	if(o.school === '飞盘' || o.school === '混合' || o.qijuMethod === 'shuzi'){ return true; }
+	if(o.school === '飞盘' || o.school === '混合' || o.qijuMethod === 'shuzi' || o.qijuMethod === 'yinpan_time'){ return true; }
 	return qimenLocalOnlyOverrides(o).length > 0;
 }
 
@@ -260,7 +260,7 @@ export function normalizeKinqimenData(backendPan, fallbackPan, options, nongli){
 		juShu: (juText.match(/[一二三四五六七八九]/) || [fallbackPan.juShu || ''])[0],
 		ganzhi,
 		// 十二建星外环随合并后的四柱重算(外环 / 右栏 / 快照同一份四柱)
-		...(fallbackPan.jianChu ? { jianChu: jianChuRing(ganzhi, fallbackPan.dateStr) } : {}),
+		...(fallbackPan.jianChu ? { jianChu: jianChuRing(ganzhi, fallbackPan.dateStr, fallbackPan.zone) } : {}),
 		xunShou: normalizeText(getRawValue(raw, ['旬首'], fallbackPan.xunShou)),
 		fuTou: normalizeText(getRawValue(raw, ['旬首'], fallbackPan.fuTou)),
 		xunkong,

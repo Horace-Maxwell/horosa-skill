@@ -143,7 +143,7 @@ export function makeHourlyScanEngine({
 	const extrasOf = typeof rowExtras === 'function' ? rowExtras : ()=>null;
 
 	// 主入口。cfg: { startDate,startTime,endDate,endTime };geoParams: { zone,lon,lat,gpsLon,gpsLat,ad,gender };
-	// options: 技法盘面全参数;tree: 各技法 compile 产物;onProgress({done,total,hits,partial});
+	// options: 技法盘面全参数;tree: 各技法 compile 产物;onProgress({done,total,hits,partial,at});
 	// signal: AbortSignal;limits.maxHits 仅供测试注入,生产恒默认。
 	async function scan({ cfg, geoParams, options, tree, onProgress, signal, limits }){
 		const missing = nonexistentWallDateMessage(cfg && cfg.startDate, cfg && cfg.endDate);
@@ -257,7 +257,8 @@ export function makeHourlyScanEngine({
 		const report = ()=>{
 			if(typeof onProgress === 'function'){
 				try{
-					onProgress({ done, total, hits: rows.length, partial: rows.slice() });
+					// at:已扫到的那一刻(扫描地点的墙钟;进度条写「已扫至 某日」)
+					onProgress({ done, total, hits: rows.length, partial: rows.slice(), at: prevMs !== null ? wallText(msToWall(prevMs, offsetMin)) : '' });
 				}catch(e){
 					// 进度回调异常不阻断扫描
 				}

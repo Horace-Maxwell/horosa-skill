@@ -49,6 +49,8 @@ class ZiWeiBirthInput(FlexibleModel):
     childLimit: Any | None = _unadvertised()
     zhongxian: Any | None = _unadvertised()
     huoPan: Any | None = _unadvertised()
+    taijiPalace: Any | None = _unadvertised()   # v3.16.0 活盘太极点：配 huoPan=1，宫名（官禄 / 财帛 …），以该宫为新命宫逆布人事宫名
+    feihuaTable: Any | None = _unadvertised()   # v3.16.0 宫干飞化表：1 = 快照 [叠层] 加十二宫宫干四化飞入表
     qishuWei: Any | None = _unadvertised()
     borrowPalace: Any | None = _unadvertised()
     taiSuiRuGua: Any | None = _unadvertised()

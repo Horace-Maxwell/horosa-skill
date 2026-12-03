@@ -498,9 +498,14 @@ def test_india_dasha_section_lists_every_antardasha_row(tmp_path) -> None:
     assert len(antar_rows) == 90
     expected += ["小运序列(Antardasha,全大运展开;▶=当下、·=当前大运内):", "| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |", "| --- | --- | --- | --- | --- | --- |", *antar_rows]
     got = _section(env.data["snapshot_text"], "大运Dasha").split("\n")
-    assert got == expected
+    # 上游 v3.16.0（dashaLines.buildDashaFineLines）：小运序列之后接「当下」细分——当前小运里的子运表 + 当前子运里的微运表 + 当下息运一行
+    # （与印占页大运钻取同一细分函数）。前面各行逐字照旧；细分块另验形状（行数随当下时刻变，篇幅有界 ≤ 9 + 9 + 1 行数据）。
+    assert got[: len(expected)] == expected
+    fine = got[len(expected):]
+    assert fine and fine[0].startswith("子运序列(Pratyantar;当前小运 ") and fine[1] == "| 标记 | 主星 | 起 | 讫 | 时长 |", fine[:2]
+    assert sum(1 for line in fine if line.startswith("| ")) <= 2 * (9 + 2) and any(line.startswith("当下息运(") for line in fine), fine
     assert not any("已截断" in line for line in got)
-    assert sum(1 for line in got if line.startswith("| ▶ |")) == 2  # 当前大运一行 + 当下小运一行（夹具日期跨 2025–2152，当下恒落在表内）
+    assert sum(1 for line in got[: len(expected)] if line.startswith("| ▶ |")) == 2  # 当前大运一行 + 当下小运一行（夹具日期跨 2025–2152，当下恒落在表内）
 
 
 # ─────────────────────────────── 世俗盘 mundane：地区盘 / 规则集段 / F17 隐藏键 ───────────────────────────────

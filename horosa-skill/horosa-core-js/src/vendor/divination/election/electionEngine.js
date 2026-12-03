@@ -52,12 +52,23 @@ function buildCrisis(facts, opts, topic){
 	};
 }
 
-// 应期参考：月亮临近相位（按误差升序，越紧越近发动;随流派容许度档收紧）。
-function buildTiming(facts){
+// 应期参考(页面「应期」页签与快照 [应期] 同用这一份,单源):月亮**将成**的托勒密主相位 ——
+// 入相或此刻正合才算「越紧越近发动」;出相已过、45° / 135° 等次相位不算。对象只取行星(随「用星集」:
+// 七曜为纲 = 七政,含三王星 = 十星),阿拉伯点 / 小行星 / 交点 / 四轴不是应期星;随流派容许度档收紧;按距精确升序。
+const TIMING_PTOLEMAIC = [0, 60, 90, 120, 180];
+const TIMING_SEVEN = ['sun', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
+const TIMING_OUTER = ['uranus', 'neptune', 'pluto'];
+export const ELECTION_TIMING_EMPTY = '月亮在容许度内没有将成的主相位（入相或正合），应期不显。';
+export function electionTimingAspects(facts){
+	if(!facts) return [];
 	const eff = facts.eff || null;
+	const bodies = (eff && eff.bodySet === 'classical7') ? TIMING_SEVEN : TIMING_SEVEN.concat(TIMING_OUTER);
 	const ma = filterAspects(aspectsOf(facts, 'moon') || [], 'moon', facts, eff && eff.orbProfile);
-	return ma.slice().sort((a, b) => (a.orb == null ? 99 : a.orb) - (b.orb == null ? 99 : b.orb)).slice(0, 3)
-		.map((a) => ({ otherCn: (PLANETS[a.other] || {}).cn || a.other, angle: a.angle, orb: a.orb }));
+	return ma.filter((a) => a.applying && TIMING_PTOLEMAIC.indexOf(a.angle) >= 0 && bodies.indexOf(a.other) >= 0)
+		.sort((a, b) => (a.orb == null ? 99 : a.orb) - (b.orb == null ? 99 : b.orb));
+}
+function buildTiming(facts){
+	return electionTimingAspects(facts).map((a) => ({ otherCn: (PLANETS[a.other] || {}).cn || a.other, angle: a.angle, orb: a.orb }));
 }
 
 const NO_PERFECT = '没有完美的择日盘：本结果是在你给定时间窗内、以消去法挑出的较优解，仅供参考。择日是助力/润滑油，能强化本命吉兆、缓和（不能完全化解）凶兆——事在人为 + 本命盘 > 择日盘。';

@@ -2,9 +2,85 @@
 import * as ZWConst from '../bazi/ZWConst.js';
 import * as TB from './data/ziweiTables.js';
 import { xiaoxianClockwiseFor, xiaoxianAgesForHouse, isYangGan as coreIsYangGan } from './ziweiCore.js';
+import { Solar } from 'lunar-javascript';
+import { parseYearFromDateStr, addDisplayYears, displayYearDiff } from '../bazi/dateStrSafe.js';
+import { ganzhiYearBase, ganzhiOfSolarYear } from '../utils/ganzhiYearBase.js';
 import { placeKuiYue } from './ziweiSchools.js';
 import { placeHuoLing } from './ziweiSchools.js';
 import * as __req0 from './ziweiOptions.js';
+
+// —— 运限年份单源(右栏运限 / 盘面宫内流年标注 / 运限对齐今天 / AI 运限概览同用) ——
+// 年份一律是显示年(历史纪年,没有公元 0 年);干支按天文年排(见 utils/ganzhiYearBase)。
+// 生年基准 = 本盘生年干支(引擎已按所选定年界线算好)对应的公历年:界前出生者公历年已跨、干支年未跨,
+// 直接拿出生公历年当基准会让流年整体错一位。缺生辰退回 2000(旧行为,绝不抛)。
+export function ziweiBirthYearOf(chart){
+	if(chart && chart.birth){
+		const y = parseYearFromDateStr(`${chart.birth}`);
+		if(Number.isFinite(y)){
+			const gz = `${(chart.yearGan || '')}${(chart.yearZi || '')}`.trim();
+			return gz.length >= 2 ? ganzhiYearBase(y, gz) : y;
+		}
+	}
+	return 2000;
+}
+// 显示年 → 该年干支(公元前不错位)
+export function ziweiYearGanzi(year){
+	return ganzhiOfSolarYear(year);
+}
+// 某一时刻所在的流年(显示年):按本盘的定年界线 —— 正月初一换年(缺省)或立春换年。
+// 元旦到春节(立春)之前仍属上一年;此前按公历年取,每年这几周「运限对齐今天」选到下一年。
+export function ziweiFlowYearOfDate(date, yearBoundary){
+	const d = date instanceof Date ? date : new Date();
+	const y = d.getFullYear();
+	try{
+		const lunar = Solar.fromYmdHms(y, d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()).getLunar();
+		const gz = yearBoundary === 'lichun' ? lunar.getYearInGanZhiExact() : lunar.getYearInGanZhi();
+		return ganzhiYearBase(y, gz);
+	}catch(e){
+		return y;
+	}
+}
+// 流年(显示年)对应的虚岁:生年为 1 岁,按干支年相减(跨公元元年不多算)
+export function ziweiNominalAgeAt(chart, flowYear){
+	return displayYearDiff(ziweiBirthYearOf(chart), flowYear) + 1;
+}
+// 本地引擎盘补齐 Java 顶层兼容字段:生辰 / 性别 / 时区 / 农历文本等取 Java 盘,排盘核心取本地盘;
+// 年干阴阳随本地盘年干(残留 Java 的会致命局「阴男」而大限按阳男顺排);
+// 四柱取本地引擎(晚子时强制档 / 次日盘的日、时柱与全局日界不同时,左栏四柱卡、中宫、快照与紫微盘同一口径)。
+export function ziweiCompleteLocalChart(javaTop, local){
+	const out = { ...(javaTop || {}), ...(local || {}) };
+	if(local && local.yearGan){ out.yearPolar = coreIsYangGan(local.yearGan) ? 'Positive' : 'Negative'; }
+	out.bazi = overlayLocalPillars(javaTop && javaTop.bazi, local && local.fourColumns);
+	return out;
+}
+function overlayLocalPillars(bazi, fc){
+	if(!bazi || !bazi.bazi || !fc){ return bazi; }
+	const gzOf = (p)=>(p && (p.ganzi || p.ganZhi)) || '';
+	const cols = { ...bazi.bazi };
+	let changed = false;
+	['year', 'month', 'day', 'time'].forEach((k)=>{
+		const lg = gzOf(fc[k]);
+		if(lg && (!cols[k] || cols[k].ganzi !== lg)){ cols[k] = { ...(fc[k] || {}), ganzi: lg }; changed = true; }
+	});
+	if(!changed){ return bazi; }
+	const dayGz = gzOf(fc.day);
+	return { ...bazi, bazi: cols, ...(dayGz ? { dayGanZi: dayGz } : {}) };
+}
+
+// 宫内「某年某岁」标注的分格:年份整串按两字一格切(四位年 = 两格,与旧版式相同;公元前 / 五位年 / 一位年不截断),
+// 再接「年」、岁数、「岁」。年份或岁数读不出(NaN)= 不标。两种盘式(三合 / 四化)同用。
+export function ziweiYearLabelCells(yearText){
+	const m = /^(-?\d+)年(\d+)岁$/.exec(`${yearText || ''}`);
+	if(!m){ return null; }
+	const ys = m[1];
+	const cells = [];
+	for(let i = 0; i < ys.length; i += 2){ cells.push(ys.slice(i, i + 2)); }
+	return [...cells, '年', m[2], '岁'];
+}
+// 生年基准往后数 n 年(显示年)
+export function ziweiYearAfterBirth(chart, n){
+	return addDisplayYears(ziweiBirthYearOf(chart), n);
+}
 
 let DiZi = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 let DiZiMap = new Map();
@@ -62,9 +138,16 @@ export function zwShowShaTaizuo(){ return lsFlag('ziweiShowShaTaizuo', true); } 
 export function zwZihuaAlways(){ return lsFlag('ziweiZihuaAlways', false); }       // 自化常显,默认关
 // 宫格增量信息族(默认全关=现状)
 export function zwShowMingSihua(){ return lsFlag('ziweiShowMingSihua', false); }       // 命宫干四化徽
-export function zwShowDaySihua(){ return lsFlag('ziweiShowDaySihua', false); }         // 日干四化徽
-export function zwShowYearAges(){ return lsFlag('ziweiShowYearAges', false); }         // 流年岁数条
-export function zwShowXiaoxianAges(){ return lsFlag('ziweiShowXiaoxianAges', false); } // 小限岁数条
+// 进 AI 快照的三项(日干四化徽 / 流年岁数条 / 小限岁数条)可由挂载 / 导出按一张盘临时覆盖(applyZiweiRecordOverride 设、用毕还原);
+// 没覆盖 = 读本机偏好。键名 = 挂载齿轮字段名
+export const ZW_DISPLAY_OVERRIDE = {};
+export const ZW_DISPLAY_OVERRIDE_KEYS = ['showDaySihua', 'showYearAges', 'showXiaoxianAges'];
+const displayFlag = (key, lsKey, dv)=>(Object.prototype.hasOwnProperty.call(ZW_DISPLAY_OVERRIDE, key) ? !!ZW_DISPLAY_OVERRIDE[key] : lsFlag(lsKey, dv));
+export function zwShowDaySihua(){ return displayFlag('showDaySihua', 'ziweiShowDaySihua', false); }         // 日干四化徽
+export function zwShowYearAges(){ return displayFlag('showYearAges', 'ziweiShowYearAges', false); }         // 流年岁数条
+export function zwShowXiaoxianAges(){ return displayFlag('showXiaoxianAges', 'ziweiShowXiaoxianAges', false); } // 小限岁数条
+// 本机偏好现值(挂载齿轮的「当前全局」)
+export function zwDisplayPref(key){ return lsFlag({ showDaySihua: 'ziweiShowDaySihua', showYearAges: 'ziweiShowYearAges', showXiaoxianAges: 'ziweiShowXiaoxianAges' }[key], false); }
 export function zwShowXiaoxianLayer(){ return lsFlag('ziweiShowXiaoxianLayer', false); } // 小限叠宫层(盘上「限X」标签),默认关
 export function zwShowSfszLine(){ return lsFlag('ziweiShowSfszLine', true); }      // 对宫指示线(点宫后中宫画被点宫↔对宫虚线),默认开(静态盘零变化)
 export function zwCenterContent(){                                                  // 中宫内容:clean(默认现状)/bazi(四柱+主星要素)/full(全量)

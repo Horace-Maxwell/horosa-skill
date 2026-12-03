@@ -140,9 +140,10 @@ def _swap_guolao_node_ids_deep(value: Any) -> Any:
 
 
 def _apply_guolao_node_mode(chart_obj: Any, settings: dict[str, Any]) -> Any:
-    """上游 applyGuolaoNodeMode（:1202-1211）：罗计取「北罗南计」时整盘深换北/南交 id（盘面、规则、快照同吃换位后的盘），
-    缺省「北计南罗」原样返回。"""
-    if settings.get("guolaoNodeMode") != "northRahuSouthKetu" or not isinstance(chart_obj, dict):
+    """上游 applyGuolaoNodeMode（main/aspectsNodeMode.js）：取回来的盘上升交点是 NORTH_NODE，全页按「NORTH_NODE = 罗睺」标字。
+    缺省「北计南罗」= 计都在升交点 → 整盘深换北/南交 id（盘面、规则、快照同吃换位后的盘）；「北罗南计」原样返回。
+    🔴 上游 v3.16.0 更正：v3.15 及以前方向画反（北罗南计才换位），缺省档的罗计实际是北罗南计。"""
+    if settings.get("guolaoNodeMode") == "northRahuSouthKetu" or not isinstance(chart_obj, dict):
         return chart_obj
     return _swap_guolao_node_ids_deep(copy.deepcopy(chart_obj))
 

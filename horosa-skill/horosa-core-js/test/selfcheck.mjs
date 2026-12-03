@@ -180,8 +180,8 @@ check('progextra options reach the vendored builders (balbillus/keypoints/tripli
   assert(!dflt.includes('太阳'), 'balbillus must print upstream single-char planet names');
   const moon = runProgExtra({ technique: 'balbillus', chart, options: { startPlanet: 'Moon', yearType: 'hellenistic', mode: 'forward' } }).snapshot_text;
   assert(moon.includes('七星按本命黄经序从 月 起铺开'), 'startPlanet=Moon must start from 月');
-  // 上游 v3.13.0：Balbillus 年制与 129 年系统共用 utils/timeLordYears 年长表，标签改为「埃及 / 希腊化年（360 日）」。
-  assert(moon.includes('年制=埃及 / 希腊化年（360 日）、距离口径=顺黄道距（forward）'), 'yearType/mode must reach builder');
+  // 上游 v3.13.0：Balbillus 年制与 129 年系统共用 utils/timeLordYears 年长表，标签改为「希腊化配期年（360 日）」。
+  assert(moon.includes('年制=希腊化配期年（360 日）、距离口径=顺黄道距（forward）'), 'yearType/mode must reach builder');
   assert(moon.split('\n').some((l) => l.startsWith('| 月(')), 'first main period must be 月');
   const body = runProgExtra({ technique: 'keypoints', chart, options: { mode: 'body' } }).snapshot_text;
   assert(body.includes('释放点=命（上升起）'), 'keypoints mode=body must release from Asc');
@@ -878,7 +878,8 @@ check('yanqinYanfa 流派/开关经 payload 送达引擎（headless 无 localSto
   assert(school({}).startsWith('池本理《禽星易见》;翻禽=我/倒将=彼'), `缺省流派：${school({})}`);
   assert(school({ school: 'fenghuang' }).startsWith('凤凰演禽(现代占课);时禽=我/翻禽=彼'), `fenghuang：${school({ school: 'fenghuang' })}`);
   const custom = school({ woBi: 'shi', monthVerse: 'B' });
-  assert(custom.startsWith('custom;时禽=我') && custom.includes('月禽口诀B版'), `偏离预设应标 custom：${custom}`);
+  // 上游 v3.16.0：偏离预设的标签由「custom」改为「自定义(由<出发预设>改动)」，开关写法带流派注（时禽=我/翻禽=彼(主流·凤凰)）。
+  assert(custom.startsWith('自定义(由池本理《禽星易见》改动);时禽=我') && custom.includes('月禽口诀B版'), `偏离预设应标「自定义」：${custom}`);
   // 同一进程再跑缺省：前一调用的开关不许串味（每次先 applyPreset）。
   assert(school({}).startsWith('池本理《禽星易见》'), '开关串味：缺省调用须回到池本理');
   const bad = run({ huoYaoVariant: 'nope' }).data;
@@ -936,11 +937,13 @@ check('zhengchuan 大定男女分行，性别不再被 NaN 吃掉', async () => 
 // （aiAnalysisContext.buildChartShusuanBazi:1948-1979；无头 timeAlg = record.timeAlg ?? 0，buildFieldObject:603）。
 // 1998-02-20 11:05 +08:00 121e28：真太阳时 10:57 → 时柱丁巳（后端 /nongli/time 缺省同为丁巳），2030 小运庚寅；
 // 钟表时 → 戊午、小运辛卯。负向对照：旧缺省 timeAlg=1 → 四柱丁巳而小运按戊午推 = 辛卯。
-check('zhengchuan 大定推运表缺省按真太阳时，与四柱同口径', async () => {
+// 上游 v3.16.0（baziLunarLocal buildBaziCore）：起运 / 推运表在当地钟表坐标里算（clockFrameLunar），不随时间算法变；
+// 真太阳时只改日柱、时柱。此前（v3.15）真太阳时跨时辰的生辰小运起点随时柱变（庚寅），现两档同为辛卯。
+check('zhengchuan 大定推运表不随时间算法变（上游 v3.16 起运按钟表坐标）', async () => {
   const base = { school: 'dading', pillars: ['戊寅', '甲寅', '戊戌', '丁巳'], date: '1998-02-20', time: '11:05:00',
     zone: '+08:00', lon: '121e28', gender: 1, lunarMonth: 1, lunarDay: 24, dadingYear: 2030 };
   const yun = async (extra) => ((await runZhengChuan({ ...base, ...extra })).snapshot_text || '').split('\n').find((l) => l.includes('大运／小运／岁君')) || '';
-  assert(await yun({}) === '| 大运／小运／岁君 | 丁巳 ／ 庚寅 ／ 庚戌 |', `缺省: ${await yun({})}`);
+  assert(await yun({}) === '| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |', `缺省: ${await yun({})}`);
   assert(await yun({ timeAlg: 1 }) === '| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |', `钟表时: ${await yun({ timeAlg: 1 })}`);
 });
 
@@ -1740,9 +1743,10 @@ check('baziLocal 值级金标：晚子时四象限 + 命宫起法 + Java 回退�
   // 域外（公元前）本地抛错 → 回报 local_engine_unavailable（Python 据此回退 Java，上游同）。
   const bc = runBaziLocal({ params: genParams({ date: '-0100-05-15', ad: -1 }) });
   assert(bc.data.ok === false && bc.data.reason === 'local_engine_unavailable' && bc.snapshot_text === '', `BC: ${JSON.stringify(bc.data)}`);
-  // Java 回退形状：命宫行按回退口径标「子平数法(本域回退)」，本地派生段（五行力量）不出。
+  // Java 回退形状（上游 v3.16.0）：请求体把「通行版」映射为 Java 的 xingming（javaBaziBody，Python 回退同式），命宫行统一标「通行版」；
+  // 本地派生段（五行力量）不出，首段写本盘说明（年代域内退到计算服务）。
   const jv = runBaziLocal({ params: genParams({}), java_result: { bazi: { nongli: { year: '丙午', month: '四月', day: '十一' }, fourColumns: { ming: { stem: { cell: '甲' }, branch: { cell: '子' } } } }, gender: 'Male' } });
-  assert(jv.data.local === false && jv.snapshot_text.includes('命宫：甲子（起法：子平数法(本域回退)）') && !jv.snapshot_text.includes('[五行力量]'),
+  assert(jv.data.local === false && jv.snapshot_text.includes('命宫：甲子（起法：通行版）') && jv.snapshot_text.includes('本盘说明：本地排盘没算出') && !jv.snapshot_text.includes('[五行力量]'),
     `java fallback: ${jv.snapshot_text.slice(0, 400)}`);
   // v3.15.0 [卦释]（BaZi.js buildBaziSnapshotText）：胎元 + 四柱逐行本卦 / 互卦 / 旁通。旁通按定义 = 本卦六爻全反，
   // 这里用 64 卦表独立反推（不抄输出）：庚辰日柱本卦雷风恒 → 旁通风雷益；Java 回退结果没有卦数据 → 不产段。
@@ -1768,7 +1772,7 @@ check('ziweiBirth 值级金标：钦天局数年大限 + 中州派四化 + 单�
   assert(ju.data.localEngine === true && ju.data.localApplied === true, `local engine: ${JSON.stringify(ju.data.localError)}`);
   // 土五局 + 钦天「大限跨度=局数年」→ 每限 5 年、命宫 5~9 起（ziweiCore.daxianRanges span=ju；三合缺省是 10 年 5~14）。
   assert(row(ju.text, '命宫·胎').includes('| 丙戌 | 5~9 |'), `命宫 row: ${row(ju.text, '命宫·胎')}`);
-  assert(ju.text.includes('传本设置：大限跨度=局数年(钦天)') && ju.text.includes('四化流派：通用·飞星'), 'ju notes');
+  assert(ju.text.includes('传本设置：大限跨度=局数年(出处待考)') && ju.text.includes('四化流派：通用·飞星'), 'ju notes');
   // 戊干化科：通用·飞星 = 右弼，中州派 = 太阳（ziweiSchools SIHUA_OVERRIDES.zhongzhou 戊科 → 太阳）。官禄宫干戊 → 右弼自化科只在通用表。
   assert(row(ju.text, '官禄宫').includes('右弼（自化科）·旺'), `beipai 官禄: ${row(ju.text, '官禄宫')}`);
   const zz = runZiweiBirth({ action: 'finalize', params: { ...base, daxianSpan: 'ju', sihuaSchool: 'zhongzhou' }, result: { chart: {} } });
@@ -1952,7 +1956,7 @@ check('progextra(yearsystem129 / agepoint / distributions) — v3.13.0 builders 
   assert(ys.startsWith('[129年系统表格]\n七星各管其小年（土 30 / 木 12 / 火 15 / 日 19 / 金 8 / 水 20 / 月 25，合 129 年）。起始星=日、'), ys.slice(0, 80));
   assert(ys.split('\n').some((l) => /^\| 日\(19\.00年,起 .+\) \| 日 \| .+ \| 2\.44 \|$/.test(l)), 'Sun main period / days sub-rule');
   const ysEq = runProgExtra({ technique: 'yearsystem129', chart, options: { order: 'chaldean', subRule: 'equal', yearType: 'hellenistic' } }).snapshot_text;
-  assert(ysEq.includes('次序=迦勒底序（土木火日金水月）、年制=埃及 / 希腊化年（360 日）、子限=七等分（主限 ⁄ 7）'), 'ys129 options must reach builder');
+  assert(ysEq.includes('次序=迦勒底序（土木火日金水月）、年制=希腊化配期年（360 日）、子限=七等分（主限 ⁄ 7）'), 'ys129 options must reach builder');
   assert(ysEq.split('\n').some((l) => /^\| 日\(19\.00年,起 .+\) \| 日 \| .+ \| 2\.71 \|$/.test(l)), 'equal sub-rule = 19/7 = 2.71');
   const natal = { params: { birth: '1995-06-03 05:30:00', zone: '+08:00' }, chart: {} };
   const ap = { agepoint: { settings: { apMethod: 'equal5', apEvents: 'conj', apYear: 'tropical', apMaxAge: 100 },

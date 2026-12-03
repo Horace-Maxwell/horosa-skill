@@ -659,6 +659,8 @@ class GuolaoRunners:
                 extra.append({"id": body_id, "label": label, "lon": float(body["lon"]),
                               "lat": float(body["lat"]) if _finite_number(body.get("lat")) is not None else 0,
                               "speed": float(body["lonspeed"]) if _finite_number(body.get("lonspeed")) is not None else 0})
+        su28, settings = self._guolao_chart_settings(payload)
+        node_mode = "northRahuSouthKetu" if settings.get("guolaoNodeMode") == "northRahuSouthKetu" else "northKetuSouthRahu"
         election = self._require_qizhengelection_ok(self._call_remote("/qizhengelection/pan", {
             "date": tp.get("date"), "time": tp.get("time") or "12:00:00",
             "staticDate": payload.get("date"), "staticTime": payload.get("time"),
@@ -666,10 +668,11 @@ class GuolaoRunners:
             "eleLifeMode": "sunrise",
             "nodeType": "true" if tp.get("guolaoNodeType") == "true" else "mean",
             "lilithType": "true" if tp.get("guolaoLilithType") == "true" else "mean",
+            # 上游 v3.16.0 guolao/main/election.js：罗计南北与主盘同档（后端按它把升交点标成计或罗；缺省北计南罗）
+            "nodeMode": node_mode,
             "ayanamsaDeg": 0, "extraBodies": extra,
         }), endpoint="/qizhengelection/pan", expect="dict")
         # 盘面四角注记读页面 fields：宿度制 / 命度法 / 罗计月孛取法按 runner 实际起盘用的值（缺省各页不同，不交给 adapter 猜）
-        su28, settings = self._guolao_chart_settings(payload)
         params = {**payload, "doubingSu28": su28,
                   **{key: settings[key] for key in ("guolaoLifeMode", "guolaoNodeType", "guolaoLilithType") if settings.get(key)}}
         return {"root": root, "moira": moira, "election": election, "params": params}

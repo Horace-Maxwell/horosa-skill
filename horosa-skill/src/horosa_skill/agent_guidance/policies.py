@@ -273,7 +273,7 @@ PERSIANDIRECTED_POLICY = _progression_target_policy(
         {
             "field": "rateKey",
             "question": "向运速率？",
-            "options": ["波斯 1°/年（默认）", "Prophected 30°/年", "Naibod 59′08″/年", "周期律（十星各按自身周期，宫头不动）"],
+            "options": ["波斯 1°/年（默认）", "Prophected 30°/年", "Naibod 59′08″/年", "七龄周期律（十星各按所配年数走一周，宫头不动）"],
             "values": ["persian", "prophected", "naibod", "periodic"],
         },
         {"field": "direction", "question": "向运方向？", "options": ["顺向（默认）", "逆向 Converse"], "values": ["direct", "converse"]},
@@ -508,8 +508,8 @@ ZERI_SNAPSHOT_SAFE_DEFAULTS: list[dict[str, Any]] = [
 _QIMEN_QIJU_QUESTION: dict[str, Any] = {
     "field": "qijuMethod",
     "question": "起局方式？星阙默认为置闰（zhirun）。",
-    "options": ["置闰（星阙默认）", "拆补", "茅山", "无闰", "阴盘报数（需 shuziReportNumber）"],
-    "values": ["zhirun", "chaibu", "maoshan", "wurun", "shuzi"],
+    "options": ["置闰（星阙默认）", "拆补", "茅山", "无闰", "阴盘·报数（需 shuziReportNumber）", "阴盘·时间起局（时家）"],
+    "values": ["zhirun", "chaibu", "maoshan", "wurun", "shuzi", "yinpan_time"],
 }
 _QIMEN_SAFE_DEFAULTS: list[dict[str, Any]] = [
     {"field": "qijuMethod", "value": "zhirun", "meaning": "星阙默认（DunJiaMain DEFAULT_OPTIONS）：置闰"},

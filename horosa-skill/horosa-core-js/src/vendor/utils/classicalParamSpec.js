@@ -143,19 +143,19 @@ export const CLASSICAL_PARAM_SPEC = [
 			{ value: 15, label: '15°（较古）' },
 		] },
 	// ── 月亮与空亡 ────────────────────────────────────────────────────────
-	{ key: 'vocMode', group: '月亮与空亡', label: '空亡口径（全盘月亮空亡判定随之改）', type: 'select', valueType: 'str',
+	{ key: 'vocMode', group: '月亮与空亡', label: '空亡口径（盘面月亮状态随之改；卜卦 / 择日判读按所选流派）', type: 'select', valueType: 'str',
 		default: 'classic', defaultAliases: ['lilly', 'backend'], send: 'nonDefault', seed: 'always',
 		options: [
 			{ value: 'classic', label: '无入相即空（1647 · 现行）' },
 			{ value: 'by_orb', label: '容许度 12°30′' },
 			{ value: 'by_sign_perfect', label: '本座内须完成（现代）' },
-			{ value: 'by_sign_orb', label: '本座内入容许度（16c）' },
+			{ value: 'by_sign_orb', label: '出座前逼近容许度（16c）' },
 			{ value: 'kenodromia', label: '30° 法（希腊化）' },
 			{ value: 'exempt4', label: '无入相＋四座豁免（中世纪）' },
 		] },
 	{ key: 'vocIncludeOuter', group: '月亮与空亡', label: '空亡计三王星', type: 'switch', valueType: 'int',
-		default: 0, send: 'nonDefault', seed: 'always', enabledWhen: (v) => v.vocMode !== undefined && v.vocMode !== 'classic' && v.vocMode !== 'exempt4',
-		hint: '仅非 1647 口径生效（四座豁免档同按 1647 基判，亦不计）' },
+		default: 0, send: 'nonDefault', seed: 'always',
+		hint: '六口径同:开 = 天王 / 海王 / 冥王也算解空者' },
 	{ key: 'westLilithType', group: '月亮与空亡', label: '黑月莉莉丝（真 / 平远地点）', type: 'segmented', valueType: 'str',
 		default: 'mean', send: 'nonDefault', seed: 'conditional',
 		options: [
@@ -262,7 +262,7 @@ export const CLASSICAL_PARAM_SPEC = [
 			{ value: 'byMagnitude', label: '按星等' },
 		] },
 	{ key: 'fixedStarOrb', group: '恒星与天象', label: '恒星平轨值', type: 'select', valueType: 'float',
-		default: 1, send: 'nonDefault', seed: 'always', backendKey: 'starOrb',
+		default: 1, send: 'nonDefault', seed: 'always', backendKey: 'starOrb', hint: '卜卦判读按所选流派',
 		options: [1, 1.5, 2, 3, 5].map((v) => ({ value: v, label: `${v}°` })) },
 	{ key: 'stationMarking', group: '恒星与天象', label: '留驻判定（盘面 S·D 标）', type: 'select', valueType: 'str',
 		default: 'off', send: 'nonDefault', seed: 'conditional',
@@ -344,3 +344,13 @@ export function specOptionLabel(key, value){
 	const hit = s.options.find((o) => o.value === value || `${o.value}` === `${value}`);
 	return hit ? hit.label : `${value}`;
 }
+
+// 六种空亡口径各一句话释义(设置抽屉随所选档位显示;定义与 divination/engine/moon.js、后端 chartdynamics.vocAllModes 同一套)
+export const VOC_MODE_DESC = Object.freeze({
+	classic: '月亮对七政没有容许度内的入相或正合即为空',
+	by_orb: '入相误差在 12°30′ 以内才算不空',
+	by_sign_perfect: '离开本座前能完成某个主相位才不空，此刻正合也算',
+	by_sign_orb: '离开本座前能进入某个主相位的容许度就不空，不必完成',
+	kenodromia: '前方 30° 内有可完成的主相位就不空，跨座不论',
+	exempt4: '按 1647 判空，但月落金牛 / 巨蟹 / 射手 / 双鱼不作空',
+});

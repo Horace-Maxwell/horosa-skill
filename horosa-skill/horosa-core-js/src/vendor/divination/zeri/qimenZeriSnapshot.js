@@ -2,7 +2,7 @@
 // 🔒 三个段头「择日搜索配置/择日条件/命中时辰」与 aiExport.AI_EXPORT_PRESET_SECTIONS.qimenzeri
 // 的追加段逐字成对(四同步纪律),改任一侧必同改另一侧(qimenZeriFourLedger.test.js 钉死)。
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows, zeriRowDurationMin } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriRowDurationMin, zeriCancelledEmptyText } from './zeriExplainText.js';
 import { qimenLeafSummary } from './qimenConditionTypes.js';
 import {
 	PAIPAN_OPTIONS, SCHOOL_OPTIONS,
@@ -32,7 +32,7 @@ export function describeQimenTreeLines(node, depth, index, out){
 	return lines;
 }
 
-export function buildQimenZeriSnapshotExtra({ cfg, geo, options, tree, results, truncated, explainAt, maxRows, explainRows }){
+export function buildQimenZeriSnapshotExtra({ cfg, geo, options, tree, results, truncated, cancelled, explainAt, maxRows, explainRows }){
 	const lines = [];
 	lines.push('[择日搜索配置]');
 	lines.push(`时间段：${cfg ? `${cfg.startDate} ${cfg.startTime} → ${cfg.endDate} ${cfg.endTime}` : '未设'}`);
@@ -75,10 +75,11 @@ export function buildQimenZeriSnapshotExtra({ cfg, geo, options, tree, results, 
 	if(!rows){
 		lines.push('尚未找局。');
 	}else if(!rows.length){
-		lines.push('时间段内无满足条件的时辰。');
+		lines.push(cancelled ? zeriCancelledEmptyText(cancelled, '找局') : '时间段内无满足条件的时辰。');
 	}else{
 		// 命中行补时长(分,由 start/end 相减);清单上限全局可配(缺省 60);前 N 行附判读树。
 		appendZeriHitRows(lines, rows, {
+			cancelled, action: '找局',
 			formatRow: (row, i)=>{ const dm = zeriRowDurationMin(row); return `${i + 1}. ${row.start} ~ ${row.end}${dm !== null ? `(${dm}分)` : ''}　${row.juText || ''}`; },
 			tail: (total, cap)=>`(其余 ${total - cap} 条略)`,
 			truncated, truncatedText: '(已达命中上限截断,请缩小时间段)',

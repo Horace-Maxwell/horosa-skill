@@ -177,7 +177,8 @@ def test_function_words_never_end_up_inside_a_term() -> None:
 
 def test_a_question_wrapper_is_evidence_enough_for_half_coverage() -> None:
     result = search_knowledge({"query": "塔罗怎么读牌"})
-    assert result["expanded_query"] == "塔罗 读 牌" and {m["domain"] for m in result["matches"][:3]} == {"tarot"}
+    # v3.16.0 起「读牌」在语料里；手册改写后前三条里另有讲 AI 挂载 / 埃及历的手册段，首条仍是塔罗
+    assert result["expanded_query"] == "塔罗 读牌" and result["matches"][0]["domain"] == "tarot"
     assert search_knowledge({"query": "量子计算机是什么"})["total_matched"] == 0
 
 

@@ -1,9 +1,10 @@
 import { registerZwEngineOptionsForBrightness } from './data/ziweiTables.js';   // 亮度源单例登记(报告 GT 预装饰)
+import { isLunarJsYearReliable } from '../bazi/lunarDomainGuard.js';
 // 紫微「传本/流派」排盘开关（可变单例，镜像 ZWConst.ZWSchool 模式；默认＝现状零回归）。
 // 任一项非默认 → ZiWeiMain.requestZiWei 走本地 ZiweiCalc 引擎(Java 不支持这些开关);全默认 → 仍走 Java(字节零回归)。
 export const ZWEngineOptions = {
-	daxianSpan: 10,        // 10=三合10年(默认) / 'ju'=钦天局数年
-	tianmaBasis: 'month',  // month=现状月马(默认) / year=年支三合马
+	daxianSpan: 10,        // 10=十年一限(默认) / 'ju'=局数年(出处待考)
+	tianmaBasis: 'year',   // year=按生年支起马(默认,《全书》卷二「安天马星诀 论本生年支」) / month=月马
 	starSet: 'full',       // full=全星(默认) / north18=精简18星(河洛)
 	sanPan: 'tian',        // tian=天盘(默认) / di=地盘 / ren=人盘(中州三盘观察法)
 	shangShi: 'fixed',     // fixed=天伤交友/天使疾厄(默认) / yinyang=中州派阴阳互换(仅阴男阳女对调,古法§6)
@@ -13,13 +14,13 @@ export const ZWEngineOptions = {
 	huoling: 'sanhe',      // 火铃:sanhe 三合通行(默认=现状,年支+生时顺数) / nanpai 南派(忽略生时·固定子)(§1.6)
 	kongNaming: 'modern',  // 空劫命名:modern 地空地劫(默认) / book 时系逆行星作天空(古本《全书》,互斥去年支独立天空)(§5)
 	brightnessSource: 'zi_jian', // 亮度源:zi_jian 自建(默认=现状,=中州五档) / quanshu《全书》煞星改订 / quanshu_full《全书》七档全表(§4.5/A.7)
-	lifeMasterBy: 'year_branch', // 命主取法:year_branch 生年支(默认=现状=Java 同源) / ming_branch 命宫支(经典法)。纯派生标量,不进 needsLocalEngine(见下 ⚠️)
+	lifeMasterBy: 'ming_branch', // 命主取法:ming_branch 命宫支(默认,《全书》卷二「安命主」,Java 同源) / year_branch 生年支。纯派生标量,不进 needsLocalEngine(见下 ⚠️)
 	liunianSihuaGan: 'year_gan', // 流年四化取干:year_gan 流年干支之干(默认=现状) / ming_gong_gan 流年命宫宫干(飞星系用法)。运限推演层,不进 needsLocalEngine
 	liuYueBasis: 'doujun',       // 流月起法:doujun 斗君宫起正月(默认=现状,三合/四化主流) / taisui 太岁宫起正月。运限推演层,不进 needsLocalEngine
 	kuiYue: 'jia_wu_geng',       // 魁钺歌诀:jia_wu_geng 甲戊庚牛羊(默认=现表,庚→丑未) / geng_ma_hu 庚辛逢马虎(庚→午寅)。真移星,进 needsLocalEngine
 	kongwangStyle: 'double',     // 截空旬空:double 正副双星(默认=现状) / single 只安正空支(正名无副)。改安星,进 needsLocalEngine
-	xiaoxianMode: '0',     // 小限顺逆:'0'=男顺女逆(默认) / '1'=阳男阴女顺(中州)。进 FORWARD(本地引擎 smallDirection 同口径);不进 needsLocalEngine(渲染层 xiaoxianAgesOf 单源现算,绝不为它翻引擎)
-	changshengDirection: 'yinyang', // 长生十二神顺逆:yinyang 阳男阴女顺/阴男阳女逆(默认=现状) / always_forward 全顺行。仅动 phase 环,进 needsLocalEngine
+	xiaoxianMode: '0',     // 小限顺逆:'0'=男顺女逆(默认) / '1'=阳男阴女顺、阴男阳女逆(出处待考;中州派预设并不用它)。进 FORWARD(本地引擎 smallDirection 同口径);不进 needsLocalEngine(渲染层 xiaoxianAgesOf 单源现算,绝不为它翻引擎)
+	changshengDirection: 'yinyang', // 长生十二神顺逆:yinyang 阳男阴女顺/阴男阳女逆(默认=现状) / always_forward 全顺行 / gender 男顺女逆(《全书》)。仅动 phase 环,进 needsLocalEngine
 	changshengStart: 'shui_tu',  // 长生十二神起法:shui_tu 水土同宫(默认=现状,土五起申) / huo_tu 火土同宫(土五起寅)。phase 烙盘,进 needsLocalEngine
 	// ── 显示层 overlay 开关(纯后处理,不改安星,故【不】进 ziweiNeedsLocalEngine;默认全关=零回归) ──
 	childLimit: false,     // 童限:上大限前逐岁本命宫(命财疾妻福官),右栏运限顶轴显示(§8.6)
@@ -52,7 +53,7 @@ export function collectEngineOpts(src){
 // 不在此触发本地(四化是前端 getSiHua 渲染层，转/Java 盘皆可)。
 export function ziweiNeedsLocalEngine(){
 	return ZWEngineOptions.daxianSpan !== 10
-		|| ZWEngineOptions.tianmaBasis !== 'month'
+		|| ZWEngineOptions.tianmaBasis !== 'year'
 		|| ZWEngineOptions.starSet !== 'full'
 		|| ZWEngineOptions.sanPan !== 'tian'
 		|| ZWEngineOptions.shangShi !== 'fixed'
@@ -71,16 +72,25 @@ export function ziweiNeedsLocalEngine(){
 	//    标签翻整台引擎会连带换年柱/晚子时口径(同类坑);Java 路径由 applyLifeMasterOption 后处理。
 }
 
+// 出生年份在公元 1~9999 年之外:本地排盘(lunar-javascript)不适用,盘按缺省口径排,只在本地排盘生效的开关本盘不起作用。
+// fields.date.value 是 DateTime(year 为正、ad = -1 表公元前)。
+export function ziweiEngineYearOutOfRange(fields){
+	const dv = fields && fields.date && fields.date.value;
+	if(!dv){ return false; }
+	const y = Number(dv.ad || 1) * Number(dv.year);
+	return Number.isFinite(y) && !isLunarJsYearReliable(y);
+}
+
 // 选项常量(左栏下拉用)
 export const DAXIAN_SPAN_OPTIONS = [
 	{ value: 10, label: '10 年(三合·默认)' },
-	{ value: 'ju', label: '局数年(钦天)' },
+	{ value: 'ju', label: '局数年(出处待考)' },
 ];
-// 天马依据:两表逐支同位、本是同一颗星。选年支三合马时,年支系的「年马」会自动跳过
-// (否则同盘出现两颗马星)。默认保持 month 以守既有盘与前后端字节一致;正统紫微多用年支三合马。
+// 天马依据:按生年支起马与年支系「年马」逐支同位、本是同一颗星 —— 按生年支起时「年马」自动跳过(同盘不出两颗马星)。
+// 缺省按生年支:《紫微斗数全书》卷二「安天马星诀 论本生年支」:「寅午戌人马居申,申子辰人马居寅,巳酉丑人马居亥,亥卯未人马居巳」。
 export const TIANMA_BASIS_OPTIONS = [
-	{ value: 'month', label: '月马(默认·沿用现状)' },
-	{ value: 'year', label: '年支三合马(紫微通行)' },
+	{ value: 'year', label: '生年支三合马(默认·《全书》)' },
+	{ value: 'month', label: '月马' },
 ];
 export const STAR_SET_OPTIONS = [
 	{ value: 'full', label: '全星系(默认)' },
@@ -147,14 +157,15 @@ export const KONGWANG_STYLE_OPTIONS = [
 export const CHANGSHENG_DIRECTION_OPTIONS = [
 	{ value: 'yinyang', label: '分阴阳顺逆(默认)' },
 	{ value: 'always_forward', label: '一律顺行(不分阴阳)' },
+	{ value: 'gender', label: '男顺女逆(《全书》)' },   // 《全书》卷二「安长生……男命顺数、女命逆数」
 ];
 export const CHANGSHENG_START_OPTIONS = [
 	{ value: 'shui_tu', label: '水土同宫(默认·土五起申)' },
 	{ value: 'huo_tu', label: '火土同宫(土五起寅)' },
 ];
 export const LIFE_MASTER_BY_OPTIONS = [
-	{ value: 'year_branch', label: '生年支(默认)' },
-	{ value: 'ming_branch', label: '命宫支(经典法)' },
+	{ value: 'ming_branch', label: '命宫支(默认·《全书》)' },
+	{ value: 'year_branch', label: '生年支' },
 ];
 export const BRIGHTNESS_SOURCE_OPTIONS = [
 	{ value: 'zi_jian', label: '自建亮度(默认·中州五档)' },
@@ -173,7 +184,7 @@ export const ZIWEI_ZERI_SCAN_FIELDS = [
 	// 晚子时缺省「跟随全局」(= 主页缺省);双盘是本命人工比对,扫描恒单方案,不列
 	{ key: 'lateZi', label: '晚子时', dv: 'global', options: LATE_ZI_OPTIONS.filter((o)=>o.value !== 'dual') },
 	{ key: 'leapMonth', label: '闰月归月', dv: 'mid_split', options: LEAP_MONTH_OPTIONS },
-	{ key: 'tianmaBasis', label: '天马依据', dv: 'month', options: TIANMA_BASIS_OPTIONS },
+	{ key: 'tianmaBasis', label: '天马依据', dv: 'year', options: TIANMA_BASIS_OPTIONS },
 	{ key: 'huoling', label: '火铃起宫', dv: 'sanhe', options: HUOLING_OPTIONS },
 	{ key: 'kuiYue', label: '魁钺歌诀', dv: 'jia_wu_geng', options: KUIYUE_OPTIONS },
 	{ key: 'kongwangStyle', label: '空亡星式', dv: 'double', options: KONGWANG_STYLE_OPTIONS },
@@ -182,7 +193,7 @@ export const ZIWEI_ZERI_SCAN_FIELDS = [
 	{ key: 'shangShi', label: '天伤天使', dv: 'fixed', options: SHANGSHI_OPTIONS },
 	{ key: 'kongNaming', label: '空劫命名', dv: 'modern', options: KONG_NAMING_OPTIONS },
 	{ key: 'starSet', label: '星集', dv: 'full', options: STAR_SET_OPTIONS },
-	{ key: 'lifeMasterBy', label: '命主取法', dv: 'year_branch', options: LIFE_MASTER_BY_OPTIONS },
+	{ key: 'lifeMasterBy', label: '命主取法', dv: 'ming_branch', options: LIFE_MASTER_BY_OPTIONS },
 ];
 
 // 紫微择日:工作台只调性别 / 时间算法;其余排盘口径取自内嵌紫微页(扫描读页面,与点开的盘同一口径;
@@ -190,7 +201,7 @@ export const ZIWEI_ZERI_SCAN_FIELDS = [
 export const ZIWEI_ZERI_WORKBENCH_FIELDS = ZIWEI_ZERI_SCAN_FIELDS.filter((f)=>f.key === 'gender' || f.key === 'timeAlg');
 export const ZIWEI_ZERI_PAGE_FIELDS = ZIWEI_ZERI_SCAN_FIELDS.filter((f)=>f.key !== 'gender' && f.key !== 'timeAlg');
 // 扫描所用的紫微排盘口径里与缺省不同的几项(工作台只读显示与 AI 择日回包同读这一份):[{ key, label, value }]
-const ZERI_EXTRA_CALIBRE_FIELDS = [
+export const ZERI_EXTRA_CALIBRE_FIELDS = [
 	{ key: 'sanPan', label: '三盘', dv: 'tian', options: SANPAN_OPTIONS },
 	{ key: 'daxianSpan', label: '大限跨度', dv: 10, options: DAXIAN_SPAN_OPTIONS },
 ];
@@ -206,7 +217,7 @@ export function ziweiZeriCalibreItems(options){
 }
 export function ziweiZeriCalibreText(options){
 	const items = ziweiZeriCalibreItems(options);
-	return items.length ? `紫微设置:${items.map((x)=>`${x.label}${x.value}`).join(' · ')}` : '紫微设置全缺省(正月初一换年 · 日历日安星 · 生年支命主)';
+	return items.length ? `紫微设置:${items.map((x)=>`${x.label}${x.value}`).join(' · ')}` : '紫微设置全缺省(正月初一换年 · 日历日安星 · 命宫支命主 · 生年支天马)';
 }
 
 // 把亮度源单例登记给 ziweiTables.decorateZiweiChartBrightness(报告 GT 预装饰读当前源)。

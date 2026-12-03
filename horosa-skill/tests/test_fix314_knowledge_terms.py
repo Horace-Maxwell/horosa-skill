@@ -43,7 +43,8 @@ def test_every_export_technique_name_is_searchable() -> None:
 
 def test_a_term_query_carries_the_defining_sentence() -> None:
     matches = store.search_knowledge({"query": "互容", "limit": 8})["matches"]
-    assert any(m.get("definition", "").startswith("互容：两星各在对方的") for m in matches)
+    # v3.16.0 手册改写后的定义句
+    assert any(m.get("definition", "").startswith("互容：两颗星各自落在对方的") for m in matches)
     assert any("definition" in m for m in store.search_knowledge({"query": "映点"})["matches"])
 
 

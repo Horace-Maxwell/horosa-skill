@@ -120,6 +120,10 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
         "tiebanSchool": _k("enum", "框架推演·流派（口径说明，不改推演；缺省 south）", choices=("south", "north"), layer="skill"),
         "tiebanKeSystem": _k("enum", "框架推演·刻制（缺省 qing8）", choices=("qing8", "ming100", "dou12"), layer="skill"),
         "tiebanKe": _k("int", "框架推演·考刻刻位（缺省 1=初刻；清八刻 1–8、十二刻·斗宫 1–12，超出按初刻）", lo=1, hi=12, layer="skill"),
+        # 上游 v3.16.0 挂载键（kinastro/main/snapshot.js → tiebanFrameworkLocal：快照多一行「双胞胎:X分」「过房 / 养子:是」）。
+        "tiebanTwinFen": _k("enum", "框架推演·双胞胎分（off 缺省 / shang 上分 / zhong 中分 / xia 下分；条文按这一分查）",
+                            choices=("off", "shang", "zhong", "xia"), layer="skill"),
+        "tiebanGuofang": _k("bool01", "框架推演·过房 / 养子（0/1；六亲条文按过房对条）", layer="skill"),
     },
     # webfendjingsrv.py:132-134。
     "fendjing": {

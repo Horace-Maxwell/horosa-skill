@@ -40,7 +40,8 @@ _CHART_REFUSE = frozenset({"guolao_chart", "india_chart", "chart12", "relocation
 
 _BAZI_OMIT = ("五行力量", "格局·用神", "盲派结构")
 # 「时柱 戊午:本卦 …」是 v3.15.0 新段 [卦释] 的逐柱行（柱名 + 空格 + 干支 + 半角冒号），前两式都不认
-_BAZI_LINE_DROP = re.compile(r"^\|\s*时柱\s*\||^(?:时柱|命宫|身宫|十二串宫)：|^时柱 \S+[:：]|^直接时间：")
+# 上游 v3.16.0：「直接时间」改叫「钟表时间」；大运表多出「| 起运前 | … | 未起运（行小运） |」一格（小运从时柱起，时刻未知不成立）
+_BAZI_LINE_DROP = re.compile(r"^\|\s*时柱\s*\||^(?:时柱|命宫|身宫|十二串宫)：|^时柱 \S+[:：]|^(?:直接|钟表)时间：|^\|\s*起运前\s*\|")
 _BAZI_PILLAR_MARK = re.compile(r"（(?:时|命|身)）")
 _WESTERN_KEEP = ("起盘信息", "星与虚点", "相位", "行星", "月宿", "12分度", "主宰星链", "埃及历")
 _GERMANY_KEEP = ("起盘信息", "行星", "TNP星体", "中点", "中点相位", "中点列表", "中点坐标", "赤纬接触")
@@ -52,7 +53,7 @@ _LOT_WORDS = re.compile(r"(?:福|灵|弱|爱|勇|赢|罪|信心|占有|婚姻|�
 _HOUSE_MARK = re.compile(r"\s*\(\d+(?:st|nd|rd|th);[^)]*\)")
 # 表头里这些列只有知道时刻才有意义：落宫 / 宫位、地平坐标（随钟点转）、含日夜三分的禀赋分值
 _BLANK_COLUMNS = frozenset({"落宫", "入垣宫", "擢升宫", "宫主落宫(整宫)", "真地平纬度", "视地平纬度", "地坪经度", "分值"})
-_HEADER_DROP = re.compile(r"^(?:直接时间：|时间：|说明：.*宫主宫位标记|时主星：|命主星：|排盘规则：)")
+_HEADER_DROP = re.compile(r"^(?:直接时间：|钟表时间：|时间：|说明：.*宫主宫位标记|时主星：|命主星：|排盘规则：)")
 
 
 def family(tool_name: str) -> str | None:
@@ -205,7 +206,7 @@ def filter_snapshot(tool_name: str, snapshot_text: str) -> tuple[str, list[str],
             continue
         if title == "起盘信息":
             if fam == "bazi":
-                kept = [line for line in kept if not line.startswith(("直接时间：", "时间："))]
+                kept = [line for line in kept if not line.startswith(("直接时间：", "钟表时间：", "时间："))]
             kept.append(_header_line(fam))
         out.append(f"[{title}]" if title else "")
         out.extend(kept)

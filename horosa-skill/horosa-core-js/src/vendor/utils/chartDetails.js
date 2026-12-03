@@ -14,7 +14,7 @@ export const CHART_DETAIL_TABLES = [
 	{ value: 'relations', label: '行星关系', note: '喜乐、前进后退、推进、相位互容、慷慨', fields: ['faces'] },
 	{ value: 'hyleg', label: '寿主', note: '十一派寿主点与寿主星', fields: ['faces', 'variant'] },
 	{ value: 'temperament', label: '气质', note: '上升座、月相、季节、上升主、命主五票定类型,星位定分数', fields: ['faces', 'variant'] },
-	{ value: 'eminence', label: '名望判据', note: '福、灵、旺、基四点的主星落第十座、入本座、互相照应,共二十项' },
+	{ value: 'eminence', label: '名望判据', note: '福点、精神点、擢升点、根基点四点的主星落第十座、入本座、互相照应,共二十项' },
 	{ value: 'hellenistic', label: '希腊化细节', note: '主星、三分主、界主、宫主' },
 	{ value: 'considerations', label: '判前考量', note: '上升、月亮、七宫主十三项条件,成立的项提示此盘不宜直断' },
 	{ value: 'slavery', label: '奴役判据', note: '日月与吉凶星的宫位和状态九项', fields: ['faces'] },

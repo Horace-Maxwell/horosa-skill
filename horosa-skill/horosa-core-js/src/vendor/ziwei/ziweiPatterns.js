@@ -14,16 +14,18 @@ function buildCtx(chart){
 	const yearGan = chart.yearGan;
 	// star → houseIdx(去「副」前缀;同名多处取最后,对齐 Java map 覆盖语义)
 	const starIdx = {};
+	const starHouses = {};   // star → 落的全部宫(两支星如截空 / 旬空正副都在内)
 	for(let i = 0; i < 12; i++){
 		STAR_FIELDS.forEach((f)=>{
 			(chart.houses[i][f] || []).forEach((s)=>{
 				const nm = s.name && s.name.charAt(0) === '副' ? s.name.slice(1) : s.name;
-				if(nm){ starIdx[nm] = i; }
+				if(nm){ starIdx[nm] = i; (starHouses[nm] = starHouses[nm] || new Set()).add(i); }
 			});
 		});
 	}
 	const trine = new Set([life, (life - 4 + 12) % 12, (life + 4) % 12, (life + 6) % 12]);
 	const idx = (star)=>(starIdx[star] == null ? -1 : starIdx[star]);
+	const housesOf = (star)=>(starHouses[star] || new Set());
 	const zhiOf = (houseIdx)=>{ const gz = chart.houses[houseIdx].ganzi; return gz ? gz.charAt(1) : null; };
 	const sandwich = (center, a, b)=>{
 		const left = (center + 11) % 12, right = (center + 1) % 12;
@@ -32,7 +34,7 @@ function buildCtx(chart){
 	};
 	const hua4 = (getActiveSiHuaGan()[yearGan]) || [];
 	const huaHouse = (hua)=>{ const hi = HUA_IDX[hua]; if(hi == null || !hua4[hi]){ return -1; } return idx(hua4[hi]); };
-	return { chart, life, trine, idx, zhiOf, sandwich, huaHouse };
+	return { chart, life, trine, idx, housesOf, zhiOf, sandwich, huaHouse };
 }
 
 function evalCond(cond, ctx){
@@ -43,6 +45,7 @@ function evalCond(cond, ctx){
 		case 'and': return (cond.conditions || []).every((c)=>evalCond(c, ctx));
 		case 'or': return (cond.conditions || []).some((c)=>evalCond(c, ctx));
 		case 'inMing': return ctx.idx(String(cond.star)) === ctx.life;
+		case 'inBody': return ctx.chart.bodyHouseIndex != null && ctx.idx(String(cond.star)) === ctx.chart.bodyHouseIndex;   // 坐身宫(「守身命」之身)
 		case 'inTrine': return ctx.trine.has(ctx.idx(String(cond.star)));
 		case 'inTrineAny': {
 			const need = cond.atLeast != null ? Number(cond.atLeast) : 1;
@@ -61,9 +64,10 @@ function evalCond(cond, ctx){
 			return first >= 0;
 		}
 		case 'sameAnyOf': {
-			const base = ctx.idx(String(cond.star));
-			if(base < 0){ return false; }
-			return list('others').some((s)=>ctx.idx(s) === base);
+			// 按「星落宫的集合」求交(截空 / 旬空正副两支都算;与 Java 同判)
+			const base = ctx.housesOf(String(cond.star));
+			if(!base.size){ return false; }
+			return list('others').some((s)=>[...ctx.housesOf(s)].some((i)=>base.has(i)));
 		}
 		case 'mingZhi': return list('branches').indexOf(ctx.zhiOf(ctx.life)) >= 0;
 		case 'inZhi': {

@@ -261,15 +261,10 @@ function buildRawPeriods(sign, isDiurnal, system, division, L){
 		// 单主（标准托勒密水象，昼夜同主）：全程一段。
 		return [{ ruler: r1, role: '三分主星（贯穿）', fromAge: 0, toAge: L }];
 	}
-	if(division === 'halves'){
-		return [
-			{ ruler: r1, role: '主三分主星（上半生）', fromAge: 0, toAge: L / 2 },
-			{ ruler: r2, role: '次三分主星（下半生）', fromAge: L / 2, toAge: L },
-		];
-	}
+	// 二主只能分上下半生:划分法(三分 / 两分)在这里不适用(两档算出来的年龄段本来就一样),不读 division
 	return [
-		{ ruler: r1, role: '主三分主星', fromAge: 0, toAge: L / 2 },
-		{ ruler: r2, role: '次三分主星', fromAge: L / 2, toAge: L },
+		{ ruler: r1, role: '主三分主星（上半生）', fromAge: 0, toAge: L / 2 },
+		{ ruler: r2, role: '次三分主星（下半生）', fromAge: L / 2, toAge: L },
 	];
 }
 
@@ -282,7 +277,9 @@ export function buildTriplicityRulersSnapshotText(chartObj, opts){
 	// [YB] 头部盘主生辰([起盘信息];无数据 helper 自返 [],不产空段头)。
 	lines.push(...birthHeaderLines(chartObj));
 	lines.push('[三分主星推运]');
-	lines.push(`${r.isDiurnal ? '昼' : '夜'}生盘，区间光体=${r.sectLightCn}（${r.signCn}），三分体系＝${TRIPLICITY_SYSTEMS[r.system] || TRIPLICITY_SYSTEMS[TRIPLICITY_SYSTEM_DEFAULT]}，三分主星依其落宫与状态主导人生各阶段（${TRIPLICITY_DIVISIONS[r.division]}）。`);
+	// 划分法只对多罗特三主有意义;托勒密体系按实际写(二主各掌上下半生 / 单主贯穿),不写一个没起作用的划分法
+	const split = r.system === 'Dorothean' ? TRIPLICITY_DIVISIONS[r.division] : (r.periods.length > 1 ? '二主各掌上下半生' : '单主贯穿全程');
+	lines.push(`${r.isDiurnal ? '昼' : '夜'}生盘，区间光体=${r.sectLightCn}（${r.signCn}），三分体系＝${TRIPLICITY_SYSTEMS[r.system] || TRIPLICITY_SYSTEMS[TRIPLICITY_SYSTEM_DEFAULT]}，三分主星依其落宫与状态主导人生各阶段（${split}）。`);
 	lines.push('');
 	lines.push('| 阶段 | 主星 | 年龄段 | 日期段 | 落宫 | 状态 |');
 	lines.push('| --- | --- | --- | --- | --- | --- |');

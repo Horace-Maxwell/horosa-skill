@@ -285,7 +285,7 @@ def test_qimen_unknown_options_raise_instead_of_silent_default(tmp_path) -> None
     service = _fake_service(tmp_path)
     bad = service.run_tool("qimen", {**BASE_QM, "options": {"qijuMethod": "foo"}, "agent_confirmed_settings": True}, save_result=False)
     assert not bad.ok and bad.error.code == "tool.qimen_invalid_option"
-    assert bad.error.details["allowed"] == ["zhirun", "chaibu", "maoshan", "wurun", "shuzi"]
+    assert bad.error.details["allowed"] == ["zhirun", "chaibu", "maoshan", "wurun", "shuzi", "yinpan_time"]   # v3.16.0 阴盘·时间起局
     shuzi = service.run_tool("qimen", {**BASE_QM, "options": {"qijuMethod": "shuzi"}, "agent_confirmed_settings": True}, save_result=False)
     assert not shuzi.ok and shuzi.error.details["field"] == "shuziReportNumber"
 
@@ -428,7 +428,9 @@ def test_jinkou_non_default_school_routes_to_the_local_engine(tmp_path) -> None:
     assert env.data["route"] == {"schoolsDefault": False, "source": "local", "reason": "school"}
     assert env.data["compute_sources"] == {"jinkou": "local_route_buildJinKouData"}
     brief = _section(env.data["snapshot_text"], "金口诀速览").splitlines()
-    assert {"地分：亥", "用爻：人元(+)", "贵神：未（太常）；（土囚）"} <= set(brief)
+    # 上游 v3.16.0 金口诀更正（月将按起课时刻已过的最近一个节气取、交节时刻带秒、旺衰随之）：同一 live 起课盘 vendored
+    # buildJinKouData 现出 用爻将神(+)、贵神土旺（v3.15 为 人元(+) / 土囚）。
+    assert {"地分：亥", "用爻：将神(+)", "贵神：未（太常）；（土旺）"} <= set(brief)
     assert "贵人体系：六壬法贵人" in _section(env.data["snapshot_text"], "起盘信息").splitlines()
     assert env.data["technique_card"]["compute"]["matches_declaration"] is True
 

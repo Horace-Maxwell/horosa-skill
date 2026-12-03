@@ -318,6 +318,16 @@ class ZeriRunners:
             for key in ("height", "nodeType", "lilithType", "ayanamsaDeg", "eleLifeMode", "eleLifeCustomTime", "extraBodies"):
                 if payload.get(key) is not None:
                     remote[key] = payload.get(key)
+            # 上游 v3.16.0：后端 /qizhengelection/pan 按 nodeMode 把升交点标成计或罗（缺省北计南罗；七政页同档透传）
+            node_mode = payload.get("nodeMode") if payload.get("nodeMode") is not None else payload.get("guolaoNodeMode")
+            if node_mode is not None:
+                if node_mode not in ("northKetuSouthRahu", "northRahuSouthKetu"):
+                    raise ToolValidationError(
+                        "七政择日动盘的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                        code="tool.qizhengelection_bad_nodemode",
+                        details={"nodeMode": node_mode, "allowed": ["northKetuSouthRahu", "northRahuSouthKetu"]},
+                    )
+                remote["nodeMode"] = node_mode
             data = self._require_qizhengelection_ok(
                 self._call_remote("/qizhengelection/pan", remote), endpoint="/qizhengelection/pan", expect="dict"
             )
@@ -939,11 +949,12 @@ class ZeriRunners:
     #   印度 IndiaScanContext（india_election_scan.py:71-72）读 ayanamsa（缺省 lahiri）、nodeType；页面出厂
     #     {ayanamsa:'lahiri', nodeType:'mean'}（IndiaZeriMain.js:57,170-193）。
     _ZERI_BACKEND_SCAN_KEYS: dict[str, tuple[str, ...]] = {
-        "qizhengzeri": ("su28Mode", "nodeType", "lilithType", "fuOrb"),
+        "qizhengzeri": ("su28Mode", "nodeType", "nodeMode", "lilithType", "fuOrb"),
         "indiazeri": ("ayanamsa", "nodeType"),
     }
     _ZERI_BACKEND_SCAN_DEFAULTS: dict[str, dict[str, Any]] = {
-        "qizhengzeri": {"su28Mode": 2, "nodeType": "mean", "lilithType": "mean"},
+        # 上游 v3.16.0 七政择日补「罗计南北」nodeMode（与七政页同值同义），页面出厂北计南罗（QizhengZeriMain.js:35,239）。
+        "qizhengzeri": {"su28Mode": 2, "nodeType": "mean", "nodeMode": "northKetuSouthRahu", "lilithType": "mean"},
         "indiazeri": {"ayanamsa": "lahiri", "nodeType": "mean"},
     }
 
@@ -957,7 +968,7 @@ class ZeriRunners:
                         if k not in ("conditions", "options", "natal", "maxHits", "maxSpanDays",
                                      "startDate", "startTime", "endDate", "endTime",
                                      "zeriSnapshotMaxRows", "zeriSnapshotExplainRows",
-                                     "su28Mode", "nodeType", "lilithType", "fuOrb")}
+                                     "su28Mode", "nodeType", "nodeMode", "lilithType", "fuOrb")}
         base_payload = _declared_only(tool_name, base_payload)
         base_payload.update({"date": pan_date or start_date,
                              "ad": _ad_of_date(pan_date or start_date),  # 派生盘纪元随自己的时刻
@@ -969,6 +980,8 @@ class ZeriRunners:
             # 走 guolao 键名（perchart.applyGuolaoSiyu 读 guolaoNodeType/guolaoLilithType）；宿度制
             # su28Mode → doubingSu28（:390 `doubingSu28: Number(o.su28Mode)`，缺省 2 回归今宿）。
             base_payload["guolaoNodeType"] = scan_opts.get("nodeType", "mean")
+            # 罗计南北随扫描口径（上游 zeriPageCalibre.qizhengWorkbenchToRecord：guolaoNodeMode = 扫描 nodeMode）
+            base_payload["guolaoNodeMode"] = scan_opts.get("nodeMode", "northKetuSouthRahu")
             base_payload["guolaoLilithType"] = scan_opts.get("lilithType", "mean")
             base_payload["doubingSu28"] = int(scan_opts.get("su28Mode", 2))
         if tool_name == "indiazeri":
@@ -1005,6 +1018,8 @@ class ZeriRunners:
             # 与 india_chart 同词表的 indiaAyanamsa 作 ayanamsa 的别名（上游印度择时页把扫描岁差回写
             # 显示盘的 indiaAyanamsa 字段，IndiaZeriMain.js:397 —— 两名同一值）；显式 ayanamsa 优先。
             merged["ayanamsa"] = payload["indiaAyanamsa"]
+        if tool_name == "qizhengzeri" and payload.get("guolaoNodeMode") is not None:
+            merged["nodeMode"] = payload["guolaoNodeMode"]   # 与七政页同名键作别名；显式 nodeMode 优先
         for source in (payload, options):
             for key in keys:
                 if source.get(key) is not None:
@@ -1022,6 +1037,12 @@ class ZeriRunners:
                              "why": "后端 QizhengScanContext 只实现这两档（qizheng_election_scan.py:74-76）。"},
                 )
             merged["su28Mode"] = su28
+            if merged.get("nodeMode") not in ("northKetuSouthRahu", "northRahuSouthKetu"):
+                raise ToolValidationError(
+                    "七政择时的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                    code="tool.qizhengzeri_bad_nodemode",
+                    details={"nodeMode": merged.get("nodeMode"), "allowed": ["northKetuSouthRahu", "northRahuSouthKetu"]},
+                )
         for key in ("nodeType", "lilithType"):
             if key not in merged:
                 continue

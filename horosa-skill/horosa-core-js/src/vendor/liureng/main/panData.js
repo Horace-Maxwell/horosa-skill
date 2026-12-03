@@ -1,7 +1,7 @@
 // 六壬页 · 盘面数据:出生草稿序列化、生效出生资料、事盘性别、本命行年、缓存、四课 / 三传数据、盘面 / 三传 / 岁煞 / 长生表格行。
 // 只被 components/lrzhan/LiuRengMain.js 与同目录 main/ 下的兄弟模块引用。
 import * as LRConst from '../../liureng/LRConst.js';
-import { ZSList, ZhangSheng } from '../../liureng/LRZhangSheng.js';
+import { ZSList, zhangShengBranchOf } from '../../liureng/LRZhangSheng.js';
 import ChuangChart from '../../liureng/ChuangChart.js';
 // headless stub：DateTime 只在 UI 草稿恢复链（deserializeBirthDraft → buildBirthFields → cloneDateTimeSafe）里用，
 // 该链不被任何 headless 导出调用；真被调到时构造即抛明确错误，而不是被 try/catch 吞掉的 ReferenceError。
@@ -207,14 +207,13 @@ export function buildLiuRengSuiShaRows(yearGods){
 	return rows;
 }
 
-// [十二长生] 内容行(所选五行 × 十二位)→ | 长生位 | 地支 |。
+// [十二长生] 内容行(所选五行或天干 × 十二位)→ | 长生位 | 地支 |。
 export function buildLiuRengZhangShengRows(zhangshengElem){
 	const rows = [];
 	rows.push('| 长生位 | 地支 |');
 	rows.push('| --- | --- |');
 	ZSList.forEach((item)=>{
-		const key = `${zhangshengElem}_${item}`;
-		rows.push(`| ${item} | ${fmtValue(ZhangSheng.wxphase[key])} |`);
+		rows.push(`| ${item} | ${fmtValue(zhangShengBranchOf(zhangshengElem, item))} |`);
 	});
 	return rows;
 }

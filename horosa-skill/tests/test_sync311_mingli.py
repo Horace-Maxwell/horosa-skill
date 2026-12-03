@@ -164,12 +164,14 @@ def test_bazi_defaults_follow_upstream_page_genparams(tmp_path) -> None:
     assert "命宫：癸未，干十神:伤，支十神:印（起法：通行版）" in four
     info = _section(text, "起盘信息")
     assert "时间基准：真太阳时(经度+均时差校正)；晚子时归次日：是；23 点换日：是" in info
-    assert "直接时间：1990-05-15 10:30:00　真太阳时：1990-05-15 10:39:33" in info
-    assert "起运：出生后7年3个月10天0小时起运" in _section(text, "大运")
+    assert "钟表时间：1990-05-15 10:30:00　真太阳时：1990-05-15 10:39:33" in info   # 上游 v3.16.0「直接时间」改「钟表时间」
+    assert "起运：出生后7年3个月10天起运" in _section(text, "大运")   # 上游 v3.16.0 起运句去掉「0小时」
     # godKeyPos 缺省「年」（techniqueMountSettings.js:1699）：劫煞/灾煞只按年支午（寅午戌 → 劫煞亥、灾煞子）起，
     # 四柱无亥子 → 不出。旧 Java 缺省「年日」另按日支辰（申子辰 → 劫煞巳、灾煞午）→ 月/时柱巳带劫煞、年柱午带灾煞。
+    # 只看四柱四行：[神煞] 还列胎元 / 命宫 / 身宫行，本盘身宫 丁亥 落亥，按年支午起的劫煞（亥）本就该在身宫行。
     shensha = _section(text, "神煞（四柱与三元）")
-    assert "劫煞" not in shensha and "灾煞" not in shensha, shensha
+    pillars = "\n".join(line for line in shensha.splitlines() if line.startswith(("年柱：", "月柱：", "日柱：", "时柱：")))
+    assert pillars.count("\n") == 3 and "劫煞" not in pillars and "灾煞" not in pillars, shensha
     # 显式子平数法 → 命宫辛巳（与 Java 缺省同值——两套独立实现互证）。
     shufa = service.run_tool("bazi_birth", {"date": "1990-05-15", "time": "10:30:00", "zone": "+08:00", "lat": "31n14",
                                             "lon": "121e28", "gender": 1, "minggongMethod": "shufa",
@@ -290,7 +292,7 @@ def test_ziwei_sihua_school_reaches_java_and_snapshot(tmp_path) -> None:
     assert sent["sihua"]["戊"] == ["贪狼", "太阴", "太阳", "天机"]
     assert "sihuaSchool" not in sent and "daxianSpan" not in sent, "本地键不发后端（上游 :768-775 同）"
     info = _section(env.data["snapshot_text"], "起盘信息")
-    assert "四化流派：中州派" in info and "传本设置：大限跨度=局数年(钦天)" in info
+    assert "四化流派：中州派" in info and "传本设置：大限跨度=局数年(出处待考)" in info
 
 
 @requires_node

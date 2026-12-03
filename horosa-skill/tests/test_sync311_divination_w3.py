@@ -411,11 +411,14 @@ def test_zhengchuan_dading_luck_table_shares_the_pillars_time_algorithm(tmp_path
     aiAnalysisContext.buildChartShusuanBazi:1948-1979；无头 timeAlg = record.timeAlg ?? 0，buildFieldObject:603）。
     1998-02-20 11:05：真太阳时 → 时柱丁巳、2030 小运庚寅（vendored buildLocalBaziResult + deriveDadingYearPillars 实算；
     行内首项丁巳是 2030 的大运，与时柱同名纯属巧合）；钟表时 → 时柱戊午、小运辛卯。负向对照：旧码四柱走后端缺省 0
-    （时柱丁巳）而推运表走 JS 缺省 1 → 缺省即出「丁巳 ／ 辛卯 ／ 庚戌」（小运按钟表时柱推，与四柱不同源）。"""
+    （时柱丁巳）而推运表走 JS 缺省 1 → 缺省即出「丁巳 ／ 辛卯 ／ 庚戌」（小运按钟表时柱推，与四柱不同源）。
+    🔴 上游 v3.16.0 改口径：起运 / 推运表一律在当地钟表坐标里算（buildBaziCore 的 clockFrameLunar），不随时间算法变——
+    两档小运同为辛卯；四柱时柱仍随时间算法（丁巳 / 戊午）。本用例现在锁的是「四柱随 timeAlg、推运表不随」。"""
     client = RecordingClient()
     service = _service(tmp_path, client)
     default = _ok(service, "zhengchuan", ZC).data["snapshot_text"]
-    assert "| 大运／小运／岁君 | 丁巳 ／ 庚寅 ／ 庚戌 |" in default.split("\n")
+    # 上游 v3.16.0：起运 / 推运表在当地钟表坐标里算（buildBaziCore clockFrameLunar），不随时间算法变——两档小运同为辛卯。
+    assert "| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |" in default.split("\n")
     assert client.sent("/nongli/time")[-1]["timeAlg"] == 0
     clock = _ok(service, "zhengchuan", {**ZC, "timeAlg": 1}).data["snapshot_text"]
     assert "| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |" in clock.split("\n")

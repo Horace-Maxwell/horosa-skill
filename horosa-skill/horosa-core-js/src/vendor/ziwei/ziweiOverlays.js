@@ -46,6 +46,20 @@ export function qiShuWei(chart){
 	return { qiShuIdx, stem, huaLanding, backToLife, yiLiuGongZong };
 }
 
+// 飞星派:十二宫宫干四化飞入哪一宫(与盘上点宫看飞化同一张四化表,随所选四化流派;自化 = 飞回本宫)。
+// 返回 [{ houseIndex, stem, hua: { 禄|权|科|忌: { star, houseIndex(-1 = 本盘没有这颗星) } } }](十二项,按宫序)
+export function gongGanFeiHua(chart){
+	if(!chart || !Array.isArray(chart.houses) || chart.houses.length !== 12){ return []; }
+	const starIdx = buildStarIndex(chart);
+	const table = getActiveSiHuaGan();
+	return chart.houses.map((h, i)=>{
+		const stem = ((h || {}).ganzi || '').charAt(0);
+		const hua = {};
+		(table[stem] || []).forEach((star, k)=>{ hua[HUA[k]] = { star, houseIndex: starIdx[star] == null ? -1 : starIdx[star] }; });
+		return { houseIndex: i, stem, hua };
+	});
+}
+
 // 中州派:空宫(无正曜)借对宫十四正曜整组,庙旺按【借入宫】(本宫 i)地支重查。返回借入星数组([]=本宫有正曜/非空)。
 export function borrowedStars(chart, i){
 	const h = chart && chart.houses ? chart.houses[i] : null;

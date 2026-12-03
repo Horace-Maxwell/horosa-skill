@@ -8,7 +8,7 @@
 // 注：渲染层一律不标技法出处（不写人名/书名）。
 
 import * as LRConst from './LRConst.js';
-import { ZhangSheng, ZSList } from './LRZhangSheng.js';
+import { zhangShengPhaseOf } from './LRZhangSheng.js';
 import { getShenPublic } from './LRShenJiangDoc.js';
 
 // 五行取象（含克应口诀）。公版常识，重编。
@@ -44,21 +44,10 @@ const REL_NOTE = {
 	'三合': '党类众助、成事(三传成局即全局课)',
 };
 
-// 选定五行于某支的十二长生状态（沿用既有「十二长生」口径：ZhangSheng.wxphase['<五行>_<长生名>'] = 支，此处反查支→长生名）。
+// 选定取法(五行或天干)于某支的十二长生状态:与右栏十二长生表同一组查表函数反查支→长生名。
 function getZhangShengState(elem, branch){
-	try{
-		if(!elem || !branch || !ZhangSheng || !ZhangSheng.wxphase || !Array.isArray(ZSList)){
-			return '';
-		}
-		for(let i=0; i<ZSList.length; i++){
-			if(ZhangSheng.wxphase[`${elem}_${ZSList[i]}`] === branch){
-				return ZSList[i];
-			}
-		}
-		return '';
-	}catch(e){
-		return '';
-	}
+	if(!elem || !branch){ return ''; }
+	return zhangShengPhaseOf(elem, branch);
 }
 
 // 聚合某地支的取象上下文（供右栏「取象」卡 / 后续悬浮补充）。无效支返回 null。

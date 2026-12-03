@@ -12,7 +12,7 @@ export const ZWChart = {
 // ===== 四化表·多流派（P1-A；单一真值源＝ziweiSchools.SIHUA_BASE+SIHUA_OVERRIDES，此处仅派生对外契约键，零回归） =====
 // ⚠️ 键 `beipai` ＝【通用/飞星】口径(庚太阴科/天同忌、戊右弼科、壬左辅科)＝ziweiSchools.SIHUA_BASE。
 //    键名 beipai 历史沿用(ZWSchool.school 默认值、localStorage、preset 皆用之，改则回归)——⚠️注意 ziweiSchools 同名 `beipai` 却是「天相忌」，勿混。
-// zhongzhou＝王亭之中州派(仅戊/庚/壬化科异);quanshu＝全书系(庚壬异);beixiang＝真·北派天相忌(＝ziweiSchools 的 beixiang_tianxiang)。
+// zhongzhou＝王亭之中州派(仅戊/庚/壬化科异);quanshu＝全书系(仅壬异:天府化科;庚与通行同,《全书》「庚日武阴同」);beixiang＝真·北派天相忌(＝ziweiSchools 的 beixiang_tianxiang)。
 // custom＝用户自定义，存 localStorage['ziweiSihuaCustom']。
 export const SiHuaTables = {
 	beipai: Object.assign({}, ZW_SIHUA_BASE),      // 通用/飞星口径(＝SIHUA_BASE)
@@ -131,6 +131,15 @@ export const ZWPeriodColor = {
 	liuyue: 'var(--horosa-ziwei-period-month, #2f9e44)',   // 流月 绿
 	liuri: 'var(--horosa-ziwei-period-day, #e64980)',      // 流日 玫红
 	liushi: 'var(--horosa-ziwei-period-hour, #e8590c)',    // 流时 橙
+};
+// 运限层四化徽的底色(白字):盘面字用的层色在暗色主题是亮色(深底上读得清),拿它垫白字只有 2~3:1;徽标底单独一套压深的色,
+// 亮暗两套主题同用(与禄权科忌徽标同法),白字均 ≥ 5:1。
+export const ZWPeriodBadgeColor = {
+	liunian: '#7048e8',   // 5.55
+	xiaoxian: '#6741d9',  // 6.30
+	liuyue: '#2a7a3a',    // 5.33
+	liuri: '#c2255c',     // 5.66
+	liushi: '#b8440a',    // 5.43
 };
 // 运限层前缀字（长生左侧标签 = 前缀 + 该宫在该层下的角色字，如「年命」「时兄」）。
 export const ZWPeriodPrefix = {

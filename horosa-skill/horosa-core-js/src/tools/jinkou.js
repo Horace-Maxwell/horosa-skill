@@ -1,7 +1,9 @@
 import { formatDateLikeDateTime, formatTimeLikeDateTime } from '../shared/fields.js';
 import { unwrapNamedObject, unwrapResultEnvelope } from '../shared/unpack.js';
 import * as LRConst from '../vendor/liureng/LRConst.js';
+import { resolveZhangShengKey } from '../vendor/liureng/LRZhangSheng.js';
 import { buildJinKouData, normalizeKinjinkouData } from '../vendor/jinkou/JinKouCalc.js';
+import { getYueJiang } from '../vendor/jinkou/calc/basics.js';
 import { resolveJinKouDiFen } from '../vendor/jinkou/JinKouState.js';
 import { buildJinKouSnapshotText } from '../vendor/jinkou/main/snapshot.js';
 import { querentRunYearOf } from './liureng.js';
@@ -74,8 +76,14 @@ export function runJinkou(payload) {
   // 十二长生五行：上游缺省随日干（JinKouMain.js:1597 wx = GanZiWuXing[dayGan]，wuxingAuto），同时喂本地引擎
   // （phaseTable）与快照；此前 skill 把「四位旺相五行」(wangElem) 当十二长生五行传给快照，两个概念混了。
   const dayGan = `${(liureng.nongli && liureng.nongli.dayGanZi) || ''}`.substr(0, 1);
-  const wuxing = options.wuxing || LRConst.GanZiWuXing[dayGan] || '土';
+  // 上游 v3.16.0：'auto' / 'auto_gan'（十干长生）/ 五行 / 天干，经 resolveZhangShengKey 单源解析（金口诀页请求层同式）。
+  const wuxing = resolveZhangShengKey(options.wuxing, dayGan, LRConst.GanZiWuXing[dayGan]) || '土';
   options.wuxing = wuxing;
+  // 上游 v3.16.0 金口诀页 / 挂载复算：起课时区随入参（castZone = 占时 DateTime 的 zone）——月将按节气时刻定时，
+  // 课上已盖了时区（Python _stamp_lesson_zone）优先，这里是兜底。
+  if (options.zone === undefined || options.zone === null) {
+    options.zone = payload.zone || '';
+  }
   const local = buildJinKouData(liureng, options);
   if (!local || local.ready !== true) {
     throw new Error('Jinkou calculation returned no result.');
@@ -125,4 +133,16 @@ export function runJinkou(payload) {
     route: { schoolsDefault: isDefault, source: data.source === 'kinjinkou' ? 'kinjinkou' : 'local', reason },
     snapshot_text,
   };
+}
+
+/**
+ * 上游 v3.16.0 jinkou/calc/backend.js fetchJinKouPan：自动档也把本地算好的月将随 /jinkou/pan 请求带过去——后端只认 jiedelta
+ * （只写「某节后第 N 天」、不认中气），中气后半个月会晚一宫；本地按起课时刻取含中气的当令节气，按所选换将流派查表。
+ * 入参 { nongli, school, zone }（school = options.schoolYueJiang：jiaojie 交节即换，其余中气换将）→ { yueJiang }（取不到 = ''）。
+ */
+export function runJinkouAutoYueJiang(payload) {
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const nongli = p.nongli && typeof p.nongli === 'object' ? p.nongli : null;
+  const yueJiang = nongli ? getYueJiang({ nongli }, '', p.school === 'jiaojie' ? 'jiaojie' : 'zhongqi', `${p.zone || ''}`) : '';
+  return { data: { ok: true, yueJiang: yueJiang || '' } };
 }

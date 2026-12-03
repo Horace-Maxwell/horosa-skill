@@ -142,5 +142,5 @@ export function calcDayJiaMeta(dateParts, dayGanZhi, jieqi, context, dayJiaJu){
 }
 
 export function normalizeQijuMethod(method){
-	return ['zhirun', 'chaibu', 'maoshan', 'wurun', 'shuzi'].indexOf(method) >= 0 ? method : 'chaibu';
+	return ['zhirun', 'chaibu', 'maoshan', 'wurun', 'shuzi', 'yinpan_time'].indexOf(method) >= 0 ? method : 'chaibu';
 }

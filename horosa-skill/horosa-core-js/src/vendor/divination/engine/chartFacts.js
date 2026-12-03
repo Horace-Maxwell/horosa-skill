@@ -78,6 +78,8 @@ export function buildFacts(result, opts){
 			aboveHorizon: !!o.aboveHorizon,
 			peregrine: !!o.isPeregrining,
 			isVOC: !!o.isVOC,
+			// 后端随盘下发的六口径月空 {口径: [只计七政, 加计三王星]}(只月亮有);判读按自己那一档直接取,缺了(旧快照 / 桩)才前端自算
+			vocModes: (o.vocModes && typeof o.vocModes === 'object') ? o.vocModes : null,
 			selfDignity: o.selfDignity || [],
 			dignities: o.dignities || {},
 			dignityScore: scoreSelfDignity(o.selfDignity),

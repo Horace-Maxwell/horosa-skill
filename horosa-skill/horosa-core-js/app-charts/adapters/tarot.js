@@ -120,7 +120,11 @@ function measureCard(card, w, geo, art) {
       if (en && !geo) parts.push({ type: 'lines', lines: wrap(en.textContent, 10, inner), size: 10, lh: 12, color: MUTED });
       parts.forEach((p) => { if (p.type === 'lines') p.h = p.lines.length * p.lh; });
       const h = parts.reduce((t, p) => t + p.h, 0) + Math.max(0, parts.length - 1) * 3;
-      items.push({ type: 'face', parts, h, reversed: /rotate\(180deg\)/.test(fs.transform || '') });
+      // 上游 v3.16.0 spreadViews：逆位只倒转牌面图案（.horosa-tarot-card-visual），中英牌名保持正向；旧版转在 .horosa-tarot-card-face 上（整面一起转）
+      const visual = el.querySelector('.horosa-tarot-card-visual');
+      const turnsPicture = /rotate\(180deg\)/.test((visual && styleOf(visual).transform) || '');
+      const turnsFace = /rotate\(180deg\)/.test(fs.transform || '');
+      items.push({ type: 'face', parts, h, reversed: turnsFace, pictureReversed: turnsPicture && !turnsFace });
     } else if (has(el, 'horosa-tarot-card-orient')) {
       const reversed = has(el, 'is-reversed');
       items.push({ type: 'pill', text: el.textContent, size: 11, padX: 8, h: 11 * LH + 4, radius: 9, color: reversed ? WARN : MUTED });
@@ -177,17 +181,20 @@ function drawCard(m, x, y, w, h) {
       const face = [];
       let fy = top;
       for (const p of it.parts) {
-        if (p.type === 'image') {
-          face.push(`<image href="${esc(p.src)}" x="${(cx - p.w / 2).toFixed(2)}" y="${fy.toFixed(2)}" width="${p.w.toFixed(2)}" height="${p.h.toFixed(2)}" preserveAspectRatio="none"/>`);
-        } else if (p.type === 'symbol') {
-          face.push(tx(cx, fy + p.h / 2, p.text, p.size, p.color, 400, 'middle', ` font-family="${OPTIONAL_GLYPH}"`));
+        if (p.type === 'image' || p.type === 'symbol') {
+          const pic = p.type === 'image'
+            ? `<image href="${esc(p.src)}" x="${(cx - p.w / 2).toFixed(2)}" y="${fy.toFixed(2)}" width="${p.w.toFixed(2)}" height="${p.h.toFixed(2)}" preserveAspectRatio="none"/>`
+            : tx(cx, fy + p.h / 2, p.text, p.size, p.color, 400, 'middle', ` font-family="${OPTIONAL_GLYPH}"`);
+          // 逆位只倒转图案（绕图案自身中心）
+          const pm = fy + p.h / 2;
+          face.push(it.pictureReversed ? `<g transform="translate(${cx.toFixed(2)} ${pm.toFixed(2)}) rotate(180) translate(${(-cx).toFixed(2)} ${(-pm).toFixed(2)})">${pic}</g>` : pic);
         } else {
           drawLines(face, p, cx, fy);
         }
         fy += p.h + 3;
       }
       const mid = top + it.h / 2;
-      // transform: rotate(180deg) on .horosa-tarot-card-face (about its own centre) — the picture and the names turn together
+      // 旧版 transform: rotate(180deg) 挂在 .horosa-tarot-card-face 上（整面连牌名一起转）；v3.16 起只转图案，见上 pictureReversed
       out.push(it.reversed ? `<g transform="translate(${cx.toFixed(2)} ${mid.toFixed(2)}) rotate(180) translate(${(-cx).toFixed(2)} ${(-mid).toFixed(2)})">${face.join('')}</g>` : face.join(''));
     }
     top += it.h + m.gap;

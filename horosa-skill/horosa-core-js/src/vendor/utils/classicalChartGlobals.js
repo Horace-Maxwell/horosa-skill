@@ -135,7 +135,7 @@ export function setClassicalChartGlobal(key, value){
 // ── 排盘请求条件透传 helper（2026-07 二批九键;六个独立构参点共用,单一真值防六处漂移）──
 // 语义:仅「非默认」才产出请求键（默认不下发=请求体/缓存键零回归,后端 data.get 缺省走现硬编码值）。
 // 键名映射:前端 fixedStarOrb/fixedStarOrbMode → 后端 starOrb/starOrbMode(getStars 消费名)。
-// vocIncludeOuter 仅随非默认 vocMode 下发(lilly 口径后端忽略之,单独发只会白扰缓存键)。
+// vocIncludeOuter 开着就发(六种空亡口径都按同一目标星集;1647 档也认三王星开关)。
 function _neqNum(a, b){
 	const n = Number(a);
 	return !Number.isFinite(n) ? false : Math.abs(n - b) > 1e-9;
@@ -149,7 +149,6 @@ function _neqNum(a, b){
 // - str 键:字符串化 ≠ 默认(defaultAliases 同义词也算默认,vocMode 的 lilly/backend);
 // - 值域校验:有 options 的键,值不在档内不发(脏值防线,较手写版更严);
 // - 键名映射:spec.backendKey(fixedStarOrb→starOrb);
-// - 伴发特例:vocIncludeOuter 仅随非默认 vocMode 下发(lilly 口径后端忽略之,单独发白扰缓存键);
 // - partileDef 等 send:'never' 纯前端键恒不发。
 export function classicalBackendOverrides(getVal){
 	const out = {};
@@ -182,8 +181,7 @@ export function classicalBackendOverrides(getVal){
 		if(s.options && !s.options.some((o) => o.value === val)){ return; }   // 值域外脏值不发
 		out[s.backendKey || s.key] = val;
 	});
-	// 伴发规则:vocIncludeOuter 仅随非默认 vocMode(后端 classic/lilly 口径忽略它);exempt4 亦按 1647 基判,不发。
-	if(out.vocIncludeOuter !== undefined && (out.vocMode === undefined || out.vocMode === 'exempt4')){ delete out.vocIncludeOuter; }
+	// vocIncludeOuter 不再有伴发规则:六种空亡口径(含默认 1647 与四座豁免)都按同一目标星集,开着就发
 	// 自定义界表附表体:termsVariant=4 时随请求带 customTermsDay/Night(后端强校验+回落埃及);
 	// 本地无合法表 → 降级不发 4(等效埃及,防「选了自定义却无表」的静默怪盘)。
 	if(out.termsVariant === 4){

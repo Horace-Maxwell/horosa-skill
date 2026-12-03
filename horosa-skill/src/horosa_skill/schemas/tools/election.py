@@ -200,6 +200,9 @@ class QizhengZeriInput(ZeriBackendScanInput):
     su28Mode: int | None = Field(default=None, description="宿度制：2=回归今宿（缺省）3=开禧宿度")
     nodeType: str | None = Field(default=None, description="罗计：mean（缺省）|true")
     lilithType: str | None = Field(default=None, description="月孛：mean（缺省）|true")
+    # 上游 v3.16.0「罗计南北」（northKetuSouthRahu 北计南罗缺省 / northRahuSouthKetu 北罗南计）；tools/list 预算不广告，键表在 guidance。
+    nodeMode: Any | None = _unadvertised()
+    guolaoNodeMode: Any | None = _unadvertised()
 
 
 class IndiaZeriInput(ZeriBackendScanInput):
@@ -308,6 +311,9 @@ class QizhengElectionInput(BirthInput):
     height: float | None = Field(default=None, description="海拔（米），缺省 0")
     nodeType: str | None = Field(default=None, description="罗计口径：mean（缺省）|true")
     lilithType: str | None = Field(default=None, description="月孛口径：mean（缺省）|true")
+    # 上游 v3.16.0「罗计南北」：后端按它标升交点为计或罗（northKetuSouthRahu 北计南罗缺省 / northRahuSouthKetu）；不广告（预算）。
+    nodeMode: Any | None = _unadvertised()
+    guolaoNodeMode: Any | None = _unadvertised()
     ayanamsaDeg: float | None = Field(default=None, description="恒星制岁差回加度（回归制传 0/不传）")
     eleLifeMode: str | None = Field(default=None, description="命度起法：sunrise（缺省）|sunset|custom")
     eleLifeCustomTime: str | None = Field(default=None, description="eleLifeMode=custom 时的起命时刻 HH:mm:ss")

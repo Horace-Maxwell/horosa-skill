@@ -38,7 +38,7 @@ export const TRANSFORM_GROUPS = [
 		{ value: 'analogRightAscension', label: '赤经类比', desc: '把赤经当黄经画。' },
 		{ value: 'analogDeclination', label: '赤纬类比', desc: '把赤纬当黄经画。' },
 		{ value: 'analogDeclinationFold', label: '赤纬折叠', desc: '按黄经所在象限的起点加 |赤纬|:象限起点依次是 0°、90°、180°、270°。' },
-		{ value: 'analogDeclinationBack', label: '赤纬反折', desc: '按黄经所在象限的基底加 |赤纬|:基底依次是 180°、90°、360°、270°。' },
+		{ value: 'analogDeclinationBack', label: '赤纬反折', desc: '按黄经所在象限的基底减 |赤纬|:基底依次是 180°、90°、360°、270°。' },
 		{ value: 'analogAzimuth', label: '方位角类比', desc: '把方位角当黄经画。' },
 		{ value: 'analogAzimuthLocal', label: '本地地平类比', desc: '取 90° − 方位角。' },
 		{ value: 'analogAltitude', label: '高度类比', desc: '把地平高度当黄经画。' },

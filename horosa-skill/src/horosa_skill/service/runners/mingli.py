@@ -299,14 +299,18 @@ class MingliRunners:
             reason = f"{'/'.join(java_only)} 只有 Java 引擎实现（上游页面本地引擎不支持）"
         if reason:
             java_payload = {k: v for k, v in params.items() if v is not None and not (k == "gender" and v == -1)}
+            # 上游 v3.16.0 BaZi.javaBaziBody：Java 的命宫起法只认 xingming（星命式 = 本地「通行版」同式）与缺省的子平数法表——
+            # 不传 xingming，「通行版」到 Java 就被悄悄换成数法；快照命宫行随之统一标「通行版」。
+            if java_payload.get("minggongMethod") != "shufa":
+                java_payload["minggongMethod"] = "xingming"
             if payload.get("byLon") in (1, True, "1", "true"):
                 java_payload["byLon"] = True
             java_result = self._call_remote(endpoint, java_payload)
             js = self.js_client.run("bazi_local", {"params": params, "snapshot": snapshot, "java_result": java_result}) or {}
             _degrade(
                 "bazi computed by Java %s: %s", endpoint, reason,
-                note=f"八字由 Java {endpoint} 起盘（{reason}）：命宫起法按 Java 口径（快照命宫行已标注），"
-                     "五行力量/格局·用神/盲派/分野等本地派生段不出（与上游回退路径同）。",
+                note=f"八字由 Java {endpoint} 起盘（{reason}）：命宫起法照所选口径送达 Java（通行版 = Java 的星命式），"
+                     "五行力量/格局·用神/盲派/分野等本地派生段不出（快照首段写明，与上游回退路径同）。",
             )
         data = js.get("data") if isinstance(js.get("data"), dict) else {}
         text = f"{js.get('snapshot_text') or ''}".strip()
@@ -376,6 +380,8 @@ class MingliRunners:
         "changshengDirection", "kuiYue", "kongwangStyle", "flowLuanXi", "flowHuoLing", "flowShenshaOnChart", "childLimit",
         "zhongxian", "huoPan", "qishuWei", "borrowPalace", "taiSuiRuGua", "taiSuiRelatives", "xiaoxianMode",
         "ziweiXiaoxianYinyang", "sihuaSchool", "sihuaCustomTable", "brightnessCustomTable",
+        # 上游 v3.16.0 挂载键（紫微无头挂载透传给快照 builder）：活盘太极点（配 huoPan=1，宫名）与宫干飞化表开关
+        "taijiPalace", "feihuaTable",
     )
 
     def _ziwei_params(self, payload: dict[str, Any]) -> dict[str, Any]:

@@ -673,7 +673,16 @@ function signDegMin(degree){
 	return [deg, min];
 }
 
-// main/aspectsNodeMode.js:8-23（v3.13.1，逐字）
+// main/aspectsNodeMode.js（v3.16.0，逐字）：七政里两个交点按「罗睺 / 计都」写，不写「北交 / 南交」。
+// 本页盘上 NORTH_NODE 这个 id 就是罗睺、SOUTH_NODE 就是计都(缺省北计南罗档已把两交点 id 对调,见 applyGuolaoNodeMode),
+// 照通用占星名写会把缺省档的升交点(计都所在)标成「南交」,与 [起盘信息] 的罗计档、帮助说法自相矛盾。
+function guolaoObjName(id){
+	if(id === AstroConst.NORTH_NODE){ return '罗睺'; }
+	if(id === AstroConst.SOUTH_NODE){ return '计都'; }
+	return msg(id);
+}
+
+// main/aspectsNodeMode.js:8-23（v3.13.1 起逐字；v3.16.0 起行名走 guolaoObjName）
 // 七政相位行(右栏「相位」页与 AI 快照同用):与盘面连线同一单源 computeMoiraAspectPairs ——
 // 七种七政相位(會 0° / 衝 180° / 刑 90° / 合 120° / 半合 60° / 半刑 45°·135° / 四合 30°·150°),
 // 只列已勾选的相位药丸、按左栏容许度设置、隐藏的曜不列。曾按通用占星相位表列(合 = 0°,名称与容许度都与盘面不同)。
@@ -683,8 +692,8 @@ function buildGuolaoAspectRows(chart, prefs){
 	const pairs = computeMoiraAspectPairs(chart, { aspectSet: p.aspects, aspectOrbs: p.aspectOrbs, hiddenPlanets: p.hiddenPlanets });
 	return pairs.map((pr)=>({
 		key: `${pr.a.id}-${pr.b.id}-${pr.aspect.key}`,
-		from: msg(pr.a.id),
-		to: msg(pr.b.id),
+		from: guolaoObjName(pr.a.id),
+		to: guolaoObjName(pr.b.id),
 		aspect: `${pr.aspect.key} ${pr.angle}°`,
 		state: pr.state,
 		orb: `${Math.round(pr.orb * 1000) / 1000}`,
@@ -744,7 +753,7 @@ export function buildHouseSuAndGodsSection(result, planetDisplay, fields){
 			const ia = Su28Helper.Su28.indexOf(a);
 			const ib = Su28Helper.Su28.indexOf(b);
 			if(ia < 0 && ib < 0){
-				return `${a}`.localeCompare(`${b}`);
+				return `${a}`.localeCompare(`${b}`, 'zh-Hans-CN');
 			}
 			if(ia < 0){
 				return 1;
@@ -773,7 +782,7 @@ export function buildHouseSuAndGodsSection(result, planetDisplay, fields){
 					radeg = Number(obj.signlon);
 				}
 				const sd = signDegMin(radeg);
-				return `${msg(obj.id)} ${sd[0]}˚${su}${sd[1]}分`;
+				return `${guolaoObjName(obj.id)} ${sd[0]}˚${su}${sd[1]}分`;
 			});
 			lines.push(`| ${label} | ${su} | ${stars.join('；') || '无'} |`);
 		});

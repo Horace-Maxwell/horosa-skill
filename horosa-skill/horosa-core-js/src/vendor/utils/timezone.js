@@ -154,6 +154,22 @@ export function unifyCnZone(zone, dateStr){
 	return { zone: CN_UNIFY[zone], advisory: 'cn-unified' };
 }
 
+// 改了日期(地点没换):时区要不要跟着新日期换。只在「眼下的时区正是这个地点在旧日期的自动时区」时换(地点选来的、
+// 没人手改过);手改过的时区不动。回新偏移(如 "-04:00"),不用换回 null。
+// 此前只在选地点那一刻按当时的日期取一次时区:先选纽约(12 月,西 5 区)再把日期改到 8 月,仍按西 5 区排 —— 差一小时,
+// 时柱、遇交节时月柱 / 年柱 / 起运跟着错(反过来也一样)。
+export function zoneFollowingDate(lat, lng, curZone, oldDateStr, newDateStr){
+	const a = datePartOf(`${oldDateStr || ''}`);
+	const b = datePartOf(`${newDateStr || ''}`);
+	if(!a || !b || a === b || curZone === undefined || curZone === null || curZone === ''){ return null; }
+	let before = null;
+	let after = null;
+	try{ before = dstAwareZoneAt(lat, lng, a); after = dstAwareZoneAt(lat, lng, b); }catch(e){ return null; }
+	if(!before || !after || !before.offset || !after.offset){ return null; }
+	if(`${curZone}` !== `${before.offset}` || after.offset === before.offset){ return null; }
+	return after.offset;
+}
+
 // 一站式:经纬度 + 日期 → { zone, offset, dst, geoZone, advisory } 或 null(坐标无效/无法解析)。
 export function dstAwareZoneAt(lat, lng, dateStr){
 	const geoZone = ianaTimezoneAt(lat, lng);

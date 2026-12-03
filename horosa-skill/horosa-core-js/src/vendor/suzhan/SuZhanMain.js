@@ -240,7 +240,7 @@ function buildHouseSuLines(rootObj, chart, planetDisplay, fields){
 			const ia = Su28Helper.Su28.indexOf(a);
 			const ib = Su28Helper.Su28.indexOf(b);
 			if(ia < 0 && ib < 0){
-				return `${a}`.localeCompare(`${b}`);
+				return `${a}`.localeCompare(`${b}`, 'zh-Hans-CN');
 			}
 			if(ia < 0){
 				return 1;
@@ -313,6 +313,34 @@ function foldHouseSuLinesToTable(suLines){
 	return out;
 }
 
+// 外盘对照:盘面外圈那一张表(与画盘同一份常量)—— 每段外盘名管哪几宿;按星座分段的(星座外盘)写十二次与地支。
+// 圆盘与方盘外圈的名目相同(方盘按星座分格,名目与圆盘按宿分段的那张一致),写一张即可。无外盘 → 不出。
+const SZ_OUTER_BY_SU = {
+	[SZConst.SZChart_FengYeChart]: { title: '分野外盘(星宿分野:列国 · 州)', table: SZConst.SZFengYeBySu, signKeyed: true },
+	[SZConst.SZChart_FangWeiChart]: { title: '方位外盘', table: SZConst.SZDirectBySu, signKeyed: true },
+	[SZConst.SZChart_NiXiangChart]: { title: '逆向外盘(方位反向)', table: SZConst.SZInverseDirectBySu, signKeyed: true },
+	[SZConst.SZChart_BaGuaChart]: { title: '八卦外盘', table: SZConst.SZBaGuaSu },
+	[SZConst.SZChart_DunJiaChart]: { title: '遁甲外盘(八门)', table: SZConst.SZDunJiaSu },
+	[SZConst.SZChart_TaiYiChart]: { title: '太乙外盘(八卦 + 十二支)', table: SZConst.SZTaiYiSu },
+};
+const SIGN_KEYS = [AstroConst.ARIES, AstroConst.TAURUS, AstroConst.GEMINI, AstroConst.CANCER, AstroConst.LEO, AstroConst.VIRGO, AstroConst.LIBRA, AstroConst.SCORPIO, AstroConst.SAGITTARIUS, AstroConst.CAPRICORN, AstroConst.AQUARIUS, AstroConst.PISCES];
+export function suzhanOuterRingLines(chartType){
+	const t = Number(chartType);
+	if(t === SZConst.SZChart_SignChart){
+		const rows = SZConst.SZSignsCircle.map((r, i)=>`| ${r[1]}${r[2]} | ${r[0]} | ${AstroText.AstroMsgCN[SIGN_KEYS[i]] || msg(SIGN_KEYS[i])} |`);
+		return ['外盘对照(星座外盘:十二次与地支,按黄道十二宫分段;与盘面外圈同一张表):', '| 十二次 | 地支 | 星座 |', '| --- | --- | --- |', ...rows];
+	}
+	const spec = SZ_OUTER_BY_SU[t];
+	if(!spec){ return []; }
+	const rows = Object.keys(spec.table).map((k)=>{
+		const e = spec.table[k];
+		const name = Array.isArray(e.name) ? e.name.join('').replace(/·/g, '') : k;
+		return `| ${name} | ${(e.su || []).join('、')} |${spec.signKeyed ? ` ${AstroText.AstroMsgCN[k] || msg(k)} |` : ''}`;
+	});
+	const head = spec.signKeyed ? ['| 外盘 | 所管二十八宿 | 对应星座 |', '| --- | --- | --- |'] : ['| 外盘 | 所管二十八宿 |', '| --- | --- |'];
+	return [`外盘对照(${spec.title};与盘面外圈同一张表):`, ...head, ...rows];
+}
+
 export function buildSuzhanSnapshotText(rawChartObj, fields, planetDisplay){
 	const lines = [];
 	// 上升取法换在盘数据这一层(只换上升点的 ra):宫位起宫、宫宿表与盘面同一份
@@ -349,6 +377,8 @@ export function buildSuzhanSnapshotText(rawChartObj, fields, planetDisplay){
 	lines.push('');
 	lines.push('[宿盘宫位与二十八宿星曜]');
 	lines.push(...foldHouseSuLinesToTable(buildHouseSuLines(chartObj, chart, planetDisplay, fields)));
+	const outer = fields && fields.szchart ? suzhanOuterRingLines(fields.szchart.value) : [];
+	if(outer.length){ lines.push('', ...outer); }
 
 	return lines.join('\n');
 }

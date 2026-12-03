@@ -131,6 +131,10 @@ export function computeTimingLines(reading, deckCards, method, opts){
 	const draws = (reading && reading.draws) || [];
 	const byId = {};
 	deckCards.forEach((c) => { byId[c.id] = c; });
+	// 实体牌局:余牌没报出 —— 要从余牌另取 / 再翻的三法不替用户编牌
+	if(reading && reading.manual && (m === 'major_number' || m === 'major_zodiac' || m === 'ace_hunt')){
+		return [`实体牌局:此法要从余牌里${m === 'ace_hunt' ? '再洗再翻至王牌' : '另取一张大牌'},这一张没有报出;可改用花色单位法或旬星全谱法(只看阵中牌)。`];
+	}
 	if(m === 'suit_unit'){
 		return draws.filter((d) => d.card).map((d) => `${d.position.label}:${d.card.name_cn} → ${timing(d.card)}`);
 	}

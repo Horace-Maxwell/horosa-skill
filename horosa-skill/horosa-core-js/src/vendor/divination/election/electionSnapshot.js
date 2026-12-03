@@ -3,6 +3,7 @@
 import { essentialMatrix, accidentalTable, receptionReport } from './dignityReport.js';
 import { PLANETS } from '../data/planets.js';
 import { judgeReturnFacts } from './returnCharts.js';   // 回归盘利钝(与右栏合参卡三同源)
+import { ELECTION_TIMING_EMPTY } from './electionEngine.js';   // [应期] 与页面「应期」页签同一份集合(j.timing)与空态文字
 
 const cnP = (k) => (PLANETS[k] || {}).cn || k;
 
@@ -107,11 +108,11 @@ export function buildElectionSnapshot(j, extra){
 	}
 	L.push('[应期]');
 	if(j.timing && j.timing.length){
-		L.push('| 月相 | 目标 | 误差 |');
+		L.push('| 月亮相位 | 目标 | 误差 |');
 		L.push('| --- | --- | --- |');
 		j.timing.forEach((t) => L.push(`| 月亮 ${t.angle}° | ${t.otherCn} | 误差 ${t.orb != null ? Number(t.orb).toFixed(1) : '-'}°，越紧越近发动 |`));
 	}else{
-		L.push('月亮无紧密相位，应期不显。');
+		L.push(ELECTION_TIMING_EMPTY);
 	}
 	if(j.natal && j.natal.available){
 		L.push('[本命合参]');

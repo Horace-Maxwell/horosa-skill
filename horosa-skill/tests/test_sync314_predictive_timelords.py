@@ -506,7 +506,7 @@ def test_every_setting_changes_the_request_and_the_text(tmp_path: Path) -> None:
             assert default["request_fields"] != custom["request_fields"], method
             assert default["response"]["rows"] != custom["response"]["rows"], method
     text = {(m, n): _scenario(m, n)["upstream"]["text"] for m, n in CASES}
-    assert "年长：埃及 / 希腊化年（360 日）\n次序：迦勒底序\n起始星：土\n出生行星时主(不等时)：土" in text[("turn", "custom")]
+    assert "年长：希腊化配期年（360 日）\n次序：迦勒底序\n起始星：土\n出生行星时主(不等时)：土" in text[("turn", "custom")]
     assert "年长：回归年（365.2422 日）\n次序：本命黄经序\n起始星：金" in text[("turn", "default")]
     assert "年长：恒星年（365.2564 日）\n走法：循环(二十四年)" in text[("orb", "custom")]
     assert "子段天数：乙表(金 33、火 36、木 30)\n子段次序：当年返照盘黄经序" in text[("annual", "custom")]
