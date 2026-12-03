@@ -20,6 +20,7 @@
 | v0.53.2-dev (2026-11-24) | v0.53.1 发版后 runtime-matrix macOS lane 红 1：`test_tarot_engine_settings_reach_the_engine` 断言「大牌数字」计时有「个月内」，缺省真随机下另取大牌抽到愚者（0）就是「此事难成于期内」，约 1/22；48926308 把其它起卦 live 用例改了确定性档，漏了这条（real_js，离线 CI 也会抽中） | 走生辰种子档 + 断言 `cast_method == birth_fields`（去掉即确定性红）；AGENTS 真随机条补「断言具体内容走确定性档」 |
 | v0.53.2-dev (2026-11-24) | Windows 复验 v0.53.1 候选：本机门禁镜像 `run_ci_gates.py` 26 步红 1（export-contract mirror 要 aiExport.js），182 条 [upstream-checkout] 测试静默跳过——v0.51.0 起 CI 先浅取钉住的公开上游、设 HOROSA_SOURCE_ROOT，镜像没跟上；mac 维护机有 vendored 树看不见 | `ensure_upstream` 照 ci.yml 取同一份到 `.upstream/horosa-public`（LF、复用、离线 `--no-upstream`）。接上上游后又露出两处 Windows 专属坏：revendor relocate 写反斜杠说明符（112 条假漂移）、五条上游对照用例把裸盘符路径拼进 .mjs import；各修各守 |
 | v0.53.1 (2026-11-24) | v0.53.0 发布后实测：六爻代摇（蓍草 / 掷钱）的正文是一卦、data.lines 与重开配方是另一卦——补卦辞的第二遍 JS 仍带 castMethod、不带 lines，又摇了一次；只在后端回卦辞时出现，原测试只比结构化卦码，因错误的原因通过 | 第二遍钉第一遍的六爻；测试改比快照正文的六爻与重开后的整份快照（负向对照：旧 runner 两例全红） |
+| v0.53.1+ (2026-12-01) | Dependabot 把 codeql-action 的 init / analyze 拆成两个 PR 各升一半（#44 / #45 → 4.39.5，上轮 4.39.4 同），两个都红在 「Loaded a configuration file for version 4.39.3, but running version 4.39.5」 | 合成一个提交；dependabot.yml 给 github/codeql-action* 分组；test_ci_workflow_shape 钉「两步同一提交 + 有覆盖两步的分组」（负向对照三例） |
 | v0.53.0-dev (2026-11-23) | 发版前 live 复验红两处：星历「留」的时刻与 v3.11 金标差几十秒（上游 v3.15.0 改了留的算法，同步时没看后端这份 diff）；塔罗 surface_audit 报缺 [对读]（导出目录当恒出段，其实是条件段，确定性种子掩盖了，真随机后才露） | 夹具按 v3.15.0 实抓、撤掉 v0.40.0 的方向纠正（上游已修、自我退役守卫按设计翻转）；[对读] 进条件段 + 确定性种子各钉一例；「实测恒出」的段在起卦改随机时逐一重审 |
 | v0.53.0-dev (2026-11-23) | 给奇门报告盘图补画 v3.15.0 附加层时发现：skill 照上游 DunJiaBoard「重画」的盘图还把暗干画在旧位置（上游已挪到门上、主字换留白档）；三式合一的 HTML→SVG 转换器把新的附加层元素整层丢掉；金口诀 / 宿占盘的 plain-text-board 规则（字不描边、字重 100→400）从没套上。手抄审计只扫 src/horosa_skill 与 core-js tools|shared，报告盘图适配器不在扫描里，一条都没报 | 审计 SCAN_ROOTS 加 app-charts/adapters（20 条新命中逐条给结论）；重画 / 转换类盘图在同步时与上游组件逐条对版式；附加层与 plain-text-board 各有测试 + 负向对照 |
 | v0.53.0-dev (2026-11-23) | 接量化盘 v3.15.0 时间层时读上游 buildHamburgLines，发现 skill 的 [虚星参考] 一直无条件附加：当初移植只抄了块内条件（showTnp && school≠cosmo），漏了外层 showHamburg 门（缺省 classic 全关 → 整段不出）；导出目录也把它登成恒出段 | 汉堡要素整段改由上游原函数出（app-text 通道），[虚星参考] 进条件段；移植块级逻辑时连同外层门一起读，测试钉「缺省调用不出、且不起 node」 |
@@ -336,6 +337,19 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 **守卫**：第二遍去掉 `castMethod`、钉第一遍的六爻（以时 / 卦名 / 手动三档本就确定，不改它们的装卦路径）。同一用例新增两条：每次结果的
 快照 [六爻与动爻] 本卦六爻 == `data.lines`；按 replay 重开的整份快照 == 第一次的快照。负向对照：换回 v0.53.0 runner，蓍草、掷钱两例全红。
 随机起卦的测试要比 AI 实际读的东西（快照正文），只比结构化字段抓不到「正文与数据不是同一次随机」。
+
+### v0.53.1+ / 2026-12-01 — Dependabot 把 codeql-action 的两步拆成两个 PR，各升一半、两个都红
+
+**症状**：开着的 #44（`github/codeql-action/init` 4.39.3 → 4.39.5）和 #45（`/analyze` 同）各自的 CodeQL「Analyze (python)」都红，日志
+「Loaded a configuration file for version '4.39.3', but running version '4.39.5'. All steps in a workflow that use `github/codeql-action` must use
+the same version」。上一轮 4.39.4 也是 #41 / #42 两个，没合就被新版替掉了。
+
+**根因**：Dependabot 把 `github/codeql-action/init` 与 `/analyze` 当成两个依赖，不分组时各提一个 PR；可 CodeQL 要求同一工作流里的各步同版本，
+单合哪一个都是红的，两个一起才绿。
+
+**守卫**：两步合成一个提交（钉官方 v4.39.5 tag 指向的 915412ff…）；`.github/dependabot.yml` 的 github-actions 项加 `groups.codeql-action`
+（`github/codeql-action*`），以后两步一起提。`tests/test_ci_workflow_shape.py::test_codeql_steps_share_one_pin_and_one_dependabot_group`
+钉「两步同一提交 + github-actions 下有覆盖两步的分组」（按缩进解析，仓里没有 YAML 库）；负向对照三例：只升一半、分组只罩一半、键名写错，都红。
 
 ### v0.53.0-dev / 2026-11-23 — 发版前 live 复验抓到两处：上游改了留的算法；「实测恒出」的段其实是条件段
 
