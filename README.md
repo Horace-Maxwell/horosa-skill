@@ -25,6 +25,7 @@
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
 <a href="https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b"><img src="https://img.shields.io/badge/ChatGPT-plugin-10a37f?style=flat-square" alt="ChatGPT plugin" /></a>
 <a href="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill"><img src="https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill/badges/score.svg" alt="horosa-skill MCP server on Glama" height="20" /></a>
+<a href="https://mcpservers.org/servers/horace-maxwell/horosa-skill"><img src="https://img.shields.io/badge/mcpservers.org-listed-1c1917?style=flat-square" alt="mcpservers.org" /></a>
 
 **[🚀 快速开始 Quickstart](#快速开始)** · **[🖼 截图 Screenshots](#截图)** · [🧭 技法总览 Techniques](#技法总览) · [🔌 接入客户端 Clients](#接入-ai-客户端) · [❓ 常见问题 FAQ](#常见问题) · [💬 ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 

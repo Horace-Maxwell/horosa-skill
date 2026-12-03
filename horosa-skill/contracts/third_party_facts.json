@@ -918,6 +918,17 @@
         "README.md",
         "README_EN.md"
       ]
+    },
+    {
+      "id": "mcpservers.listing",
+      "subject": "mcpservers",
+      "fact": "mcpservers.org lists this repo at /servers/horace-maxwell/horosa-skill (category Other, free tier; submitted through https://mcpservers.org/submit and approved by email on 2026-12-02). The site's own badge is https://mcpservers.org/badge.svg (200 image/svg+xml, 163x20, flat style); the README uses a shields.io flat-square badge linking to the listing so it matches the MCP Registry badge beside it.",
+      "source_url": "https://mcpservers.org/servers/horace-maxwell/horosa-skill",
+      "verified_on": "2026-12-02",
+      "affects": [
+        "README.md",
+        "README_EN.md"
+      ]
     }
   ]
 }
