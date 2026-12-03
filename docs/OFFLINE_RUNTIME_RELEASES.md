@@ -160,7 +160,7 @@ For the embedded payload manifest, see [`RUNTIME_MANIFEST_SPEC.md`](./RUNTIME_MA
 - 授权（已完成，2026-12-02）：PyPI 上的 trusted publisher 是 owner `Horace-Maxwell`、repo `horosa-skill`、workflow `publish-pypi.yml`、
   environment `pypi`；GitHub 仓库有 environment `pypi`。改工作流文件名或 environment 名会让 publish 步骤 403。
 - 守卫：`scripts/verify_wheel_contents.py`（CI + 发布前）重建 wheel 并断言知识包/bench/闸表/Windows 启动模板/入口点
-  都在；`verify_server_json.py` 锁 `server.json`（目前只登记 mcpb；pypi 条目要等 PyPI 上那一版的 README 带 `mcp-name:` 标记，标记自 0.53.1 之后的版本起在 `horosa-skill/README.md`）；发布工作流断言
+  都在；`verify_server_json.py` 锁 `server.json`（自 v0.54.0 起登记 mcpb + pypi；pypi 那一版必须先上 PyPI 且 README 带 `mcp-name:` 标记，publish-mcp-registry.yml 发布前轮询 PyPI 最多 10 分钟、超时即失败）；发布工作流断言
   pyproject 版本 == release tag。
 - wheel **不含** `horosa-core-js`：它随离线 runtime payload 分发（manifest `artifacts.horosa_core_js_root`），0.50.0 起另有平台无关的
   独立资产 `horosa-core-js-v<ver>.tar.gz`（清单顶层 `core_js` 条目；没有 runtime 归档的平台 `install` 自动装它，`install --engine-only` 任何平台可装，

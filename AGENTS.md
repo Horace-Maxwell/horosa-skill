@@ -1971,8 +1971,7 @@ A global stability pass hardened these; keep them true when you touch the releva
 
 - **发布件 = darwin seed + 派生的 win32-x64 + JS 引擎资产（≥ 0.50.0）+ wheel + `.mcpb` + SBOM + 清单 + SHA256SUMS + PyPI（2026-12-02 自 0.53.1 开通，Trusted Publishing）。** `publish-pypi.yml`
   由 release-runtime 的 publish job 翻公开后显式 dispatch（`--ref <tag>`；用 `GITHUB_TOKEN` 翻公开产生的 published 事件不触发下游），补发同样 `gh workflow run publish-pypi.yml --ref <tag>`；`verify_wheel_contents.py` 锁 wheel 内容（知识包 / bench / 闸表 /
-  Windows 启动模板 / 入口点 / 运行期契约 / skill 副本；core-js 不进 wheel，随 runtime 与它自己的资产走）；`server.json` 只登记 mcpb（pypi 条目要求 PyPI 上那一版的 README 带 `mcp-name:` 标记、且注册表登记时包已在 PyPI；
-  0.53.1 的 PyPI 页没有标记，所以暂不登记，见 `verify_server_json.py`），mcpb 的 `fileSha256` 必须来自真正上传的那次 `--draft` 构建（`release-completeness.yml` 对齐）。
+  Windows 启动模板 / 入口点 / 运行期契约 / skill 副本；core-js 不进 wheel，随 runtime 与它自己的资产走）；`server.json` 自 v0.54.0 起登记 mcpb + pypi（pypi 条目钉 `horosa-skill` / 当版 / `uvx serve --transport stdio`；注册表要求 PyPI 上已有那一版且 README 带 `mcp-name:` 标记，release-runtime 只异步 dispatch publish-pypi——Trusted Publisher 绑定 publish-pypi.yml 文件，不能当 reusable job 用 `needs` 排序——所以 publish-mcp-registry.yml 在发布前轮询 PyPI JSON 最多 10 分钟、超时即失败，`verify_server_json.registry_workflow_problems` 盯这一步），mcpb 的 `fileSha256` 必须来自真正上传的那次 `--draft` 构建（`release-completeness.yml` 对齐）。
 - **官方 MCP Registry：名字按 GitHub 原样大小写、只在翻公开之后登记、只信发布页的 sha（v0.41.0）。** OIDC 授予
   `io.github.<repository_owner>/*`、前缀比较区分大小写 → `io.github.Horace-Maxwell/horosa-skill`；注册表的 `/v0/validate`
   （`mcp-publisher validate`）只查 schema 与语义，命名空间 / 包存在 / publisher-provided ≤ 4096 B / 资产 HEAD 都只在 publish 时执行——

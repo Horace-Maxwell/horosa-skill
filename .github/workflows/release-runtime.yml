@@ -332,7 +332,7 @@ jobs:
       - name: Dispatch the release-mode matrix (real https download of the public assets)
         run: gh workflow run runtime-matrix.yml --repo "${GITHUB_REPOSITORY}" -f tag="${{ needs.resolve.outputs.tag }}"
 
-  # v0.41.0: list the now-public release on the official MCP Registry (MCPB-only entry). After `publish`, never before:
+  # v0.41.0: list the now-public release on the official MCP Registry (mcpb + pypi entry since v0.54.0). After `publish`, never before:
   # the registry HEADs the .mcpb at publish time and a draft asset 404s. Versions there are immutable, so the called
   # workflow skips a version that is already listed. Dispatch it alone for a release that is already public.
   mcp-registry:
