@@ -450,7 +450,7 @@ def _build_ziwei_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
         ("身主", chart.get("bodyMaster")),
         ("五行局", chart.get("wuxingJuText") or chart.get("wuxingJu")),
         ("斗君", chart.get("doujun")),
-        ("子斗", chart.get("zidou")),
+        ("子年斗君", chart.get("zidou")),   # 上游 v3.16.0「子斗」改叫「子年斗君」
         ("年命", f"{_msg(chart.get('yearGan'))}{_msg(chart.get('yearZi'))}".strip() or None),
     ]
     for label, val in extra:

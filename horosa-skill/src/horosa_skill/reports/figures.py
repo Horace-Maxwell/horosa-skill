@@ -228,7 +228,7 @@ def _ziwei(data: dict[str, Any]) -> list[dict[str, Any]]:
     center = [line for line in (
         " ".join(str(chart.get(k) or "") for k in ("wuxingJuText",)).strip(),
         f"命主 {chart.get('lifeMaster')} · 身主 {chart.get('bodyMaster')}" if chart.get("lifeMaster") else "",
-        f"子斗 {chart.get('zidou')} · 斗君 {chart.get('doujun')}" if chart.get("zidou") else "",
+        f"子年斗君 {chart.get('zidou')} · 斗君 {chart.get('doujun')}" if chart.get("zidou") else "",
         str(chart.get("birth") or ""),
     ) if line]
     return [{"kind": "grid12", "title": "紫微命盘", "cells": cells, "center": {"title": "命盘", "lines": center}}]

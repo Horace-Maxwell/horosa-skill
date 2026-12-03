@@ -337,7 +337,7 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 因此差一局（`tools/qimen.js completeNongliLocalFields` 补齐）。碰到一张镜像表（`_GEO_GNAME` 这类）就**整表**对拍，不只核这次变了的那一项：
 地占九张注记表只镜像了六张，审计「变了的函数」永远列不出来。后端 diff 要看请求读的键和缺省值，缺省翻转就是结果变了（v3.16 七政择日
 `nodeMode` 缺省改北计南罗）。port-audit 按文件名匹配：skill 里引用上游写技法页或带父目录的路径，不写 `inputs.js` / `requests.js` 这类通用基名
-（一句注释刷出 16 条假命中）；反过来，HTML 类重画的 adapter 必须写明照的是哪个上游组件文件，否则审计看不到它（塔罗逆位只倒图案，adapter 没跟、审计没报）。上游页面 state 恒有的键 headless 要落出厂值（奇门 `paiPanType` 不传 → 首行「奇门遁甲方盘（）」多年无人察觉）。
+（一句注释刷出 16 条假命中）；反过来，HTML 类重画的 adapter 必须写明照的是哪个上游组件文件，否则审计看不到它（塔罗逆位只倒图案，adapter 没跟、审计没报）；文件级命中不许批量套「其余为 UI」——逐个看新增 JSX 元素、新导出函数、新后端调用与工具 schema（三式合一盘心暗干、sky_at 新模式都是这么漏的）。上游页面 state 恒有的键 headless 要落出厂值（奇门 `paiPanType` 不传 → 首行「奇门遁甲方盘（）」多年无人察觉）。
 
 - **自备知识库的数据管理（v0.43.1-dev 重做，`knowledge/user.py`）。** 文件是唯一真相；状态（锁 / 回收站）在 `<data_dir>/knowledge-state/`，
   **不进用户的文件夹**。规矩：
