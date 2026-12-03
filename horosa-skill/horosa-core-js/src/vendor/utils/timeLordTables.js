@@ -27,7 +27,7 @@ export const TIMELORD_DEFAULTS = {
 };
 
 const SEVEN = [AstroConst.SUN, AstroConst.MOON, AstroConst.MERCURY, AstroConst.VENUS, AstroConst.MARS, AstroConst.JUPITER, AstroConst.SATURN];
-const POINT_NAMES = { Asc: '上升', MC: '天顶', 'North Node': '北交', 'South Node': '南交', 'Pars Fortuna': '福点', 'Pars Spirit': '灵点', Syzygy: '产前朔望' };
+const POINT_NAMES = { Asc: '上升', MC: '天顶', 'North Node': '北交', 'South Node': '南交', 'Pars Fortuna': '福点', 'Pars Spirit': '精神点', Syzygy: '产前朔望' };
 
 export function timeLordPointName(id){
 	if(POINT_NAMES[id]){ return POINT_NAMES[id]; }

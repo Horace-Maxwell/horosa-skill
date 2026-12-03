@@ -47,7 +47,8 @@ export const HORARY_PARAM_SPEC = [
 	{ key: 'pofReversal', group: '尊贵', scope: 'school', label: '福点昼夜反转', type: 'switch', default: false },
 	// —— 相位 ——
 	{ key: 'orbMode', group: '相位', scope: 'horary', label: '容许度模式', type: 'select', default: 'backend',
-		options: [ { value: 'backend', label: '半距和（现行）' }, { value: 'sequence', label: '无-orb 序列（看最终精确）' } ] },
+		options: [ { value: 'backend', label: '按星盘相位表（现行）' }, { value: 'sequence', label: '无-orb 序列（看最终精确）' } ] },
+		// backend = 只认星盘相位表(表的收录口径随全局「容许度判据体系」,缺省星体轨 · 任一覆盖 —— 不是半距和;旧标签「半距和」只在整星座半距和那一档成立)
 	{ key: 'interferenceTiming', group: '相位', scope: 'horary', label: '抢先判据', type: 'select', default: 'degree',
 		options: [ { value: 'degree', label: '按度差（古典近似）' }, { value: 'speed', label: '按速度折算到达时间' } ] },
 	{ key: 'detectAbscission', group: '相位', scope: 'horary', label: '光线切断识别', type: 'switch', default: false },
@@ -73,7 +74,7 @@ export const HORARY_PARAM_SPEC = [
 		// 标签勘误(2026-07):后端 isVOC 实为「无入相/正合主相位即空」(1647 口径),旧标「后端按座」系误录。
 		options: [
 			{ value: 'classic', label: '无入相即空（1647 · 现行）' }, { value: 'by_orb', label: '容许度 12°30′' },
-			{ value: 'by_sign_perfect', label: '本座内须完成（现代）' }, { value: 'by_sign_orb', label: '本座内入容许度（16c）' },
+			{ value: 'by_sign_perfect', label: '本座内须完成（现代）' }, { value: 'by_sign_orb', label: '出座前逼近容许度（16c）' },
 			{ value: 'kenodromia', label: '30° 法（希腊化）' }, { value: 'exempt4', label: '无入相＋四座豁免（中世纪）' },
 		] },
 	{ key: 'vocIncludeOuter', group: '月亮', scope: 'global', label: '空亡计三王星', type: 'switch', default: false },
@@ -133,7 +134,10 @@ export const HORARY_PARAM_SPEC = [
 	{ key: 'timingModifiers', group: '判读', scope: 'horary', label: '应期修正链', type: 'switch', default: false },
 	{ key: 'timingSecondLaw', group: '判读', scope: 'horary', label: '实时凌犯参考', type: 'switch', default: false },
 	{ key: 'onePlanetBoth', group: '判读', scope: 'horary', label: '同主一星裁决', type: 'select', default: '',
-		options: [ { value: '', label: '不特别处置（现行）' }, { value: 'A', label: '法A·紧连偏正面' }, { value: 'B', label: '法B·事在问者手' }, { value: 'C', label: '法C·看容纳' }, { value: 'D', label: '法D·问者改月亮' }, { value: 'E', label: '法E·almuten 拆分' } ] },
+		// 标签按作用分两类:A / B / C 只出一条注记、不改征象指派与裁决(C 真查共用星被谁容纳,结论也只写进注记)→「仅注记」;
+		// D / E 换掉一方的征象星、完成法与裁决随之重算 →「换征象星」。作用类别写在主名里(「法A·仅注记」),
+		// 括号里放这一法的说法:窄栏收起态只显示主名(剥句尾括号),选完也看得出这一档管不管裁决。
+		options: [ { value: '', label: '不特别处置（现行）' }, { value: 'A', label: '法A·仅注记（紧连多半成）' }, { value: 'B', label: '法B·仅注记（主动在问者）' }, { value: 'C', label: '法C·仅注记（看容纳）' }, { value: 'D', label: '法D·换征象星（问者改由月亮）' }, { value: 'E', label: '法E·换征象星（almuten 拆分）' } ] },
 	{ key: 'parentHousesVariant', group: '判读', scope: 'horary', label: '父母宫', type: 'select', default: 'traditional',
 		options: [ { value: 'traditional', label: '传统（4父/10母）' }, { value: 'modern', label: '现代（4母/10父）' } ] },
 	{ key: 'includeOuter', group: '判读', scope: 'horary', label: '判读计三王星', type: 'switch', default: false },

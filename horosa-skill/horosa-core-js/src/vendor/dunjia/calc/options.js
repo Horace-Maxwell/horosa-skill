@@ -2,6 +2,7 @@
 // 从 DunJiaCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { CLOCKWISE_EIGHTGUA, newList } from './tables.js';
 import { getXunHead, normalizeJieqi } from './basics.js';
+import { lunarByDayBoundary } from '../../bazi/dayBoundary.js';
 
 export const SEX_OPTIONS = [
 	{ value: 1, label: '男' },
@@ -99,15 +100,19 @@ export const QIJU_METHOD_OPTIONS = [
 	{ value: 'chaibu', label: '拆补' },
 	{ value: 'maoshan', label: '茅山' },
 	{ value: 'wurun', label: '无闰' },
-	{ value: 'shuzi', label: '阴盘' },   // 阴盘奇门:报数各位和%9(余0作9)定局(数字起局);原「阴盘」盘式归此(取数定局),与盘式正交
+	{ value: 'shuzi', label: '阴盘·报数' },   // 阴盘奇门:报数各位和%9(余0作9)定局(数字起局);原「阴盘」盘式归此(取数定局),与盘式正交
 ];
+// 时家另有「阴盘·时间起局」(阴盘奇门的时间起局:年支序 + 农历月 + 农历日 + 时支序,除九取余,余 0 作 9;
+// 阴阳遁只按冬至 / 夏至分)。刻家阴盘另有一套(刻支数加入),出处不足,这里不给
+export const QIJU_YINPAN_TIME = { value: 'yinpan_time', label: '阴盘·时间起局' };
+export const QIJU_METHOD_SHIJIA_OPTIONS = [...QIJU_METHOD_OPTIONS, QIJU_YINPAN_TIME];
 
 // 起局下拉(非时家非刻家):年/月/日家有各自「本家默认」定局(三元/年符头/节气三元),节气四法(置闰/拆补/
 // 茅山/无闰)与它们无关。故只给两项「本家默认 / 阴盘(报数)」——阴盘报数与排盘正交、可叠加任意家;
 // 避免「选了阴盘后节气四法被禁→无法切回本家默认」的死锁。
 export const QIJU_METHOD_NONSHI_OPTIONS = [
 	{ value: 'zhirun', label: '本家默认' },   // 非时家忽略具体节气法→等同本家原生定局(zhirun 仅占位)
-	{ value: 'shuzi', label: '阴盘' },
+	{ value: 'shuzi', label: '阴盘·报数' },
 ];
 
 // 起局下拉的**单一真值源**:独立奇门页与三式合一页此前各写各的(合一页恒 5 档 + 非时家整个禁用
@@ -120,7 +125,58 @@ export function qijuMethodUsesJieqiFa(paiPanType){
 }
 
 export function qijuMethodOptionsFor(paiPanType){
+	if(Number(paiPanType) === 3){ return QIJU_METHOD_SHIJIA_OPTIONS; }
 	return qijuMethodUsesJieqiFa(paiPanType) ? QIJU_METHOD_OPTIONS : QIJU_METHOD_NONSHI_OPTIONS;
+}
+
+// 改起局时的连带:选「阴盘·时间起局」→ 一并设成阴盘排法:转盘、中五寄坤、八神两遁同用白虎玄武;
+// 隐干换成阴盘隐干(只在原来没开暗干时换,用户自选的暗干不动)。之后各项仍可单独再改。
+// 换走时若隐干仍是阴盘隐干 → 退回不显示(盘式 / 寄宫 / 八神本就是缺省值,不动)。奇门页与三式合一同用(单源)
+export const YINPAN_PRESET = { school: '转盘', jiGongMode: 'kun', godsPreset: 'baihu_xuanwu' };
+export function qijuMethodOptionPatch(key, nextVal, curOptions){
+	const patch = { [key]: nextVal };
+	if(key !== 'qijuMethod'){ return patch; }
+	const cur = curOptions || {};
+	const curAnGan = cur.anGanMode;
+	if(nextVal === 'yinpan_time'){
+		Object.keys(YINPAN_PRESET).forEach((k)=>{ if(cur[k] !== YINPAN_PRESET[k]){ patch[k] = YINPAN_PRESET[k]; } });
+		if(!curAnGan || curAnGan === 'off'){ patch.anGanMode = 'yinpan_yingan'; }
+	}else if(cur.qijuMethod === 'yinpan_time' && curAnGan === 'yinpan_yingan'){
+		patch.anGanMode = 'off';   // 只在从「阴盘·时间起局」换走时退;用户在别的起局下亲手选的阴盘隐干不动
+	}
+	return patch;
+}
+
+// 整份口径从 prev 换成 next 时套用上面的连带(择日工作台参数区 / 挂载齿轮这类「整份交回」的宿主用);
+// meta.source 有值 = 方案载入 / 撤销,是还原存值,不连带
+export function applyQijuMethodPatch(prev, next, meta){
+	if(!next || typeof next !== 'object' || (meta && meta.source)){ return next; }
+	const p = prev && typeof prev === 'object' ? prev : {};
+	if(next.qijuMethod === p.qijuMethod){ return next; }
+	return { ...next, ...qijuMethodOptionPatch('qijuMethod', next.qijuMethod, { ...next, qijuMethod: p.qijuMethod }) };
+}
+
+// 阴盘时间起局:年支序 + 农历月(闰月按本月数)+ 农历日 + 时支序,除九取余(余 0 作 9)。
+// 年支取四柱年柱的地支(立春换年:书中先列四柱、再取「年支戌序数为 11」);农历月 / 日随日界口径
+// (lunarByDayBoundary 单源:「23 点算第二天」时 23 点后取次日的农历),与时支同一天。
+// 有的排盘在春节早于立春的那几天按农历年取年支,这里依书取年柱。
+// 返回 { ju, parts: [年, 月, 日, 时], sum };取不到农历数时 null(退回原起局,不崩)
+export function yinpanTimeJu(nongli, ganzhi){
+	const n = nongli || {};
+	const g = ganzhi || {};
+	const ZHI = '子丑寅卯辰巳午未申酉戌亥';
+	const gzRe = /^[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]$/;
+	// 本地历法带 ziwei*(已随日界进位);后端农历没有,读桥按本地历法补的 dayBoundaryLunar —— 页面在线与择日扫描(本地历法)同一个局
+	const roll = (n.ziweiDayNum === undefined || n.ziweiDayNum === null) && n.dayBoundaryLunar ? n.dayBoundaryLunar : null;
+	const lb = roll ? { monthNum: Number(roll.monthNum) || 0, dayNum: Number(roll.dayNum) || 0 } : lunarByDayBoundary(n);
+	const yGz = (gzRe.test(String(g.year || '')) ? g.year : '') || n.yearGanZi || n.yearGZByLunar || (gzRe.test(String(n.year || '')) ? n.year : '') || '';
+	const y = ZHI.indexOf(String(yGz).charAt(1)) + 1;
+	const m = Number(lb.monthNum || n.monthInt || 0);
+	const d = Number(lb.dayNum || n.dayInt || 0);
+	const h = ZHI.indexOf(String(g.time || '').charAt(1)) + 1;
+	if(!(y > 0 && m > 0 && d > 0 && h > 0)){ return null; }
+	const sum = y + m + d + h;
+	return { ju: (sum % 9) === 0 ? 9 : (sum % 9), parts: [y, m, d, h], sum };
 }
 
 // 中门飞宫 / 混合盘四层的档名:奇门页、三式合一页、AI 挂载齿轮同一份(此前三式页少括注、齿轮半角括号,各写一套)
@@ -139,6 +195,7 @@ export function migrateLegacyQimenSchool(options){
 
 // 下拉回显值:非时家/非刻家时,除「阴盘」外一律显示为「本家默认」(zhirun 占位)。
 export function qijuMethodSelectValue(paiPanType, qijuMethod){
+	if(qijuMethod === 'yinpan_time'){ return Number(paiPanType) === 3 ? 'yinpan_time' : (qijuMethodUsesJieqiFa(paiPanType) ? 'chaibu' : 'zhirun'); }
 	if(qijuMethodUsesJieqiFa(paiPanType)){ return qijuMethod; }
 	return qijuMethod === 'shuzi' ? 'shuzi' : 'zhirun';
 }
@@ -158,8 +215,14 @@ export const ZHIRUN_LEAP_OPTIONS = [
 //   dipan=八门对应地盘干(每宫暗干=本宫之门「本位宫」的地盘干);
 //   zhishi_fei=时干加值使宫,十干自然序洛书飞布(阳顺阴逆;时干与值使宫地盘干相同=伏吟,时干入中再飞);
 //   zhishi_zhuan=同起点同序,改八卦轮转布(中宫不入);
-//   manpan_fei=满盘旋转飞(自地盘戊所在宫起「甲」,十干自然序洛书飞满盘);
+//   manpan_fei=满盘旋转飞(自时柱旬首遁仪 —— 即值符 —— 在地盘的落宫起「甲」,十干自然序洛书飞满盘,阳顺阴逆;
+//     流传口诀「地甲为直符,逢癸满局转」,传为《奇门旨归》所载,今本未检得原句;甲子旬即地盘戊所在宫);
 //   tianpan_zhuan=时干加值使宫,按本局天盘干在八宫的实际排列整圈转(不按十干序重排;寄宫两干随宫一起走,甲时取旬首遁仪)。
+//   zhishi_fei_yiqi*=时干加值使宫,按六仪三奇序(戊己庚辛壬癸丁丙乙,九干正好飞满九宫)洛书飞布(阳顺阴逆;甲时取旬首遁仪)。
+//     近人排法,未见古籍出处;伏吟何时时干入中三说各一档:
+//     值使宫地盘干 = 时干(与十干序飞布同判)/ 全伏吟(值符、值使都没动)/ 值符值使同宫(六甲时旬首入中,旬首恰为中宫地盘干则仍从值使宫起)。
+//   yinpan_yingan=阴盘隐干:常规同「按天盘干序转」;全伏吟时时干入中,按六仪三奇序阳顺阴逆飞九宫(19 个金标准实例逐格验过;
+//     入中干恰为中宫地盘干时改用坤宫本位干一条是二手说法)。
 export const ANGAN_MODE_OPTIONS = [
 	{ value: 'off', label: '不用暗干（默认）' },
 	{ value: 'dipan', label: '八门对应地盘干' },
@@ -167,7 +230,13 @@ export const ANGAN_MODE_OPTIONS = [
 	{ value: 'zhishi_zhuan', label: '时干加值使·转布' },
 	{ value: 'manpan_fei', label: '满盘旋转飞' },
 	{ value: 'tianpan_zhuan', label: '时干加值使·按天盘干序转' },
+	// 三说只差「何时时干入中」;short = 下拉收起时的短名(半宽格里全名会截成同样的前缀,分不出是哪一档)
+	{ value: 'zhishi_fei_yiqi', label: '时干加值使·六仪三奇序飞布(伏吟入中:值使宫地盘干为时干)', short: '六仪三奇序·地盘同干' },
+	{ value: 'zhishi_fei_yiqi_quan', label: '时干加值使·六仪三奇序飞布(伏吟入中:全伏吟)', short: '六仪三奇序·全伏吟' },
+	{ value: 'zhishi_fei_yiqi_tong', label: '时干加值使·六仪三奇序飞布(伏吟入中:值符值使同宫)', short: '六仪三奇序·同宫' },
+	{ value: 'yinpan_yingan', label: '阴盘隐干' },
 ];
+const YIQI_SEQ = '戊己庚辛壬癸丁丙乙'.split('');   // 六仪三奇序
 
 const TEN_GAN = '甲乙丙丁戊己庚辛壬癸'.split('');
 
@@ -175,9 +244,56 @@ const DOOR_HOME = { 休: '坎', 生: '艮', 伤: '震', 杜: '巽', 景: '离', 
 
 const LUOSHU_GONG_SEQ = '坎坤震巽中乾兑艮离'.split('');   // 洛书 1-9 宫序(=EIGHT_GUA)
 
+// 值符、值使是否都没动(全伏吟):值符星在旬首遁仪的地盘宫、值使门在本位宫(落中五的按寄宫算)
+function isQuanFuyin(c){
+	const norm = (g)=>(g === '中' ? (c.jiGong || '坤') : g);
+	const dun = String(c.shiDun || '').charAt(0);
+	const xunGong = Object.keys(c.dipanGua || {}).find((g)=>String(c.dipanGua[g] || '').indexOf(dun) >= 0);
+	if(!dun || !xunGong || !c.zhifuGong || !c.zhishiGong){ return false; }
+	const door = String((c.menGua || {})[norm(c.zhishiGong)] || (c.menGua || {})[c.zhishiGong] || '').charAt(0);
+	return norm(c.zhifuGong) === norm(xunGong) && DOOR_HOME[door] === norm(c.zhishiGong);
+}
+// 从某宫起,按六仪三奇序洛书飞九宫(阳顺阴逆)
+function flyYiqi(startGong, startGan, isYang){
+	const yi0 = YIQI_SEQ.indexOf(startGan);
+	const si = LUOSHU_GONG_SEQ.indexOf(startGong);
+	if(yi0 < 0 || si < 0){ return null; }
+	const step = isYang ? 1 : -1;
+	const out = {};
+	for(let i = 0; i < 9; i++){
+		out[LUOSHU_GONG_SEQ[((si + step * i) % 9 + 9) % 9]] = YIQI_SEQ[(yi0 + i) % 9];
+	}
+	return out;
+}
+
 export function panAnGan(mode, ctx){
 	const c = ctx || {};
 	if(!mode || mode === 'off'){ return null; }
+	if(/^zhishi_fei_yiqi/.test(mode) || mode === 'yinpan_yingan'){
+		const isYangDun = String(c.yy || '').charAt(0) === '阳';
+		let gan = String(c.shiGan || '').charAt(0);
+		if(gan === '甲'){ gan = String(c.shiDun || '').charAt(0); }   // 甲时取旬首遁仪
+		if(!gan){ return null; }
+		const zs = c.zhishiGong || '中';
+		const dpZhong = String((c.dipanGua || {})['中'] || '').charAt(0);
+		if(mode === 'yinpan_yingan'){
+			if(!isQuanFuyin(c)){ return panAnGan('tianpan_zhuan', c); }
+			const g = gan === dpZhong ? String((c.dipanGua || {})['坤'] || '').charAt(0) : gan;
+			return flyYiqi('中', g, isYangDun);
+		}
+		let start = zs;
+		if(mode === 'zhishi_fei_yiqi'){
+			if(zs === '中' || String((c.dipanGua || {})[zs] || '').charAt(0) === gan){ start = '中'; }
+		}else if(mode === 'zhishi_fei_yiqi_quan'){
+			if(zs === '中' || isQuanFuyin(c)){ start = '中'; }
+		}else{
+			const norm = (x)=>(x === '中' ? (c.jiGong || '坤') : x);
+			if(zs === '中' || (c.zhifuGong && norm(c.zhifuGong) === norm(zs))){
+				start = (String(c.shiGan || '').charAt(0) === '甲' && gan === dpZhong) ? zs : '中';
+			}
+		}
+		return flyYiqi(start, gan, isYangDun);
+	}
 	const out = {};
 	if(mode === 'dipan'){
 		Object.keys(c.menGua || {}).forEach((g)=>{
@@ -187,12 +303,17 @@ export function panAnGan(mode, ctx){
 		});
 		return out;
 	}
-	const isYang = c.yy === '阳';
+	// 起盘传来的是「阳遁 / 阴遁」,单元调用常写「阳 / 阴」:两种写法都只看首字(与 resolveJiGong 同判)
+	const isYang = String(c.yy || '').charAt(0) === '阳';
 	const step = isYang ? 1 : -1;
 	if(mode === 'manpan_fei'){
-		// 起宫=地盘戊所在宫;自「甲」起十干自然序,洛书飞满盘(含中),第十干与首宫重合成环。
-		let startGong = '坎';
-		Object.keys(c.dipanGua || {}).forEach((g)=>{ if(c.dipanGua[g] === '戊'){ startGong = g; } });
+		// 起宫 = 时柱旬首遁仪(值符)在地盘的落宫(「在值符的地盘落宫排甲」;此前固定地盘戊宫,只在甲子旬相同);
+		// 自「甲」起十干自然序,洛书飞满盘(含中),第十干与首宫重合成环。取不到遁仪时按戊
+		const dun = String(c.shiDun || '').charAt(0) || '戊';
+		let startGong = null;
+		Object.keys(c.dipanGua || {}).forEach((g)=>{ if(String(c.dipanGua[g] || '').charAt(0) === dun){ startGong = g; } });
+		if(!startGong){ Object.keys(c.dipanGua || {}).forEach((g)=>{ if(String(c.dipanGua[g] || '').charAt(0) === '戊'){ startGong = g; } }); }
+		if(!startGong){ startGong = '坎'; }
 		const si = LUOSHU_GONG_SEQ.indexOf(startGong);
 		for(let i = 0; i < 9; i++){
 			const g = LUOSHU_GONG_SEQ[((si + step * i) % 9 + 9) % 9];
@@ -259,6 +380,15 @@ export const GODS_PRESET_OPTIONS = [
 	{ value: 'system', label: '按遁取神（阳勾陈朱雀·阴白虎玄武）' },
 	{ value: 'gouchen_zhuque', label: '两遁恒勾陈朱雀' },
 ];
+
+// 八神取神管不管用:神层是转盘八神时才管(转盘;混合盘且九神层取「转」);飞盘、混合盘神层取飞走九神(含勾陈 / 朱雀,
+// 阳勾雀阴虎玄是飞布本身的规矩),八神取神不起作用 —— 页面禁用、齿轮不出、快照不写。o = { school, mixShen }
+export function godsPresetApplies(o){
+	const sc = normalizeSchool((o && o.school) || '转盘');
+	if(sc === '飞盘'){ return false; }
+	if(sc === '混合'){ return !!o && o.mixShen === 'zhuan'; }
+	return true;
+}
 
 // 转盘八神名替换分派:baihu_xuanwu=勾雀→虎玄(默认=现状) / system=保基串(阳勾雀阴虎玄) / gouchen_zhuque=虎玄→勾雀。
 export function applyGodsPreset(name, preset){

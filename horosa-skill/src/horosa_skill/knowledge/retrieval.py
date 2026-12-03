@@ -141,6 +141,8 @@ def rrf(rankings: Sequence[Iterable[Any]], *, key: Callable[[Any], Any] = lambda
 _QUESTION_WORDS = (
     "是什么意思", "什么意思", "是什么", "什么是", "什么叫", "是怎么算的", "怎么算的", "怎么解读", "怎么看", "怎样看", "怎么样",
     "怎么办", "怎么", "怎样", "如何",
+    # 「如何判断用神」：问的是用神，「判断」是问法（v3.16.0 手册改写后「用神动变」一章不再写「判断」二字，整句要求两词都中就把它挤出前五）
+    "如何判断", "怎么判断", "怎样判断", "如何看", "怎么看待",
     "为什么", "为何", "有什么", "有哪些", "哪些", "哪个", "能不能", "可不可以", "有没有", "代表什么", "代表", "意味着",
     "的意思", "的含义", "含义", "意思", "请问", "请解释一下", "请解释", "解释一下", "解释", "帮我看看", "帮我看", "看看", "区别",
     "有什么不同", "什么不同", "在哪里看", "在哪里", "在哪儿", "哪里", "哪一天", "哪天", "一下",
@@ -159,6 +161,11 @@ _MIN_DOCS_FOR_COMMON = 20  # 语料太小时比例没有意义（五条笔记里
 
 
 _VOCAB_PIECE, _ATTESTED_PIECE = 1.0, 1.75  # 语料自己标出来的词（标题 / 小节名 / 加粗）比「碰巧连着出现过」的字串便宜
+
+
+# 连词（「命宫和身宫」「世爻和应爻」）：上游 v3.16.0 手册改成当面讲解的口吻后，这类并列串在语料里真出现了，按「出现过」整串收会比
+# 拆开便宜，查询就只剩一个并列串。只在词表外的串上拦：真含这些字的术语（标题 / 小节名 / 加粗词）都在词表里。
+_CONJUNCTIONS = frozenset("和与及跟或")
 
 
 def _segment(run: str, attested: Callable[[str], bool], vocabulary: frozenset[str] | None = None) -> list[str]:
@@ -182,7 +189,10 @@ def _segment(run: str, attested: Callable[[str], bool], vocabulary: frozenset[st
             piece = run[i : i + size]
             if not _NEVER_INSIDE_A_TERM.isdisjoint(piece):
                 continue
-            price = _VOCAB_PIECE if vocabulary is not None and piece in vocabulary else attested_cost
+            in_vocab = vocabulary is not None and piece in vocabulary
+            if vocabulary is not None and not in_vocab and not _CONJUNCTIONS.isdisjoint(piece):
+                continue
+            price = _VOCAB_PIECE if in_vocab else attested_cost
             if cost + price < best[i + size][0] and attested(piece):
                 best[i + size] = (cost + price, [*path, piece])
     return best[n][1]

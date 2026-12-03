@@ -4,6 +4,7 @@
 //【占星地图】段(受导出段开关控制)。单一真值源:全部数字来自后端 ACGraph 响应,不在此重算。
 
 import { eclipseSummaryLines, climesSummaryLines } from './acgLayers.js';
+import { buildTreasureField, treasureBreakdownAt, TREASURE_ANGLE_CONST } from './acgTreasureScore.js';
 
 const PLANET_CN = {
 	Sun: '太阳', Moon: '月亮', Mercury: '水星', Venus: '金星', Mars: '火星',
@@ -18,6 +19,8 @@ const REL_CN = { davison: '戴维森时空中点盘', composite: '中点合盘',
 const KIND_CN = { transit: '行运', progressed: '二次推运' };
 // 本地空间画法 / 地理等价流派·取数·流派缺省 0°♈ 子午线(镜像后端 GEODETIC_ZERO;自定义值走 uiState.geodeticZero)
 const LS_MODE_CN = { great: '大圆', rhumb: '等角航线' };
+const LOT_CN = { eros: '爱欲点', necessity: '必然点', courage: '勇气点', victory: '胜利点', nemesis: '报应点' };
+const TREASURE_ANGLE_CN = { mc: '中天', ic: '天底', asc: '上升', desc: '下降' };
 const GEODETIC_CN = { sepharial: '塞法里尔', mcrae: '麦克雷', johndro: '约翰德罗' };
 const GEODETIC_VAR_CN = { longitude: '黄经法', ra: '赤经法' };
 const GEODETIC_ZERO_DEFAULT = { sepharial: 0, mcrae: 0, johndro: -30 };
@@ -150,6 +153,35 @@ export function buildAcgTextFor(snap){
 	// ◆ 本地空间线 / ◆ 地理等价线:两图层开启时才进快照(纯渲染开关,数据恒在响应里),
 	// 数据=后端 lines.lsAz(方位/高度)与 lines.geodetic(地理 MC/IC 经度),口径行写画法/流派/取数/子午线。
 	const uiLayers = snap.uiState || {};
+	// ◆ 阿拉伯点线:福点 / 精神点 / 五个古典点 / 自定义点(A+B−C);每点给黄经与它的中天、天底经线
+	if(uiLayers.showLots && d.lots){
+		const rows = [];
+		const lotRow = (lot, name)=>{
+			if(!lot || typeof lot.deg !== 'number'){ return; }
+			rows.push(`| ${name} | ${lot.deg.toFixed(2)}° | ${fmtLon(lot.mc && lot.mc.lon)} | ${fmtLon(lot.ic && lot.ic.lon)} |`);
+		};
+		lotRow(d.lots.fortune, '福点');
+		lotRow(d.lots.spirit, '精神点');
+		Object.keys(d.lots.classical || {}).forEach((k)=>lotRow(d.lots.classical[k], LOT_CN[k] || k));
+		if(d.lots.custom){ lotRow(d.lots.custom, `自定义(${d.lots.custom.formula || ''})`); }
+		if(rows.length){
+			lines.push(`◆ 阿拉伯点线(${d.lots.day === false ? '夜生盘' : '昼生盘'};点的黄经固定在出生时刻,线 = 该黄经度上中天 / 在天底的经线):`);
+			lines.push('| 点 | 黄经 | 中天线 | 天底线 |');
+			lines.push('| --- | --- | --- | --- |');
+			lines.push(...rows);
+		}
+	}
+	// ◆ 寻宝图评分:图层开着且做了落点分析时,给这一点的评分与逐条贡献(权重与公式 = 地图热力层同一份)
+	if(uiLayers.showTreasure && point && typeof point.lat === 'number' && typeof point.lon === 'number'){
+		const picked = Array.isArray(uiLayers.lines) ? new Set(uiLayers.lines) : null;
+		const field = buildTreasureField(d, picked ? (pk, f)=>picked.has(`${pk}:${TREASURE_ANGLE_CONST[f]}`) : null);
+		const b = treasureBreakdownAt(field, point.lat, point.lon);
+		const signed = (v)=>`${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`;
+		lines.push(`◆ 寻宝图评分(落点;自拟的透明评分,正 = 有利的线集中,负 = 压力的线集中;只计选中的行星线、离线 8° 以内;相距为与地图热力层相同的近似值):${b.parts.length ? signed(b.score) : '0(8° 以内没有选中的行星线)'}`);
+		b.parts.slice(0, 8).forEach((x)=>{
+			lines.push(`- ${PLANET_CN[x.planet] || x.planet}${TREASURE_ANGLE_CN[x.angle] || x.angle}线:相距 ${x.distance.toFixed(1)}°,贡献 ${signed(x.value)}`);
+		});
+	}
 	if(uiLayers.showLS){
 		const rows = [];
 		Object.keys(d.planets).forEach((pk) => {

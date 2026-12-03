@@ -3,14 +3,34 @@
 import { PLANETS } from '../data/planets.js';
 import { SIGNS } from '../data/signs.js';
 import { PLANETARY_HOURS } from '../data/planetaryHours.js';
-import { CATEGORY_DEF } from './significators.js';
-import { schoolOf } from './horarySchools.js';
+import { CATEGORY_DEF, significatorPointRows, querentAssignment, significatorRoles } from './significators.js';
+import { schoolOf, HORARY_PARAM_BY_KEY } from './horarySchools.js';
 import * as AstroText from '../../../constants/AstroText.js';
+import { groundingVerdict, CONSIDERATIONS_MODE_CN } from '../engine/radicality.js';
+import { THIRDS_SHARED_NOTE } from '../engine/perfection.js';
 import { buildAntisciaTable } from './antisciaTable.js';
 import { getQuestionGuide } from './questionGuide.js';
 import { NATURAL_SIGNIFICATORS } from '../data/naturalSignificators.js';
 
 function cn(k){ return (PLANETS[k] || {}).cn || k || '—'; }
+
+// 月亮故事里「月亮接下来没有入相」那一栏(页面「完成」页签与快照同用这一份文字):
+// 第一行只陈述相位表的事实,不自己下「空亡」结论 —— 表里没有入相不等于空亡(30° 法 / 本座内须完成 /
+// 四座豁免等口径另有判据,随盘六口径结果也可能与相位表不一致);第二行引用 runHorary 的 moon.voc
+// (resolveMoonVoc 单源,随流派口径),口径名取「空亡口径」选项的同一份标签。
+export function moonVocBasisLabel(j){
+	const b = (j && j.moonVocBasis) || {};
+	const opts = (HORARY_PARAM_BY_KEY.vocMode && HORARY_PARAM_BY_KEY.vocMode.options) || [];
+	const hit = opts.find((o) => o.value === b.mode) || opts.find((o) => o.value === 'classic');
+	return `${hit ? hit.label : (b.mode || 'classic')}${b.includeOuter ? '，计三王星' : ''}`;
+}
+export function moonStoryNoApplyingLines(j){
+	const voc = !!(j && j.moon && j.moon.voc);
+	return [
+		'月亮那一栏相位表在容许度内没有入相的主相位（这是相位表的事实，是否空亡看下一行）。',
+		`空亡判定（按「${moonVocBasisLabel(j)}」口径）：${voc ? '月亮空亡' : '月亮不空亡'}。`,
+	];
+}
 const ASPECT_CN = { 0: '合相', 60: '六合', 90: '四分(刑)', 120: '三合', 180: '对分(冲)' };
 const ANG_CN = { angular: '角宫·有力', succedent: '续宫·中等', cadent: '果宫·偏弱' };
 
@@ -49,7 +69,9 @@ export function buildHorarySnapshot(j, chart, opts3){
 	L.push('[根本性]');
 	L.push(j.radicality.suitable ? '适合判断。' : ('有警告（不阻断）：' + j.radicality.warnings.map((w) => w.text).join('；')));
 	L.push('[征象星指派]');
-	L.push(`问卜者 = 1宫主 ${cn(sig.querentKey)} ＋ 月亮`);
+	const qa = querentAssignment(sig);
+	L.push(qa.viaMoonD ? `问卜者 = 月亮（同主一星法 D：1宫主 ${cn(qa.gave)} 让给所问之事）`
+		: (qa.lordIsMoon ? '问卜者 = 1宫主 月亮（兼共同征象）' : `问卜者 = 1宫主 ${cn(sig.querentKey)} ＋ 月亮`));
 	// 法E almuten 拆分出的星不是宫主——标签如实标「宫头总管」。
 	const qRole = (sig.sharedRuler && sig.sharedRuler.almutenSplit === sig.quesitedKey)
 		? (sig.quesitedHouse ? sig.quesitedHouse + '宫头总管 ' : '宫头总管 ')
@@ -67,13 +89,13 @@ export function buildHorarySnapshot(j, chart, opts3){
 	}
 	L.push('[完成分析]');
 	if(j.perfection){ j.perfection.detail.forEach((d) => L.push('- ' + d)); }
-	L.push(`完成度三分：安全征象 ${j.thirds.count}/${j.thirds.total} → ${j.thirds.fraction}`);
+	L.push(`完成度三分：安全征象 ${j.thirds.count}/${j.thirds.total} → ${j.thirds.fraction}${j.thirds.sharedStar ? `（${THIRDS_SHARED_NOTE}）` : ''}`);
 	if(j.moonStory){
 		L.push('[月亮的故事]');
 		(j.moonStory.separating || []).slice(0, 2).forEach((a) => L.push(`- 月刚离开 ${cn(a.other)}（${ASPECT_CN[a.angle] || a.angle + '°'}，已过 ${a.orb.toFixed(1)}°）→ 事情来由/已过`));
 		const app = j.moonStory.applying || [];
 		if(app.length) app.slice(0, 3).forEach((a) => L.push(`- 月接下来会 ${cn(a.other)}（${ASPECT_CN[a.angle] || a.angle + '°'}，还差 ${a.orb.toFixed(1)}°）→ 事情走向/将发生`));
-		else L.push('- 月亮接下来无主相位（空亡）');
+		else moonStoryNoApplyingLines(j).forEach((t) => L.push('- ' + t));
 	}
 	if(j.allAspects && j.allAspects.length){
 		L.push('[相位全览]');
@@ -120,8 +142,12 @@ export function buildHorarySnapshot(j, chart, opts3){
 		if(ha && ha.available){
 			L.push(ha.agree ? ('时主与命主一致（正面根基确认）：' + ha.hits.map((h) => h.text).join('；')) : '时主与命主不合（仅失一佐证，不弃盘）。');
 		}
+		// 总判(与页面同一份阶梯,按考量硬度写出口径:警示 / 严格 / 宽松 / 几乎弃用各自怎么数)
+		const cmode = rad.considerations.mode || 'warn';
+		const gv = groundingVerdict(rad.considerations.items, cmode);
+		L.push(`总判（考量硬度：${CONSIDERATIONS_MODE_CN[cmode] || cmode}）：${gv.word} —— ${gv.sub}`);
 		rad.considerations.items.forEach((c) => {
-			const st = c.severity === 'unavailable' ? '不可用' : (c.hit ? (c.mitigated ? '命中·已救济' : '命中') : '未命中');
+			const st = c.severity === 'unavailable' ? '不可用' : ((c.hit ? (c.mitigated ? '命中·已救济' : '命中') : '未命中') + (c.notCounted ? '（本档不计）' : ''));
 			L.push(`- ${c.idx}. ${c.text_zh}：${st}${c.hit && !c.mitigated && c.mitigable && (c.mitigatedBy || []).length ? `（可救济：${c.mitigatedBy.join('；')}）` : ''}`);
 		});
 	}
@@ -131,6 +157,7 @@ export function buildHorarySnapshot(j, chart, opts3){
 		if(j.almuten.asc){ L.push(`命度 almuten＝${j.almuten.asc.winners.map(cn).join('/')}（${Object.keys(j.almuten.asc.scores).map((k) => `${cn(k)}${j.almuten.asc.scores[k]}`).join('、')}）`); }
 		if(j.almuten.quesitedCusp){ L.push(`事项宫头 almuten＝${j.almuten.quesitedCusp.winners.map(cn).join('/')}（${Object.keys(j.almuten.quesitedCusp.scores).map((k) => `${cn(k)}${j.almuten.quesitedCusp.scores[k]}`).join('、')}）`); }
 		if(j.moonPromotion && j.moonPromotion.promote){ L.push(`月亮升格条件命中：${j.moonPromotion.reasons.join('、')}。`); }
+		if(j.moonPromotion && j.moonPromotion.skipped){ L.push('月亮已按同主一星法 D 代表问者，不再另判月亮升格。'); }
 	}
 	// [映点对映点] 全盘表——与 UI 同源(antisciaTable.js 单实现;orb 同吃 opts.antisciaOrb,缺省 1°=旧值)。
 	if(j.facts && j.facts.planets){
@@ -196,18 +223,20 @@ export function buildHorarySnapshot(j, chart, opts3){
 		L.push(`⑥ 结局如何：${q.outcome ? q.outcome.text : '—'}`);
 	}
 	// [恒星会合] 前端精选表+后端实测(徵象星三键;两套口径并列)。
-	if((j.fixedStars && j.fixedStars.length) || (j.backendStars && Object.keys(j.backendStars).length)){
-		L.push('[恒星会合]');
-		(j.fixedStars || []).forEach((s) => {
-			L.push(`- ${s.point} 会合 ${s.star}（${s.meaning}）${s.royal ? '·王者' : ''}${s.nature === 'caution' ? '·凶性' : '·增益'}`);
-		});
+	// 先算两边的行再定出不出段头:后端全表有命中、但命中的都不是征象星时,两边都没有行,不出空段头。
+	{
+		const fixedRows = (j.fixedStars || []).map((s) => `- ${s.point} 会合 ${s.star}（${s.meaning}）${s.royal ? '·王者' : ''}${s.nature === 'caution' ? '·凶性' : '·增益'}`);
+		const rows = [];
 		if(j.backendStars && j.facts){
-			const rows = [];
-			[[sig.querentKey, '命主'], [sig.quesitedKey, '事项'], ['moon', '月亮']].forEach(([k, label]) => {
+			significatorPointRows(sig.querentKey, sig.quesitedKey).forEach(({ key: k, label }) => {   // 同一颗星身兼两职只出一行
 				const pp = k && j.facts.planets[k];
 				const hit = pp && j.backendStars[pp.chartId];
 				if(hit && hit.length){ rows.push(`${label}·${cn(k)}：${hit.map((s) => `${s.cn || s.star}（差${s.orb.toFixed(1)}°)`).join('、')}`); }
 			});
+		}
+		if(fixedRows.length || rows.length){
+			L.push('[恒星会合]');
+			fixedRows.forEach((line) => L.push(line));
 			if(rows.length){ L.push('后端实测（星历全表口径）：' + rows.join('；')); }
 		}
 	}
@@ -300,7 +329,8 @@ export function buildHorarySnapshot(j, chart, opts3){
 		L.push('入庙旺=有力；落陷/游走/燃烧/逆行=无力或受损；角宫快而有力，果宫弱而拖延。');
 		condKeys.forEach((k) => {
 			const c = conds[k] || {};
-			const role = k === sig.querentKey ? '（问卜者）' : (k === sig.quesitedKey ? '（' + (sig.quesitedLabel || '事项') + '）' : (k === 'moon' ? '（共同征象）' : ''));
+			const roles = significatorRoles(sig, k);   // 与判读卡同一份职名(身兼两职并写)
+			const role = roles.length ? `（${roles.join(' / ')}）` : '';
 			const score = c.score || 0;
 			L.push(`◆ ${cn(k)}${role}：力量 ${score > 0 ? '+' : ''}${score}`);
 			const state = planetPlainState(j.facts, k);

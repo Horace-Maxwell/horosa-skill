@@ -11,6 +11,7 @@ import { CHISHI_JUE, FADONG_JUE, LIUSHEN_FADONG, YAOWEI_XIANG, ZHANLEI_GANGYAO }
 import { buildSnapshotAnalysis, duanJueLines, zhanleiLines } from '../liuyaoSnapshotEx.js';
 import { definePageSettings } from '../../utils/pageSettingsStore.js';
 import { lineText, guaFromYaoValues, guaText } from './gua.js';
+import { liuyaoStatusTags } from '../../gua/liuyaoStatusTags.js';
 
 // GFM 表化同构数据行(空 cell → —),供 AI 导出/挂载可读化;数据层零变化——表行可逆变换逐字复原旧格式行。
 const MD_DASH = '—';
@@ -98,8 +99,8 @@ export function liuyaoStructLines(st){
 			// 岁破/日破逐爻标:页面装卦表状态列早有(LiuYaoBoard 取 y.sanCeng 的这两项),
 			// 快照状态列此前只到 月破/旬空/入墓/长生帝旺绝 —— [断诀命中] 首行虽给出岁破日破之支,但要 AI 自行
 			// 逐爻比对才知道落在哪根爻上。与页面同源取 sanCeng,只取这两项(其余三层另有段)。
-			const sanCengPo = (y.sanCeng || []).filter((t)=>t === '岁破' || t === '日破');
-			const stat = [y.yuePo ? '月破' : '', ...sanCengPo, y.xunKong ? (y.voidKind || '旬空') : '', y.ruMu ? '入墓' : '', y.changsheng === '长生' || y.changsheng === '帝旺' || y.changsheng === '绝' ? y.changsheng : ''].filter(Boolean).join(',');
+			// 状态格与页面装卦表同一份判据与次序(liuyaoStatusTags):长生按「长生用法」、月破带当月 / 长期、暗动与余气强照列
+			const stat = liuyaoStatusTags(y, settings).map((x)=>x.t).join(',');
 			return [`第${y.pos}爻`, liu, y.zhi, y.wuxing, y.liuqin, y.shiYing, y.wangShuai, stat, fuTxt, sha];
 		});
 		pushMdRows(lines, ['爻', '六神', '地支', '五行', '六亲', '世应', '旺衰', '状态', '伏神', '神煞'], yaoRows);

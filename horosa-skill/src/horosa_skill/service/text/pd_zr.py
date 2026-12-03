@@ -908,23 +908,35 @@ def _zr_node_line(item: dict[str, Any] | None) -> str:
     return f"{base}-截" if item.get("truncated") else base
 
 
+_ZR_LB_INDEX = 12   # 上游 utils/zodiacalReleasingLb.js ZR_LB_INDEX
+
+
+def _zr_is_loosing_node(siblings: list[Any], idx: int) -> bool:
+    """上游 v3.16.0 zodiacalReleasingLb.zrIsLoosingNode（逐式）：子级从本期星座起逐座释放，转满十二座（第 0–11 段）之后本该
+    回到起始座的那一段改跳对座——同级第 13 段（下标 12）、且落在起始座的对座。每一级只有这一次。"""
+    if idx != _ZR_LB_INDEX or not siblings or idx >= len(siblings):
+        return False
+    first, here_item = siblings[0], siblings[idx]
+    if not isinstance(first, dict) or not isinstance(here_item, dict):
+        return False
+    start = _ptext.LIST_SIGNS.index(first.get("sign")) if first.get("sign") in _ptext.LIST_SIGNS else -1
+    here = _ptext.LIST_SIGNS.index(here_item.get("sign")) if here_item.get("sign") in _ptext.LIST_SIGNS else -1
+    return start >= 0 and here >= 0 and (start + 6) % 12 == here
+
+
 def _zr_mark_special_flags(items: Any, parent_sign_idx: int) -> list[dict[str, Any]]:
-    """AstroZR.js:85 markZRSpecialFlags：同父下第二个「与父座对冲」的子期标 LB（跳宫）。"""
+    """AstroZR.js markZRSpecialFlags（v3.16.0）：解结（LB）= zrIsLoosingNode（同级第 13 段落起始座对座，每级一次）。
+    🔴 此前（≤ v3.15）按「同父下第二个与父座对冲的子期」判，同一上级期内可能跳两次（上游更正「解结在同一上级期内只跳一次」）。"""
     if not isinstance(items, list):
         return []
-    opposite = 0
     marked: list[dict[str, Any]] = []
-    for item in items:
+    for idx, item in enumerate(items):
         if not isinstance(item, dict):
             continue
         sign = item.get("sign")
         level = _finite_number(item.get("level")) or 0
         sign_idx = _ptext.LIST_SIGNS.index(sign) if sign in _ptext.LIST_SIGNS else -1
-        is_lb = False
-        if level > 1 and parent_sign_idx >= 0 and sign_idx >= 0 and (sign_idx + 6) % 12 == parent_sign_idx:
-            opposite += 1
-            if opposite == 2:
-                is_lb = True
+        is_lb = level > 1 and parent_sign_idx >= 0 and _zr_is_loosing_node(items, idx)
         marked.append({**item, "isLB": is_lb, "sublevel": _zr_mark_special_flags(item.get("sublevel"), sign_idx)})
     return marked
 

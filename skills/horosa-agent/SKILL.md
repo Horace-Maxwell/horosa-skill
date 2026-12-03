@@ -343,7 +343,8 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   `zhufang` — 玛雅历 / 十三月亮历 / 人类图 / 灵名字母 (Maya calendar, Dreamspell, Human Design, spirit-name letters).
 - **Chinese casting** (moment): `qimen`, `liureng_gods`, `taiyi`, `jinkou`, `sanshiunited`, `sixyao` (六爻),
   `xiaoliuren`, `feigong`, `xiaochengtu`, `guice`, `lingqi`, `tongshefa`, `geomancy`, `tarot` (`spread` uses
-  engine keys such as `three`, `celtic`; a wrong key lists the allowed ones).
+  engine keys such as `three`, `celtic`; a wrong key lists the allowed ones; if the user drew their own cards, pass
+  `cards` in spread order, e.g. `["愚者", "魔术师 逆位", "女祭司"]` — no shuffle, the spread is built from what they drew).
 - **卦义 lookup**: `gua_desc`, `gua_meiyi`.
 - **神数**: `zhengchuan` (神数正传, `school`), `wangji`, `wuzhao`, `taixuan`, `jingjue`, `shenyishu`, `shaozi`,
   `tieban`, `fendjing`, `beiji`, `nanji`, `chunzi`, `xianqin`, `cetian`, `qizhengkin`.

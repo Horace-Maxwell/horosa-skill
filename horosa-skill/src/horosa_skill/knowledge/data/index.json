@@ -2,7 +2,7 @@
   "schema_version": 1,
   "bundle_version": 1,
   "source": "xingque_hover_docs",
-  "build_timestamp": "2026-11-23T08:49:21Z",
+  "build_timestamp": "2026-12-03T17:53:15Z",
   "upstream_source_marker": "xingque_hover_docs",
   "domains": [
     {
@@ -66,18 +66,16 @@
         },
         {
           "name": "lot",
-          "count": 16,
+          "count": 14,
           "keys_sample": [
             "Pars Brothers",
             "Pars Diseases",
             "Pars Father",
             "Pars Fortuna",
             "Pars Jupiter",
-            "Pars Life",
             "Pars Mars",
             "Pars Mercury",
             "Pars Mother",
-            "Pars Radix",
             "Pars Saturn",
             "Pars Sons",
             "Pars Spirit",

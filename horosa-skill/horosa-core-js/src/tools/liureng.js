@@ -10,6 +10,7 @@
 // 同一张课两套三传。现在一律交给上游：口径参数只在这里做**词表校验**（锚到上游自带的
 // LIURENG_PAGE_SETTINGS / QI_METHODS，不手抄），认不出的值报结构化错误而不静默回落缺省。
 import * as LRConst from '../vendor/liureng/LRConst.js';
+import { resolveZhangShengKey, ZHANGSHENG_GANS } from '../vendor/liureng/LRZhangSheng.js';
 import {
   QI_METHODS,
   LIURENG_PAGE_SETTINGS,
@@ -33,6 +34,9 @@ import { formatTimeLikeDateTime } from '../shared/fields.js';
 const GUIREN_LABELS = ['六壬法贵人', '遁甲法贵人', '星占法贵人', '甲戊兼牛羊', '干合阳阴贵'];
 // 十二长生五行合法值 = vendored LRConst.WuXing 的五行（不手抄，test/handcopy.mjs 守）。
 const WUXING = LRConst.WuXing.map((w) => w.elem);
+// 上游 v3.16.0 十二长生取法：'auto'（随日干五行，缺省）/ 'auto_gan'（随日干本身 · 十干长生，阳顺阴逆，《三命通会》卷二）/
+// 手选五行 / 手选天干（LRZhangSheng.resolveZhangShengKey 单源）。
+const ZHANGSHENG_CHOICES = ['auto', 'auto_gan', ...WUXING, ...ZHANGSHENG_GANS];
 // 需逐课输入的三法（上游 LiuRengMain.js:3900 QI_METHODS_NEEDING_INPUT）：缺输入时上游 computeQiXY 静默回落正时，
 // headless 没有「先选法再填数」的交互，缺输入即报错。
 const NEEDS_ZHI = ['xuanshi'];
@@ -148,8 +152,8 @@ export function resolveLiurengOptions(payload) {
     return invalid('guirengType', guirengRaw, schema.guireng.oneOf);
   }
   const wuxing = pick('wuxing');
-  if (wuxing !== undefined && WUXING.indexOf(wuxing) < 0) {
-    return invalid('wuxing', wuxing, WUXING);
+  if (wuxing !== undefined && ZHANGSHENG_CHOICES.indexOf(wuxing) < 0) {
+    return invalid('wuxing', wuxing, ZHANGSHENG_CHOICES);
   }
   for (const key of Object.keys(opts)) {
     if (CAST_KEYS.indexOf(key) < 0 && INPUT_KEYS.indexOf(key) < 0 && key !== 'guirengType' && key !== 'zhanCategory') {
@@ -261,7 +265,7 @@ export function runLiureng(payload) {
   const sanChuan = buildSanChuanData(layout, ke.raw, chartObj, castOverride);
   // 十二长生五行：上游缺省 = 日干五行（LiuRengMain 起课回包按日干重置，wuxingUserSet 才保留手选）。
   const dayGan = stemOf(chartObj.nongli && chartObj.nongli.dayGanZi);
-  const wuxing = resolved.wuxing || LRConst.GanZiWuXing[dayGan] || '';
+  const wuxing = resolveZhangShengKey(resolved.wuxing, dayGan, LRConst.GanZiWuXing[dayGan]) || '';
   // timeAlg 随起课参数进 builder（上游 v3.13.0 main/snapshot.js:20-26：=1 时 [起盘信息] 出「时间算法：直接时间」
   // 与 nongli.clockTime「钟表时」两行；页面 genGodsParams / 无头 requestLiurengGods 都带它）。键缺省 = 0 真太阳时。
   const optTimeAlg = payload.options && typeof payload.options === 'object' ? payload.options.timeAlg : undefined;

@@ -44,7 +44,7 @@ from horosa_skill.errors import ToolValidationError
 # 上游常量（逐值，独立于 vendored JS）：PLANET_DEFS 序（GuoLaoMoiraWheel.js:124-144）+ AstroText.AstroTxtMsg 中文名。
 _PLANET_ORDER = (
     ("Sun", "日"), ("Moon", "月"), ("Venus", "金"), ("Jupiter", "木"), ("Mercury", "水"), ("Mars", "火"), ("Saturn", "土"),
-    ("South Node", "南交"), ("North Node", "北交"), ("Purple Clouds", "紫气"), ("Dark Moon", "暗月"),
+    ("South Node", "计都"), ("North Node", "罗睺"), ("Purple Clouds", "紫气"), ("Dark Moon", "暗月"),
     ("Uranus", "天"), ("Neptune", "海"), ("Pluto", "冥"), ("Asc", "上升"), ("MC", "中天"),
 )
 # MOIRA_ASPECTS（GuoLaoMoiraWheel.js:168-176）：(名, 角, 副角, 容许度)；出厂勾选 MOIRA_DEFAULT_ASPECTS（:177）。
@@ -83,9 +83,13 @@ def _js_round3(x: float) -> str:
 
 
 def _expected_rows(chart: dict) -> list[str]:
-    """按上游公式独立复算 [相位] 表体行（不读 vendored JS）。"""
+    """按上游公式独立复算 [相位] 表体行（不读 vendored JS）。
+
+    上游 v3.16.0（main/aspectsNodeMode.js）：取回来的盘上 NORTH_NODE = 升交点；缺省「北计南罗」= 计都在升交点 → 两交点 id 对调
+    （applyGuolaoNodeMode），行名走 guolaoObjName（NORTH_NODE 罗睺 / SOUTH_NODE 计都）。夹具盘是原始取回的盘，这里照样对调。"""
     prefer_lon = chart.get("displayCoord") == "ecliptic"
-    objs = {o["id"]: o for o in chart["objects"] if isinstance(o, dict)}
+    swap = {"North Node": "South Node", "South Node": "North Node"}
+    objs = {swap.get(o["id"], o["id"]): o for o in chart["objects"] if isinstance(o, dict)}
     items = []
     for pid, cn in _PLANET_ORDER:
         obj = objs.get(pid)

@@ -2,7 +2,7 @@
 // 追加段逐字成对(preflight 对偶锁);基底=六壬全文快照(LiuRengMain 同链),此处只拼择时态。
 import { liurengLeafSummary } from './liurengZeriConditionTypes.js';
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
 
 function treeLines(node, depth, index, out){
 	if(!node){
@@ -19,7 +19,7 @@ function treeLines(node, depth, index, out){
 	return out;
 }
 
-export function buildLiurengZeriSnapshotExtra({ cfg, geo, natal, tree, results, truncated, explainAt, maxRows, explainRows }){
+export function buildLiurengZeriSnapshotExtra({ cfg, geo, natal, tree, results, truncated, cancelled, explainAt, maxRows, explainRows }){
 	const lines = [];
 	lines.push('[择时搜索配置]');
 	lines.push(`时间范围:${(cfg && cfg.startDate) || '?'} ${(cfg && cfg.startTime) || ''} ~ ${(cfg && cfg.endDate) || '?'} ${(cfg && cfg.endTime) || ''}`);
@@ -40,13 +40,14 @@ export function buildLiurengZeriSnapshotExtra({ cfg, geo, natal, tree, results, 
 		// 清单上限全局可配(设置弹窗,缺省 60)+ 前 N 行附判读树(设定 vs 实际)——共用 appendZeriHitRows,
 		// 行格式 / 尾句 / 截断句字节不变;explainAt 由宿主传入(同步引擎直算 / 异步预取缓存),缺则只列清单。
 		appendZeriHitRows(lines, rows, {
+			cancelled,
 			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${r.durationMin}分)${r.keText ? ` ${r.keText}` : ''}${r.chuanText ? `·${r.chuanText}` : ''}`,
 			tail: (total, cap)=>`…共 ${total} 段(仅列前 ${cap})`,
 			truncated, truncatedText: '(扫描达上限截断,清单不完整)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: liurengLeafSummary,
 		});
 	}else{
-		lines.push('(尚未择时或无命中)');
+		lines.push(cancelled ? zeriCancelledEmptyText(cancelled) : '(尚未择时或无命中)');
 	}
 	return lines.join('\n');
 }

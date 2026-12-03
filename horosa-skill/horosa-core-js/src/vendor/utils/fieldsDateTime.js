@@ -80,3 +80,12 @@ export function parseDateTimeText(text){
 		time: `${match[4].padStart(2, '0')}:${match[5].padStart(2, '0')}:${(match[6] || '0').padStart(2, '0')}`,
 	};
 }
+
+// 起课时间派生的起筮种子(太玄 / 荆诀共用):挂载没给种子时按它起,AI 按起课时间建档时按它写进存档种子(页面载回同一卦)。
+// yyyyMMddHHmm 拼合后取 1e9 的余数;公元前年位 +5 平移(同数的公元前 / 公元年必定不同,公元年逐位不变)。dt = 上面两个函数的返回形。
+export function castTimeSeed(dt){
+	if(!dt){
+		return null;
+	}
+	return (((dt.year >= 0 ? dt.year : Math.abs(dt.year) + 5) * 10000 + dt.month * 100 + dt.day) * 10000 + dt.hour * 100 + dt.minute) % 1000000000;
+}

@@ -7,14 +7,14 @@ import { jianChuRing } from '../utils/jianChu.js';
 import { LUOSHU_NUM } from './DunJiaFaDoc.js';
 
 import { resolveAfter23NewDay, resolveLateZiHourUseNextDay } from '../utils/dayBoundaryResolve.js';
-import { SEX_OPTIONS, DATE_TYPE_OPTIONS, LEAP_MONTH_OPTIONS, XUSHI_OPTIONS, JIEQI_OPTIONS, PAIPAN_OPTIONS, KEJIA_FENDUN_OPTIONS, DAYJIA_JU_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, YEAR_GZ_OPTIONS, MONTH_GZ_OPTIONS, DAY_GZ_OPTIONS, DAY_SWITCH_OPTIONS, QIJU_METHOD_OPTIONS, ANGAN_MODE_OPTIONS, panAnGan, anZhiOf, GODS_PRESET_OPTIONS, applyGodsPreset, JIGONG_MODE_OPTIONS, resolveJiGong, SCHOOL_OPTIONS, normalizeSchool, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, YIXING_OPTIONS } from './calc/options.js';
+import { SEX_OPTIONS, DATE_TYPE_OPTIONS, LEAP_MONTH_OPTIONS, XUSHI_OPTIONS, JIEQI_OPTIONS, PAIPAN_OPTIONS, KEJIA_FENDUN_OPTIONS, DAYJIA_JU_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, YEAR_GZ_OPTIONS, MONTH_GZ_OPTIONS, DAY_GZ_OPTIONS, DAY_SWITCH_OPTIONS, QIJU_METHOD_SHIJIA_OPTIONS, yinpanTimeJu, ANGAN_MODE_OPTIONS, panAnGan, anZhiOf, GODS_PRESET_OPTIONS, applyGodsPreset, godsPresetApplies, JIGONG_MODE_OPTIONS, resolveJiGong, SCHOOL_OPTIONS, normalizeSchool, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, YIXING_OPTIONS } from './calc/options.js';
 import { CNUMBER, JIU_XING, JJ, GUA_POS_MAP, JIU_XING_NAME, BA_MEN_NAME, computeShuziYongShenGong, GUXU, PALACE_NAME } from './calc/tables.js';
 import { normalizeNum, normalizeShiftPalace, normalizeTimeAlg, getTimeAlgLabel, getOptionLabel, parseDateTime, getXunHead, latestSeedTermAt, resolveCurrentJieqi, resolveFuTouByBacktrack, juNumberToCn, buildQmjuByMeta, isYangDunJieqi } from './calc/basics.js';
 import { YEARJIA_JU_OPTIONS, normalizeQijuMethod } from './calc/juMeta.js';
 import { resolvePaiPanMeta, parseQmju, buildGanzhiForQimen, daykongShikong, zhifuNZhishi, leadStarOf, panEarth, panGod, panDoor, panStar, panSky, panFeipan, convertGuaMapToPos, getKongByMode, resolveKongWangPalaces, resolveYiMa, resolveSpecials, resolveMenPo, mapListByPos, rotateOuterMapByShift, rotateOuterPalaceNum, buildCells } from './calc/pan.js';
 import { buildQimenShenSha, buildJinhanRiJiaPan } from './calc/shensha.js';
 import { resolveJiGan, resolveYongShenGong, qimenFanGong, qimenZhuanGong, TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS } from './calc/overlay.js';
-export { SEX_OPTIONS, DATE_TYPE_OPTIONS, LEAP_MONTH_OPTIONS, XUSHI_OPTIONS, JIEQI_OPTIONS, PAIPAN_OPTIONS, JINHAN_MENPAI_OPTIONS, KEJIA_FENDUN_OPTIONS, DAYJIA_JU_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, YEAR_GZ_OPTIONS, MONTH_GZ_OPTIONS, DAY_GZ_OPTIONS, DAY_SWITCH_OPTIONS, QIJU_METHOD_OPTIONS, QIJU_METHOD_NONSHI_OPTIONS, qijuMethodUsesJieqiFa, qijuMethodOptionsFor, FEI_MEN_ZHONG_CAN_LABELS, MIX_LAYER_LABELS, mixLayerDefaultLabel, migrateLegacyQimenSchool, qijuMethodSelectValue, ZHIRUN_LEAP_OPTIONS, ANGAN_MODE_OPTIONS, panAnGan, anZhiOf, GODS_PRESET_OPTIONS, applyGodsPreset, JIGONG_MODE_OPTIONS, SHIFT_ZHIFU_OPTIONS, resolveJiGong, SCHOOL_OPTIONS, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, TIME_ALG_OPTIONS, YIXING_OPTIONS, CHART_CATEGORY_OPTIONS } from './calc/options.js';
+export { SEX_OPTIONS, DATE_TYPE_OPTIONS, LEAP_MONTH_OPTIONS, XUSHI_OPTIONS, JIEQI_OPTIONS, PAIPAN_OPTIONS, JINHAN_MENPAI_OPTIONS, KEJIA_FENDUN_OPTIONS, DAYJIA_JU_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, YEAR_GZ_OPTIONS, MONTH_GZ_OPTIONS, DAY_GZ_OPTIONS, DAY_SWITCH_OPTIONS, QIJU_METHOD_OPTIONS, QIJU_METHOD_NONSHI_OPTIONS, QIJU_METHOD_SHIJIA_OPTIONS, QIJU_YINPAN_TIME, yinpanTimeJu, qijuMethodOptionPatch, applyQijuMethodPatch, qijuMethodUsesJieqiFa, qijuMethodOptionsFor, FEI_MEN_ZHONG_CAN_LABELS, MIX_LAYER_LABELS, mixLayerDefaultLabel, migrateLegacyQimenSchool, qijuMethodSelectValue, ZHIRUN_LEAP_OPTIONS, ANGAN_MODE_OPTIONS, panAnGan, anZhiOf, GODS_PRESET_OPTIONS, applyGodsPreset, godsPresetApplies, JIGONG_MODE_OPTIONS, SHIFT_ZHIFU_OPTIONS, resolveJiGong, SCHOOL_OPTIONS, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, TIME_ALG_OPTIONS, YIXING_OPTIONS, CHART_CATEGORY_OPTIONS } from './calc/options.js';
 export { birthToYearGan, qimenGlyphScriptAttrs, buildQimenWangShuai, computeShuziYongShenGong, GUXU, QIMEN_WU_HE } from './calc/tables.js';
 export { getXunHead } from './calc/basics.js';
 export { YEARJIA_JU_OPTIONS } from './calc/juMeta.js';
@@ -22,7 +22,7 @@ export { isKinqimenMode, qimenLocalOnlyOverrides, isQimenLocalRoute, needJieqiYe
 export { panFeipan } from './calc/pan.js';
 export { buildJinhanRiJiaPan } from './calc/shensha.js';
 export { buildDunJiaSnapshotText } from './calc/snapshot.js';
-export { TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS, tuiYanRows, tuiYanLines, jiGanRows, jiGanLines, resolveJiGan, qimenFanGong, qimenZhuanGong } from './calc/overlay.js';
+export { TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS, tuiYanRows, tuiYanLines, jiGanRows, jiGanLines, anGanLines, resolveJiGan, qimenFanGong, qimenZhuanGong } from './calc/overlay.js';
 
 export function calcDunJia(fields, nongli, options, context){
 	// 日家·古籍金函系=独立体系(查表盘,无局法/三盘),早返专用构建器。日界两键与主路径同样先经单源归一
@@ -61,9 +61,10 @@ export function calcDunJia(fields, nongli, options, context){
 	const shiftPalace = normalizeShiftPalace(opts.shiftPalace);
 
 	const ganzhi = buildGanzhiForQimen(nongli || {}, dateParts, opts, context || {});
+	const chartZone = fields && fields.zone ? fields.zone.value : undefined;
 	// 节气含中气、时刻感知(种子优先;此前只取节令 → 每个节的后半整段错局)。
-	const jieqi = resolveCurrentJieqi(nongli || {}, dateParts, context || {}, fields && fields.zone ? fields.zone.value : undefined);
-	const paiPanMeta = resolvePaiPanMeta(opts, ganzhi, jieqi, dateParts, context || {});
+	const jieqi = resolveCurrentJieqi(nongli || {}, dateParts, context || {}, chartZone);
+	let paiPanMeta = resolvePaiPanMeta(opts, ganzhi, jieqi, dateParts, context || {});
 	let qmju = paiPanMeta.qmju || buildQmjuByMeta(paiPanMeta.yinYangDun, paiPanMeta.juShu, paiPanMeta.sanYuan);
 	// 数字起盘(起局=数字·报数,§5.5 通则):报数各位求和除9(余0作9)定局数;阴阳遁仍按节气;元沿用节气符头元。
 	// 与盘式(转/飞/混)正交——任意盘式选数字起局皆生效。报数空 → 退节气拆补(占位不崩)。报数→用神宫供右栏/快照。传本有别。
@@ -75,6 +76,18 @@ export function calcDunJia(fields, nongli, options, context){
 			const shuziSum = shuziDigits.split('').reduce((acc, ch)=>acc + Number(ch), 0);
 			const shuziJu = (shuziSum % 9) === 0 ? 9 : (shuziSum % 9);
 			qmju = buildQmjuByMeta(isYangDunJieqi(jieqi) ? '阳遁' : '阴遁', shuziJu, paiPanMeta.sanYuan);
+		}
+	}
+	// 阴盘·时间起局(只在时家):局数 = 年支序 + 农历月 + 农历日 + 时支序,除九取余;阴阳遁只按冬至 / 夏至(不讲符头置闰)
+	let yinpanInfo = null;
+	let yinpanFallback = false;   // 选了时间起局却取不到农历数 → 本盘按拆补起局,定局法如实写明
+	if(opts.qijuMethod === 'yinpan_time' && normalizeNum(opts.paiPanType, 3) === 3){
+		yinpanInfo = yinpanTimeJu(nongli || {}, ganzhi || {});
+		yinpanFallback = !yinpanInfo;
+		if(yinpanInfo){
+			const yy = isYangDunJieqi(jieqi) ? '阳遁' : '阴遁';
+			paiPanMeta = { ...paiPanMeta, yinYangDun: yy, juShu: yinpanInfo.ju };
+			qmju = buildQmjuByMeta(yy, yinpanInfo.ju, paiPanMeta.sanYuan);
 		}
 	}
 	// WP-A 盘式分流:飞盘走 panFeipan(洛书飞,一次算齐天/门/星/神+值符值使);转盘走原五函数(字节零回归)。
@@ -138,8 +151,9 @@ export function calcDunJia(fields, nongli, options, context){
 	const men = rotateOuterMapByShift(menBase, shiftPalace);
 	const star = rotateOuterMapByShift(starBase, shiftPalace);
 	const shen = rotateOuterMapByShift(shenBase, shiftPalace);
-	// 转盘八神名按预设分派(默认=历史恒虎玄);飞盘/混合九神保真(含勾陈/太常/朱雀),不替换。
-	if(!isFeipan && !isHuohe){
+	// 转盘八神名按预设分派(默认=历史恒虎玄;panGod 布神时已按预设取过,这里再过一遍是幂等的);飞盘 / 混合盘神层取飞的
+	// 九神保真(含勾陈/太常/朱雀),不替换。判据与页面禁用、齿轮显隐、快照写不写同一个 godsPresetApplies
+	if(godsPresetApplies({ school: opts.school, mixShen })){
 		Object.keys(shen).forEach((k)=>{ shen[k] = applyGodsPreset(String(shen[k] || ''), opts.godsPreset); });
 	}
 
@@ -165,6 +179,7 @@ export function calcDunJia(fields, nongli, options, context){
 		menGua: menByGua, dipanGua: diByGua, yy: paiPanMeta.yinYangDun,
 		shiGan: (panGanzhi.time || '').charAt(0),
 		zhishiGong: zfzs && zfzs.值使门宫 ? zfzs.值使门宫[1] : '',
+		zhifuGong: zfzs && zfzs.值符星宫 ? zfzs.值符星宫[1] : '',   // 六仪三奇序 / 阴盘隐干判全伏吟、值符值使同宫用
 		jiGong: jiGongGua,
 		tianpanGua: tianByGua,   // 天盘干序转用(其余五法不读)
 		jiTian: ji && ji.tianNum ? { gua: PALACE_NAME[ji.tianNum], gan: ji.gan } : null,
@@ -239,6 +254,7 @@ export function calcDunJia(fields, nongli, options, context){
 		kongWangPalaces: kongWangMeta.palaces,
 		yimaPalace: yiMaMeta.palace,
 		godsPreset: opts.godsPreset,
+		godsPresetOn: godsPresetApplies({ school: opts.school, mixShen }),
 		anGanByNum,
 		anZhiByNum,
 		school: opts.school,
@@ -288,7 +304,7 @@ export function calcDunJia(fields, nongli, options, context){
 		anGan: anGanMap,   // 每宫暗干(off=null);盘面/快照消费
 		...(showJiGan || showTianQin ? { jiGan: { ...ji, show: showJiGan, tianQin: showTianQin } } : {}),   // 寄干 / 天禽(开关开才出键)
 		...(tuiYan ? { tuiYan } : {}),   // 推演(翻宫 / 转宫;开才出键)
-		...(opts.showJianChu ? { jianChu: jianChuRing(ganzhi, dateParts.dateStr) } : {}),   // 十二建星外环(开才出键;盘面外环 / 右栏卡 / 快照同一份)
+		...(opts.showJianChu ? { jianChu: jianChuRing(ganzhi, dateParts.dateStr, chartZone) } : {}),   // 十二建星外环(开才出键;盘面外环 / 右栏卡 / 快照同一份)
 		anZhi: anZhiMap,   // 每宫暗支(showAnZhi 开时;随暗干)
 		allKong,           // 四柱空亡全览(showAllKong 开;默认 null)
 		xunKong: xunkong,  // {日空,时空}恒暴露(kongMarkBoth 显示层拆分消费)
@@ -296,6 +312,7 @@ export function calcDunJia(fields, nongli, options, context){
 		keGanZhi: paiPanMeta.keGanZhi || '',   // 刻柱干支(时柱锚法:首刻=时柱逐刻进一;非刻家='')
 		keTimeGanZhi: paiPanMeta.keTimeGanZhi || '',   // 刻家所用时柱(子正换时开时可≠四柱时柱)
 		dateStr: dateParts.dateStr,
+		zone: chartZone,   // 这一盘的时区(十二建星按当地民用日认交节那一天)
 		timeStr: dateParts.timeStr,
 		realSunTime: (context && context.displaySolarTime) || (nongli ? (nongli.birth || '') : ''),
 		lunarText: nongli ? `${nongli.year || ''}年${leapPrefix(nongli)}${nongli.month || ''}${nongli.day || ''}` : '',
@@ -360,7 +377,8 @@ export function calcDunJia(fields, nongli, options, context){
 			monthLabel: getOptionLabel(MONTH_GZ_OPTIONS, opts.monthGanZhiType),
 			dayLabel: getOptionLabel(DAY_GZ_OPTIONS, opts.dayGanZhiType),
 			daySwitchLabel: getOptionLabel(DAY_SWITCH_OPTIONS, opts.after23NewDay),
-			qijuMethodLabel: getOptionLabel(QIJU_METHOD_OPTIONS, opts.qijuMethod),
+			qijuMethodLabel: getOptionLabel(QIJU_METHOD_SHIJIA_OPTIONS, opts.qijuMethod),
+			school: opts.school || '转盘',
 			schoolLabel: getOptionLabel(SCHOOL_OPTIONS, opts.school),
 			godsPreset: opts.godsPreset || 'baihu_xuanwu',
 			godsPresetLabel: getOptionLabel(GODS_PRESET_OPTIONS, opts.godsPreset || 'baihu_xuanwu'),
@@ -393,21 +411,26 @@ export function calcDunJia(fields, nongli, options, context){
 			fullNameTips: !!opts.fullNameTips,
 			// 当前实际所用定局法:数字盘=报数定局;各家自有定局(年/月/日/刻);时家/综合用拆补/置闰/茅山/无闰选择。
 			dingFaLabel: (opts.qijuMethod === 'shuzi' && shuziInfo) ? '阴盘·报数定局'
+				: (yinpanInfo ? `阴盘·时间起局(年支 ${yinpanInfo.parts[0]} + 农历月 ${yinpanInfo.parts[1]} + 农历日 ${yinpanInfo.parts[2]} + 时支 ${yinpanInfo.parts[3]} = ${yinpanInfo.sum},除九余 ${yinpanInfo.sum % 9})`
+				: yinpanFallback ? '阴盘·时间起局(取不到农历数,本盘按拆补起局)'
 				: opts.paiPanType === 0 ? (opts.yearJiaJu === 'yinian' ? '逐年换局·皆阴遁' : '三元起宫·皆阴遁')
 					: opts.paiPanType === 1 ? (normalizeNum(opts.yueJiaQiJuType, 0) === 2 ? '逐月换局·皆阴遁' : (normalizeNum(opts.yueJiaQiJuType, 0) === 1 ? '年支直取·皆阴遁' : '年符头定局·皆阴遁'))
 						: opts.paiPanType === 2 ? '节气三元·六十日一局'
 							: opts.paiPanType === 4 ? (opts.keJiaFenDun === 'jieqi' ? '十分局·节气分遁' : '十分局·子后阳午后阴')
-								: getOptionLabel(QIJU_METHOD_OPTIONS, opts.qijuMethod),
+								: opts.qijuMethod === 'shuzi' ? '阴盘·报数(未填报数,本盘按拆补起局)'
+									: getOptionLabel(QIJU_METHOD_SHIJIA_OPTIONS, opts.qijuMethod)),
 			// 中间盘角标:X家（X盘）=排盘体例（定局法/盘式短名）。
 			boardTag: (function(){
 				const fam = String(getOptionLabel(PAIPAN_OPTIONS, opts.paiPanType) || '时家奇门').replace('奇门', '').replace('排盘', '');
 				let method;
-				if(opts.qijuMethod === 'shuzi' && shuziInfo){ method = '阴盘'; }
+				if((opts.qijuMethod === 'shuzi' && shuziInfo) || yinpanInfo){ method = '阴盘'; }
 				else if(opts.paiPanType === 0){ method = (opts.yearJiaJu === 'yinian' ? '逐年' : '三元'); }
 				else if(opts.paiPanType === 1){ method = (normalizeNum(opts.yueJiaQiJuType, 0) === 2 ? '逐月' : (normalizeNum(opts.yueJiaQiJuType, 0) === 1 ? '年支' : '符头')); }
 				else if(opts.paiPanType === 2){ method = '节气'; }
 				else if(opts.paiPanType === 4){ method = '十分局'; }
-				else { method = getOptionLabel(QIJU_METHOD_OPTIONS, opts.qijuMethod); }
+				// 阴盘两法没取到数(报数空 / 取不到农历)时引擎按拆补起局,角标照实际写
+				else if(opts.qijuMethod === 'shuzi' || opts.qijuMethod === 'yinpan_time'){ method = '拆补'; }
+				else { method = getOptionLabel(QIJU_METHOD_SHIJIA_OPTIONS, opts.qijuMethod); }
 				const panShi = (opts.school === '飞盘') ? '飞盘' : (opts.school === '混合' ? '飞转' : '转盘');
 				return fam + '·' + panShi + '（' + method + '）';
 			})(),

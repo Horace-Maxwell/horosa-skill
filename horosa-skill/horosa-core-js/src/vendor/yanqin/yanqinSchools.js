@@ -100,3 +100,63 @@ export const YANQIN_OPTION_META = [
 		{ value: 'std', label: '常规七政' }, { value: 'wangfu', label: '汪绂重配(亢火牛木·余待校)' },
 	] },
 ];
+
+// 六个互锁开关的键与合法取值(齿轮 / 无头覆盖逐项校验用;与 YANQIN_OPTION_META 同一份)
+export const YANQIN_SWITCH_KEYS = YANQIN_OPTION_META.map((o) => o.key);
+export function yanqinSwitchValues(key) {
+	const m = YANQIN_OPTION_META.find((o) => o.key === key);
+	return m ? m.options.map((o) => o.value) : [];
+}
+
+// 占卜页「断法重心」提示句(页面与快照同一份;只改提示与子页签初始选中,不改判语)
+export const SANSUO_NOTE = {
+	both: '断法重心:三传四课 + 翻禽倒将 + 锁泊 并用。',
+	suobo: '断法重心:广东派 —— 重三传锁泊(飞伏得地失位为主)。',
+	fanqin: '断法重心:江西派 —— 重翻禽倒将(我彼禽胜负为主)。',
+};
+
+// 按一张盘临时指定的演法口径(挂载齿轮 / 无头覆盖):先套流派预设,再逐项盖开关 —— 与左栏「选流派 → 改开关」同一条路(setOption 判自定义)。
+// override 里没给的项跟 base(页面当前设置);非法取值忽略。不写回页面设置。
+export function resolveYanqinSettings(base, override) {
+	const o = override && typeof override === 'object' ? override : {};
+	let s = { ...DEFAULT_YANQIN_SETTINGS, ...(base || {}) };
+	if (o.school && YANQIN_PRESETS[o.school]) { s = applyPreset(o.school); }
+	YANQIN_SWITCH_KEYS.forEach((k) => {
+		if (o[k] === undefined || o[k] === null || o[k] === '') { return; }
+		if (yanqinSwitchValues(k).indexOf(o[k]) >= 0) { s = setOption(s, k, o[k]); }
+	});
+	return s;
+}
+
+// 流派显示名:自定义写明由哪一派改动而来
+export function yanqinSchoolLabel(s) {
+	const v = s || DEFAULT_YANQIN_SETTINGS;
+	if (v.school === 'custom') {
+		const b = YANQIN_PRESETS[v.schoolBase];
+		return b ? `自定义(由${b.label}改动)` : '自定义';
+	}
+	return (YANQIN_PRESETS[v.school] || {}).label || v.school;
+}
+
+// 挂载齿轮里的键名(xianqin 齿轮与起盘请求同一张 record,加前缀免与入式 / 他技法键撞名)
+export const YANQIN_GEAR_KEY = {
+	woBi: 'yanqinWoBi', xunOffset: 'yanqinXunOffset', monthVerse: 'yanqinMonthVerse',
+	huoYaoVariant: 'yanqinHuoYao', sansuo: 'yanqinSansuo', qinWuxing: 'yanqinQinWuxing',
+};
+export const YANQIN_GEAR_KEYS = ['yanqinSchool', ...Object.values(YANQIN_GEAR_KEY), 'yanqinXiuyaoMing', 'yanqinXiuyaoOther', 'yanqinChaiziNum', 'yanqinChaiziStrokes'];
+
+// 齿轮值(record / 覆盖)→ buildYanqinYanfaSnapshot 的 override。留空的项不进(= 跟页面);布尔开关齿轮写 1 / 0,这里换回布尔。
+export function yanqinOverrideFromGear(rec) {
+	const r = rec && typeof rec === 'object' ? rec : {};
+	const has = (v) => v !== undefined && v !== null && v !== '';
+	const out = {};
+	if (has(r.yanqinSchool)) { out.school = `${r.yanqinSchool}`; }
+	Object.keys(YANQIN_GEAR_KEY).forEach((k) => {
+		const v = r[YANQIN_GEAR_KEY[k]];
+		if (!has(v)) { return; }
+		out[k] = k === 'xunOffset' ? (v === 1 || v === '1' || v === true) : v;
+	});
+	if (has(r.yanqinXiuyaoMing)) { out.xiuyao = { ming: `${r.yanqinXiuyaoMing}`, other: has(r.yanqinXiuyaoOther) ? `${r.yanqinXiuyaoOther}` : '' }; }
+	if (has(r.yanqinChaiziNum) && Number(r.yanqinChaiziNum) >= 1) { out.chaizi = { num: Number(r.yanqinChaiziNum), strokes: has(r.yanqinChaiziStrokes) ? `${r.yanqinChaiziStrokes}` : '' }; }
+	return out;
+}

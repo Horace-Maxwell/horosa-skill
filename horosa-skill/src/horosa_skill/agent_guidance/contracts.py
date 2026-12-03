@@ -164,7 +164,7 @@ PREDICTIVE_INPUT_CONTRACTS: dict[str, dict[str, Any]] = {
         "required_fields": ["date", "time", "zone", "lat", "lon"],
         "must_ask": ["本命出生时间地点", "是否指定释放起点/层级"],
         "target_fields": {
-            "basePoint": "推运基点：Pars Fortuna 福点（缺省）/ Pars Spirit 等六希腊点 / Asc/Desc/MC/IC / 十二星座；取该点所在座起释。",
+            "basePoint": "起算点（上游 v3.16.0 由「推运基点」改称）：Pars Fortuna 福点（缺省）/ Pars Spirit 等六希腊点 / Asc/Desc/MC/IC / 十二星座；取该点所在座起释。",
             "aiMode": "输出层级：l1_all（缺省）/ l2_in_l1 / l3_in_l2 / l4_in_l3，配 aiL1Idx/aiL2Idx/aiL3Idx（0 起）逐层钻取。",
             "startSign": "可选；直接指定起释星座（与 basePoint=星座同义）。",
         },

@@ -31,9 +31,15 @@ export function bjShiftMinutes(zone){
 	return Number.isFinite(h) ? Math.round((8 - h) * 60) : 0;
 }
 
+// 按整数秒平移(先取整):折算量以秒计的调用方用这个 —— 秒数除以 60 再乘回去,浮点可能回不到整数,
+// 时分秒会出现小数,甚至进位成 24 时让 Solar.fromYmdHms 抛错
+export function shiftSolarSeconds(solar, seconds){
+	return shiftSolarMinutes(solar, Math.round(Number(seconds) || 0) / 60);
+}
+
 // 按 lunar-javascript 自己的历法(1582 年前儒略历)平移分钟:日期走 Solar.next,时分秒整数进退,不经浮点儒略日。
 export function shiftSolarMinutes(solar, minutes){
-	let secs = solar.getHour() * 3600 + solar.getMinute() * 60 + solar.getSecond() + minutes * 60;
+	let secs = solar.getHour() * 3600 + solar.getMinute() * 60 + solar.getSecond() + Math.round(minutes * 60);
 	const dayShift = Math.floor(secs / 86400);
 	secs -= dayShift * 86400;
 	const d = dayShift === 0 ? solar : solar.next(dayShift);

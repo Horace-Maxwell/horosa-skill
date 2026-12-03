@@ -83,7 +83,7 @@ def _section(text: str, title: str) -> str:
 def test_method_notes_mirror_upstream_v311_rewrites() -> None:
     notes = S._PREDICTIVE_METHOD_NOTES
     assert notes["zodialrelease"][0] == (
-        "黄道释放：自所选基点(默认幸运点,可改精神点等)所在星座起,按各星座守护星小年逐座、逐层释放,划分人生篇章(一级期)与子期(二级期)。"
+        "黄道释放：自所选起算点(默认福点,可改精神点等)所在星座起,按各星座守护星小年逐座、逐层释放(摩羯例外取 27 年),划分人生篇章(一级期,一年按 360 日)与子期(二级期,一月按 30 日)。"
     )
     # distributions / yearsystem129 / balbillus / extrareturns 在上游 v3.13.0 再次改写：逐字对上游的全键守卫在
     # tests/test_sync311_newtools.py::test_method_notes_variants_and_tables_track_upstream；这里只钉首行的新值。
@@ -451,13 +451,14 @@ def test_zr_base_point_resolves_start_sign_and_upstream_label(tmp_path) -> None:
     # FakeClient 本命盘 lots：灵点在宝瓶 → startSign=Aquarius（上游 AstroZR.js:367-376）。
     assert client.payloads("/predict/zr")[-1]["startSign"] == "Aquarius"
     text = result.data["snapshot_text"]
-    body = _section(text, "基于灵点推运")
+    body = _section(text, "基于精神点推运")   # 上游 v3.16.0：Pars Spirit 全站叫「精神点」
     assert body.splitlines() == ["AI输出模式：输出所有L1（星座+时间）", "L1-1：宝瓶-1995-06-03", "L1-2：双鱼-2025-05-27"]
     assert _section(text, "星盘信息").splitlines() == ["黄道：Tropical", "宫制：整宫制", "盘型：日生盘"]
     drill = service.run_tool("zr", {**BIRTH, "aiMode": "l2_in_l1"}, save_result=False)
     assert _section(drill.data["snapshot_text"], "基于福点推运").splitlines() == [
         "AI输出模式：输出某个L1下全部L2", "L1-1：宝瓶-1995-06-03",
-        "L2-1：宝瓶-1995-06-03", "L2-2：狮子-1998-02-10", "L2-3：室女-1999-06-25", "L2-4：狮子-2000-07-29-LB-截",
+        # 上游 v3.16.0 解结判定（zrIsLoosingNode）：只有同级第 13 段（下标 12）落起始座对座才是 LB；这份四段的桩里没有（旧规则数「第二个对冲」标在第 4 段）。
+        "L2-1：宝瓶-1995-06-03", "L2-2：狮子-1998-02-10", "L2-3：室女-1999-06-25", "L2-4：狮子-2000-07-29-截",
     ]
     bad = service.run_tool("zr", {**BIRTH, "basePoint": "Vertex"}, save_result=False)
     assert bad.ok is False and bad.error.code == "tool.predictive_invalid_option"

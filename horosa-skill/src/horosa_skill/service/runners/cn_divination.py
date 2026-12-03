@@ -498,8 +498,14 @@ class CnDivinationRunners:
         #   seed 显式（整数 / tr1- 真随机记录）→ 手动档，原样重开；
         #   seedMode=birth → 上游「生辰」种子 seedFromFields：name|date|time|lat|lon 非空项以 | 相连（全空 → 'horosa-tarot-default'）；
         #   缺省 random（v3.15.0 上游页面缺省）→ 当场取 1344 字节系统随机记录（newTarotRandomSeed），随结果回传供重开。
+        #   上游 v3.16.0「实体牌（逐张录入）」：给了 cards（按牌阵位序报出的、用户自己抽到的牌）→ 不洗牌、不取种子，只按报出的成阵。
         seed = payload.get("seed")
-        if seed is not None and f"{seed}".strip() != "":
+        cards = payload.get("cards")
+        physical = isinstance(cards, list) and len(cards) > 0
+        if physical:
+            seed = ""
+            cast_method = "physical_cards"
+        elif seed is not None and f"{seed}".strip() != "":
             cast_method = "seed"
             seed = normalized_entropy_seed(seed) or f"{seed}".strip()
         elif (payload.get("seedMode") or "random") == "birth":
@@ -514,6 +520,8 @@ class CnDivinationRunners:
             "question": payload.get("question") or "",
             "deck": payload.get("deck") or "rws",
         }
+        if physical:
+            js_payload["cards"] = cards
         # 牌阵缺省交给 JS 按牌组允许表定（rws 等 = three）；给了就原样送，由引擎词表裁决。
         if payload.get("spread"):
             js_payload["spread"] = _tarot_spread_key(payload.get("spread"))
@@ -539,6 +547,7 @@ class CnDivinationRunners:
                 "unknown_spread": "tool.tarot_unknown_spread",
                 "unsupported_spread_for_deck": "tool.tarot_unsupported_spread_for_deck",
                 "invalid_setting": "tool.tarot_invalid_setting",
+                "invalid_cards": "tool.tarot_invalid_cards",
             }.get(str(error.get("code") or ""))
             if code:
                 raise ToolValidationError(
@@ -554,7 +563,8 @@ class CnDivinationRunners:
             "spread": (isinstance(result, dict) and result.get("spread")) or js_payload.get("spread"),
             "seed": str(seed),
             "cast_method": cast_method,
-            "cast": cast_record(cast_method, random=cast_method == "random", replay={"seed": str(seed)}),
+            "cast": cast_record(cast_method, random=cast_method == "random",
+                                replay={"cards": data.get("drawn") or cards} if physical else {"seed": str(seed)}),
             "seed_display": seed_display_text(seed),
             "params_applied": list(data.get("params_applied") or []),
             "params_ignored": ignored,
@@ -564,8 +574,10 @@ class CnDivinationRunners:
         # 报告牌阵图：JS 算正文的同一个 reading（牌 id / 朝向 / 牌位 / 牌组），app 的 TarotMain.renderCenter 照它摆牌，不另抽
         if isinstance(data.get("board_context"), dict):
             out["board_context"] = data["board_context"]
-        if ignored:
-            out["_warnings"] = [f"tarot 未识别的 options 键已忽略：{'、'.join(ignored)}（键集锚引擎 resolveSettings）。"]
+        warnings = [f"tarot 未识别的 options 键已忽略：{'、'.join(ignored)}（键集锚引擎 resolveSettings）。"] if ignored else []
+        warnings += [f"{note}" for note in data.get("notes") or []]
+        if warnings:
+            out["_warnings"] = warnings
         return out
 
     def _run_lingqi_tool(self, payload: dict[str, Any]) -> dict[str, Any]:

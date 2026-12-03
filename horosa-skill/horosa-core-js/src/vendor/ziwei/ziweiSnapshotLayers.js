@@ -9,8 +9,9 @@
 // 与上游逐字相同；逐函数逐字比对由 tests/test_sync314_cn_b_ports.py 在有上游 checkout 时守。
 // ⚠ ZWEngineOptions 是**可变单例**（ziweiOptions.js）：调用方负责按调用覆盖/还原（见 tools/ziweiExtras.js）。
 import { ZWEngineOptions } from './ziweiOptions.js';
-import { childLimits, zhongxianOf } from './ziweiCore.js';
-import { qiShuWei, allBorrowedStars, taiSuiRuGua } from './ziweiOverlays.js';
+import { childLimits, zhongxianOf, relabelPalaces } from './ziweiCore.js';   // v3.16.0：活盘太极点重排（与页面同源）
+import { qiShuWei, allBorrowedStars, taiSuiRuGua, gongGanFeiHua } from './ziweiOverlays.js';   // v3.16.0：宫干飞化表
+import { HOUSES as BOARD_HOUSES } from './data/ziweiTables.js';   // v3.16.0：活盘重排后的宫名与盘面同一张表
 import {
 	buildDaxianItems,
 	buildLiunianItems,
@@ -123,7 +124,12 @@ function buildZiweiPeriodLines(chart, period){
 		return [];
 	}
 	const arr = (v)=>(Array.isArray(v) ? v : []);
-	const daxianSel = arr(period.daxian);
+	// 大限:按起运岁序第 N 个(daxianOrd)换成该限所在宫,与旧版按宫位序(daxian)合并去重,按岁序排
+	const byAge = daxianItems.slice().sort((a, b)=>a.start - b.start);
+	const daxianSel = arr(period.daxianOrd).map((n)=>(byAge[n - 1] ? byAge[n - 1].mingIndex : null)).filter((x)=>x !== null)
+		.concat(arr(period.daxian))
+		.filter((x, i, all)=>all.indexOf(x) === i)
+		.sort((a, b)=>{ const da = byAge.findIndex((d)=>d.mingIndex === a); const db = byAge.findIndex((d)=>d.mingIndex === b); return da - db; });
 	const liunianSel = arr(period.liunian);
 	const liuyueSel = arr(period.liuyue);
 	const liuriSel = arr(period.liuri);
@@ -262,7 +268,7 @@ function buildZiweiPeriodLines(chart, period){
 // 河洛气数位/中州借宫/紫云太岁/童限的可读 ground-truth 行(仅对应开关开时产出)。
 // 统一收敛到单一 AI 导出段 [流派叠层]:子技法用「·标题」内联小标题(非方括号/全角段头,不触发段过滤器),
 // 故 AI 导出设置只多一个可勾段(与「运限」条件分析层同范式),而非 4 个常驻空勾框;登记见 aiExport ziwei preset。
-function buildZiweiOverlayLines(chart){
+function buildZiweiOverlayLines(chart, params){
 	if(!chart || !chart.houses){ return []; }
 	const hn = (idx)=>((chart.houses[idx] || {}).name || `#${idx}`);
 	const blocks = [];   // [子标题, [行...]];仅开关开且有数据时入
@@ -289,6 +295,23 @@ function buildZiweiOverlayLines(chart){
 	if(ZWEngineOptions.taiSuiRuGua && Array.isArray(ZWEngineOptions.taiSuiRelatives) && ZWEngineOptions.taiSuiRelatives.length){
 		const t = taiSuiRuGua(chart, ZWEngineOptions.taiSuiRelatives);
 		if(t.length){ blocks.push(['紫云太岁入卦', [t.map((r)=>`生肖${r.branch}${r.role ? `(${r.role})` : ''}→${r.houseIndex >= 0 ? hn(r.houseIndex) : '?'}·${r.dou}`).join('、')]]); }
+	}
+	// 活盘太极点(开活盘且指定了太极点时):以该宫为新命宫,逆布十二人事宫名;星曜地支不动(与盘上点宫立极同一公式)
+	const taijiName = ZWEngineOptions.huoPan && params && params.taijiPalace ? `${params.taijiPalace}` : '';
+	if(taijiName){
+		const bare = (s)=>`${s || ''}`.replace(/宫$/, '');   // 盘上宫名多带「宫」字(官禄宫),齿轮写本名
+		const taijiIdx = chart.houses.findIndex((h)=>h && bare(h.name) === bare(taijiName));
+		const ks = taijiIdx >= 0 ? relabelPalaces(taijiIdx) : null;
+		if(ks){ blocks.push(['活盘太极点', [`以本命${taijiName}为太极点`, chart.houses.map((h, i)=>`${(h.ganzi || '').charAt(1)}·${h.name}→${BOARD_HOUSES[ks[i]]}`).join('、')]]); }
+	}
+	// 宫干飞化表(开了才出):十二宫宫干四化各飞入哪一宫,随所选四化流派;飞回本宫记「自化」
+	if(params && (params.feihuaTable === true || params.feihuaTable === 1 || params.feihuaTable === '1')){
+		const rows = gongGanFeiHua(chart).map((r)=>`${hn(r.houseIndex)}(${r.stem || '?'}):${['禄', '权', '科', '忌'].map((h)=>{
+			const x = r.hua[h];
+			if(!x){ return `${h}—`; }
+			return `${h}${x.star}→${x.houseIndex < 0 ? '盘中无' : (x.houseIndex === r.houseIndex ? '自化' : hn(x.houseIndex))}`;
+		}).join(' ')}`);
+		if(rows.length){ blocks.push(['宫干飞化', rows]); }
 	}
 	if(!blocks.length){ return []; }
 	const out = ['[流派叠层]'];

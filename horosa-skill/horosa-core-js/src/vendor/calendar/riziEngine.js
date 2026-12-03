@@ -8,7 +8,7 @@ import { EVENT_KEY_TO_CATEGORY } from './tongshuData.js';
 import { buildHuangliDay } from './huangliDay.js';
 import { parseDateParts } from '../bazi/dateStrSafe.js';
 
-const ZHI_SHENGXIAO = { 子: '鼠', 丑: '牛', 寅: '虎', 卯: '兔', 辰: '龙', 巳: '蛇', 午: '马', 未: '羊', 申: '猴', 酉: '鸡', 戌: '狗', 亥: '猪' };
+import { ZHI_SHENGXIAO } from '../utils/zhiShengxiao.js';
 const GAN_WX = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
 const ZHI_WX = { 子: '水', 亥: '水', 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
 // 地支六合。

@@ -68,6 +68,7 @@ export function zeriRowDurationMin(row){
 // lines 追加命中清单:
 //   opts.formatRow(row, i) → 行文本(各 builder 自有格式,字节不变)
 //   opts.tail(total, cap) → 超上限尾句(null=不加);opts.truncated + opts.truncatedText → 扫描截断句
+//   opts.cancelled({ at }) + opts.action(动作词)→ 中途取消句(清单只是部分结果,不让读的人 / AI 当成完整结果)
 //   opts.maxRows / opts.explainRows:显式覆盖;缺省读全局设置(60 / 3)
 //   opts.explainAt(row, i) → { tree, err? } | null(同步引擎直算 / 异步预取缓存);opts.uiTree + opts.leafSummary 给「设定」文本
 export function appendZeriHitRows(lines, rows, opts){
@@ -91,5 +92,18 @@ export function appendZeriHitRows(lines, rows, opts){
 	if(o.truncated && o.truncatedText){
 		lines.push(o.truncatedText);
 	}
+	if(o.cancelled){
+		lines.push(zeriCancelledText(o.cancelled, o.action));
+	}
 	return lines;
+}
+
+// 中途取消的说明(结果表头 / 快照共用一句意思);action = 各家的动作词(择时 / 择吉 / 找局 / 搜索)
+export function zeriCancelledText(cancelled, action){
+	const at = cancelled && cancelled.at ? `${cancelled.at}`.slice(0, 16) : '';
+	return `(${action || '择时'}中途取消${at ? `,只扫到 ${at}` : ''}:以上只是部分结果)`;
+}
+export function zeriCancelledEmptyText(cancelled, action){
+	const at = cancelled && cancelled.at ? `${cancelled.at}`.slice(0, 16) : '';
+	return `(${action || '择时'}中途取消${at ? `,只扫到 ${at}` : ''}:取消之前没有命中)`;
 }

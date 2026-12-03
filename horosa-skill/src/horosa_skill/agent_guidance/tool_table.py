@@ -80,18 +80,18 @@ _LIURENG_OPTIONS_KEYS = (
     "fenZhouYe chenhun 晨昏(缺省)/maoyou 卯酉/yinshen 寅申；"
     "seHaiMethod app(缺省)/standard/mengzhongji；seHaiBoundary app(缺省)/both/neither；shiRuKe false(缺省)/true；"
     "yearShenShaSort sanyuan(缺省)/suigui；yinyangSystem danmu 旦暮(缺省)/yinyang 阳阴系(六壬法贵人甲乙丙辛壬癸昼夜互换)；"
-    "tuWangShuai siji(缺省)/huotu；wuxing 十二长生五行(缺省=日干五行)；"
+    "tuWangShuai siji(缺省)/huotu；wuxing 十二长生取法 auto 日干五行(缺省)/auto_gan 十干长生(阳顺阴逆)/五行/天干；"
     "timeAlg 0 真太阳时(缺省)/1 直接时间（只作用于 /liureng/gods 四柱与神煞，课盘占时同上游取星历农历）。"
     "顶层 guirengType：0 六壬法 / 1 遁甲法 / 2 星占法(缺省) / 3 甲戊兼牛羊 / 4 干合阳阴贵。"
 )
 _SANSHI_OPTIONS_KEYS: dict[str, str] = {
     "qimen": (
         "options（盘面口径；缺省 = 上游 DunJiaMain DEFAULT_OPTIONS，认不出报 tool.qimen_invalid_option）："
-        "qijuMethod zhirun 置闰(缺省)/chaibu 拆补/maoshan 茅山/wurun 无闰/shuzi 阴盘报数(需 shuziReportNumber)；"
+        "qijuMethod zhirun 置闰(缺省)/chaibu 拆补/maoshan 茅山/wurun 无闰/shuzi 阴盘·报数(需 shuziReportNumber)/yinpan_time 阴盘·时间起局（时家；未给的盘式 / 寄宫 / 八神 / 暗干按阴盘排法补：转盘、中五寄坤、白虎玄武、阴盘隐干）；"
         "paiPanType 3 时家(缺省)/0 年家/1 月家/2 日家/4 刻家/6 日家·金函；school 转盘(缺省)/飞盘/混合；"
         "timeAlg 0 真太阳时(缺省)/1 直接时间；zhiShiType 0 死门(缺省)/1 阴阳遁/2 节气/3 阳遁死门·阴遁生门；zhirunLeapDays 9；"
         "godsPreset baihu_xuanwu；jiGongMode kun 恒寄坤(缺省)/yang_gen_yin_kun/yang_kun_yin_gen 阳寄坤阴寄艮/gen/siwei/bajie；"
-        "anGanMode off(缺省)/dipan/zhishi_fei/zhishi_zhuan/manpan_fei/tianpan_zhuan 按天盘干序转；kongMarkBoth；shiftPalace + "
+        "anGanMode off(缺省)/dipan/zhishi_fei/zhishi_zhuan/manpan_fei/tianpan_zhuan 按天盘干序转/zhishi_fei_yiqi·_quan·_tong 六仪三奇序飞布（伏吟入中三说）/yinpan_yingan 阴盘隐干；kongMarkBoth；shiftPalace + "
         "shiftZhiFuMode follow/recalc；kongMode/yimaMode day/time 等。"
         "附加层（v3.15.0，缺省关，开了才进快照、不改排盘）：showJiGan 寄干 / showTianQin 天禽落宫（飞盘无）/ tuiYanView off|fan 翻宫|"
         "zhuan 转宫 + tuiYanGong shigan(缺省)|zhifu|zhishi|洛书宫数 / showJianChu 十二建星（日值按逢节重复，同黄历）。"
@@ -109,7 +109,7 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
     ),
     "taiyizeri": "school：顶层流派六轴对象（同 taiyi options.school），扫描与展示盘同用；认不出的轴/值报错。",
     "jinkou": (
-        "options：diFen auto=占时支(缺省)/地支；yueJiang、zhanShi auto(缺省)/地支；wuxing 十二长生五行(缺省日干五行)；"
+        "options：diFen auto=占时支(缺省)/地支；yueJiang、zhanShi auto(缺省)/地支；wuxing 十二长生取法 auto 日干五行(缺省)/auto_gan 十干长生(阳顺阴逆)/五行/天干；"
         "guirengType 0 六壬法(缺省)；流派五键 schoolYueJiang zhongqi(缺省)/jiaojie、schoolGuiTable shiwu(缺省)/liuren、"
         "schoolGuiPan di(缺省)/tian、panShi yang(缺省)/yin、soilChangSheng shen(缺省)/yin；timeBasis direct(缺省)/trueSolar。"
         "路由同上游：五键全缺省且两源日柱对齐 → ken(kinjinkou) 盘；任一非缺省 → 本地 buildJinKouData"
@@ -419,6 +419,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "maxSpanDays", "value": 731, "meaning": "搜索窗上限；更长请分段"},
             {"field": "su28Mode", "value": 2, "meaning": "宿度制回归今宿（七政择时页出厂，QizhengZeriMain.js:56）；扫描只支持 2/3（3=开禧宿度）"},
             {"field": "nodeType", "value": "mean", "meaning": "罗计平交点（页面出厂）；true=真交点，展示盘同跟（guolaoNodeType）"},
+            {"field": "nodeMode", "value": "northKetuSouthRahu", "meaning": "罗计南北（上游 v3.16.0，与七政页同值同义）：北计南罗（缺省，计都在升交点）；northRahuSouthKetu=北罗南计。扫描判读与展示盘同跟（guolaoNodeMode；guolaoNodeMode 也作本键别名）"},
             {"field": "lilithType", "value": "mean", "meaning": "月孛平远地点（页面出厂）；true=真远地点，展示盘同跟（guolaoLilithType）；宿度制尚不能随到展示盘"},
             *ZERI_SNAPSHOT_SAFE_DEFAULTS,
         ],
@@ -585,6 +586,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "plate", "value": "di", "meaning": "地盘（上游缺省）"},
             {"field": "ziZheng", "value": "true", "meaning": "真北（不套磁偏）"},
             {"field": "nodeType/lilithType", "value": "mean", "meaning": "平均罗计/月孛（上游缺省）"},
+            {"field": "nodeMode", "value": "northKetuSouthRahu", "meaning": "罗计南北（上游 v3.16.0 后端按它标升交点）：北计南罗（缺省，计都在升交点）；northRahuSouthKetu=北罗南计；guolaoNodeMode 作别名"},
             {"field": "eleLifeMode", "value": "sunrise", "meaning": "命度从日出起（上游缺省）"},
         ],
         do_not_assume=["候选时刻", "location", "磁偏角"],
@@ -870,7 +872,8 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "传 eventKind（日月食/朔望/四至入境）→ [事件时刻] 段给 UTC 时刻（CCG 事件线用）。"
             "传 eclipse=prenatal/postnatal（可配 eclipseFilter=central）→ [占星地图] 加「◆ 日食路径」（出生前 / 后最近一次日食的"
             "食甚时刻、地点、食分、食带宽、中心线起止）；传 climes=klimata/parallels（可配 climesObliquity）→ 加「◆ 七气候带 / 托勒密纬圈」。"
-            "两层缺省都关。"
+            "两层缺省都关。上游 v3.16.0 另有两块：showLots=true →「◆ 阿拉伯点线」（福点 / 精神点 / 古典点 / lotsCustom 自定义点的中天 / 天底经线）；"
+            "showTreasure=true（须 clickLat/clickLon 落点）→「◆ 寻宝图评分」（离线 8° 内行星线的透明加权分）。缺省都关。"
         ),
     ),
     "xuanshi": _policy(
@@ -978,7 +981,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             },
         ],
         safe_defaults=[
-            {"field": "category", "value": "general", "meaning": "综合判断：事项守护星取月亮下一个入相的星 / 相关宫主"},
+            {"field": "category", "value": "general", "meaning": "综合判断：事项守护星取月亮下一个入相的星（命主星本身除外）/ 相关宫主"},
             {"field": "school", "value": "classical", "meaning": "经典主流：Regiomontanus（hsys 2）· 托勒密界经典传本 · 托勒密三分 · 七政"},
             {"field": "orbScale", "value": 1, "meaning": "容许度按星阙默认表、不缩放（orbs 可逐星改，键表见 options_keys）；相位全览、成相、月亮的故事随它变"},
             {"field": "orbs", "value": None, "meaning": "逐星容许度：不给 = 星阙默认表"},
@@ -1015,7 +1018,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             # 上游页面与 AI 挂载复算恒发这三项（GeomancyMain.js:1150-1158 / :808-817），换流派不改。
             {"field": "quesitedHouse", "value": None, "meaning": "所问宫缺省 = 问类预设宫（custom/life 一宫、wealth 二宫、career 十宫…）"},
             {"field": "readingScope", "value": "L3", "meaning": "读取范围 L3（不随流派回落；arabic_raml 内核默认 L2 也按 L3 发）"},
-            {"field": "zodiacSystem", "value": "classical", "meaning": "黄道体系 classical（不随流派回落；european_planetary 内核默认行星黄道也按 classical 发）"},
+            {"field": "zodiacSystem", "value": "classical", "meaning": "黄道体系 classical（不随流派回落；european_planetary 内核默认行星黄道也按 classical 发）；可选 planetary 行星归属 / planetary_alt 行星归属·乙（另一传本表）"},
         ],
         do_not_assume=["起卦时刻（须是真实起卦当下）", "所问内容", "不要替用户编种子：要重开同一盘只能用上次回传的 seed"],
         output_contract=(
@@ -1023,7 +1026,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         ),
     ),
     "tarot": _policy(
-        intent="塔罗 / tarot：缺省由软件以系统随机源洗牌（seedMode random，1344 字节真随机记录，同上游页面），回传 data.seed 传回即原样重开同一副牌；seedMode=birth 按姓名·出生时刻·地点派生。按牌阵逐位取牌 + 正逆位 + 花色/元素/大牌统计 + Yes/No 定局与精华牌。",
+        intent="塔罗 / tarot：缺省由软件以系统随机源洗牌（seedMode random，1344 字节真随机记录，同上游页面），回传 data.seed 传回即原样重开同一副牌；seedMode=birth 按姓名·出生时刻·地点派生；用户用自己的牌抽好了 → 传 cards（按牌阵位序报牌名，逆位写「逆位」，星阙 v3.16 实体牌局），不洗牌只按报出的成阵。按牌阵逐位取牌 + 正逆位 + 花色/元素/大牌统计 + Yes/No 定局与精华牌。",
         required_context=["起卦时刻 date/time（随盘记录）", "所问 question", "牌阵 spread"],
         ask_if_missing=[
             {"field": "date/time", "question": "请提供起卦的日期与时间（随盘记录；抽牌由软件真随机，也可传回上次的 seed 重开同一副牌）。"},
@@ -1511,8 +1514,8 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
     "ziwei_birth": {
         "sihuaSchool": "beipai 通用·飞星（缺省）| zhongzhou 中州派 | quanshu 全书系 | beixiang 北派(天相忌) | custom（配 sihuaCustomTable）",
         "sihuaCustomTable": '{"甲":["廉贞","破军","武曲","太阳"],…} 每干 [禄,权,科,忌]；旧入参 sihua 等同 custom',
-        "daxianSpan": "10（缺省）| ju 局数年(钦天)",
-        "tianmaBasis": "month（缺省）| year 年支三合马",
+        "daxianSpan": "10（缺省）| ju 局数年(出处待考)",
+        "tianmaBasis": "year 生年支三合马（缺省·《全书》，v3.16.0 起）| month 月马",
         "starSet": "full（缺省）| north18 精简18星(河洛)",
         "sanPan": "tian（缺省）| di 地盘(身宫起) | ren 人盘(福德起)",
         "shangShi": "fixed（缺省）| yinyang 中州阴阳互换",
@@ -1522,15 +1525,16 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "huoling": "sanhe（缺省）| nanpai",
         "kongNaming": "modern 地空地劫（缺省）| book 天空地劫",
         "brightnessSource": "zi_jian（缺省）| quanshu | quanshu_full | custom（配 brightnessCustomTable {星:{支:档}}）",
-        "lifeMasterBy": "year_branch（缺省）| ming_branch",
+        "lifeMasterBy": "ming_branch 命宫支（缺省·《全书》，v3.16.0 起）| year_branch 生年支",
         "changshengStart": "shui_tu（缺省）| huo_tu",
-        "changshengDirection": "yinyang（缺省）| always_forward",
+        "changshengDirection": "yinyang（缺省）| always_forward | gender 男顺女逆(《全书》)",
         "kongwangStyle": "double（缺省）| single",
         "kuiYue": "jia_wu_geng（缺省）| geng_ma_hu | liu_xin_hu_ma | geng_xin_hu_ma",
         "liuYueBasis": "doujun（缺省）| taisui（只影响 [运限] 流月）",
         "liunianSihuaGan": "year_gan（缺省）| ming_gong_gan（只影响 [运限] 流年）",
         "xiaoxianMode": "'0' 男顺女逆（缺省）| '1' 阳男阴女顺（= ziweiXiaoxianYinyang；只影响流年段小限行）",
-        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart",
+        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）",
+        "taijiPalace": "活盘太极点（配 huoPan=1）：宫名如 官禄 / 财帛，以该宫为新命宫逆布十二人事宫名（星曜不动）",
         "taiSuiRelatives": "「午:母:female 子」或 [{branch,role,sex}]（配 taiSuiRuGua=1）",
         "period": "{daxian:[宫序0–11], liunian:[公历年], liuyue:[1–12], liuri:[1–31], liushi:[0–11]} → [运限] 段",
         "规则": "任一传本开关非缺省（亮度/命主/流月/流年四化/小限/叠层开关除外）即本地 ZiweiCalc 重排盘并重算格局（同星阙）；旧入参 schools{…} 仍收，平铺键优先",

@@ -120,14 +120,17 @@
 		"breakers": [{"op": "breakBy", "stars": ["地空", "地劫"]}]
 	},
 	"坐贵向贵": {
-		"category": "文贵", "source_ref": "紫微斗数全书",
-		"duanyi": "天魁天钺夹命或拱照，坐贵向贵，逢凶化吉，一生多得贵人提携。",
+		"category": "文贵", "source_ref": "紫微斗数全书·卷一定贵局",
+		"duanyi": "天魁天钺一坐命、一在三方四正来拱(卷一「谓魁钺在命迭相坐拱是也」)，坐贵向贵，逢凶化吉，一生多得贵人提携。",
 		"logic": "OR",
 		"conditions": [
-			{"op": "sandwichMing", "stars": ["天魁", "天钺"]},
 			{"op": "and", "conditions": [
-				{"op": "inTrine", "star": "天魁"},
+				{"op": "inMing", "star": "天魁"},
 				{"op": "inTrine", "star": "天钺"}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "天钺"},
+				{"op": "inTrine", "star": "天魁"}
 			]}
 		]
 	},
@@ -199,11 +202,14 @@
 		]
 	},
 	"火贪格": {
-		"category": "武贵", "source_ref": "紫微斗数全书",
-		"duanyi": "火星贪狼同宫，火贪相逢，主横发资财、骤然显达。",
+		"category": "武贵", "source_ref": "紫微斗数全书·卷一定贵局(贪火相逢)",
+		"duanyi": "火星贪狼同守命宫、同居庙旺(卷一「贪火相逢 谓二星守命同居庙旺是也」)，主横发资财、骤然显达。",
 		"logic": "AND",
 		"conditions": [
-			{"op": "same", "stars": ["火星", "贪狼"]}
+			{"op": "same", "stars": ["火星", "贪狼"]},
+			{"op": "inMing", "star": "贪狼"},
+			{"op": "bright", "star": "贪狼", "levels": ["庙", "旺"]},
+			{"op": "bright", "star": "火星", "levels": ["庙", "旺"]}
 		]
 	},
 	"铃贪格": {
@@ -215,14 +221,15 @@
 		]
 	},
 	"马头带箭": {
-		"category": "武贵", "source_ref": "紫微斗数全书",
-		"duanyi": "命居午宫，擎羊或火星与天马同守，马头带箭，威镇边疆、宜武职军警。",
+		"category": "武贵", "source_ref": "紫微斗数全书·卷三",
+		"duanyi": "命居午宫，天同或贪狼与擎羊同守(卷三「天同贪羊陀居午位丙戌镇御边疆 为马头带箭富且贵」；丙、戊年生人擎羊在午)，马头带箭，威镇边疆、宜武职军警。卷一定贵局另有原注「马头带剑 谓马有刃是也不是居午格」：本命盘上天马只落寅申巳亥、擎羊不落这四宫，两星不会同宫，此说在本命盘上无从成立(原注未说是否指运限)，本格不取。",
 		"logic": "AND",
 		"conditions": [
 			{"op": "mingZhi", "branches": ["午"]},
+			{"op": "inMing", "star": "擎羊"},
 			{"op": "or", "conditions": [
-				{"op": "inMing", "star": "擎羊"},
-				{"op": "same", "stars": ["天马", "火星"]}
+				{"op": "inMing", "star": "天同"},
+				{"op": "inMing", "star": "贪狼"}
 			]}
 		]
 	},
@@ -288,8 +295,8 @@
 		]
 	},
 	"刑囚夹印": {
-		"category": "破格", "source_ref": "紫微斗数全书",
-		"duanyi": "天相同宫见廉贞擎羊，刑囚夹印，易涉官非刑伤，宜守正避讼。",
+		"category": "破格", "source_ref": "紫微斗数全书·太微赋",
+		"duanyi": "天相与廉贞、擎羊同宫，刑囚夹印，易涉官非刑伤，宜守正避讼。原文只有太微赋八字「刑囚夹印，刑杖惟司」；「擎羊为刑、廉贞为囚、天相为印」是后人通行的解法，不是原文。卷一定贵局另有一说「刑囚夹印 天刑廉贞同临身命主武勇之人」(以天刑为刑，主武勇，属贵局)，本格取太微赋之说。",
 		"logic": "AND",
 		"conditions": [
 			{"op": "same", "stars": ["天相", "廉贞", "擎羊"]}
@@ -464,20 +471,55 @@
 		"breakers": [{"op": "breakBy", "stars": ["地空", "地劫"]}]
 	},
 	"君子在野": {
-		"category": "破格", "source_ref": "紫微斗数全书·骨髓赋",
-		"duanyi": "紫微独守命垣而左右昌曲魁钺俱不来朝，君臣失会，主有位无权、孤立少助。",
-		"logic": "AND",
+		"category": "破格", "source_ref": "紫微斗数全书·卷一定贫贱局 / 诸星问答论",
+		"duanyi": "四杀(擎羊陀罗火星铃星)守身命而临陷地(卷一定贫贱局「谓四杀守身命而言临陷地是也」，本格的取法：四杀任一坐命宫或身宫且落陷即算，命中面较宽)；或紫微坐命无辅弼同行(孤君)，更与诸杀同宫或诸凶合照(诸星问答论「君子在野，小人在位」)，主有位无权、孤立少助。",
+		"logic": "OR",
 		"conditions": [
-			{"op": "inMing", "star": "紫微"},
-			{"op": "notInMing", "star": "天府"},
-			{"op": "noneInTrine", "stars": ["左辅", "右弼", "文昌", "文曲", "天魁", "天钺"]}
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "紫微"},
+				{"op": "noneInTrine", "stars": ["左辅", "右弼"]},
+				{"op": "inTrineAny", "stars": ["擎羊", "陀罗", "火星", "铃星"], "atLeast": 1}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "擎羊"},
+				{"op": "bright", "star": "擎羊", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inBody", "star": "擎羊"},
+				{"op": "bright", "star": "擎羊", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "陀罗"},
+				{"op": "bright", "star": "陀罗", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inBody", "star": "陀罗"},
+				{"op": "bright", "star": "陀罗", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "火星"},
+				{"op": "bright", "star": "火星", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inBody", "star": "火星"},
+				{"op": "bright", "star": "火星", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inMing", "star": "铃星"},
+				{"op": "bright", "star": "铃星", "levels": ["陷"]}
+			]},
+			{"op": "and", "conditions": [
+				{"op": "inBody", "star": "铃星"},
+				{"op": "bright", "star": "铃星", "levels": ["陷"]}
+			]}
 		]
 	},
 	"两重华盖": {
-		"category": "破格", "source_ref": "紫微斗数全书",
-		"duanyi": "禄存化禄同宫却逢空劫来会，双禄为华盖所掩，主福禄落空、华而不实。",
+		"category": "破格", "source_ref": "紫微斗数全书·卷一定贫贱局",
+		"duanyi": "禄存与化禄同坐命宫却逢空劫来会(卷一「禄存化禄坐命遇空劫是也」)，双禄为华盖所掩，主福禄落空、华而不实。",
 		"logic": "AND",
 		"conditions": [
+			{"op": "inMing", "star": "禄存"},
 			{"op": "huaWithStar", "hua": "禄", "star": "禄存"},
 			{"op": "inTrineAny", "stars": ["地空", "地劫"], "atLeast": 1}
 		]
@@ -502,8 +544,8 @@
 		]
 	},
 	"日月藏辉": {
-		"category": "破格", "source_ref": "紫微斗数全书",
-		"duanyi": "太阳太阴俱落陷而临照命垣，日月藏辉、光明晦暗，主劳碌不显、六亲缘薄。",
+		"category": "破格", "source_ref": "紫微斗数全书·卷一定贫贱局",
+		"duanyi": "太阳太阴俱落陷(日月反背)而临照命垣，又逢巨门暗星(卷一「日月反背又逢巨暗是也」)，日月藏辉、光明晦暗，主劳碌不显、六亲缘薄。",
 		"logic": "AND",
 		"conditions": [
 			{"op": "bright", "star": "太阳", "levels": ["陷"]},
@@ -511,7 +553,8 @@
 			{"op": "or", "conditions": [
 				{"op": "inTrine", "star": "太阳"},
 				{"op": "inTrine", "star": "太阴"}
-			]}
+			]},
+			{"op": "inTrine", "star": "巨门"}
 		]
 	},
 	"文星失位": {

@@ -628,7 +628,7 @@ export function buildCells(diPan, tianPan, men, shen, star, zhiFuPalace, zhiShiP
 		diGan: diPan[palaceNum] || '',
 		tianXing: star[palaceNum] || '',
 		door: men[palaceNum] || '',
-		god: (status && (status.school === '飞盘' || status.school === '混合')) ? String(shen[palaceNum] || '') : applyGodsPreset(String(shen[palaceNum] || ''), status && status.godsPreset),
+		god: (status && (status.godsPresetOn === false || (status.godsPresetOn === undefined && (status.school === '飞盘' || status.school === '混合')))) ? String(shen[palaceNum] || '') : applyGodsPreset(String(shen[palaceNum] || ''), status && status.godsPreset),
 		tianGan: tianPan[palaceNum] || '',
 		isCenter: palaceNum === 5,
 		isFeipan: !!(status && (status.school === '飞盘' || status.school === '混合')),   // 混合:门神飞泊可入中5,中宫按飞盘渲染(星仍转盘寄坤2)

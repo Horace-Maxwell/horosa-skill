@@ -154,7 +154,7 @@ def test_yearsystem129_options_change_the_result(tmp_path: Path) -> None:
         {"startPlanet": "sect", "order": "chaldean", "yearType": "hellenistic", "subRule": "equal"},
     )["snapshot_text"]
     # 1998-02-20 20:48 上海 = 夜生盘 → 区分光体起月；迦勒底序月之后是土；360 日年；七等分 25/7 = 3.57。
-    assert "起始星=区分光体 → 月、次序=迦勒底序（土木火日金水月）、年制=埃及 / 希腊化年（360 日）、子限=七等分（主限 ⁄ 7）" in text
+    assert "起始星=区分光体 → 月、次序=迦勒底序（土木火日金水月）、年制=希腊化配期年（360 日）、子限=七等分（主限 ⁄ 7）" in text
     assert "| 月(25.00年,起 1998-02-20) | 月 | 1998-02-20 | 3.57 |" in text
     assert "| 土(30.00年," in text
 

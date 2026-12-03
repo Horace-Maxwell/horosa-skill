@@ -332,6 +332,12 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 `src/vendor/constants/`（32 行 Uranian 子集，没有）。上游的 `'../constants/AstroConst'` 在 vendor 树里
 恰好解析到后者 → 静默 `undefined`。一律 `import_redirect` 钉死。
 ⚠️ 「已 vendored」≠「是当前的」——查依赖要查新模块 import 的**具体符号**，不是查文件在不在。
+🔴 **移植上游函数，连它的入参怎么准备的一起核（v0.54.0-dev）。** 上游取数桥 / 缓存层会给后端回包补键（`preciseCalcBridge.ensureYearGZByLunar`
+补 `yearGZByLunar` 与随日界进位的 `dayBoundaryLunar`），skill 直接把后端回包交给 vendored 引擎就跳过了这一层——奇门阴盘·时间起局在 23 点那一小时
+因此差一局（`tools/qimen.js completeNongliLocalFields` 补齐）。碰到一张镜像表（`_GEO_GNAME` 这类）就**整表**对拍，不只核这次变了的那一项：
+地占九张注记表只镜像了六张，审计「变了的函数」永远列不出来。后端 diff 要看请求读的键和缺省值，缺省翻转就是结果变了（v3.16 七政择日
+`nodeMode` 缺省改北计南罗）。port-audit 按文件名匹配：skill 里引用上游写技法页或带父目录的路径，不写 `inputs.js` / `requests.js` 这类通用基名
+（一句注释刷出 16 条假命中）；反过来，HTML 类重画的 adapter 必须写明照的是哪个上游组件文件，否则审计看不到它（塔罗逆位只倒图案，adapter 没跟、审计没报）。上游页面 state 恒有的键 headless 要落出厂值（奇门 `paiPanType` 不传 → 首行「奇门遁甲方盘（）」多年无人察觉）。
 
 - **自备知识库的数据管理（v0.43.1-dev 重做，`knowledge/user.py`）。** 文件是唯一真相；状态（锁 / 回收站）在 `<data_dir>/knowledge-state/`，
   **不进用户的文件夹**。规矩：
@@ -381,6 +387,8 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
   - **排序附则（v0.50.0-dev，K-2）**：裸词时只在正文顺带提到的界面页（`_UI_KEY_WORDS` / `_UI_DOMAINS`）与一行口诀 × `_ASIDE_FACTOR`，词在条目名 / 分类名里的不降；
     名字以该词开头的同档 +5；多词时全含（或条目名正好是其中一词）的排前，没有全含 → `match_mode: any` + 双语 warning。相关度集
     `relevance_2026_11_11`（top 1 / 3）下限在 `tests/test_knowledge_rewrite.py`。改排序先跑 dev / seen / heldout 三套：「多词也降界面页」试过，dev 掉线，没采用。
+  - **切词附则（v0.54.0-dev）**：词表外的片段含「和 / 与 / 及 / 跟 / 或」就不收（手册改写成口语后，带连词的长串被当成一个词）；中文别名换完照常切词，
+    只有英文别名跳过切词。上游改叫法（幸运点→福点、本源点→光耀点）时旧名进 `CJK_TERM_ALIASES`，不改语料。
   - **英文与零命中（v0.50.0-dev，K-3）**：`TERM_ALIASES` 只收语料自己中英对照、中文一侧是语料标题 / 小节名的词（测试逐条核对），不替语料编译名；
     零命中带 `suggestions` 与双语 `no_match`（英文查询说明语料是中文写的）。
   - **说出来，不吭声（v0.50.0-dev，K-4 / K-U1 / N2 / N3）**：`domain` 认 id / 显示名 / 繁体 / 任意大小写（`store.canonical_domain`），认不出给双语错误 +
@@ -1573,7 +1581,7 @@ A global stability pass hardened these; keep them true when you touch the releva
     巴比伦（BabylonHoroscope.renderWheel；起盘口径 = core-js `tools/babylon.js` 回的 `board` {jdn, opts}，runner 存 `board_context`）、
     飞宫（FeiGongMain.prototype.renderCenter 挂在裸实例上调；取页面块里的 svg）、米雄（MichonDualRing，SSR）。
     ⑨打包用自动 JSX 运行时（app 是 umi 3 + React 17，文件里可以不 import React）；⑩页面模块拖进纯 UI（时空面板 → 地图 + 城市库 ~4 MB）
-    时把那几个 app 路径列进 `APP_UI_ONLY` 桩掉，输出须逐字节不变，bundle 上限守卫 3 MB；⑪React 写的 `style={{ fontFamily }}` 落成内联 style，
+    时把那几个 app 路径列进 `APP_UI_ONLY` 桩掉，输出须逐字节不变，bundle 上限守卫 3 MB（现行 5.7 MB；v0.54.0-dev 上游本盘动作栏 `QuickDockBar` 与 `services/qizheng|astro3d` 被拖进来——先桩、33 张夹具图逐字节同，才调上限；夹具裁剪只按显式丢弃名单，不按保留白名单）；⑪React 写的 `style={{ fontFamily }}` 落成内联 style，
     规整时把字族 / 字重 / 斜体提成属性；斜体映到 Courier-Oblique 占位再换回报告字体；⑫页面级令牌：页面容器
     （`.horosa-workspace-shell .<scope>` 及其亮色版）重定义的变量按 scope 存（theme.mjs `scopes`），adapter 回 `themeScope` 指明。
     坚七政（GuoLaoQizhengWheel；颜色全在组件 less → `app-charts/css.js` 照浏览器亮色内联令牌与类规则）、策天 / 演禽（KinAstroMain 的

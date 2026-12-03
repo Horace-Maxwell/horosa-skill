@@ -88,6 +88,21 @@ export function isReplayableSeed(seed){
 	return Number.isFinite(Number(seed));
 }
 
+// 手填种子框里粘进来的字「看着像真随机记录、其实不是完整记录」时回一句说明,否则回 ''。
+// 两种来路:① 界面 / 导出里的短写(「真随机 9a87c08c…」只有开头几位);② 被截断或夹了别的字符的 tr1- 记录。
+// 这两种若照「只取数字」处理,会悄悄变成另一个确定性种子(98708 之类),起出来的不是原来那一课 —— 调用方应提示并保持种子不变。
+export function manualSeedInputProblem(text){
+	const raw = `${text === undefined || text === null ? '' : text}`.trim();
+	if(!raw || isEntropySeed(raw)){ return ''; }
+	if(raw.indexOf('真随机') >= 0 || /[0-9a-f]{4,}(…|\.{3})$/i.test(raw)){
+		return '这是真随机记录的短写(只有开头几位),不是完整记录,不能用来重开那一课;种子没有改。完整记录以 tr1- 开头,在种子框里全选复制。';
+	}
+	if(/^tr\d*-/i.test(raw) || /^tr1/i.test(raw)){
+		return '这段真随机记录不完整(被截断,或夹了别的字符),不能用来重开那一课;种子没有改。要手填数字种子,先全选再输入。';
+	}
+	return '';
+}
+
 // 手填种子框里的字:粘进来的是真随机记录就原样留着;否则只取数字,夹到 [0, max]。
 export function parseManualSeedInput(text, max){
 	const raw = `${text === undefined || text === null ? '' : text}`.trim();

@@ -432,7 +432,7 @@ class HoraryElectionRunners:
             "mode": data.get("mode") or mode,
             "total": data.get("total"),
             "failed": data.get("failed"),
-            "ranked": [{k: row.get(k) for k in ("time", "score", "grade", "crit", "high")} for row in ranked],
+            "ranked": [{k: row.get(k) for k in ("time", "score", "grade", "crit", "high", "vetoed")} for row in ranked],
             "recommendation": data.get("recommendation") or "",
         }
         best = ranked[0]
@@ -455,7 +455,8 @@ class HoraryElectionRunners:
         # 上游弹窗首行：buildScanRecommendation(r) + 「没有完美的择日盘」——以下为窗口内消去法排名，分高者先。
         lines.append(f"{scan.get('recommendation') or ''}「没有完美的择日盘」——以下为窗口内消去法排名，分高者先。")
         for i, row in enumerate(ranked, 1):
-            flags = (f" · 严重红线 {row.get('crit')}" if row.get("crit") else "") + (f" · 较重红线 {row.get('high')}" if row.get("high") else "")
+            # 上游 v3.16.0 ElectionMain 扫描列表：被本用事红线一票否决的标「一票否决」（排名已压到可用时刻之后）
+            flags = (" · 一票否决" if row.get("vetoed") else "") + (f" · 严重红线 {row.get('crit')}" if row.get("crit") else "") + (f" · 较重红线 {row.get('high')}" if row.get("high") else "")
             lines.append(f"{i}. {row.get('time')}（{row.get('label')}）· {row.get('score')} 分 · {row.get('grade')}{flags}")
         lines.append(f"本快照其余各段为第 1 名 {ranked[0].get('time')} 的完整判读；要看别的时刻，换 date/time 单刻再起。")
         return "\n".join(lines)

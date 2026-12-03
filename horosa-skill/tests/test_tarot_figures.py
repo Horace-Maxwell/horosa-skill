@@ -94,10 +94,12 @@ def test_spread_shows_the_shipped_face_the_app_names_for_each_drawn_card() -> No
     assert hrefs == expected and all(hrefs), "one picture per drawn card, in draw order, named by the app's cardImageUrl"
     assert all((app_charts.TAROT_ART_DIR / h.removeprefix("tarot-art/")).is_file() for h in hrefs)
     assert "凯尔特十字" in svg and "var(" not in svg
-    # 逆位：牌面（图 + 牌名）整体转 180°；凯尔特第 2 张（交叉牌）整张横置 90°
+    # 逆位：上游 v3.16.0 起只倒转牌面图案（.horosa-tarot-card-visual），中英牌名保持正向；凯尔特第 2 张（交叉牌）整张横置 90°。
+    # 负向对照：adapter 还按旧版读 .horosa-tarot-card-face 的 transform → 图不转（v3.16 bundle 下此条红过）。
     reversed_ids = [h for h, d in zip(hrefs, data["board_context"]["draws"]) if d["isReversed"]]
+    assert reversed_ids, "fixture must contain a reversed card"
     for href in reversed_ids:
-        assert re.search(r'rotate\(180\) translate\([^)]*\)"><image href="' + re.escape(href), svg), href
+        assert re.search(r'rotate\(180\) translate\([^)]*\)"><image href="' + re.escape(href) + r'"[^>]*/></g>', svg), href
     crossing = data["board_context"]["draws"][1]
     assert re.search(r'rotate\(90\)[^>]*>(?:(?!</g>).)*' + re.escape(hrefs[1]), svg), "crossing card must lie across the first"
     assert crossing["crossed"]

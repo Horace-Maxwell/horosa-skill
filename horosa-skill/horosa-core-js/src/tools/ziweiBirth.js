@@ -214,7 +214,7 @@ export function runZiweiBirth(payload) {
       // ⑦ 上游 :786-804 逐句：birth.ad 恒 1（上游同）；opts 的日界/晚子时用已解析缺省（本地引擎缺键 = 不进位）。
       try {
         const birth = { date: params.date, time: params.time, zone: params.zone, lon: params.lon, lat: params.lat, gpsLon: params.gpsLon, gpsLat: params.gpsLat, ad: 1, gender: params.gender };
-        const opts = { timeAlg: params.timeAlg, after23NewDay: params.after23NewDay, lateZiHourUseNextDay: params.lateZiHourUseNextDay, lateZi: ZWEngineOptions.lateZi, yearBoundary: ZWEngineOptions.yearBoundary, ...collectEngineOpts(ZWEngineOptions), lifeMasterBy: ZWEngineOptions.lifeMasterBy || 'year_branch' };
+        const opts = { timeAlg: params.timeAlg, after23NewDay: params.after23NewDay, lateZiHourUseNextDay: params.lateZiHourUseNextDay, lateZi: ZWEngineOptions.lateZi, yearBoundary: ZWEngineOptions.yearBoundary, ...collectEngineOpts(ZWEngineOptions), lifeMasterBy: ZWEngineOptions.lifeMasterBy || 'ming_branch' };
         let localChart = calcZiwei(birth, opts);
         if (ZWEngineOptions.sanPan && ZWEngineOptions.sanPan !== 'tian') { localChart = deriveSanPan(localChart, ZWEngineOptions.sanPan); }
         if (localChart && Array.isArray(localChart.houses) && localChart.houses.length === 12) {

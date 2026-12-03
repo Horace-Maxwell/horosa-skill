@@ -14,6 +14,7 @@ export { calcJinKouWangElem, buildJinKouWangShuaiMap } from './calc/wangShuai.js
 export { buildJinKouBihe, jinKouZiByNumber, jinKouZiByColor, jinKouZiByShengXiao, resolveDiFenBySource, buildJinKouErDun, buildJinKouCiKe, buildJinKouYiXing, buildJinKouShiJian, buildJinKouTopic, JINKOU_TOPIC_KEYS, buildJinKouTopicJue } from './calc/readings.js';
 export { buildJinKouXingNian, JINKOU_SOIL_PHASE_START, jinKouSoilStart, jinKouPhaseTable, JINKOU_HEZHAN_FOCUS, JINKOU_HEZHAN_TIME } from './calc/layers.js';
 export { normalizeKinjinkouData } from './calc/backend.js';
+export { stampLessonZone } from './calc/basics.js';
 
 export function buildJinKouData(liureng, options){
 	const opt = options ? options : {};
@@ -44,7 +45,7 @@ export function buildJinKouData(liureng, options){
 	// 土之十二长生：默认「水土同宫」(申)，少数派「火土同宫」(寅)；默认值即现状，零回归。
 	const soilChangSheng = opt.soilChangSheng === 'yin' ? 'yin' : 'shen';
 	// 月将（yueJiang）先算(天盘起贵神依赖月将)：默认按节气取；可手动覆盖。
-	const autoYueJiang = getYueJiang(liureng, monthZi, schoolYueJiang);
+	const autoYueJiang = getYueJiang(liureng, monthZi, schoolYueJiang, opt.zone);
 	const yuejiang = (opt.yueJiang && opt.yueJiang !== 'auto' && containsVal(LRConst.ZiList, opt.yueJiang)) ? opt.yueJiang : autoYueJiang;
 	const guiShen = getGuiShenAtDiFen(dayGan, timeZi, diFen, opt.guirengType, opt.isDiurnal, { guiTable: schoolGuiTable, guiPan: schoolGuiPan, yuejiang: yuejiang });
 	const guiZi = guiShen.zi;

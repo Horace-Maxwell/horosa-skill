@@ -59,7 +59,7 @@ ASTRO_TEXT_MAP: dict[str, str] = {
     "Desc": "下降",
     "MC": "中天",
     "IC": "天底",
-    "Pars Spirit": "灵点",
+    "Pars Spirit": "精神点",   # 上游 v3.16.0 AstroText：全站统一叫「精神点」（此前「灵点」）
     "Pars Faith": "信心点",
     "Pars Substance": "占有点",
     "Pars Wedding [Male]": "婚姻点（男性）",

@@ -2,6 +2,8 @@
 // 四柱来自 baziLunarLocal（星阙自己的八字），本模块只做金锁银匙起数 + 条文查找。
 // 算法已对文档算例（本命2242/3242、大运寅3038/2438、流年戌2543/2943）逐字验证。
 import TIAOWEN from './data/canpingTiaowen.json' with { type: 'json' };
+import { addDisplayYears } from '../bazi/dateStrSafe.js';
+import { ganzhiOfSolarYear } from '../utils/ganzhiYearBase.js';
 
 const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 const BRANCH_NUM = {};
@@ -204,8 +206,8 @@ export function calculate({ yearGz, monthBranch, dayBranch, hourBranch, gender =
 	};
 }
 
-const GANS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
-function yearGanzhi(year) { return GANS[((year - 4) % 10 + 10) % 10] + BRANCHES[((year - 4) % 12 + 12) % 12]; }
+// 显示年 → 干支(单源 utils/ganzhiYearBase:公元前按天文年排,不错位)
+function yearGanzhi(year) { return ganzhiOfSolarYear(year); }
 
 // 全表流年：自 startAge 至 endAge(虚岁)逐岁。太岁(当年年支)替日宫支、当时大运支替时支起数。
 // 大运用命宫顺行(calculate 内 dayunSequence)，每岁按虚岁定位所属大运。
@@ -224,8 +226,8 @@ export function liunianSeries({ yearGz, monthBranch, dayBranch, hourBranch, gend
 	};
 	const rows = [];
 	for (let age = startAge; age <= endAge; age += 1) {
-		const year = birthYear ? birthYear + age - 1 : 0;
-		const taisui = year ? BRANCHES[((year - 4) % 12 + 12) % 12] : '';
+		const year = birthYear ? addDisplayYears(birthYear, age - 1) : 0;   // 显示年算术:跨公元元年不出 0 年
+		const taisui = year ? yearGanzhi(year).charAt(1) : '';
 		const dy = dayunAt(age);
 		const info = computeNumber(taisui || dayBranch, dy.branch, element);
 		rows.push({

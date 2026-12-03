@@ -24,7 +24,7 @@ class ZodiacalReleaseInput(PredictiveInput):
     # 上游 AstroZR.js ZR_BASE_POINTS / AI_MODE_ITEMS（挂载齿轮 techniqueMountSettings.js:1277-1285）。
     basePoint: str | None = Field(
         default=None,
-        description="推运基点：Pars Fortuna（缺省）/Pars Spirit/Pars Mercury…Pars Saturn/Asc/Desc/MC/IC/十二星座英文名",
+        description="起算点：Pars Fortuna（缺省）/Pars Spirit/Pars Mercury…Pars Saturn/Asc/Desc/MC/IC/十二星座英文名",
     )
     aiMode: str | None = Field(default=None, description="输出层级：l1_all（缺省）| l2_in_l1 | l3_in_l2 | l4_in_l3")
     aiL1Idx: int | None = Field(default=None, description="钻取序号（0 起；aiL2Idx/aiL3Idx 同）")
@@ -307,7 +307,7 @@ class PersianDirectedInput(BirthInput):
     )
     rateKey: str | None = Field(
         default=None,
-        description="速率：persian 1°/年（缺省）| prophected 30°/年 | naibod 59′08″/年 | periodic 周期律（十星各按自身周期，交点与阿拉伯点不向运）；驱动应期表与指定日期盘",
+        description="速率：persian 1°/年（缺省）| prophected 30°/年 | naibod 59′08″/年 | periodic 七龄周期律（十星各按所配年数走一周，交点与阿拉伯点不向运）；驱动应期表与指定日期盘",
     )
     direction: str | None = Field(default=None, description="方向：direct（缺省）| converse 逆向；驱动应期表与指定日期盘")
     maxYears: float | None = Field(default=None, description="应期年数（缺省 90；上游五档 50/90/120/150/200）")

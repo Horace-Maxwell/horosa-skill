@@ -1179,8 +1179,8 @@
    },
    {
     "type": "point_relation",
-    "zh": "point_relation「星体与点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 与 上升 ASC 任意主相位(orb 3°)」；点类型 pointKind：angle=四轴点（缺省） / planet=星体 / lot=希腊点(福/灵/基/跃升) / fixedLon=固定黄经；四轴 pointId：ASC=上升 ASC（缺省） / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC；希腊点 lotId：fortuna=福点 Fortuna（缺省） / spirit=灵点 Spirit / basis=基点 Basis / exaltation=跃升点 Exaltation。negate:true = 取反。",
-    "en": "point_relation '星体与点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 月亮 与 上升 ASC 任意主相位(orb 3°)'; pointKind (点类型): angle=四轴点 (default) / planet=星体 / lot=希腊点(福/灵/基/跃升) / fixedLon=固定黄经; pointId (四轴): ASC=上升 ASC (default) / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC; lotId (希腊点): fortuna=福点 Fortuna (default) / spirit=灵点 Spirit / basis=基点 Basis / exaltation=跃升点 Exaltation. negate:true inverts it."
+    "zh": "point_relation「星体与点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 与 上升 ASC 任意主相位(orb 3°)」；点类型 pointKind：angle=四轴点（缺省） / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经；四轴 pointId：ASC=上升 ASC（缺省） / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC；希腊点 lotId：fortuna=福点 Fortuna（缺省） / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation。negate:true = 取反。",
+    "en": "point_relation '星体与点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 月亮 与 上升 ASC 任意主相位(orb 3°)'; pointKind (点类型): angle=四轴点 (default) / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经; pointId (四轴): ASC=上升 ASC (default) / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC; lotId (希腊点): fortuna=福点 Fortuna (default) / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation. negate:true inverts it."
    },
    {
     "type": "numeric",

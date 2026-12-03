@@ -59,22 +59,9 @@ export const ZR_YEARS = {
 	libra: 8, scorpio: 15, sagittarius: 12, capricorn: 27, aquarius: 30, pisces: 12,
 };
 
-// ZR L1:自幸运点星座起顺行连续期;返回 {sign, lord, from, to}
+// ZR L1:自福点星座起顺行连续期;返回 {sign, lord, from, to}(age 以「释放年」计,见 zrYearsAt)。与 zrL1AtF 同一实现(旧名保留)
 export function zrL1At(fortuneSign, age){
-	if(!fortuneSign || !SIGNS[fortuneSign] || age === null || age === undefined || age < 0) return null;
-	let idx = SIGN_ORDER.indexOf(fortuneSign);
-	if(idx < 0) return null;
-	let from = 0;
-	for(let guard = 0; guard < 40; guard++){
-		const sg = SIGN_ORDER[idx % 12];
-		const span = ZR_YEARS[sg];
-		if(age < from + span){
-			return { sign: sg, lord: SIGNS[sg].domicile, from, to: from + span };
-		}
-		from += span;
-		idx += 1;
-	}
-	return null;
+	return zrL1AtF(fortuneSign, age);
 }
 
 // ── R2 扩展:月限/日限、法达子期与夜序两制、ZR L2+解结+峰期、回归常数 ─────────────
@@ -96,6 +83,17 @@ export function fractionalAge(birthStr, onStr){
 	if(a === null || b === null || b < a) return null;
 	return (b - a) / 365.2425;
 }
+// 黄道释放的「年」是 360 日:一级期一单位 360 日、二级期一单位 30 日(与后端 zreleasing、黄道星释页同一口径;
+// 依据:黄道释放通行讲法按 360 日年 / 30 日月起算;Valens《Anthologies》IV 同把年数折成 360 日)。
+// 此前择日合参按回归年 365.2425 日折算(一级期还用整数周岁),约四成日子的二级期与黄道星释页对不上。
+export const ZR_YEAR_DAYS = 360;
+export function zrYearsAt(birthStr, onStr){
+	const a = jdnOfYmd(birthStr); const b = jdnOfYmd(onStr);
+	if(a === null || b === null || b < a) return null;
+	return (b - a) / ZR_YEAR_DAYS;
+}
+// 释放年数 → 回归年龄(只用于给人看的「x 岁」)
+export function zrYearsToAge(y){ return y * ZR_YEAR_DAYS / 365.2425; }
 
 // 月限/日限:自年限宫起每月(≈30.44日)进一宫;日限≈2.5日/宫(月限宫内细分)。
 // 返回 {annual, monthly, daily, monthsSinceBirthday};无效返回 null。
@@ -151,8 +149,10 @@ export function firdariaSubAt(ageF, isDiurnal, nightOrder){
 	return null;
 }
 
-// ZR:L1(分数年)+L2(月;各座年数改读为月)+解结(某级跑满一周回起座→跳对座)+峰期
-// (释放所至之座为「点」之角座——本座或其 4/7/10 座;lotSign 即点之座)。
+// ZR:L1(分数年)+L2(月;各座年数改读为月)+解结(某级跑满一周回起座→跳对座,同一上级期内只跳一次)+峰期
+// (释放所至之座为福点之角座——福点本座或其 4/7/10 座)。lotSign = 释放点之座(福点或精神点);
+// peakSign = 量峰期的参照座,缺省同 lotSign —— 从精神点释放时峰期仍按福点量(黄道释放通行讲法:
+// 从精神点释放时看的仍是福点的峰期),调用方传福点之座。
 export function zrL1AtF(lotSign, ageF){
 	if(!lotSign || !SIGNS[lotSign] || ageF === null || ageF === undefined || ageF < 0) return null;
 	let idx = SIGN_ORDER.indexOf(lotSign);
@@ -167,11 +167,15 @@ export function zrL1AtF(lotSign, ageF){
 	}
 	return null;
 }
-export function zrL2At(lotSign, ageF){
+export function zrL2At(lotSign, ageF, peakSign){
 	const l1 = zrL1AtF(lotSign, ageF);
 	if(!l1) return null;
 	const startIdx = SIGN_ORDER.indexOf(l1.sign);
-	const monthsInto = (ageF - l1.from) * 12;
+	// 进入 L1 的月数:释放年 = 日数 / 360,二级期边界在整 30 日上 —— (日数/360 − 起)×12 在边界上可能差一个浮点末位(14.999…)
+	// 而落回上一子期;离整数 1e-9 月以内的按整数算(与按整日数 (日 − 起×360)/30 取同一边)
+	const monthsRaw = (ageF - l1.from) * 12;
+	const monthsInto = Math.abs(monthsRaw - Math.round(monthsRaw)) < 1e-9 ? Math.round(monthsRaw) : monthsRaw;
+	const l1Months = (l1.to - l1.from) * 12;
 	let cur = startIdx;
 	let acc = 0;
 	let loosedBond = false;
@@ -180,12 +184,13 @@ export function zrL2At(lotSign, ageF){
 		const sg = SIGN_ORDER[cur % 12];
 		const span = ZR_YEARS[sg];   // 月
 		if(monthsInto < acc + span){
-			const lotIdx = SIGN_ORDER.indexOf(lotSign);
+			const lotIdx = SIGN_ORDER.indexOf(peakSign && SIGNS[peakSign] ? peakSign : lotSign);
 			const offL2 = ((cur % 12) - lotIdx + 12) % 12;
 			const offL1 = (startIdx - lotIdx + 12) % 12;
 			return {
 				l1,
-				l2: { sign: sg, lord: SIGNS[sg].domicile, fromMonths: acc, toMonths: acc + span },
+				// 子期序列在 L1 期满处截断(各座月数之和 211 月,多半长过 L1):最后一段止于 L1 期末,标 truncated
+				l2: { sign: sg, lord: SIGNS[sg].domicile, fromMonths: acc, toMonths: Math.min(acc + span, l1Months), truncated: acc + span > l1Months },
 				loosedBond,
 				l1Peak: offL1 % 3 === 0,
 				l2Peak: offL2 % 3 === 0,
@@ -194,11 +199,10 @@ export function zrL2At(lotSign, ageF){
 		acc += span;
 		steps += 1;
 		let next = (cur + 1) % 12;
-		if(steps >= 12 && next === startIdx){
-			// 解结:跑满一周将回起座 → 跳至对座续行
+		if(!loosedBond && steps >= 12 && next === startIdx){
+			// 解结:跑满一周将回起座 → 跳至对座续行;之后再回起座照常进入,不再跳(与后端 zreleasing 同一规则)
 			next = (startIdx + 6) % 12;
 			loosedBond = true;
-			steps = 0;
 		}
 		cur = next;
 	}

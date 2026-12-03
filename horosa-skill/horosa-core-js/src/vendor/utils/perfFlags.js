@@ -132,7 +132,7 @@ export function silentTechniquePanelsEnabled(){
 export function ziweiLocalFirstEnabled(){
 	// ⚠️ 本开关是【opt-in】(缺省=关),与其余默认开的开关相反。
 	//    2026-07-19:24 例网格对拍已【全绿】(Java 兼容档三键 yearBoundary:lunar_1_1 /
-	//    ziweiLunarBasis:calendar / lifeMasterBy:year_branch,见 ziweiLocalParity.test)=
+	//    ziweiLunarBasis:calendar / lifeMasterBy:ming_branch,见 ziweiLocalParity.test)=
 	//    排盘核心字节证明达成;但「切默认」还差【全响应形状】装配审计(nongli 文本/bazi 块/
 	//    顶层兼容字段的本地组装逐字对拍)——审计过前本开关保持 opt-in 且暂无消费者(荷载待接线)。
 	try{

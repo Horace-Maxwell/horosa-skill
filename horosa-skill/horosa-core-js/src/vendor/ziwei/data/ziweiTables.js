@@ -54,7 +54,7 @@ export const CHANGSHENG_12 = smallStarsJson.changsheng;
 export const STARS_BOSI = smallStarsJson.bosi;
 export const STARS_TAISUI = smallStarsJson.taisui;
 
-// 命主表(取支两法:默认生年支=Java 同源,ming_branch 档=命宫支经典法) / 身主(恒生年支)
+// 命主表(取支两法:默认命宫支 = 《全书》「安命主」= Java 同源,year_branch 档 = 生年支) / 身主(恒生年支)
 export const LIFE_MASTER = zuJson.life;
 export const BODY_MASTER = zuJson.body;
 // 斗君：{月名:{时支:zi}}

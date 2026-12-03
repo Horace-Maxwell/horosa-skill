@@ -93,6 +93,8 @@ export function collectTestimoniesV2(ctx){
 	const positive = [];
 	const negative = [];
 	const push = (arr, text, weight, source, factor) => arr.push({ text, weight: weight || 1, source, factor: factor || source });
+	// 两主各是哪颗星(同主一星 = 同一颗星只列一次:状态证词、喜乐 / 得时旗不对同一颗星推两遍)
+	const sigStars = [querentKey, quesitedKey].filter(Boolean).filter((k, i, a) => a.indexOf(k) === i);
 
 	// ① 完成法(结构性证词,主权重;regret 折减:成而后悔 3→2)
 	if(perf){
@@ -120,7 +122,7 @@ export function collectTestimoniesV2(ctx){
 	});
 	// ④ 两主单星状态(同 legacy;factor=per-planet×per-finding——燃烧/落陷/逆行是
 	// 独立缺陷,各自全额;去重只防「同一现象多条描述」,不该把一颗星的不同病折成 30%)。
-	[querentKey, quesitedKey].filter(Boolean).forEach((k) => {
+	sigStars.forEach((k) => {
 		const c = conds[k]; if(!c) return;
 		(c.findings || []).forEach((f) => {
 			if(f.polarity === 'positive') push(positive, f.text_zh, f.weight, 'condition', `cond_${k}_${f.key || 'g'}`);
@@ -194,7 +196,7 @@ export function collectTestimoniesV2(ctx){
 	if(facts){
 		const pm = facts.planets.moon;
 		if(pm && pm.feral){ push(negative, '月亮野逸（无相位孤行）', 1, 'moon_flag', 'feral'); }
-		[querentKey, quesitedKey].filter(Boolean).forEach((k) => {
+		sigStars.forEach((k) => {
 			const p = facts.planets[k]; if(!p){ return; }
 			if(p.joy){ push(positive, `${cn(k)} 入喜乐宫`, 0.5, 'flag', 'joy'); }
 			if(p.hayyiz === 'Hayyiz'){ push(positive, `${cn(k)} 得时（hayz）`, 1, 'flag', 'hayyiz'); }

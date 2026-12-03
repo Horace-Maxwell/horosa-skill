@@ -1,7 +1,7 @@
 // 金口诀 AI 快照正文与快照元信息
 // 从 JinKouMain.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { JINKOU_SIXIANG_SHU_COLS, JINKOU_SIXIANG_WUXING_COLS } from '../JinKouDoc.js';
-import { ZSList, ZhangSheng } from '../../liureng/LRZhangSheng.js';
+import { ZSList, zhangShengBranchOf, isZhangShengGanKey, zhangShengKeyLabel } from '../../liureng/LRZhangSheng.js';
 
 export function fmtValue(value){
 	if(value === undefined || value === null || value === ''){
@@ -122,7 +122,8 @@ export function buildJinKouSnapshotText(params, liureng, runyear, jinkouData, wu
 	// 土之长生随流派(申/寅);默认「水土同宫·申」时不写此括注 → 既有快照逐字零回归。
 	const soilNote = wuxing === '土' && jinkouData && jinkouData.schools && jinkouData.schools.soilChangSheng === 'yin'
 		? '（火土同宫·寅）' : '';
-	lines.push(`十二长生五行：${fmtValue(wuxing)}${soilNote}`);
+	// 十干长生写取法全名(阴干逆行);五行长生照旧
+	lines.push(isZhangShengGanKey(wuxing) ? `十二长生：${zhangShengKeyLabel(wuxing)}` : `十二长生五行：${fmtValue(wuxing)}${soilNote}`);
 	// 昼夜依「真实地平」时才写口径行(有盘可依);无盘回落时支粗判,不写 → 既有快照零回归。
 	if(jinkouData && jinkouData.dayBasis === 'horizon'){
 		lines.push(`昼夜：${jinkouData.isDay ? '昼占' : '夜占'}（${fmtValue(jinkouData.dayBasisText)}）`);
@@ -460,7 +461,7 @@ export function buildJinKouSnapshotText(params, liureng, runyear, jinkouData, wu
 		// 十二长生 → GFM 表:阶段/地支。土之长生随流派(申/寅),故优先取引擎 phaseTable,
 		// 缺省回落共用 wxphase(=默认水土同宫,既有快照逐字零回归)。
 		const zsPhase = jinkouData && jinkouData.phaseTable ? jinkouData.phaseTable : null;
-		const zsRows = ZSList.map((item)=>[item, fmtValue((zsPhase && zsPhase[item]) || ZhangSheng.wxphase[`${wuxing}_${item}`])]);
+		const zsRows = ZSList.map((item)=>[item, fmtValue((zsPhase && zsPhase[item]) || zhangShengBranchOf(wuxing, item))]);
 		pushMdRows(lines, ['阶段', '地支'], zsRows);
 	}else{
 		lines.push('无');

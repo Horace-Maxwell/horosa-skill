@@ -138,7 +138,8 @@ export function buildJinhanRiJiaPan(fields, nongli, opts, context){
 	const dayGz = ganzhi.day;
 	const rec = JINHAN_TABLE[dayGz];
 	if(!rec){ return null; }
-	const jieqi = resolveCurrentJieqi(nongli || {}, dateParts, context || {}, fields && fields.zone ? fields.zone.value : undefined);
+	const chartZone = fields && fields.zone ? fields.zone.value : undefined;
+	const jieqi = resolveCurrentJieqi(nongli || {}, dateParts, context || {}, chartZone);
 	const seeds = context && context.jieqiYearSeeds ? context.jieqiYearSeeds : null;
 	const half = dayJiaHalfYear(seeds, dateParts);
 	const yang = half ? half.yang : isYangDunJieqi(jieqi);
@@ -178,11 +179,12 @@ export function buildJinhanRiJiaPan(fields, nongli, opts, context){
 	return {
 		isJinhan: true,
 		dateStr: dateParts.dateStr,
+		zone: chartZone,
 		timeStr: dateParts.timeStr,
 		lunarText: nongli ? `${nongli.year || ''}年${leapPrefix(nongli)}${nongli.month || ''}${nongli.day || ''}` : '',
 		ganzhi,
 		cells,
-		...(opts && opts.showJianChu ? { jianChu: jianChuRing(ganzhi, dateParts.dateStr) } : {}),   // 十二建星外环(与常规盘同一份)
+		...(opts && opts.showJianChu ? { jianChu: jianChuRing(ganzhi, dateParts.dateStr, chartZone) } : {}),   // 十二建星外环(与常规盘同一份)
 		juText: `古籍日家·${yang ? '阳盘' : '阴盘'}`,
 		jinhan: {
 			dayGz,

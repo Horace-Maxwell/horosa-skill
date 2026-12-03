@@ -75,6 +75,7 @@ export function validateSettingValue(spec, value){
 	return { ok: true, value };
 }
 
+// opts.legacyFlat(可选):落盘键上原先是页面自己写的平铺 JSON —— 读回时认它(见 readRaw),写一律写统一格式。
 // opts.effectiveDefaults(saved)(可选):没存过的键实际跟随别处的页(如随牌组吸附的项)给出「现值缺省」—— 入参是已保存的合法值,
 // 返回要覆盖出厂值的那几项。只给描述 / 查询用(currentDefaults),不改 load / defaults 的语义。
 export function definePageSettings(storageKey, schema, opts){
@@ -100,7 +101,11 @@ export function definePageSettings(storageKey, schema, opts){
 			if(!raw){ return {}; }
 			const obj = JSON.parse(raw);
 			const vals = obj && typeof obj === 'object' && obj.values && typeof obj.values === 'object' ? obj.values : null;
-			return vals || {};
+			if(vals){ return vals; }
+			// 页面早年自己写的平铺格式({ 键: 值 },没有 values 外壳):legacyFlat 的页照读一次(逐字段照常校验),下一次保存即换成统一格式。
+			// 备份里的旧数据导回来同样读得到。
+			if(opts && opts.legacyFlat && obj && typeof obj === 'object' && !Array.isArray(obj) && obj.values === undefined){ return obj; }
+			return {};
 		}catch(e){
 			return {};
 		}

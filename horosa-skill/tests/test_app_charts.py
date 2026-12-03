@@ -363,9 +363,13 @@ def test_bundle_stays_free_of_page_ui() -> None:
     塔罗牌阵（renderCenter 要牌组表、牌名与牌义：+0.43 MB，单牌详情抽屉已桩掉）也在，合起来放宽到 5.5 MB。
     v3.15.0 加 app-text 通道（adapters/texts.js：盘面细节全表要细节页 tableOf、量化盘时间层 / 汉堡要素要 AstroMidpoint 与图形星历），
     多出 18 个上游文件约 61 KB（AstroChartDetails / AstroMidpoint / UranianGraphicEphemeris / chartDetails 等，无地图与城市库），放宽到 5.6 MB。
-    地图 / 城市库 / 塔罗详情抽屉的逐项检查不变。"""
+    v3.16.0：各页底栏换成「本盘动作栏」QuickDockBar（八字页盘面模块直接 import，牵出底栏自定义 / 断语回填弹窗 / 本机档案库 / 导航目录，
+    +150 KB）——build.mjs APP_UI_ONLY 桩掉，夹具图逐字节不变；余下 +99 KB 是正当的上游引擎增长（八字绝对时刻 timeFrame、塔罗实体牌
+    manualDraw / pool、演禽拆字 / 宿曜引擎、acg 宝地分）与 xq-ui 桶文件带进的三个浮层，放宽到 5.7 MB。
+    地图 / 城市库 / 塔罗详情抽屉 / 本盘动作栏的逐项检查不变。"""
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["bundle_bytes"] < 5_600_000, manifest["bundle_bytes"]
+    assert manifest["bundle_bytes"] < 5_700_000, manifest["bundle_bytes"]
+    assert "components/common/QuickDockBar.js" not in manifest["app_files"], "the page action dock (v3.16.0) is page UI"
     assert not any(path.startswith(("components/amap/", "data/cit")) for path in manifest["app_files"])
     assert "components/tarot/CardDetailDrawer.js" not in manifest["app_files"], "the per-card drawer (≈140 KB of meanings) is page UI"
 

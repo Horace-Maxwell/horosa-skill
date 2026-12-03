@@ -63,6 +63,10 @@ const APP_UI_ONLY = new RegExp([
   // AI 助手工具壳：texts.js 只取工具文件里的纯正文函数（skyAt.skyStateText），工具自己的 run()（起课时间地点解析、
   // 档案读写、发请求）一次都不调——createCaseRecord 一个文件就牵出整个挂载 / 档案 / 起课闭包。
   '^utils/aiTools/tools/(createCaseRecord|_shared)$', '^services/planetarium$',
+  // v3.16.0：各页底栏换成同一套「本盘动作栏」QuickDockBar（八字页等的盘面模块直接 import）——它牵出底栏自定义面板、
+  // 断语回填弹窗 CaseVerdictModal、本机档案库 localcases、导航目录与三个 xq-ui 浮层；七政 / 星象 3D 的 services 只发请求。
+  // 盘面一次都不渲染底栏、不发请求：桩掉后夹具图逐字节不变（v0.54.0-dev 实测）。
+  '^components/common/QuickDockBar$', '^services/(qizheng|astro3d)$',
 ].join('|'));
 const CSS_MODULES = /components\/sanshi\/SanShiUnitedMain\.less$/;
 // react-dom: only its server renderer is real (SSR'd boards). The client renderer is a stub — a board reaches it only for

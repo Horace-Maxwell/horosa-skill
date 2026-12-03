@@ -153,6 +153,12 @@ export const YONGSHI_YIJI_SYN = {
 	剃头: ['理发'],
 };
 
+// 日宜忌表(lunar-javascript 逐日宜忌)里从不出现、也无真同义词的用事:选了恒「无明确宜忌」,不进各处用事下拉(词表释义照留)。
+//   1900–2099 逐日核过 —— 酝酿(酿酒造曲)一日都没有,也没有含「酒 / 曲」的词;表里的「割蜜」(418 日)是另一件用事(取蜂蜜),
+//   不当同义词并过去。酬神只是有些年份没有(2025–2028 无日),照常可选。
+export const YONGSHI_UNJUDGEABLE = ['酝酿'];
+export const yongshiSelectable = (name)=>YONGSHI_UNJUDGEABLE.indexOf(`${name || ''}`) < 0;
+
 // day 需带 { yi:[], ji:[] }（buildHuangliDay 产出）。返回 { level:'yi'|'ji'|'neutral', hits:[命中词] }。
 export function yongshiVerdict(day, event) {
 	const ev = `${event || ''}`.trim();

@@ -1,7 +1,7 @@
 // 抽牌编排器:buildReading(deckId, spreadType, seed, settings)。单一真值源,中栏+右栏皆从返回 reading 渲染。
 // deck/变体/尊位/逆位 不重洗(同 order,仅换呈现/掩朝向);指示牌/牌阵/种子 重抽(改池)。
-import { getDeck, getDeckCards, DEFAULT_DECK } from './deckRegistry.js';
-import { makeBlankCard } from '../decks/core78.js';
+import { getDeck, DEFAULT_DECK } from './deckRegistry.js';
+import { readingPool, normalizeDrawn } from './pool.js';
 import { SPREADS, DEFAULT_SPREAD, drawSpread } from './spreads.js';
 import { shuffle } from './shuffle.js';
 import { isEntropySeed } from '../../utils/trueRandom.js';
@@ -52,21 +52,16 @@ export function resolveSettings(deck, settings){
 }
 
 // 主函数。settings 可选;缺省 → deck 默认(rws 两参旧调用零回归)。
+// 实体牌局:settings.drawn = [{ id, reversed }](用户亲手抽的牌按位报出;见 manualDraw.js)→ 牌面只取报出的,不洗牌、不补牌;
+// 要从余牌再翻 / 整副重洗的(牌底牌、切牌、大牌加盖、另取大牌计时、翻至王牌、开钥五操作)一律不出,不拿种子替用户编牌。
 export function buildReading(deckId, spreadType, seed, settings){
 	const deck = getDeck(deckId || DEFAULT_DECK);
 	const type = SPREADS[spreadType] ? spreadType : DEFAULT_SPREAD;
 	const eff = resolveSettings(deck, settings);
 	// TP4 空白牌:支持牌组且开关开→池尾加第 79 张(id=deck.size);洗牌 size 随池。
 	// TP5 大牌子集阵(因果七杯):池=纯大牌廿二张(其 id 恰为 0..21 连续,shuffle 排列即大牌 id 排列);子集阵不加空白牌。
-	let cards = getDeckCards(deck.id);
-	const subsetMajors = SPREADS[type] && SPREADS[type].subset === 'majors';
-	if(subsetMajors){
-		// 认 *_trump(各牌组王牌 id 皆自 0 起连续,shuffle 的 id 排列前提仍成立);
-		// 现行 caps 未对这两副开放子集阵,此改为判据一致,免日后放开时池空。
-		cards = cards.filter((c) => isTrumpArcana(c.arcana));
-	}else if(eff.includeBlank && deck.caps && deck.caps.blank){
-		cards = cards.concat([makeBlankCard(deck.size)]);
-	}
+	const cards = readingPool(deck, type, eff);
+	const drawn = normalizeDrawn(settings && settings.drawn);
 	const poolSize = cards.length;
 	const byId = {};
 	cards.forEach((c) => { byId[c.id] = c; });
@@ -83,19 +78,27 @@ export function buildReading(deckId, spreadType, seed, settings){
 		}
 	}
 
-	const sh = shuffle(seed, { size: poolSize, usesReversals: eff.reversals, pReversed: deck.pReversed });
-	let order = sh.order;
-	let reversed = sh.reversed;
+	let order;
+	let reversed;
+	if(drawn){
+		// 实体牌局:报出的牌就是牌序;朝向照报(逆位关 = 本牌组不读逆位,一律正读)。指示牌本就不在报出的牌里(drawnFits 已拦)
+		order = drawn.map((d) => d.id);
+		reversed = drawn.map((d) => !!(eff.reversals && d.reversed));
+	}else{
+		const sh = shuffle(seed, { size: poolSize, usesReversals: eff.reversals, pReversed: deck.pReversed });
+		order = sh.order;
+		reversed = sh.reversed;
+	}
 	// TP1 逆位产生方式(仅逆位开启时生效;order 恒不变=同一副牌只换朝向):
 	//   fingers3=「三指定牌」古法:全副转正,由独立种子流确定性选 3 张翻转(出现在阵中则权重大增);all=全逆位阵。
-	if(eff.reversals && eff.reversalGen === 'fingers3'){
+	if(!drawn && eff.reversals && eff.reversalGen === 'fingers3'){
 		const chosen = new Set(shuffle(`${seed}|fof`, { size: poolSize, usesReversals: false, take: 3 }).order.slice(0, 3));
 		reversed = order.map((cid) => chosen.has(cid));
-	}else if(eff.reversals && eff.reversalGen === 'all'){
+	}else if(!drawn && eff.reversals && eff.reversalGen === 'all'){
 		reversed = order.map(() => true);
 	}
 	// 剔除指示牌 index:order 去掉 sigId,reversed 同步去掉(保持对齐)
-	if(sigId !== null && sigId !== undefined){
+	if(!drawn && sigId !== null && sigId !== undefined){
 		const keep = order.map((v, i) => ({ v, r: reversed[i] })).filter((x) => x.v !== sigId);
 		order = keep.map((x) => x.v);
 		reversed = keep.map((x) => x.r);
@@ -153,7 +156,7 @@ export function buildReading(deckId, spreadType, seed, settings){
 
 	// G7 开钥:opening_of_key + 支持 ook 的牌组(gd/thoth)+ 已选指示牌 → 五操作挂 reading.ook。
 	let ook = null;
-	if(type === 'opening_of_key' && deck.caps && deck.caps.ook){
+	if(!drawn && type === 'opening_of_key' && deck.caps && deck.caps.ook){
 		ook = openingOfKey(cards, sigId, seed, { table: eff.ookTable });
 	}
 	// Lenormand 读法:Grand Tableau / 9 宫盒 / 成句 分析挂到 reading.lenormand
@@ -170,15 +173,15 @@ export function buildReading(deckId, spreadType, seed, settings){
 	}
 	// TP2 牌底牌(基调):开关开启时暴露剔除指示牌后的牌堆底张(含朝向)。
 	let bottomCard = null;
-	if(eff.showBottomCard && order.length){
+	if(!drawn && eff.showBottomCard && order.length){
 		const last = order.length - 1;
 		bottomCard = { card: resolve(order[last]), isReversed: !!reversed[last] };
 	}
 	// TP4 余牌序(确定性;计时法「另取大牌/翻至王牌」与「大牌加盖」的单一来源)。
-	const restIds = order.slice(consumed);
-	const restReversed = reversed.slice(consumed);
+	const restIds = drawn ? [] : order.slice(consumed);   // 实体牌局:余牌没报出 = 不知道
+	const restReversed = drawn ? [] : reversed.slice(consumed);
 	// TP4 大牌加盖:大牌 ≥4 或过半 → 每张大牌自余牌序依次盖一张小牌(含其朝向)。
-	if(eff.majorsOverlay && deck.caps && deck.caps.readingMethod === 'tarot' && !spread.firstReversal && draws.length >= 4){
+	if(!drawn && eff.majorsOverlay && deck.caps && deck.caps.readingMethod === 'tarot' && !spread.firstReversal && draws.length >= 4){
 		const majorsIn = draws.filter((d) => d.card && isTrumpArcana(d.card.arcana));
 		if(majorsIn.length >= 4 || majorsIn.length > draws.length / 2){
 			let ptr = 0;
@@ -194,7 +197,7 @@ export function buildReading(deckId, spreadType, seed, settings){
 	}
 	// TP4 切牌(问卜者对此问的心态):独立种子流定切位,取当前池该位牌(含朝向);不动抽牌。
 	let cutCard = null;
-	if(eff.showCutCard && order.length){
+	if(!drawn && eff.showCutCard && order.length){
 		// 真随机记录:直接在当前池的张数里等概率取一位(选了指示牌时池子少一张;先按整副取再取模,第 0 位的机会是别处的两倍)。
 		// 确定性种子(生辰 / 手填)沿用原算法:旧卦例重开切牌不变。
 		const cutIdx = isEntropySeed(seed)
@@ -204,7 +207,8 @@ export function buildReading(deckId, spreadType, seed, settings){
 	}
 	return {
 		deckId: deck.id, deckTitle: deck.title, deckCaps: deck.caps,
-		spreadType: type, spreadTitle: spread.label, seed,
+		spreadType: type, spreadTitle: spread.label, seed: drawn ? '' : seed,
+		manual: !!drawn, drawn: drawn || null,
 		question: (settings && settings.question) || '',
 		settings: eff,
 		significator: sigCard ? { sid: sigCard.sid, cardId: sigCard.id, card: sigCard } : null,

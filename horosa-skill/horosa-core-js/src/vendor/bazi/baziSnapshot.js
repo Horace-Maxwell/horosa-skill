@@ -9,6 +9,9 @@
 //   · v3.11.2 复核（上游 BaZi.js f7b3dbbb → 45bfa578）：[起盘信息] 南纬「南半球月令」行、小运 / 板块表岁数经 baziAgeText.js 单源、流年年份 addDisplayYears 跨纪元；其余闭包逐字未变。
 //   · v3.13.0 复核（上游 BaZi.js 45bfa578 → d0257613）：农历行「闰」字改走 utils/lunarText.leapPrefix（上游自修「闰闰X月」，本文件原先的
 //     同义声明式偏离随之撤除、改 import 已 vendored 的 lunarText.js）；[起盘信息]「节气修正」行改按实际口径写（仅回退 Java 且带 1 才写「调整」）。
+//   · v3.16.0 复核（上游 BaZi.js 9420b2e0 → a993d785）：九个闭包函数按新上游逐字重抽——流日 / 流时按节气月窗口取日、本域说明 /
+//     计算服务回退说明、「直接时间」改「钟表时间」、命宫起法标签、天医口径回退写法、[神煞] 三奇排布行、大运表「起运前」一格单列；
+//     新增逐字 BAZI_JAVA_DOMAIN_NOTE / baziYearOutOfLocalDomain。React 组件内的改动（重试、覆盖层、javaBaziBody 请求体）在闭包外。
 //   · v3.13.1 复核（上游 BaZi.js d0257613 → 07eb4ac4）：[神煞（四柱与三元）] 首行新增「天医口径」（BaZi.js:437，读 params.tianyiSchool，
 //     缺省协纪恒印）；其余改动在 React 组件内（onFieldsChange 重取带覆盖层 / onBaziOptChange 指纹 / genParams 加 tianyiSchool），闭包外。
 // 函数体与模块级常量逐字未改；只有下方 import 按 vendor 树改了路径（上游是 ../../utils/xxx）。
@@ -17,12 +20,24 @@
 import { Solar } from 'lunar-javascript';
 import { buildTimeBasisLine } from '../utils/timeBasisLine.js';
 import { buildFlowDays, buildFlowHours, buildFlowMonthsByYear, getSelfZuo, isSouthLatitude } from './baziLunarLocal.js';
-import { filterShenShaByGroups } from './baziShenShaLocal.js';
+import { filterShenShaByGroups, sanqiArrangement } from './baziShenShaLocal.js';   // v3.16.0：[神煞] 三奇排布行
+import { isLunarJsYearReliable } from './lunarDomainGuard.js';   // v3.16.0：本域说明（公元前 / 万年以后）
 import { parseDateParts, parseYearFromDateStr, addDisplayYears, displayYearDiff } from './dateStrSafe.js';
 import { baziAgeText, baziAgeValue } from './baziAgeText.js';
 import { leapPrefix } from '../utils/lunarText.js';
 import { Gua64 } from '../gua/GuaConst.js';   // v3.15.0 [卦释] 段取 64 卦全名
 
+// 上游 v3.16.0 BaZi.js 逐字：本域说明常量与判定（快照首段与左栏同一依据）
+// 公元前与万年以后:本地历法引擎不适用、改由计算服务排盘时,哪些设置不生效(快照首段与左栏同一句话的两种写法)
+export const BAZI_JAVA_DOMAIN_NOTE = '本域说明：公元前与万年以后的年份由计算服务排盘——五行力量、格局·用神、月令司令三段不出；天医口径、藏干版本、月律分野、主用流派、起运精度五项未应用';
+// 出生年份是否在本地历法引擎可靠域外(公元前 / 万年以后):快照「本域说明」与左栏置灰同一依据
+export function baziYearOutOfLocalDomain(params){
+	const p = params || {};
+	const y = parseYearFromDateStr(`${p.date || ''}`);
+	if(!Number.isFinite(y)){ return false; }
+	const year = Number(p.ad) < 0 && y > 0 ? -y : y;
+	return !isLunarJsYearReliable(year);
+}
 function gzText(zhu){
 	if(!zhu){
 		return '';
@@ -188,25 +203,43 @@ function buildBaziPeriodLines(bazi, period, params){
 		? (findFlowMonthByOrd(anchorMonths, liuyueSel[0]) || anchorMonths[0])
 		: anchorMonths[0];
 
-	// 3) 流日：buildFlowDays(锚定流月的公历 year, month)；对每个所选日各一段。
-	if(liuriSel.length && anchorFm && Number.isFinite(anchorFm.year) && Number.isFinite(anchorFm.month)){
-		const days = buildFlowDays(anchorFm.year, anchorFm.month, dayGan);
+	// 3) 流日：在锚定流月那个**节气月**里(本节交节日起、到下一节交节日前,与页面流日轴同一窗口)取所选公历日；
+	// 此前按公历整月取,所选「第 2 日」会落到上一个节气月里(如卯月锚定取到 3 月 2 日,仍属寅月)。
+	let windowDays = [];
+	if((liuriSel.length || liushiSel.length) && anchorFm && Number.isFinite(anchorFm.year) && Number.isFinite(anchorFm.month)){
+		const idx = anchorMonths.indexOf(anchorFm);
+		const nextFm = anchorMonths[idx + 1] || (buildFlowMonthsByYear(anchorFm.year, null, dayGan) || [])[0] || null;
+		const ord = (y, m, d)=>y * 10000 + m * 100 + d;
+		const startOrd = ord(anchorFm.year, anchorFm.month, anchorFm.day || 1);
+		const endOrd = nextFm ? ord(nextFm.year, nextFm.month, nextFm.day || 1) : Infinity;
+		const span = [[anchorFm.year, anchorFm.month]];
+		if(nextFm && (nextFm.year !== anchorFm.year || nextFm.month !== anchorFm.month)){ span.push([nextFm.year, nextFm.month]); }
+		windowDays = span.flatMap(([y, m])=>buildFlowDays(y, m, dayGan))
+			.filter((x)=>{ const o = ord(x.year, x.month, x.day); return o >= startOrd && o < endOrd; });
+	}
+	if(liuriSel.length && !windowDays.length){
+		pushLine('流日：取不到所选流月的逐日干支（公元前与万年以后的年份不提供逐日）');
+	}
+	if(liuriSel.length && windowDays.length){
 		liuriSel.forEach((d)=>{
-			const fd = days.find((x)=>x.day === d);
-			if(fd){
-				pushLine(`流日：${fd.date || `${anchorFm.year}-${anchorFm.month}-${d}`} ${flowText(fd)}`);
+			// 节气月跨两个公历月:同一个日号可能出现两次(如寅月 2-03 至 3-04 里的 3 号、4 号),两天都列
+			const hits = windowDays.filter((x)=>x.day === d);
+			if(hits.length){
+				hits.forEach((fd)=>pushLine(`流日：${fd.date || `${fd.year}-${fd.month}-${d}`} ${flowText(fd)}`));
+			}else{
+				pushLine(`流日：${d}日（不在${anchorFm.term || '该'}月内，未列）`);
 			}
 		});
 	}
 
-	// 4) 流时：buildFlowHours(锚定流月公历 year, month, 首个所选流日)；对每个所选时辰各一段。
-	if(liushiSel.length && anchorFm && Number.isFinite(anchorFm.year) && Number.isFinite(anchorFm.month)){
-		const anchorDay = liuriSel.length ? liuriSel[0] : 1;
-		const hours = buildFlowHours(anchorFm.year, anchorFm.month, anchorDay, dayGan);
+	// 4) 流时：锚定首个所选流日(同一节气月窗口里的那一天;未选流日 = 本节气月首日);对每个所选时辰各一段。
+	if(liushiSel.length && windowDays.length){
+		const anchorDayItem = (liuriSel.length ? windowDays.find((x)=>x.day === liuriSel[0]) : null) || windowDays[0];
+		const hours = buildFlowHours(anchorDayItem.year, anchorDayItem.month, anchorDayItem.day, dayGan);
 		liushiSel.forEach((h)=>{
 			const fh = hours.find((x)=>x.hourIdx === h);
 			if(fh){
-				pushLine(`流时：${anchorFm.year}-${anchorFm.month}-${anchorDay} ${SHICHEN_LABEL[h] || h}时 ${flowText(fh)}`);
+				pushLine(`流时：${anchorDayItem.year}-${anchorDayItem.month}-${anchorDayItem.day} ${SHICHEN_LABEL[h] || h}时 ${flowText(fh)}`);
 			}
 		});
 	}
@@ -324,6 +357,15 @@ function buildBaziSnapshotText(params, result){
 	appendIf('节气修正', (adjustJieqiRaw === undefined || adjustJieqiRaw === null || adjustJieqiRaw === '')
 		? adjustJieqiRaw : formatLabel('adjustJieqi', jieqiShifted ? 1 : 0));
 	appendIf('命造', baziGender);
+	// 公元前与万年以后的年份由计算服务排盘:本地才有的派生层与几项口径在这一域没有应用 —— 如实写出,不让 AI 以为已按所选口径算
+	// 按出生年份判(与左栏置灰同一依据);年代域内本地没算出、退到计算服务的,另写一句,不冒称「公元前 / 万年以后」
+	const javaDomain = !!result && !result.local && baziYearOutOfLocalDomain(params);
+	const javaFallback = !!result && !result.local && !javaDomain;
+	if(javaDomain){
+		lines.push(BAZI_JAVA_DOMAIN_NOTE);
+	}else if(javaFallback){
+		lines.push('本盘说明：本地排盘没算出，这一盘由计算服务排出——五行力量、格局·用神、月令司令三段不出；天医口径、藏干版本、月律分野、主用流派、起运精度未应用');
+	}
 	const nongli = bazi && bazi.nongli ? bazi.nongli : {};
 	const nltxt = getNongliLine(nongli);
 	const clockTm = nongli.clockTime || `${params.date} ${params.time}`;
@@ -336,7 +378,7 @@ function buildBaziSnapshotText(params, result){
 	if(shengXiao){
 		lines.push(`生肖：${shengXiao}（岁首=${zodiacByLunar ? '正月初一' : '立春'}）`);
 	}
-	lines.push(`直接时间：${clockTm || '未知'}　真太阳时：${solarTm || '未知'}`);
+	lines.push(`钟表时间：${clockTm || '未知'}　真太阳时：${solarTm || '未知'}`);
 	const jiedelta = nongli.jiedelta || '';
 	const chef = nongli.chef || '';
 	const tiaohou = Array.isArray(bazi.tiaohou) ? bazi.tiaohou.join('，') : '';
@@ -360,8 +402,8 @@ function buildBaziSnapshotText(params, result){
 	if(isSouthLatitude(params)){
 		lines.push(`南半球月令：${params && params.southMonth === 'chong' ? '对冲(月支取对冲之支)' : '不对冲(月柱同北半球)'}`);
 	}
-	// 公元前等本地引擎不可用而回退 Java 的域:Java 只识 xingming,tongxing/shufa 都走子平数法表 → 按实际口径如实标注。
-	const _mgLabel = (params && params.minggongMethod === 'shufa') ? '子平数法' : ((result && result.local) ? '通行版' : '子平数法(本域回退)');
+	// 公元前等回退 Java 的域:请求体把「通行版」映射为 Java 的 xingming(同式),两个年代域同一口径
+	const _mgLabel = (params && params.minggongMethod === 'shufa') ? '子平数法' : '通行版';
 	lines.push(`命宫：${gzText(four.ming)}（起法：${_mgLabel}）`);
 	lines.push(`身宫：${gzText(four.shen)}`);
 	// 十二串宫(中栏四柱板「串宫」芯片,快照曾恒缺——同段胎元/命宫/身宫都有独漏此项):
@@ -375,7 +417,7 @@ function buildBaziSnapshotText(params, result){
 
 	lines.push('');
 	lines.push('[神煞（四柱与三元）]');
-	lines.push(`天医口径：${params && params.tianyiSchool === 'ziping' ? '子平（月支退一位，无地医）' : '协纪辨方书（正月起戌顺行，地医为其对冲）'}`);
+	lines.push(`天医口径：${(javaDomain || javaFallback) ? '未应用所选口径（按计算服务排出的神煞）' : (params && params.tianyiSchool === 'ziping' ? '子平（月支退一位，无地医）' : '协纪辨方书（正月起戌顺行，地医为其对冲）')}`);
 	lines.push(`年柱：${gzGodText(four.year)}`);
 	lines.push(`月柱：${gzGodText(four.month)}`);
 	lines.push(`日柱：${gzGodText(four.day)}`);
@@ -383,6 +425,11 @@ function buildBaziSnapshotText(params, result){
 	lines.push(`胎元：${gzGodText(four.tai)}`);
 	lines.push(`命宫：${gzGodText(four.ming)}`);
 	lines.push(`身宫：${gzGodText(four.shen)}`);
+	// 三奇的排布顺逆(神煞名只记「三奇」):《三命通会》〈论三奇〉以年月日时顺布为吉
+	const sanqi = sanqiArrangement(four);
+	if(sanqi.length){
+		lines.push(`三奇排布：${sanqi.map((x)=>`${x.pillars}${x.stems}（${x.set}）${x.order}${x.note ? `——${x.note}` : ''}`).join('；')}（《三命通会》〈论三奇〉）`);
+	}
 
 	if(bazi.wuxingStat && Array.isArray(bazi.wuxingStat.scores) && bazi.wuxingStat.scores.length){
 		const st = bazi.wuxingStat;
@@ -530,10 +577,17 @@ function buildBaziSnapshotText(params, result){
 			// （第N步/item.year/getGz 逐字复用），仅排版骨架换表头+分隔行+数据行；归一器/docx/PDF 表块直通。
 			lines.push('| 步序 | 起运年 | 干支 |');
 			lines.push('| --- | --- | --- |');
-			bazi.mainDirection.forEach((item, idx)=>{
+			// 起运前那一格(本地引擎的第 0 项,干支为空)单列,真正的大运从第 1 步编起 —— 与「流年行运概略」板块序一致
+			let step = 0;
+			bazi.mainDirection.forEach((item)=>{
 				const y = item.year !== undefined ? `${item.year}` : '';
 				const gz = getGz(item);
-				lines.push(`| 第${idx + 1}步 | ${y} | ${gz} |`);
+				if(!gz){
+					lines.push(`| 起运前 | ${y} | 未起运（行小运） |`);
+					return;
+				}
+				step += 1;
+				lines.push(`| 第${step}步 | ${y} | ${gz} |`);
 			});
 		}
 		if(smallDirs.length){

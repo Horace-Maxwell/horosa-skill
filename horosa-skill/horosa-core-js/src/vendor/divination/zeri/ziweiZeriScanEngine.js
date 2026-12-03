@@ -2,7 +2,7 @@
 // 供数链:calcZiweiFromLite(与主紫微页 calcZiwei 同一 buildChartFromBazi 组装体——
 // 全量核 91ms/盘重头在百年大运推演,lite 0.13ms/盘实测,判定面 20 时刻 deep-equal 全等)。
 // 🔴 口径三键默认=Java 兼容档(yearBoundary:lunar_1_1/ziweiLunarBasis:calendar/
-// lifeMasterBy:year_branch,ZIWEI_JAVA_COMPAT 同源常量):主紫微页默认档显示 Java 盘即此
+// lifeMasterBy:ming_branch,ZIWEI_JAVA_COMPAT 同源常量):主紫微页默认档显示 Java 盘即此
 // 口径,pick 后所见=扫描所判;用户在主页拨引擎键后主页走本地(lichun 界),届时工作台
 // 同枚举可调对齐(帮助分册明示)。
 // plateKey=输入元组(年干支|紫微月|闰|紫微日|时支|三盘锚):安星 13 步由此完全决定
@@ -21,7 +21,7 @@ export const ZIWEI_MAX_SPAN_DAYS_TOTAL = 1830;
 export const ZIWEI_ZERI_DEFAULT_COMPAT = Object.freeze({
 	yearBoundary: 'lunar_1_1',
 	ziweiLunarBasis: 'calendar',
-	lifeMasterBy: 'year_branch',
+	lifeMasterBy: 'ming_branch',
 });
 
 // 扫描起盘参数(单一来源):扫描判定(calcZiweiFromLite)与概览浮窗显示(calcZiwei 全量)都经它构参,
