@@ -1122,13 +1122,20 @@ def check_readme_diagrams_generated() -> None:
     spec.loader.exec_module(module)
     for rel in module.drift():
         err(f"{rel}: differs from scripts/gen_readme_diagrams.py's render — the README diagrams are build output; rerun the generator")
+    # 2026-12-02：mcpservers.org 转载 README 时只把 <img src> 的相对路径改写成 raw 地址，<source srcset> 原样保留，
+    # 深色模式的访客看到的首图是一个裂开的框。所以深色图（<source>）一律写 raw 绝对地址，浅色图（<img>）仍写相对路径。
+    raw_prefix = f"https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/{module.OUT_REL}/"
     for readme, lang in (("README.md", "zh"), ("README_EN.md", "en")):
         text = read(ROOT / readme)
         for fig in module.FIGURES:
             for theme in module.THEME_NAMES:
-                ref = f"./{module.OUT_REL}/{fig}-{lang}-{theme}.svg"
-                if ref not in text:
-                    err(f"{readme}: does not show {ref} (each figure goes in a <picture> with its light and dark file)")
+                name = f"{fig}-{lang}-{theme}.svg"
+                if f"./{module.OUT_REL}/{name}" not in text and f"{raw_prefix}{name}" not in text:
+                    err(f"{readme}: does not show {name} (each figure goes in a <picture> with its light and dark file)")
+        for line in text.splitlines():
+            if 'srcset="./' in line or "srcset='./" in line:
+                err(f"{readme}: relative srcset ({line.strip()[:80]}) — directory sites that mirror the README "
+                    f"don't rewrite <source srcset>, so dark-mode visitors get a broken image; use {raw_prefix}…")
 
 
 THIRD_PARTY_LEDGER = PKG / "contracts" / "third_party_facts.json"

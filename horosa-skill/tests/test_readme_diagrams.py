@@ -73,19 +73,31 @@ def test_readme_table_missing_a_tool_fails_the_render(tmp_path: Path, monkeypatc
 
 
 def test_docs_sync_flags_a_readme_that_drops_a_figure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A figure missing from either README fails; so does a relative dark <source srcset> (mcpservers.org rewrites
+    relative <img src> but not srcset, so dark-mode visitors got a broken hero on 2026-12-02)."""
     spec = importlib.util.spec_from_file_location("verify_docs_sync", PKG_ROOT / "scripts" / "verify_docs_sync.py")
     ds = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(ds)
     for name in ("README.md", "README_EN.md"):
         shutil.copy(REPO_ROOT / name, tmp_path / name)
-    zh = (tmp_path / "README.md").read_text(encoding="utf-8")
-    (tmp_path / "README.md").write_text(zh.replace("./docs/assets/readme/repo-zh-dark.svg", "./docs/assets/readme/gone.svg"), encoding="utf-8")
     monkeypatch.setattr(ds, "ROOT", tmp_path)
     ds.ERRORS.clear()
     ds.check_readme_diagrams_generated()
-    assert any("repo-zh-dark.svg" in e for e in ds.ERRORS), ds.ERRORS
-    assert not any("README_EN.md" in e for e in ds.ERRORS), ds.ERRORS
+    assert ds.ERRORS == [], ds.ERRORS
+
+    zh = (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "/docs/assets/readme/repo-zh-dark.svg" in zh
+    (tmp_path / "README.md").write_text(zh.replace("/docs/assets/readme/repo-zh-dark.svg", "/docs/assets/readme/gone.svg"), encoding="utf-8")
+    en = (tmp_path / "README_EN.md").read_text(encoding="utf-8")
+    raw = "https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/hero-en-dark.svg"
+    assert raw in en
+    (tmp_path / "README_EN.md").write_text(en.replace(raw, "./docs/assets/readme/hero-en-dark.svg"), encoding="utf-8")
+    ds.ERRORS.clear()
+    ds.check_readme_diagrams_generated()
+    assert any("README.md" in e and "repo-zh-dark.svg" in e for e in ds.ERRORS), ds.ERRORS
+    assert any("README_EN.md: relative srcset" in e for e in ds.ERRORS), ds.ERRORS
+    assert not any("README_EN.md" in e and "does not show" in e for e in ds.ERRORS), ds.ERRORS
 
 
 def test_official_icon_is_the_brand_everywhere(rendered: dict[str, str]) -> None:

@@ -5,7 +5,7 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/hero-en-dark.svg" />
   <img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 119 real astrology and metaphysics techniques, callable by any AI on your own machine" width="100%" />
 </picture>
 
@@ -82,7 +82,7 @@ License: the repo is published under `GNU AGPL-3.0-only` (root [LICENSE](./LICEN
 ## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/architecture-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-en-dark.svg" />
   <img src="./docs/assets/readme/architecture-en-light.svg" alt="Horosa Skill architecture: AI clients → the local Horosa Skill process → the offline runtime → local storage" width="100%" />
 </picture>
 
@@ -91,7 +91,7 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 ### The life of one call
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-en-dark.svg" />
   <img src="./docs/assets/readme/flow-en-light.svg" alt="One call: ask → clarification gate → local compute → read the snapshot → provenance → archive and report" width="100%" />
 </picture>
 
@@ -156,7 +156,7 @@ Local end-to-end signals:
 ## Capability map (119 tools)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/techniques-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/techniques-en-dark.svg" />
   <img src="./docs/assets/readme/techniques-en-light.svg" alt="The 114 techniques by family" width="100%" />
 </picture>
 
@@ -647,7 +647,7 @@ This keeps the GitHub page clean, the Release assets complete, local execution o
 ## Repository layout
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/repo-en-dark.svg" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/repo-en-dark.svg" />
   <img src="./docs/assets/readme/repo-en-light.svg" alt="Repository layout: the horosa-skill Python package, horosa-core-js, contracts, skills, vendor, docs and manifests" width="100%" />
 </picture>
 
