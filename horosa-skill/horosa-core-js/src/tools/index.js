@@ -75,6 +75,7 @@ const TOOL_RUNNERS = {
   horary: lazy('./horary.js', 'runHoraryTool'),
   election: lazy('./election.js', 'runElectionTool'),
   guolao_moira: lazy('./guolaoMoira.js', 'runGuolaoMoira'),
+  guolao_election: lazy('./guolaoElection.js', 'runGuolaoElectionSection'),   // 七政 [天星择日双轮]（上游 v3.16.0）
 };
 
 export function listTools() {

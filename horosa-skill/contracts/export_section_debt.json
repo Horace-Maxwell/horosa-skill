@@ -1,14 +1,14 @@
 {
   "_comment": "上游 preset 段级欠账基线（棘轮：只减不增）。回填后跑 --update-baseline 收紧。",
   "source": {
-    "kind": "upstream",
+    "kind": "vendored",
     "aiexport_settings_version": 68
   },
   "totals": {
     "missing_sections": 8,
-    "extra_sections": 28,
+    "extra_sections": 31,
     "absent_keys": 0,
-    "keys_with_debt": 20
+    "keys_with_debt": 23
   },
   "keys": {
     "acg": {
@@ -31,6 +31,12 @@
       "missing": [],
       "extra": [
         "月宿"
+      ]
+    },
+    "calendar": {
+      "missing": [],
+      "extra": [
+        "年度黄道吉日榜"
       ]
     },
     "cetian": {
@@ -82,6 +88,12 @@
         "十六卦目录"
       ]
     },
+    "guolao": {
+      "missing": [],
+      "extra": [
+        "天星择日双轮"
+      ]
+    },
     "harmonic": {
       "missing": [],
       "extra": [
@@ -128,6 +140,12 @@
       ],
       "extra": [
         "本命盘星与虚点"
+      ]
+    },
+    "qizhengzeri": {
+      "missing": [],
+      "extra": [
+        "天星择日双轮"
       ]
     },
     "relocation": {

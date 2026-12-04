@@ -70,6 +70,7 @@ import { calcDunJia } from '../src/vendor/dunjia/DunJiaCalc.js';
 import { buildLocalJieqiYearSeed } from '../src/vendor/utils/localNongliAdapter.js';
 import { makeFields } from '../src/shared/fields.js';
 import { buildLiuRengLayout as lrmLayout, buildKeData as lrmKe, buildSanChuanData as lrmSanChuan } from '../src/vendor/liureng/LiuRengMain.js';
+import { runGuolaoElectionSection } from '../src/tools/guolaoElection.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const chart = JSON.parse(readFileSync(join(HERE, 'fixtures', 'chart_traditional.json'), 'utf8'));
@@ -2100,6 +2101,23 @@ check('qimenzeri 经工具入口：青龙回首扫描区间录值 + timeAlg 真�
   assert(flat.length === 11 && flat[0] === '2028-04-01 18:58~2028-04-01 20:58' && flat[10] === '2028-04-08 14:56~2028-04-08 16:56', JSON.stringify(flat));
   const solar = await spans(1);
   assert(solar[0] === '2028-04-01 19:00~2028-04-01 21:00' && JSON.stringify(solar) !== JSON.stringify(flat), `timeAlg=1: ${solar[0]}`);
+});
+
+check('guolaoElection [天星择日双轮]：静盘 / 动盘 / 态按上游 electionRows 的取值规则（手算值）', () => {
+  // 期望值逐项手算（不抄引擎输出）：静盘 = 黄经 15.5° → 白羊 15°30′，白羊↔戌（electionRows SIGN_CN 镜像表）→「15戌30」；
+  // 动盘 = 罗盘方位 50°、地盘：二十四山子=0° 起每山 15°，艮心 45°、跨 37.5–52.5° → 入艮山 12.5° →「12艮山30」；
+  // 态 = Moira 规则层 dignity「庙」（未逆）；地平高度 10° ≥ 0 →「地平上」。磁北手动 2° → 动盘方位 = 50 − 2 = 48° → 入艮山 10.5° →「10艮山30」。
+  const base = {
+    electionData: { planets: [{ id: 'Sun', label: '日', lonTropical: 15.5, azimuth: 50, altitudeTrue: 10, retrograde: false }] },
+    transitChartObj: { chart: { objects: [{ id: 'Sun', lon: 15.5 }] } },
+    moiraRules: { planets: [{ id: 'Sun', dignity: '庙' }] },
+    transitDate: '2028-04-06', gpsLat: 31.2167, gpsLon: 121.4667, at: '2028-04-06 10:00:00', lifeMode: 'sunrise',
+  };
+  const plain = runGuolaoElectionSection({ ...base, election: { dynMode: 'horizon', ziZheng: 'true', plate: 'di', adjNorth: true, zuoShanDeg: 0 } });
+  assert(plain.text.includes('| 日 | 15戌30 | 12艮山30(地平上) | 庙 |'), plain.text);
+  assert(plain.text.split('\n')[2] === '动盘:地平动盘 · 子正:正北 · 二十四山:地盘 · 日出立命', plain.text);
+  const mag = runGuolaoElectionSection({ ...base, election: { dynMode: 'horizon', ziZheng: 'magnetic', plate: 'di', adjNorth: false, magShiftManual: 2, zuoShanDeg: 0 } });
+  assert(mag.data.declination === 2 && mag.text.includes('子正:磁北(磁偏 2.00°)') && mag.text.includes('| 日 | 15戌30 | 10艮山30(地平上) | 庙 |'), mag.text);
 });
 
 check('tongshu 董公：日干支 / 建除 = lunar-javascript 独立值，「直星」日宜嫁娶', () => {

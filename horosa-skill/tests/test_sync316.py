@@ -262,3 +262,151 @@ def test_tieban_framework_writes_twin_and_adoption_lines(tmp_path) -> None:
     marked = js.run("tieban_framework", {**base, "tiebanTwinFen": "zhong", "tiebanGuofang": 1})["text"]
     assert "双胞胎" not in plain and "过房" not in plain
     assert "双胞胎:中分(条文按这一分查)" in marked and "过房 / 养子:是(六亲条文按过房对条)" in marked
+
+
+# ── 七政 [天星择日双轮]（用户 2026-12-03 定：这次就做）────────────────────────────────────────────────────
+
+
+@requires_node
+def test_guolao_election_wheel_section_follows_the_gear(tmp_path) -> None:
+    """上游 v3.16.0 guolao/main/snapshot.js buildGuolaoElectionSectionHeadless：择时时刻 = 流年时刻，借 /qizhengelection/pan +
+    流年盘 + Moira 规则，vendored electionRows 出 [天星择日双轮]，缀在七政正文最后。headless 缺省不出（无「页面停在双轮盘式」）。
+    负向对照：未接时 guolaoElectionWheel=1 也没有这一段；坏值不报错。"""
+    svc = HorosaSkillService(_settings(tmp_path), client=FakeClient(), store=MemoryStore(_settings(tmp_path)))
+    base = {**build_sample_payloads()["guolao_chart"], "moiraTransitDate": "2028-04-06", "moiraTransitTime": "10:00:00"}
+    plain = svc.run_tool("guolao_chart", base, save_result=False)
+    assert plain.ok and "[天星择日双轮]" not in plain.data["snapshot_text"]
+    on = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": 1}, save_result=False)
+    assert on.ok, on.error
+    text = on.data["snapshot_text"]
+    section = text[text.index("[天星择日双轮]"):]
+    assert text.rstrip().endswith(section.rstrip()), "双轮段缀在七政正文最后"
+    lines = section.split("\n")
+    assert lines[1] == "择时时刻:2028-04-06 10:00:00"
+    assert lines[2] == "动盘:地平动盘 · 子正:正北 · 二十四山:地盘 · 日出立命" and lines[3] == "座山:0.0° 子山"
+    assert lines[4] == "| 星 | 黄道静盘 | 动盘 | 态 |" and any(ln.startswith("| 日 | ") and "山" in ln for ln in lines[6:])
+    tuned = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": "1", "guolaoEleZiZheng": "magnetic", "guolaoElePlate": "tian",
+                                          "guolaoEleZuoShan": 135, "guolaoEleLifeMode": "noon"}, save_result=False)
+    head = tuned.data["snapshot_text"].split("[天星择日双轮]", 1)[1].split("\n")
+    assert head[2].startswith("动盘:地平动盘 · 子正:磁北(磁偏 ") and "二十四山:天盘 · 正午立命" in head[2]
+    assert head[3] == "座山:135.0° 巽山"
+    for key, bad in (("guolaoElePlate", "x"), ("guolaoEleZuoShan", 400), ("guolaoElectionWheel", "maybe"), ("guolaoEleLifeMode", "custom")):
+        env = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": 1, key: bad}, save_result=False)
+        assert not env.ok and env.error.code == "tool.guolao_invalid_setting", (key, env.error)
+
+
+# ── 外部接口扩展（用户 2026-12-03 定：这次就做）：sky_at center / find / stars、玄史多值筛选、日子馆无当事人榜 ──────────
+
+
+class _SkyPlusClient(FakeClient):
+    """/chart3d/state、/qizhengelection/azimuthsearch|eclipses、/planetarium/state 回真实形状的小桩，并记请求。"""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.requests: list[tuple[str, dict]] = []
+
+    def call(self, endpoint: str, payload: dict) -> dict:
+        self.requests.append((endpoint, dict(payload)))
+        if endpoint == "/chart3d/state":
+            return {"bodies": [{"id": "Earth", "lon": 71.37, "lat": 0.0, "dist": 0.9858, "speed": 1.0143},
+                               {"id": "Mars", "lon": 200.5, "lat": 1.2, "dist": 1.52, "speed": 0.52}],
+                    "aspects": [{"a": "Earth", "b": "Mars", "aspect": 120}]}
+        if endpoint == "/qizhengelection/eclipses":
+            return {"ResultCode": 0, "Result": [{"date": "2027-02-06", "time": "23:59:39", "kindFlag": 33}]}
+        if endpoint == "/qizhengelection/azimuthsearch":
+            return {"ResultCode": 0, "Result": [{"date": "2026-12-04", "time": "07:51:35", "azimuth": 180.0}]}
+        if endpoint == "/planetarium/state":
+            from test_sync315_sky_at import STATE
+            return json.loads(json.dumps(STATE))
+        return super().call(endpoint, payload)
+
+
+_SKY_BASE = {"date": "2026-12-03", "time": "21:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28"}
+
+
+@requires_node
+def test_sky_at_center_mode_reads_chart3d_and_the_upstream_text(tmp_path) -> None:
+    """上游 v3.16.0 sky_at center：≠geo 走 /chart3d/state {date, time, zone, lat, lon, center, orbitSamples: 8} → centerStateText。
+    负向对照：旧 sky.py 不认 center → 照走天文馆（请求里没有 /chart3d/state）。"""
+    client = _SkyPlusClient()
+    svc = HorosaSkillService(_settings(tmp_path), client=client, store=MemoryStore(_settings(tmp_path)))
+    out = svc.sky_at({**_SKY_BASE, "center": "helio"})
+    [(ep, body)] = [r for r in client.requests if r[0] == "/chart3d/state"]
+    assert (body["center"], body["orbitSamples"], body["time"]) == ("helio", 8, "21:00:00")
+    assert out["center"] == "helio" and out["content"].startswith("■ 日心视角 · 2026-12-03 21:00:00")
+    assert "| 地球 | 双子 11°22′(71.37°) |" in out["content"] and "■ 相位(1 组)" in out["content"]
+    with pytest.raises(Exception) as bad:
+        svc.sky_at({**_SKY_BASE, "center": "sirius"})
+    assert getattr(bad.value, "code", "") == "sky.invalid_payload"
+
+
+@requires_node
+def test_sky_at_find_mode_searches_and_formats_like_upstream(tmp_path) -> None:
+    """上游 sky_at find：azimuth → /qizhengelection/azimuthsearch（body 发单字），日食 / 月食 → /qizhengelection/eclipses；只回搜索结果。"""
+    client = _SkyPlusClient()
+    svc = HorosaSkillService(_settings(tmp_path), client=client, store=MemoryStore(_settings(tmp_path)))
+    az = svc.sky_at({**_SKY_BASE, "find": {"kind": "azimuth", "body": "Moon", "targetAz": 180, "days": 2}})
+    req = [b for e, b in client.requests if e == "/qizhengelection/azimuthsearch"][-1]
+    assert (req["body"], req["targetAz"], req["days"]) == ("月", 180.0, 2)
+    assert az["content"].split("\n")[0] == "■ 月亮到达方位 180.0°(或其对面 0.0°)· 自 2026-12-03 21:00:00 起 2 天 · +08:00"
+    ecl = svc.sky_at({**_SKY_BASE, "find": {"kind": "solarEclipse", "count": 1}})
+    assert [b for e, b in client.requests if e == "/qizhengelection/eclipses"][-1] == {"date": "2026-12-03", "zone": "+08:00", "kind": "solar", "count": 1}
+    assert "- 2027-02-06 23:59:39 · 日全环食(中心食)" in ecl["content"]
+    assert not any(e == "/planetarium/state" for e, _ in client.requests), "给了 find 只回搜索结果"
+    for bad in ({"kind": "comet"}, {"kind": "azimuth", "body": "Pluto"}, {"kind": "azimuth", "days": 31}, {"kind": "lunarEclipse", "count": 0}):
+        with pytest.raises(Exception) as err:
+            svc.sky_at({**_SKY_BASE, "find": bad})
+        assert getattr(err.value, "code", "") == "sky.invalid_payload", bad
+
+
+@requires_node
+def test_sky_at_named_stars_and_the_upstream_tables(tmp_path) -> None:
+    """stars 指名查星（星表原文写法）；sky_meta 与 Python 的中心 / 搜索档逐项同上游 SKY_CENTERS / SKY_FIND_KINDS。"""
+    from horosa_skill.service.api.sky import SKY_CENTERS, SKY_FIND_KINDS
+
+    client = _SkyPlusClient()
+    svc = HorosaSkillService(_settings(tmp_path), client=client, store=MemoryStore(_settings(tmp_path)))
+    out = svc.sky_at({**_SKY_BASE, "stars": ["Vega", "不存在星"], "bodies": ["Sun"]})
+    assert [b for e, b in client.requests if e == "/planetarium/state"][-1]["starLimit"] == 9000
+    assert "■ 指名恒星" in out["content"] and "Vega" in out["content"] and "星表里没找到:不存在星" in out["content"]
+    [meta] = svc.js_client.run_app_texts([{"name": "sky_meta"}])
+    assert meta["ok"] and tuple(meta["value"]["centers"]) == SKY_CENTERS and tuple(meta["value"]["findKinds"]) == SKY_FIND_KINDS
+
+
+def test_sky_find_bodies_equal_the_upstream_private_tables() -> None:
+    """FIND_BODY / BODY_CN 上游没导出，Python 照抄七颗；对上游源逐项核（没有上游检出时跳过）。"""
+    from skips import upstream_path
+
+    from horosa_skill.service.api.sky import SKY_FIND_BODIES
+
+    try:
+        src = upstream_path("Horosa-Web/astrostudyui/src/utils/aiTools/tools/skyAt.js").read_text(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pytest.skip("[upstream-checkout] 需要上游 skyAt.js")
+    import re
+    find_body = dict(re.findall(r"(\w+): '(.)'", re.search(r"const FIND_BODY = \{([^}]*)\}", src).group(1)))
+    body_cn = dict(re.findall(r"(\w+): '([^']+)'", re.search(r"const BODY_CN = \{([^}]*)\}", src).group(1)))
+    assert {k: v[0] for k, v in SKY_FIND_BODIES.items()} == find_body
+    assert all(body_cn[k] == v[1] for k, v in SKY_FIND_BODIES.items())
+
+
+def test_xuanshi_events_forward_the_multi_value_filters(tmp_path) -> None:
+    """上游 v3.16.0 search_xuanshi dynasties / techniques / histories → /xuanshi/events（后端 _list 早已收）。负向对照：旧白名单不发。"""
+    client = _RecordingFakeClient()
+    svc = HorosaSkillService(_settings(tmp_path), client=client, store=MemoryStore(_settings(tmp_path)), js_client=FakeJsClient())
+    svc.run_tool("xuanshi", {"action": "events", "dynasties": ["唐", "宋"], "techniques": ["占星"], "histories": ["新唐书"],
+                             "agent_confirmed_settings": True}, save_result=False)
+    body = [p for e, p in client.calls if e == "/xuanshi/events"][-1]
+    assert (body["dynasties"], body["techniques"], body["histories"]) == (["唐", "宋"], ["占星"], ["新唐书"])
+
+
+@requires_node
+def test_rizi_without_persons_gives_the_year_auspicious_table(tmp_path) -> None:
+    """上游 v3.16.0 search_rizi：不给当事人 = 年度黄道吉日榜（buildYearAuspicious，黄历页同一函数）；表头 / 依据串同上游。
+    负向对照：旧 calendarExtras 只在有 persons 时出日子馆段 → 没有这一段。"""
+    out = HorosaJsEngineClient(_settings(tmp_path)).run("calendar_extras", {"year": 2027, "month": 3, "day": 1, "rizi": {"event": "marriage", "year": 2027, "topN": 3}})
+    text = out["text"]
+    block = text[text.index("[年度黄道吉日榜]"):].split("\n\n")[0].split("\n")
+    assert block[1] == "2027 年 · 婚嫁(不结合个人八字)"
+    assert block[2] == "| 公历 | 星期 | 农历 | 日干支 | 建除 | 值宿 | 黄黑道 | 评分 | 依据 |" and len(block) == 4 + 3
+    assert all(row.count(" | ") == 8 for row in block[4:])

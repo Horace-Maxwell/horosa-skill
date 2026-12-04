@@ -236,7 +236,7 @@ class CalendarMonthInput(FlexibleModel):
     # 以下三组喂给页面聚合快照的三个子模块（老黄历 / 通书择日 / 日子馆），纯前端推演、零后端往返。
     hour: int | None = Field(default=None, description="0–23 整点小时；影响 [时辰吉凶] 的当前时标记。")
     tongshu: dict[str, Any] | None = Field(default=None, description="通书 {school,event,liexiuUse,mingYear}；school 键见 guidance")
-    rizi: dict[str, Any] | None = Field(default=None, description="日子馆 {event, year, topN, persons:[{name,date,time,zone,gender,role}]}；给了 persons 才产 [日子馆·个性化择日]/[当事人八字]。")
+    rizi: dict[str, Any] | None = Field(default=None, description="日子馆 {event, year, topN, persons:[{name,date,time,zone,gender,role}]}；给 persons 出个性化择日，不给出 [年度黄道吉日榜]。")
 
     @model_validator(mode="before")
     @classmethod

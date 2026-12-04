@@ -36,7 +36,7 @@ class XuanshiInput(FlexibleModel):
     #   daily = 今日推送；summary = 全库统计；microchronology / decade_omens / facets /
     #   events_meta = 编年细化 / 十年灾异 / 分面计数 / 列表页元数据。
     # 其余五个检索工具的检索词都叫 query：写成 query 曾被静默忽略、回「命中 0 条」（审计 S-18）。照收、不进广告层。
-    ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"query"})
+    ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"query", "dynasties", "techniques", "histories"})
 
     action: str | None = "search"
     q: str | None = Field(default=None, description="全文检索词（事件/人物/术数名皆可）。")
@@ -47,6 +47,10 @@ class XuanshiInput(FlexibleModel):
     technique: str | None = Field(default=None, description="术数门类过滤（如 占星 / 相术 / 卜筮）。")
     history: str | None = Field(default=None, description="史书过滤（如 新唐书 / 晋书）。")
     evidence: str | None = Field(default=None, description="证据等级过滤。")
+    # 上游 v3.16.0 search_xuanshi 多值筛选（events / search；任一命中即算，给了多值就不看对应的单值键；各 ≤12 项）。
+    dynasties: list[str] | None = Field(default=None, max_length=12, description="多个朝代 / 语料（任一命中即算；给了就不看 dynasty）。")
+    techniques: list[str] | None = Field(default=None, max_length=12, description="多个术数门类（任一命中即算）。")
+    histories: list[str] | None = Field(default=None, max_length=12, description="多部史书 / 典籍（任一命中即算）。")
     omen: str | None = Field(default=None, description="天象类（日食/彗孛/流星…）：celestial/term_profile/microchronology。")
     source: str | None = Field(default=None, description="天象出处过滤（celestial 用）。")
     year_from: int | None = Field(default=None, description="天象起始公历年（可负=公元前）。")
@@ -290,6 +294,13 @@ class SkyAtInput(FlexibleModel):
     fixedStars: bool | None = Field(default=None, description="add the fixed-star set")
     brightestStars: int | None = Field(default=None, description="add N brightest stars (0–60)")
     visibleOnly: bool | None = Field(default=None, description="stars above horizon only")
+    # 上游 v3.16.0 sky_at 三项（不进 tools/list 广告层——预算；值域写在指引里）：
+    center: str | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True},
+                               description="geo 地心（缺省）| helio 日心 | moon 月心 | mercury…pluto 各行星心")
+    find: dict[str, Any] | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True},
+                                        description="天象搜索 {kind: azimuth|solarEclipse|lunarEclipse, body, targetAz, days, count}")
+    stars: list[str] | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True},
+                                    description="指名查的恒星（中文星名 / 英文专名 / HR 编号，≤12）")
     gpsLat: float | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True})
     gpsLon: float | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True})
     pos: str | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True})

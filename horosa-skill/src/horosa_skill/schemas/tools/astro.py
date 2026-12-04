@@ -230,6 +230,7 @@ class GuoLaoInput(BirthInput, _AscRaModeKnob):
         "guolaoNodeMode", "guolaoTrueSolarTime", "guolaoNodeType", "guolaoLilithType",
         "guolaoAyanamsa", "guolaoTuibianMethod", "guolaoGufaPrecess", "guolaoEqTropicalAnchor",
         "guolaoLimitYearBoundary", "guolaoAspects", "guolaoAspectOrbs", "guolaoHiddenPlanets",
+        "guolaoElectionWheel", "guolaoEleDynMode", "guolaoEleZiZheng", "guolaoElePlate", "guolaoEleLifeMode", "guolaoEleZuoShan",
     })
     # 宿度制（上游 GuoLaoChartStyle.js:19 缺省 0 荀爽距星——v3.13.0 由 2 改；值域 guolaoData.SU28_MODE_LABEL 0–8）。BirthInput 那个是 bool
     # （宿占用），这里放宽成 int —— 2–8 此前被 pydantic 拒；旧 true/false 照后端 parseSu28Mode 解释为 1/0。
@@ -260,6 +261,14 @@ class GuoLaoInput(BirthInput, _AscRaModeKnob):
     guolaoTrueSolarTime: str | None = Field(default=None, description="报时星太阳时：true 真太阳时（缺省）| mean 平太阳时 | off 钟表时。")
     guolaoNodeType: str | None = Field(default=None, description="罗计取法：mean 平交点（缺省）| true 真交点。")
     guolaoLilithType: str | None = Field(default=None, description="月孛取法：mean 平远地点（缺省）| true 真远地点。")
+    # 上游 v3.16.0 [天星择日双轮]（挂载齿轮「天星择日」组，astroFields.js:490-505）：择时时刻 = 流年时刻（moiraTransitDate/Time）。
+    # headless 无「七政页停在双轮盘式」这一页面状态 → 只在 guolaoElectionWheel=1 时出；其余各项空 = 上游七政页出厂值。
+    guolaoElectionWheel: int | bool | str | None = Field(default=None, description="[天星择日双轮] 段：1 出 / 0 不出（缺省不出）。")
+    guolaoEleDynMode: str | None = Field(default=None, description="双轮动盘：horizon 地平动盘（缺省）| quick 黄道动盘。")
+    guolaoEleZiZheng: str | None = Field(default=None, description="双轮子正：true 正北（缺省）| magnetic 磁北（WMM 自动求磁偏）。")
+    guolaoElePlate: str | None = Field(default=None, description="双轮二十四山盘：di 地盘（缺省）| tian 天盘 | ren 人盘。")
+    guolaoEleLifeMode: str | None = Field(default=None, description="双轮立命时刻：sunrise 日出（缺省）| noon 正午 | sunset 日落。")
+    guolaoEleZuoShan: float | str | None = Field(default=None, description="双轮座山度数（罗盘方位 0–359.99，缺省 0）。")
     guolaoAyanamsa: str | None = Field(default=None, description="恒星制岁差（仅宿度制 4）：47 制键，缺省郑氏。")
     guolaoTuibianMethod: str | None = Field(default=None, description="推变黄道术（仅宿度制 6）：jiyuan 纪元（缺省）| jintui 进退 | huiyuan 会圆。")
     guolaoGufaPrecess: int | bool | None = Field(default=None, description="古宿随岁差（仅宿度制 6）：0 钉死元时（缺省）| 1 东移。")
