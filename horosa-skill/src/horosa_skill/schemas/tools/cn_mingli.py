@@ -49,6 +49,8 @@ class ZiWeiBirthInput(FlexibleModel):
     childLimit: Any | None = _unadvertised()
     zhongxian: Any | None = _unadvertised()
     huoPan: Any | None = _unadvertised()
+    taijiPalace: Any | None = _unadvertised()   # v3.16.0 活盘太极点：配 huoPan=1，宫名（官禄 / 财帛 …），以该宫为新命宫逆布人事宫名
+    feihuaTable: Any | None = _unadvertised()   # v3.16.0 宫干飞化表：1 = 快照 [叠层] 加十二宫宫干四化飞入表
     qishuWei: Any | None = _unadvertised()
     borrowPalace: Any | None = _unadvertised()
     taiSuiRuGua: Any | None = _unadvertised()
@@ -234,7 +236,7 @@ class CalendarMonthInput(FlexibleModel):
     # 以下三组喂给页面聚合快照的三个子模块（老黄历 / 通书择日 / 日子馆），纯前端推演、零后端往返。
     hour: int | None = Field(default=None, description="0–23 整点小时；影响 [时辰吉凶] 的当前时标记。")
     tongshu: dict[str, Any] | None = Field(default=None, description="通书 {school,event,liexiuUse,mingYear}；school 键见 guidance")
-    rizi: dict[str, Any] | None = Field(default=None, description="日子馆 {event, year, topN, persons:[{name,date,time,zone,gender,role}]}；给了 persons 才产 [日子馆·个性化择日]/[当事人八字]。")
+    rizi: dict[str, Any] | None = Field(default=None, description="日子馆 {event, year, topN, persons:[{name,date,time,zone,gender,role}]}；给 persons 出个性化择日，不给出 [年度黄道吉日榜]。")
 
     @model_validator(mode="before")
     @classmethod

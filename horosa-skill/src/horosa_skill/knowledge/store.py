@@ -28,7 +28,7 @@ ASTRO_LABELS = {
     "North Node": "北交",
     "South Node": "南交",
     "Pars Fortuna": "福点",
-    "Pars Spirit": "灵点",
+    "Pars Spirit": "精神点",   # 上游 v3.16.0 AstroText：全站统一叫「精神点」（此前「灵点」）
     "Pars Venus": "爱点",
     "Pars Mercury": "弱点",
     "Pars Mars": "勇点",
@@ -41,8 +41,7 @@ ASTRO_LABELS = {
     "Pars Wedding [Female]": "婚姻点（女性）",
     "Pars Sons": "子嗣点",
     "Pars Diseases": "灾厄点",
-    "Pars Life": "生命点",
-    "Pars Radix": "光耀点",
+    # 上游 v3.16.0：「希腊点释义挂对点」——生命点 / 光耀点此前挂的其实是擢升点 / 根基点的释义，悬停知识里这两条已撤（没有正确的条目可读）。
     "Aries": "牡羊",
     "Taurus": "金牛",
     "Gemini": "双子",
@@ -839,7 +838,7 @@ _RELEVANCE_SPAN = 30.0  # 相关度压进 [0, 30)：档内按相关度排，永�
 TERM_ALIASES: dict[str, str] = {
     "firdaria": "法达星限", "profection": "小限法", "solar return": "太阳返照",
     "lunar return": "月亮返照", "solar arc": "太阳弧", "primary direction": "主限法", "secondary progression": "推运",
-    "zodiacal releasing": "黄道星释", "lot of fortune": "幸运点", "lot of spirit": "精神点", "lot of marriage": "婚姻点",
+    "zodiacal releasing": "黄道星释", "lot of fortune": "福点", "lot of spirit": "精神点", "lot of marriage": "婚姻点",
     "composite": "组合盘", "davison": "时空中点盘", "relocation": "异地重置盘", "draconic": "龙盘", "decans": "三十六旬",
     "orb": "容许度", "whole sign": "整宫", "house system": "分宫制", "transits": "流年法", "mundane": "世俗盘",
     "tropical": "回归黄道", "sidereal": "恒星黄道", "ephemeris": "星历", "decennials": "十年大运", "distributions": "界推运",
@@ -861,7 +860,10 @@ CURATED_TERM_ALIASES: dict[str, str] = {
 # 同一个东西上游两处叫法不同（审计 O-08）：工具正文 / 工具说明叫「黄道释放」（astroAiSnapshot.js），手册叫「黄道星释」。
 # 检索时把左边换成右边（右边是手册章名）；两边都是上游原文，不是 skill 编的。
 # 后两条：导出登记表的技法名 → 本技法手册名（对照层守卫 tests/test_fix314_knowledge_terms.py：每个技法名都得搜得到）。
-CJK_TERM_ALIASES: dict[str, str] = {"黄道释放": "黄道星释", "七政四余·张果": "七政四余", "印度律盘": "印度占星"}
+# 上游 v3.16.0 把希腊点叫法统一（「幸运点」→「福点」、Radix「本源点」→「光耀点」），新语料里旧名一处都没有了；用户 / AI 照旧名问时
+# 换成新名（右边是新语料里的条目名）。
+CJK_TERM_ALIASES: dict[str, str] = {"黄道释放": "黄道星释", "七政四余·张果": "七政四余", "印度律盘": "印度占星",
+                                    "幸运点": "福点", "本源点": "光耀点"}
 
 
 def _apply_term_aliases(query: str) -> tuple[str, list[tuple[str, str]]]:
@@ -1199,7 +1201,8 @@ def rewrite_query(query: str) -> str | None:
 
     search_knowledge 只在原句命中太少时才改写；这里给评测与测试一个不依赖命中数的入口（contracts/knowledge_question_rewrite.json）。"""
     aliased, used = _apply_term_aliases(query)
-    if used:  # 英文已经换成语料里的中文词：不再切（「主限法」切开只会变成「主限」）
+    # 英文已经换成语料里的中文词：不再切（「主限法」切开只会变成「主限」）。中文旧名换新名（「幸运点在哪里看」→「福点在哪里看」）照常切。
+    if any(re.search(r"[a-z]", source) for source, _ in used):
         return aliased
     corpus = search_docs()
     whole_query = retrieval.normalize(aliased)

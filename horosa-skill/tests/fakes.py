@@ -1936,6 +1936,9 @@ class FakeJsClient(HorosaJsEngineClient):
             # meta 与真工具同形（tools/mundaneCards.js settingsCheck：rulesetConfig 缺省 modern 的查名）。
             meta = {"ruleset": "modern", "rulesetLabel": "现代(Carter–Campion)", "orbSchemeLabel": None, "ingressRuleLabel": None}
             return {"tool": "mundane_cards", "data": {"ok": True, "jobs": jobs_out, "meta": meta}}
+        if tool_name == "jinkou_yuejiang":
+            # 上游 v3.16.0 fetchJinKouPan 的自动月将：离线桩不算（回空 = ken 照旧按 jiedelta 自取，与 v3.15 请求同形）
+            return {"data": {"ok": True, "yueJiang": ""}}
         raise AssertionError(f"Unexpected local tool: {tool_name}")
 
 

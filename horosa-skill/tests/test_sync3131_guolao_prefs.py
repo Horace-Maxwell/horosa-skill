@@ -51,7 +51,9 @@ def _rows(chart: dict, aspect_set=_DEFAULT_SET, orbs: dict | None = None, hidden
     """按上游 computeMoiraAspectPairs 公式独立复算 [相位] 表体（不读 vendored JS）。hidden = 盘面标签。"""
     orbs = orbs or {}
     prefer_lon = chart.get("displayCoord") == "ecliptic"
-    objs = {o["id"]: o for o in chart["objects"] if isinstance(o, dict)}
+    # 上游 v3.16.0：缺省「北计南罗」把两交点 id 对调后再算（applyGuolaoNodeMode），见 test_sync3131_guolao._expected_rows。
+    swap = {"North Node": "South Node", "South Node": "North Node"}
+    objs = {swap.get(o["id"], o["id"]): o for o in chart["objects"] if isinstance(o, dict)}
     items = []
     for pid, cn in _PLANET_ORDER:
         obj = objs.get(pid)
@@ -159,7 +161,7 @@ def test_hidden_planets_drop_out_of_the_aspect_table(tmp_path) -> None:
     assert body[2:] == _rows(_CHART, hidden=("月", "日", "罗"))
     for row in body[2:]:
         cells = [cell.strip() for cell in row.strip("|").split("|")]
-        assert not {"日", "月", "北交"} & {cells[0], cells[2]}, row
+        assert not {"日", "月", "罗睺"} & {cells[0], cells[2]}, row
     # 只改 [相位]：其余各段（含 [起盘信息]，上游不印设置行）逐字同缺省。
     assert _without_aspects(env.data["snapshot_text"]) == _without_aspects(GUOLAO_FIX["live_snapshot_text"])
 

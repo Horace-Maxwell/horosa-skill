@@ -23,6 +23,12 @@ _GEO_GNAME = {
     "reconciler_mode": {"judge_querent_significator": "调和者=判官⊕问者指示星"},
     "mark_style": {"lines": "记号=线形", "bindu": "记号=点线", "tablets": "记号=开合片"},
     "direction": {"RTL": "书写=自右向左"},
+    # 上游传本对齐新增三表（图形入宫三式 / 上升三源 / 起卦诸法；v3.16.0 起卦诸法补「时间起卦」）。此前只镜像了前六表 ——
+    # 四正入宫 / 法官之图上升 / 掷骰等起卦法的盘，快照里不写所用之法。
+    "house_placement": {"angular": "入宫=四正入宫(四果宫取合成卦)", "golden_dawn": "入宫=近世学派置换"},
+    "asc_source": {"fresh_points": "上升=另起四行点", "judge_figure": "上升=取法官之图"},
+    "cast_method": {"numbers": "起卦=报数(十六数奇偶定爻)", "time": "起卦=时间起卦(起卦时刻定盘)", "dice": "起卦=掷骰子", "coins": "起卦=抛硬币",
+                    "sand": "起卦=沙痕点点", "tablets": "起卦=掷片"},
 }
 _GEO_PARITY_SCOPE = {"shield16": "全盘十六图", "mothers": "四母", "houses12": "十二宫"}
 _GEO_PZH = {"Sun": "日", "Moon": "月", "Mercury": "水", "Venus": "金", "Mars": "火", "Jupiter": "木", "Saturn": "土", "NorthNode": "龙头", "SouthNode": "龙尾"}
@@ -107,6 +113,8 @@ def _build_geomancy_snapshot_text(response: dict[str, Any]) -> str:
         tb.append(f"流派={_GEO_TRAD.get(reading['profileId'], reading['profileId'])}")
     if reading.get("zodiacSystem") == "planetary":
         tb.append("黄道=行星归属体系")
+    if reading.get("zodiacSystem") == "planetary_alt":
+        tb.append("黄道=行星归属·乙(另一传本对应表)")
     if reading.get("readingScope") and reading.get("readingScope") != "L3":
         tb.append(f"范围={reading['readingScope']}")
     gs = reading.get("settings") if isinstance(reading.get("settings"), dict) else {}
@@ -120,6 +128,8 @@ def _build_geomancy_snapshot_text(response: dict[str, Any]) -> str:
         tb.append("不取调和者")
     if gs.get("halt_enabled") is False:
         tb.append("不启用首母中止")
+    if gs.get("planetary_chart") is True:
+        tb.append("另起行星地占盘")
     if tb:
         info.append(f"传本设置：{'、'.join(tb)}")
 

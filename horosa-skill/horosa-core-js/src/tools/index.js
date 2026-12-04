@@ -52,6 +52,7 @@ const TOOL_RUNNERS = {
   qimen: lazy('./qimen.js', 'runQimen'),
   taiyi: lazy('./taiyi.js', 'runTaiyi'),
   jinkou: lazy('./jinkou.js', 'runJinkou'),
+  jinkou_yuejiang: lazy('./jinkou.js', 'runJinkouAutoYueJiang'),  // 上游 v3.16.0 fetchJinKouPan：自动月将本地算好随 ken 请求带过去
   liureng: lazy('./liureng.js', 'runLiureng'),
   liuyao: lazy('./liuyao.js', 'runLiuyao'),
   bazi_geju: lazy('./baziGeju.js', 'runBaziGeju'),
@@ -74,6 +75,7 @@ const TOOL_RUNNERS = {
   horary: lazy('./horary.js', 'runHoraryTool'),
   election: lazy('./election.js', 'runElectionTool'),
   guolao_moira: lazy('./guolaoMoira.js', 'runGuolaoMoira'),
+  guolao_election: lazy('./guolaoElection.js', 'runGuolaoElectionSection'),   // 七政 [天星择日双轮]（上游 v3.16.0）
 };
 
 export function listTools() {

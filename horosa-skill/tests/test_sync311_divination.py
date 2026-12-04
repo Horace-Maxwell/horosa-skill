@@ -424,6 +424,25 @@ def test_qizhengzeri_scan_sends_the_keys_the_backend_reads(tmp_path) -> None:
     assert env.ok is False and env.error.code == "tool.qizhengzeri_bad_su28mode"
 
 
+def test_qizhengzeri_scan_sends_node_mode_v316(tmp_path) -> None:
+    """上游 v3.16.0 七政择日「罗计南北」nodeMode（QizhengZeriMain.js:35,239；qizheng_election_scan.py 读它）：
+    页面出厂北计南罗；展示盘同跟 guolaoNodeMode（zeriPageCalibre.qizhengWorkbenchToRecord）；guolaoNodeMode 作别名；
+    越界结构化报错。负向对照：未移植时扫描请求里根本没有 nodeMode 键。"""
+    client = RecordingClient()
+    service = _service(tmp_path, client)
+    seen = _capture_base_calls(service)
+    _run(service, "qizhengzeri", _zeri("qizhengzeri"))
+    assert client.endpoints("/qizhengelectionscan/scan")[-1]["nodeMode"] == "northKetuSouthRahu"
+    assert seen[-1][1]["guolaoNodeMode"] == "northKetuSouthRahu"
+    _run(service, "qizhengzeri", _zeri("qizhengzeri", options={"nodeMode": "northRahuSouthKetu"}))
+    assert client.endpoints("/qizhengelectionscan/scan")[-1]["nodeMode"] == "northRahuSouthKetu"
+    assert seen[-1][1]["guolaoNodeMode"] == "northRahuSouthKetu"
+    _run(service, "qizhengzeri", _zeri("qizhengzeri", guolaoNodeMode="northRahuSouthKetu"))
+    assert client.endpoints("/qizhengelectionscan/scan")[-1]["nodeMode"] == "northRahuSouthKetu"
+    env = service.run_tool("qizhengzeri", {**_zeri("qizhengzeri", nodeMode="south"), "agent_confirmed_settings": True}, save_result=False)
+    assert env.ok is False and env.error.code == "tool.qizhengzeri_bad_nodemode"
+
+
 def test_indiazeri_scan_sends_ayanamsa_and_node_type(tmp_path) -> None:
     """IndiaScanContext 读 ayanamsa（缺省 lahiri）/nodeType（india_election_scan.py:71-72）；indiaAyanamsa 为同词表别名。
     负向对照：旧 runner 只发 indiaAyanamsa（后端不读 → 恒 Lahiri）、不发 nodeType。"""

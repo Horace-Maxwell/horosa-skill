@@ -7,7 +7,7 @@ import { buildTaiyiSnapshotText } from '../../taiyi/TaiYiCalc.js';
 import { sanChuanRelationSnapshotLines } from '../../liureng/LRSanChuanRelationMini.js';   // 三传递生递克/徽记单源(三式同步)
 import { XIAO_JU_REFERENCE_TAB_KEYS, buildOverviewReferenceText, buildReferenceDocumentText, buildLiuRengSnapshotText } from '../../liureng/LiuRengMain.js';
 import { BAGONG_PALACE_ORDER, buildQimenBaGongPanelData, BAGONG_PALACE_NAME } from '../../dunjia/DunJiaBaGongRules.js';
-import { buildDunJiaSnapshotText, jiGanLines, tuiYanLines } from '../../dunjia/DunJiaCalc.js';
+import { buildDunJiaSnapshotText, jiGanLines, tuiYanLines, anGanLines } from '../../dunjia/DunJiaCalc.js';
 import { jianChuLines } from '../../utils/jianChu.js';
 import { buildSanShiZiweiSihuaSnapshotLines } from '../SanShiZiWeiSihua.js';
 import { normalizeTimeAlg, getTimeAlgLabel, fmtDirect, fmtSolar, fmtLunar } from './format.js';
@@ -85,10 +85,12 @@ export function buildSanShiUnitedSnapshotText(data){
 		`月将：${yuejiang}`,
 		// 封局 / 四柱空亡随开关入快照(缺省关=不产行,字节不变)
 		...(dunjia.fengJu ? ['奇门封局：已封局'] : []),
-		// 寄干 / 推演 / 十二建星随开关入快照(缺省关=不产行,字节不变;行与奇门页同一份)
+		// 暗干(含暗支)/ 寄干 / 推演 / 十二建星随开关入快照(缺省关=不产行,字节不变;行与奇门页同一份)。
+		// 暗干此前漏了:盘面画着暗干、左栏可选,AI 导出 / 挂载 / 报告却看不到
+		...anGanLines(dunjia.anGan, dunjia.anZhi, dunjia.options && dunjia.options.anGanModeLabel),
 		...jiGanLines(dunjia.jiGan),
 		...tuiYanLines(dunjia.tuiYan),
-		...(options && options.showJianChu ? jianChuLines(dunjia.ganzhi, dunjia.dateStr) : []),
+		...(options && options.showJianChu ? jianChuLines(dunjia.ganzhi, dunjia.dateStr, dunjia.zone) : []),
 		...(dunjia.allKong ? [`四柱空亡：年空${safe(dunjia.allKong.年空, '—')}、月空${safe(dunjia.allKong.月空, '—')}、日空${safe(dunjia.allKong.日空, '—')}、时空${safe(dunjia.allKong.时空, '—')}`] : []),
 	]);
 	if(taiyi){

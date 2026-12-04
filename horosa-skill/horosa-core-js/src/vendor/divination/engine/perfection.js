@@ -138,25 +138,37 @@ export function sequenceFuturePerfect(facts, a, b){
 
 // 完成度三分（3 大征象：上升星/月亮/事件守护星，免受 凶/逆/燃/陷 的数量）
 // opts.exemptCombust(可选):燃烧豁免的征象星键(合日即所求时不因燃烧判不安全);缺省=现状。
+// 三分是按「职位」分的:命主、月亮、事项主各占一份。同一颗星身兼两职(命主 = 事项主;或问者改由月亮代表)时,
+// 这颗星的状态就是两职的状态 —— 安全则两份都成、不安全则两份都失;只按不同的星数会让这类盘永远到不了「全成」、
+// 一颗安全一颗不安全时又分不出哪颗是主,整体偏向判不成。证词只出一条(按档位),不会因此重复计分。
+// safe / unsafe 列的是不同的星(各一次);count / total 数的是职位。身兼两职时另带 sharedStar。
+export const THIRDS_SHARED_NOTE = '同一颗星身兼两职，按职位各计一份：它安全，两份都算安全；不安全，两份都不算';
 export function completionThirds(facts, sigKeys, opts){
 	const safe = [];
 	const unsafe = [];
 	const exempt = (opts && Array.isArray(opts.exemptCombust)) ? opts.exemptCombust : [];
-	sigKeys.filter(Boolean).forEach((k) => {
+	const given = sigKeys.filter(Boolean);
+	const keys = given.filter((k, i) => given.indexOf(k) === i);
+	const okOf = {};
+	keys.forEach((k) => {
 		const p = facts.planets[k];
 		if(!p) return;
 		const ok = !p.retro && (p.combustion !== 'combust' || exempt.indexOf(k) >= 0) && p.dignityScore > -4;
+		okOf[k] = ok;
 		(ok ? safe : unsafe).push(k);
 	});
-	const n = safe.length;
-	const total = safe.length + unsafe.length;
+	const roles = given.filter((k) => Object.prototype.hasOwnProperty.call(okOf, k));
+	const n = roles.filter((k) => okOf[k]).length;
+	const total = roles.length;
 	let fraction = 'none';
 	if(total > 0){
 		if(n === total && total >= 3) fraction = 'all';
 		else if(n >= 2) fraction = '2/3';
 		else if(n === 1) fraction = '1/3';
 	}
-	return { safe, unsafe, count: n, total, fraction };
+	const out = { safe, unsafe, count: n, total, fraction };
+	if(keys.length < given.length){ out.sharedStar = true; out.stars = safe.length + unsafe.length; }
+	return out;
 }
 
 // 主分析：sigA=问卜者征象星, sigB=事项征象星
@@ -166,6 +178,14 @@ export function analyzePerfection(facts, sigA, sigB, opts){
 	const result = { perfects: false, method: null, translator: null, collector: null, ease: null, byWhom: null, destroyed: false, destruction: null, detail, aspect: null };
 	if(!sigA || !sigB || !facts.planets[sigA] || !facts.planets[sigB]){
 		detail.push('征象星不全，无法判断完成法。');
+		return result;
+	}
+	// 同主一星(命主 = 事项主,同一颗星):完成法问的是「两颗征象星」怎样接通。一颗星不能与自己成相,
+	// 也谈不上谁替它传光、它和自己汇集到第三星、它与自己互容 —— 不以两星成相论,直接返回:
+	// 不判成、不判破,也没有入相腿可折应期(旧码会把同一颗星的入相当成「汇集」双腿,判成并按假腿出应期)。
+	if(sigA === sigB){
+		result.sameSignificator = true;
+		detail.push(`同主一星：不以两星成相论 —— 命主与事项主同为 ${cn(sigA)}，一颗星不能与自己成相、传光或汇集，完成法不适用；看这颗星本身的状态与月亮。`);
 		return result;
 	}
 	const pA = facts.planets[sigA];

@@ -254,6 +254,9 @@ export function guaNumberBySchool(triName, school) {
 }
 
 // ── 汇总:据四柱+流派+刻制 产出完整框架 model ──
+// 双胞胎三分的写法(盘面标签与快照同一张表)
+export const TWIN_FEN_LABEL = Object.freeze({ off: '', shang: '上分', zhong: '中分', xia: '下分' });
+
 export function buildTiebanFramework(fourPillars, opts = {}) {
 	if (!fourPillars || !fourPillars.year || !fourPillars.month || !fourPillars.day || !fourPillars.hour) return null;
 	const school = opts.school === 'north' ? 'north' : 'south';
@@ -291,6 +294,9 @@ export function buildTiebanFramework(fourPillars, opts = {}) {
 		piduan: PIDUAN_ORDER,
 		subsystems: SUBSYSTEMS,
 		taixuanTable: { gan: TAIXUAN_GAN, zhi: TAIXUAN_ZHI },
+		// 双胞胎三分 / 过房养子(§11.6):只是标注 —— 条文按哪一分、按过房对条去查,框架本身不改
+		twinFen: TWIN_FEN_LABEL[opts.twinFen] ? opts.twinFen : 'off',
+		guofang: opts.guofang === true || opts.guofang === 1 || opts.guofang === '1',
 	};
 }
 
@@ -301,6 +307,8 @@ export function buildTiebanFrameworkSnapshot(fw) {
 	lines.push('[框架·流派刻制]');
 	lines.push(`流派:${fw.schoolInfo.label}(主算柱 ${fw.schoolInfo.zhuGan}·卦数偏好 ${fw.schoolInfo.guaPref}·条文 ${fw.schoolInfo.tiaowen})`);
 	lines.push(`刻制:${fw.keSystemInfo.label}(${fw.keSystemInfo.note})　三元:${fw.sanyuanLabel}`);
+	if (fw.twinFen && TWIN_FEN_LABEL[fw.twinFen]) lines.push(`双胞胎:${TWIN_FEN_LABEL[fw.twinFen]}(条文按这一分查)`);
+	if (fw.guofang) lines.push('过房 / 养子:是(六亲条文按过房对条)');
 	lines.push('');
 	lines.push('[框架·考刻六亲]');
 	lines.push('起卦诀:考时定刻用乾坤,乾为父兮母为坤。二十四条明日月,八刻天干又一村。');

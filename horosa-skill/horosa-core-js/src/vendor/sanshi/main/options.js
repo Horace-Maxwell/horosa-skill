@@ -1,7 +1,7 @@
 // 三式合一页:常量表与左栏选项(地支 / 天干序、盘环布局、奇门 / 六壬 / 太乙选项、页面设置登记、重算键、尺寸与延迟)。
 // 从 SanShiUnitedMain.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import * as AstroConst from '../sanshiAstroConst.js';
-import { migrateLegacyQimenSchool, TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS, PAIPAN_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, QIJU_METHOD_OPTIONS, SCHOOL_OPTIONS, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, ZHIRUN_LEAP_OPTIONS, GODS_PRESET_OPTIONS, JIGONG_MODE_OPTIONS, ANGAN_MODE_OPTIONS, SHIFT_ZHIFU_OPTIONS, YEARJIA_JU_OPTIONS, DAYJIA_JU_OPTIONS, KEJIA_FENDUN_OPTIONS, JINHAN_MENPAI_OPTIONS } from '../../dunjia/DunJiaCalc.js';
+import { migrateLegacyQimenSchool, TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS, PAIPAN_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, QIJU_METHOD_SHIJIA_OPTIONS, SCHOOL_OPTIONS, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, ZHIRUN_LEAP_OPTIONS, GODS_PRESET_OPTIONS, JIGONG_MODE_OPTIONS, ANGAN_MODE_OPTIONS, SHIFT_ZHIFU_OPTIONS, YEARJIA_JU_OPTIONS, DAYJIA_JU_OPTIONS, KEJIA_FENDUN_OPTIONS, JINHAN_MENPAI_OPTIONS } from '../../dunjia/DunJiaCalc.js';
 import { definePageSettings } from '../../utils/pageSettingsStore.js';
 import { TAIYI_STYLE_OPTIONS, TAIYI_ACCUM_OPTIONS } from '../../taiyi/core/TaiYiCore.js';
 import { TIME_BASIS_OPTIONS as TAIYI_TIME_BASIS_OPTIONS } from '../../taiyi/TaiYiCalc.js';
@@ -291,7 +291,7 @@ export const SANSHI_PAGE_SETTINGS = definePageSettings('horosa.sanshi.settings.v
 	yueJiaQiJuType: { def: 0, oneOf: optVals(YUEJIA_QIJU_OPTIONS) },
 	// 候选随排盘体例增减(时家 / 刻家 5 档,其余 2 档),全集固定。阴盘(报数定局)离不开每一课的报数,不进候选(与奇门页同):
 	// 选了照常用,只是不记 —— 否则重开后标签写阴盘、报数是空的,实际按拆补起局
-	qijuMethod: { def: 'zhirun', oneOf: optVals(QIJU_METHOD_OPTIONS).filter((v)=>v !== 'shuzi') },
+	qijuMethod: { def: 'zhirun', oneOf: optVals(QIJU_METHOD_SHIJIA_OPTIONS).filter((v)=>v !== 'shuzi') },
 	school: { def: '转盘', oneOf: optVals(SCHOOL_OPTIONS) },
 	kongMode: { def: 'day', oneOf: optVals(KONG_MODE_OPTIONS) },
 	yimaMode: { def: 'day', oneOf: optVals(MA_MODE_OPTIONS) },

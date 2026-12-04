@@ -23,3 +23,10 @@ export function getYanqinSettings() { return _settings; }
 export function setYanqinSchool(school) { _settings = applyPreset(school); emit(); }
 export function setYanqinSwitch(key, value) { _settings = setOption(_settings, key, value); emit(); }
 export function subscribeYanqin(fn) { _subs.add(fn); return () => { _subs.delete(fn); }; }
+
+// 右栏「拆字」「宿曜」两个子页的本次输入(报数 / 笔顺、本命宿 / 对方本命宿):是每一次推演的输入、不落盘;
+// 只在用户亲手改过之后才记(子页初始的示例值不算),供页面快照的 [演法·拆字] / [演法·宿曜] 两段取用。
+let _inputs = {};
+export function getYanqinInputs() { return _inputs; }
+export function setYanqinInputs(patch) { _inputs = { ..._inputs, ...(patch || {}) }; _subs.forEach((fn) => { try { fn(); } catch (e) { /* ignore */ } }); }
+export function __resetYanqinInputsForTests() { _inputs = {}; }

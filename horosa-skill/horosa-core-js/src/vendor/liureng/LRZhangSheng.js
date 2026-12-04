@@ -375,6 +375,56 @@ export const ZhangSheng = {
 
 
 }
+// ── 十二长生取法:五行长生(现有缺省)与十干长生 ──
+// 十干长生依《三命通会》卷二〈论天干阴阳生死〉:「阳生阴死,阳死阴生,循环逆顺」—— 阳干从长生位顺行十二宫,
+// 阴干从各自长生位逆行;甲生亥、乙生午、丙戊生寅、丁己生酉、庚生巳、辛生子、壬生申、癸生卯。
+// 注意十干法里戊随丙生寅、己随丁生酉,与六壬五行长生「土随水生申」不同;《滴天髓》另有「阳生阴死,其论勿执」,两说并存,缺省仍是五行长生。
+// 六壬 / 金口诀两页与 AI 无头重算同用这一组函数(查表键可以是五行,也可以是天干)。
+export const ZHANGSHENG_GANS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+const ZS_ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+const GAN_SHENG_ZHI = { 甲: '亥', 乙: '午', 丙: '寅', 丁: '酉', 戊: '寅', 己: '酉', 庚: '巳', 辛: '子', 壬: '申', 癸: '卯' };
+const GAN_WUXING = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
+export function isZhangShengGanKey(key){
+	return GAN_SHENG_ZHI[`${key || ''}`] !== undefined;
+}
+// 某取法(五行或天干)在某长生位落哪一支
+export function zhangShengBranchOf(key, phase){
+	const k = `${key || ''}`;
+	if(isZhangShengGanKey(k)){
+		const pi = ZSList.indexOf(phase);
+		const s = ZS_ZHI.indexOf(GAN_SHENG_ZHI[k]);
+		if(pi < 0 || s < 0){ return ''; }
+		const yang = ZHANGSHENG_GANS.indexOf(k) % 2 === 0;
+		return ZS_ZHI[((s + (yang ? pi : -pi)) % 12 + 12) % 12];
+	}
+	return (ZhangSheng.wxphase[`${k}_${phase}`]) || '';
+}
+// 某取法在某支是哪一个长生位(反查)
+export function zhangShengPhaseOf(key, branch){
+	for(let i = 0; i < ZSList.length; i++){
+		if(zhangShengBranchOf(key, ZSList[i]) === branch){ return ZSList[i]; }
+	}
+	return '';
+}
+// 下拉 / 快照的取法名:五行原样;天干写「十干·乙(阴逆)」
+export function zhangShengKeyLabel(key){
+	const k = `${key || ''}`;
+	if(isZhangShengGanKey(k)){ return `十干·${k}（${ZHANGSHENG_GANS.indexOf(k) % 2 === 0 ? '阳顺' : '阴逆'}）`; }
+	return k;
+}
+// 表名 / 取象卡里的短名:天干写「乙干」(免得「乙十二长生」读成乙木),五行原样
+export function zhangShengKeyShort(key){
+	const k = `${key || ''}`;
+	return isZhangShengGanKey(k) ? `${k}干` : k;
+}
+// 存值 → 实际查表键:'auto' / 缺 = 随日干五行;'auto_gan' = 随日干本身(十干长生);其余为手选的五行或天干
+export function resolveZhangShengKey(choice, dayGan, fallback){
+	const g = `${dayGan || ''}`.charAt(0);
+	if(choice === 'auto_gan'){ return isZhangShengGanKey(g) ? g : (fallback || '土'); }
+	if(!choice || choice === 'auto'){ return GAN_WUXING[g] || fallback || '土'; }
+	return `${choice}`;
+}
+
 export const WANGXIANG_TABLE = {
 	'木': ['旺', '休', '囚', '死', '相'],
 	'火': ['相', '旺', '休', '囚', '死'],

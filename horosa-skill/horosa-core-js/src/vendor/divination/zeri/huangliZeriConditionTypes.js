@@ -5,7 +5,7 @@
 // summary,evaluate(day,params,ctx)→{pass,actual}};ctx=makeHuangliZeriEvalCtx(day)。
 // 一键一行 Tab 缩进(preflight 键集契约)。
 import { LunarUtil } from 'lunar-javascript';
-import { TONGSHU_TERMS, YONGSHI_YIJI_SYN, yongshiVerdict } from '../../calendar/tongshuData.js';
+import { TONGSHU_TERMS, YONGSHI_YIJI_SYN, yongshiVerdict, yongshiSelectable } from '../../calendar/tongshuData.js';
 // 通书五流派判定=通书页同函数(直调,主表修正择日自动跟);玄空 mingYear 缺省=天地判。
 import donggongDay from '../../tongshu/donggong.js';
 import { wutuForDate } from '../../tongshu/wutu.js';
@@ -27,7 +27,7 @@ export const HUANGLI_TERM_OPTIONS = (()=>{
 	const byName = new Map();
 	Object.keys(TONGSHU_TERMS).forEach((cat)=>{
 		(TONGSHU_TERMS[cat] || []).forEach((t)=>{
-			if(!t || !t.name){ return; }
+			if(!t || !t.name || !yongshiSelectable(t.name)){ return; }   // 日宜忌表不收的用事:宜含恒假、忌避恒真,不列
 			if(!byName.has(t.name)){ byName.set(t.name, []); order.push(t.name); }
 			const cats = byName.get(t.name);
 			if(cats.indexOf(cat) < 0){ cats.push(cat); }
@@ -59,7 +59,7 @@ const listHit = (list, values, mode)=>{
 };
 // 用事词命中经同义展开(与通书「用事裁决」yongshiVerdict 同一张 YONGSHI_YIJI_SYN):通书用事词表里
 // 开山 / 平整 / 立向 / 立契 / 造舟船 / 设醮 / 剃头 / 迁徙 在日宜忌表以异名出现(动土·起基 / 平治道涂 / 竖柱·上梁 / 立券 /
-// 造船 / 斋醮 / 理发 / 移徙),此前按字面命中 → 宜含恒假、忌不含恒真。酝酿在日宜忌表无同义条目(仍按字面)。
+// 造船 / 斋醮 / 理发 / 移徙),此前按字面命中 → 宜含恒假、忌不含恒真。酝酿在日宜忌表既无本名也无同义条目,不列入事项(YONGSHI_UNJUDGEABLE)。
 const expandTerm = (v)=>uniq([v].concat(YONGSHI_YIJI_SYN[v] || []));
 const termListHit = (list, values, mode)=>{
 	const set = new Set(list || []);

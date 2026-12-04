@@ -38,5 +38,7 @@ export function getNongliKey(nongli){
 		safe(nongli.time),
 		safe(nongli.jieqi),
 		safe(nongli.runyear),
+		// 随日界进位后的农历月日(阴盘·时间起局读它):旧缓存缺这一项、精算结果补上后要能认出「不是同一份」并重算
+		nongli.dayBoundaryLunar ? `${safe(nongli.dayBoundaryLunar.monthNum)}-${safe(nongli.dayBoundaryLunar.dayNum)}-${nongli.dayBoundaryLunar.leap ? 1 : 0}` : '',
 	].join('|');
 }

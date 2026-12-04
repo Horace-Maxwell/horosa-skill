@@ -2013,6 +2013,7 @@
     "spread": "string",
     "seed": "string",
     "seedMode": "string",
+    "cards": "array items={\"type\":\"string\"}",
     "options": "object",
     "agent_confirmed_settings": "boolean",
     "defaults_accepted": "boolean",

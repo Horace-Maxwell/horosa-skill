@@ -10,7 +10,7 @@ import {
  * 与盘面互补。后端响应里的 `pillars` 就是它要的四柱。
  *
  * payload: { pillars: [{key,ganzhi}…] 或 fourPillars: {year,month,day,hour}, birthYear, gender,
- *            tiebanSchool, tiebanKeSystem, tiebanKe }
+ *            tiebanSchool, tiebanKeSystem, tiebanKe, tiebanTwinFen, tiebanGuofang }
  * return : { text }
  *
  * 口径与上游无头挂载逐项相同（KinAstroMain.buildKinAstroSnapshotForFields :329-346）：
@@ -40,6 +40,9 @@ export function runTiebanFramework(payload) {
     ke,
     gender: source.gender !== undefined && source.gender !== null ? source.gender : '1',
     birthYear: Number(source.birthYear) || 0,
+    // 上游 v3.16.0 kinastro/main/snapshot.js 挂载键：双胞胎分 / 过房（缺省 off / 否，快照不多行）
+    twinFen: source.tiebanTwinFen,
+    guofang: source.tiebanGuofang,
   });
   if (!framework) {
     return {

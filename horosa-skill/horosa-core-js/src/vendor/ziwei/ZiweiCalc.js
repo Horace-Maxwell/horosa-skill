@@ -102,13 +102,14 @@ export function assembleNatalChart(ctx){
 	const lifeGanzi = houses[lifeIdx].ganzi;
 	const juInfo = coreWuxingJu(lifeGanzi.charAt(0), zi(lifeGanzi.charAt(1)));
 	const ju = juInfo.ju;
-	// 大限跨度:默认10年;钦天派 daxianSpan='ju' → 局数年(水二2…火六6)。
+	// 大限跨度:默认10年;daxianSpan='ju' → 局数年(水二2…火六6;出处待考,十二宫排完即止,不另编轮转)。
 	const span = ctx.daxianSpan === 'ju' ? ju : (ctx.daxianSpan || 10);
 	// 长生起法档:huo_tu=火土同宫(土五起寅);默认 shui_tu=水土同宫(现状零回归)
 	const csStart = zi((ctx.changshengStart === 'huo_tu' ? CHANGSHENG_START_HUO_TU : CHANGSHENG_START)[ju]);
 	// 长生顺逆档:always_forward=全顺行 —— 🔴 铁律:仅喂 phase 环,大限 direction 与
 	// 博士十二神仍用 fwd(阳男阴女律),此档绝不连坐运限方向。
-	const csFwd = ctx.changshengDirection === 'always_forward' ? true : fwd;
+	// gender=男顺女逆:《紫微斗数全书》卷二「安长生、沐浴……男命顺数、女命逆数」(不论年干阴阳)。
+	const csFwd = ctx.changshengDirection === 'always_forward' ? true : (ctx.changshengDirection === 'gender' ? male : fwd);
 	for(let i = 0; i < 12; i++){
 		const phaseIdx = csFwd ? (((i - csStart) % 12 + 12) % 12) : (((csStart - i) % 12 + 12) % 12);
 		houses[i].phase = CHANGSHENG_12[phaseIdx];
@@ -121,7 +122,7 @@ export function assembleNatalChart(ctx){
 		}else {
 			houses[i].direction = [10 * idx + ju, 10 * idx + ju + 9];
 		}
-		if(span !== 10){   // 钦天=局数年：跨度换 span，起虚岁仍 ju + span*k（k=大限序）
+		if(span !== 10){   // 局数年：跨度换 span，起虚岁仍 ju + span*k（k=大限序）
 			const k = fwd ? (idx === 0 ? 0 : 12 - idx) : idx;
 			houses[i].direction = [ju + span * k, ju + span * k + span - 1];
 		}
@@ -173,8 +174,8 @@ export function assembleNatalChart(ctx){
 	// (6) 年支系
 	// 「年马」与「年支起天马」逐支同位、本是同一颗星:tianmaBasis='year' 时只出天马,
 	// 否则同盘会出现两颗马星(且旧月马口径下位置常不同,用户一眼判「盘不对」)。
-	// 默认 month 档不受影响(此分支不触发),故既有盘与前后端字节零回归。
-	const tianmaBasisEarly = ctx.tianmaBasis || 'month';
+	// 缺省按生年支(《全书》卷二「安天马星诀 论本生年支」;Java 缺省盘同此);month = 月马档。
+	const tianmaBasisEarly = ctx.tianmaBasis || 'year';
 	Object.keys(STARS_YEAR_ZI).forEach((name)=>{
 		if(name === '年马' && tianmaBasisEarly === 'year'){ return; }
 		const def = STARS_YEAR_ZI[name];
@@ -257,7 +258,7 @@ export function assembleNatalChart(ctx){
 	}
 
 	// (16) 小限 age 1..100。口径单源=ziweiCore.xiaoxianClockwiseFor(ctx.xiaoxianMode 经 FORWARD 表进来):
-	// 默认'0'=男顺女逆,与 Java setupSmallDirection 字节一致(零回归);'1'=阳男阴女顺(中州)。
+	// 默认'0'=男顺女逆,与 Java setupSmallDirection 字节一致(零回归);'1'=阳男阴女顺、阴男阳女逆。
 	const xxStart = XIAOXIAN_START[yearZi];
 	if(xxStart){
 		const xs = zi(xxStart);
@@ -270,8 +271,7 @@ export function assembleNatalChart(ctx){
 	}
 
 	// (17) 命主 / 身主 / 斗君
-	// 命主取键两法:默认按命宫地支(经典法);year_branch=按生年支(Java /ziwei/birth 同源,
-	// ZiWeiChart.setup 用 StarsLifeMaster.get(yearZi))——双引擎对拍 Java 兼容档用。
+	// 命主取键两法:默认按命宫地支(《全书》卷二「安命主」;Java ZiWeiChart 缺省盘同此);year_branch = 按生年支(可选档)。
 	const lifeMaster = ctx.lifeMasterBy === 'year_branch'
 		? (LIFE_MASTER[yearZi] || LIFE_MASTER[z(lifeIdx)])
 		: (LIFE_MASTER[z(lifeIdx)] || LIFE_MASTER[yearZi]);
@@ -307,10 +307,14 @@ export function assembleNatalChart(ctx){
 //    以**天盘命宫**算好且 deriveSanPan 保留基盘命主;若在 deriveSanPan 之后按当前 lifeHouseIndex
 //    重算,会拿观察盘移过的命宫=错(命主不随三盘移是不变量,金标钉守)。幂等:同选项重复调用同值。
 export function applyLifeMasterOption(chart, lifeMasterBy){
-	// 🔴 默认(year_branch/缺省)恒 no-op —— Java 盘原值即生年支值,默认路径零改动(V2 基线钉着);
-	//    运行时「切回 year_branch」的恢复由 ZiWeiMain 交互监听显式做,不在此函数。
-	if(!chart || lifeMasterBy !== 'ming_branch'){ return chart; }
+	// Java 盘缺省即命宫支(《全书》「安命主」)。两档都就地按所选取值(运行时来回切也走这里):
+	// ming_branch / 缺省 → 命宫支;year_branch → 生年支。
+	if(!chart){ return chart; }
 	try{
+		if(lifeMasterBy === 'year_branch'){
+			if(chart.yearZi && LIFE_MASTER[chart.yearZi]){ chart.lifeMaster = LIFE_MASTER[chart.yearZi]; }
+			return chart;
+		}
 		const h = chart.houses && chart.houses[chart.lifeHouseIndex];
 		const zhi = h && h.ganzi ? `${h.ganzi}`.charAt(1) : '';
 		if(zhi && LIFE_MASTER[zhi]){ chart.lifeMaster = LIFE_MASTER[zhi]; }
@@ -350,8 +354,8 @@ export function deriveSanPan(tianChart, anchor){
 		...tianChart, houses: out,
 		lifeHouseIndex: newMingIdx,
 		wuxingJu: newJu, wuxingJuText: juInfo.juText, ziweiIndex: newZiwei,
-		// 命主保留基盘值(生年支口径,与 bodyMaster 一致):三盘只重排宫名/局/主星,命主是【生年属性】不随太极点移动;
-		// 若按新命宫支重算会致「切地盘/人盘→命主跳」(与亮度/切开关同类的误改坑)。
+		// 命主保留天盘值:三盘只重排宫名 / 局 / 主星,命主按天盘命宫支(或生年支档)取好后不随观察盘的太极点移动;
+		// 若按新命宫支重算会致「切地盘 / 人盘 → 命主跳」(与亮度 / 切开关同类的误改坑)。
 		lifeMaster: tianChart.lifeMaster,
 		sanPan: anchor,
 	};

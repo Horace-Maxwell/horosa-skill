@@ -136,7 +136,7 @@ Local end-to-end signals:
 | Check | Result |
 | --- | --- |
 | Callable tools | `119 / 119 ok=true` |
-| Engineering tests | `8201 / 8201 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
+| Engineering tests | `8233 / 8233 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
 | Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
@@ -668,7 +668,7 @@ cd horosa-skill
 uv sync
 uv run horosa-skill install
 uv run horosa-skill doctor                              # expect issues: []
-uv run pytest -q                                        # 8201 passed; live integration tests auto-skip when services are down
+uv run pytest -q                                        # 8233 passed; live integration tests auto-skip when services are down
 uv run python scripts/run_benchmark.py                  # HorosaBench: registry-locked cases + dispatch / export parity / knowledge
 uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export / persist / retrieve / dispatch
 ```
@@ -746,7 +746,7 @@ Issues, ideas in [Discussions](https://github.com/Horace-Maxwell/horosa-skill/di
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**: a self-hosted daily briefing agent that reads ~400 sources overnight and messages you one short, checked brief with links each morning.
 - **Horosa 星阙 desktop workstation**: [Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
-- **[UI-Evaluator](https://github.com/Horace-Maxwell/UI-Evaluator)**: an agent skill that reviews web interfaces
+- **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**: the whole UI and UX process for coding agents, with checks you can verify
 
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
 

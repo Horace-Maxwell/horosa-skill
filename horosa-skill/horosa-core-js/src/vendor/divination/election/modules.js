@@ -577,7 +577,8 @@ function radicalityModule(facts){
 	const findings = [];
 	let r = null;
 	const eff = effOf(facts);
-	try{ r = radicality(facts, eff ? { viaCombustaVariant: eff.viaCombustaVariant } : undefined); }catch(e){ r = null; }
+	// 月空随本次择日的空亡口径(与月亮模块 / 硬旗同一单源);此前没传,可判性读后端按全局口径的旗,与硬旗会说反
+	try{ r = radicality(facts, { ...(eff ? { viaCombustaVariant: eff.viaCombustaVariant } : {}), ...(vocOptsOf(facts) || {}) }); }catch(e){ r = null; }
 	if(r){
 		(r.ok || []).forEach((t) => findings.push(mkFinding('positive', t, 1)));
 		(r.warnings || []).forEach((w) => findings.push(mkFinding('negative', w.text, 1)));

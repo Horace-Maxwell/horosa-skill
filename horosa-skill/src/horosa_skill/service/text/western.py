@@ -36,6 +36,7 @@ _DIAL_IDS = (
 _DIAL_PLANETS = ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
 _DIAL_PERSONAL = {"Sun", "Moon", "Asc", "MC", "North Node", "South Node", "AriesPoint"}
 _DIAL_URANIAN = {"Cupido", "Hades", "Zeus", "Kronos", "Apollon", "Admetos", "Vulcanus", "Poseidon"}
+_DIAL_TNP = _DIAL_URANIAN   # 上游 isTnpFactor：天王星派八虚星算 TNP，白羊点不算
 
 
 def _dial_norm360(x: float) -> float:
@@ -188,20 +189,28 @@ def _dial_midpoint_list(points: list[dict[str, Any]], base: float = 90.0) -> lis
     return _tie_sort(out, lambda p: _dial_rank(p["hp"], p["ht"]), lambda p: p["lon"])
 
 
-def _dial_spiegel(points: list[dict[str, Any]], base: float = 90.0, orb: float = 1.0) -> list[dict[str, Any]]:
+def _dial_divides(whole: float, base: float) -> bool:
+    q = whole / base
+    return abs(q - round(q)) < 1e-9
+
+
+def _dial_spiegel(points: list[dict[str, Any]], base: float = 90.0, orb: float = 1.0, *, extended: bool = False) -> list[dict[str, Any]]:
+    # 上游 v3.16.0 spiegelContacts：extendedAxes = 15° 固定星座镜轴（k − λ，k ∈ 90 / 270），盘基整除 90° 时与基本轴重合不另列。
+    ext_forms: list[float] = [] if not extended or _dial_divides(90, base) else ([90.0] if _dial_divides(180, base) else [90.0, 270.0])
     out: list[dict[str, Any]] = []
     n = len(points)
     for i in range(n):
         for j in range(i + 1, n):
             a, b = points[i], points[j]
+            hp = a["id"] in _DIAL_PERSONAL or b["id"] in _DIAL_PERSONAL
+            ht = a["id"] in _DIAL_URANIAN or b["id"] in _DIAL_URANIAN
             sep = _dial_sep(_dial_antiscion(a["lon"]), b["lon"], base)
-            if sep > orb:
-                continue
-            out.append({
-                "a": a["id"], "b": b["id"], "sep": sep,
-                "hp": a["id"] in _DIAL_PERSONAL or b["id"] in _DIAL_PERSONAL,
-                "ht": a["id"] in _DIAL_URANIAN or b["id"] in _DIAL_URANIAN,
-            })
+            if sep <= orb:
+                out.append({"a": a["id"], "b": b["id"], "sep": sep, "hp": hp, "ht": ht})
+            for k in ext_forms:
+                sep_ext = _dial_sep(_dial_norm360(k - a["lon"]), b["lon"], base)
+                if sep_ext <= orb:
+                    out.append({"a": a["id"], "b": b["id"], "sep": sep_ext, "hp": hp, "ht": ht, "axis": "fixed15"})
     return _tie_sort(out, lambda p: _dial_rank(p["hp"], p["ht"]), lambda p: p["sep"])
 
 
@@ -471,6 +480,16 @@ def _build_germany_snapshot_text(
     objects = chart.get("objects") if isinstance(chart, dict) else []
     midpoints = germany_result.get("midpoints", []) if isinstance(germany_result, dict) else []
     aspects = germany_result.get("aspects", {}) if isinstance(germany_result, dict) else {}
+    # 上游 v3.16.0 buildGermanySnapshotText：showTnp=false（与 90° 盘「全链路 TNP 过滤」同）→ 八颗虚星不进中点表 / 中点相位 /
+    # 折叠盘 / 读数（白羊点照留）；缺省开 = 逐字节同旧。
+    hide_tnp = payload.get("showTnp") in (False, 0, "0", "false")
+    if hide_tnp:
+        midpoints = [m for m in midpoints or [] if not (isinstance(m, dict) and (m.get("idA") in _DIAL_TNP or m.get("idB") in _DIAL_TNP))]
+        aspects = {
+            k: [a for a in (v or []) if not (isinstance(a, dict) and (
+                ((a.get("midpoint") or {}).get("idA", a.get("idA")) in _DIAL_TNP) or ((a.get("midpoint") or {}).get("idB", a.get("idB")) in _DIAL_TNP)))]
+            for k, v in (aspects.items() if isinstance(aspects, dict) else []) if k not in _DIAL_TNP
+        }
     house_lines: list[str] = []
     for house in houses or []:
         if not isinstance(house, dict):
@@ -508,6 +527,7 @@ def _build_germany_snapshot_text(
                 )
             aspect_lines.append("")
     tnp = germany_result.get("tnp", []) if isinstance(germany_result, dict) else []
+    tnp = [] if hide_tnp else tnp
     tnp_error = germany_result.get("tnpError") if isinstance(germany_result, dict) else None
     # 行星：十曜扁平位置。
     obj_by_id = {obj.get("id"): obj for obj in objects or [] if isinstance(obj, dict)}
@@ -525,25 +545,45 @@ def _build_germany_snapshot_text(
             continue
         deg, minute = _split_degree(item.get("signlon", item.get("lon")))
         tnp_lines.append(f"{_planet_label(item.get('id'))} {deg}˚{_msg(item.get('sign'))}{minute}分")
-    if tnp_error:
+    if tnp_error and not hide_tnp:
         tnp_lines.append("（部分 TNP 历表不可用）")
-    # 90°中点盘 / 行星图 / 映点 / 中点列表（base=90、orb=1 Witte 标准）。
+    # 90°中点盘 / 行星图 / 映点 / 中点列表（Witte 标准 orb=1）。上游 v3.16.0：盘基随显示口径 dialBase（此前钉死 90°）、
+    # 白羊点进折叠表（此前漏它，而行星图 / 映点 / 中点列表都算它）、开着的东点 / 宿命点（六宫框回包带了黄经才入）进点集、
+    # 聚焦因子 focusFactor 只留含它的行星图、extendedAxes 加 15° 固定星座镜轴。
+    try:
+        snap_base = float(payload.get("dialBase")) if payload.get("dialBase") not in (None, "") else 90.0
+    except (TypeError, ValueError):
+        snap_base = 90.0
+    snap_base = snap_base if snap_base > 0 else 90.0
     dial_points = _dial_points(objects, tnp)
+    frames = germany_result.get("houseFrames") if isinstance(germany_result, dict) and isinstance(germany_result.get("houseFrames"), dict) else {}
+    for flag, frame_key, point_id in (("showEastPoint", "eastPoint", "EastPoint"), ("showVertex", "vertex", "Vertex")):
+        lon = frames.get(frame_key)
+        lon = (lon.get("lon") if isinstance(lon, dict) else lon)
+        if payload.get(flag) in (True, 1, "1", "true") and isinstance(lon, (int, float)):
+            dial_points.append({"id": point_id, "lon": float(lon)})
     dial_factor_lines = [
-        f"{_planet_label(p['id'])} = {(_dial_norm360(p['lon']) % 90):.2f}°"
-        for p in _tie_sort(dial_points, lambda q: _dial_norm360(q["lon"]) % 90)   # 折叠位相等的（南北交点）保持收集先后
-        if p["id"] != "AriesPoint"
+        f"{_planet_label(p['id'])} = {(_dial_norm360(p['lon']) % snap_base):.2f}°"
+        for p in _tie_sort(dial_points, lambda q: _dial_norm360(q["lon"]) % snap_base)   # 折叠位相等的（南北交点）保持收集先后
     ]
+    focus = f"{payload.get('focusFactor') or ''}".strip()
+    focus = focus if any(p["id"] == focus for p in dial_points) else ""
+    pictures = _dial_planetary_pictures(dial_points, snap_base, 1.0, limit=100000 if focus else 40)
+    if focus:
+        pictures = [p for p in pictures if focus in (p["a"], p["b"], p["c"], p["d"])][:40]
     picture_lines = [
         f"{_planet_label(p['a'])} + {_planet_label(p['b'])} − {_planet_label(p['c'])} = {_planet_label(p['d'])}（误差{p['sep']:.2f}°）"
-        for p in _dial_planetary_pictures(dial_points)
+        for p in pictures
     ]
-    spiegel_lines = [f"{_planet_label(p['a'])} ⟷ {_planet_label(p['b'])}（误差{p['sep']:.2f}°）" for p in _dial_spiegel(dial_points)]
-    mplist_lines = [f"{_planet_label(p['a'])} / {_planet_label(p['b'])} = {p['lon']:.2f}°" for p in _dial_midpoint_list(dial_points)[:120]]
+    spiegel_lines = [
+        f"{_planet_label(p['a'])} ⟷ {_planet_label(p['b'])}（误差{p['sep']:.2f}°{'；15° 固定星座镜轴' if p.get('axis') == 'fixed15' else ''}）"
+        for p in _dial_spiegel(dial_points, snap_base, 1.0, extended=payload.get("extendedAxes") in (True, 1, "1", "true"))
+    ]
+    mplist_lines = [f"{_planet_label(p['a'])} / {_planet_label(p['b'])} = {p['lon']:.2f}°" for p in _dial_midpoint_list(dial_points, snap_base)[:120]]
     # [Q-442/T-405]（上游 AstroMidpoint.js:561-570）：六宫框全表（页签开着即进，不受汉堡门控）与校时预览（有待校事件才进）；
     # 段序紧随 [中点列表]、在 [汉堡学派要素]/[戴维森盘]/[虚星参考] 之前（同 aiExport.js:857 preset）。
     tail_sections: list[tuple[str, str]] = []
-    frames_lines = _germany_house_frames_lines(germany_result, dial_points)
+    frames_lines = _germany_house_frames_lines(germany_result, dial_points) if payload.get("frames") not in (False, 0, "0", "false") else []
     if frames_lines:
         tail_sections.append(("六宫框落宫", "\n".join(frames_lines)))
     # v3.13.0 段序（buildGermanySnapshotText）：六宫框落宫 → 赤纬接触 → 校时预览 → 中点坐标 → 公式求解 → 汉堡学派要素。
@@ -572,10 +612,10 @@ def _build_germany_snapshot_text(
             ("宫位宫头", "\n".join(house_lines).strip() or "无"),
             ("行星", "\n".join(planet_lines).strip() or "无"),
             ("中点", "\n".join(midpoint_lines).strip() or "暂无中点数据"),
-            ("TNP星体", "\n".join(tnp_lines).strip() or "暂无 TNP 数据"),
+            ("TNP星体", "(TNP 显示已关:八颗超海王星不进盘面与读数,与 90° 盘同)" if hide_tnp else ("\n".join(tnp_lines).strip() or "暂无 TNP 数据")),
             ("中点相位", "\n".join(aspect_lines).strip() or "暂无中点相位数据"),
             ("90°中点盘", "\n".join(dial_factor_lines).strip() or "暂无可折叠因子"),
-            ("行星图", "\n".join(picture_lines).strip() or "暂无行星图"),
+            ("行星图", "\n".join(picture_lines).strip() or (f"暂无含{_planet_label(focus)}的行星图" if focus else "暂无行星图")),
             ("映点", "\n".join(spiegel_lines).strip() or "暂无映点接触"),
             ("中点列表", "\n".join(mplist_lines).strip() or "暂无中点"),
             *tail_sections,

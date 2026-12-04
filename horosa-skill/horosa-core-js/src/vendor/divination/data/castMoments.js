@@ -32,6 +32,13 @@ export const CAST_MOMENTS = {
 	altar: '安神位/安香完成的时刻。',
 	ritual: '法会/建醮正式开始的时刻。',
 	general_day: '当日主要活动开始的时刻。',
+	// 六科:取各事「第一个实际动作」的那一刻(通行做法)
+	planting: '第一把种子入土 / 第一株苗栽下的时刻。',
+	sailing: '解缆离岸、正式启航的时刻（船身离开码头的那一刻）。',
+	litigation: '递交诉状（立案）的时刻；出庭以开庭、竞赛 / 对阵以正式开始为准。',
+	release: '走出羁押处所的那一刻；解约脱身则以签署解约文书的时刻为准。',
+	haircut: '第一剪（开始修剪头发 / 指甲）的时刻。',
+	talisman: '开始铸刻 / 书写护符的时刻（动手制作的第一刀 / 第一笔）。',
 };
 
 export function castMoment(topicId){ return CAST_MOMENTS[topicId] || '该用事最具象征意义的初始动作的时刻。'; }

@@ -56,8 +56,8 @@ _PREDICTIVE_METHOD_NOTES: dict[str, list[str]] = {
     ],
     "zodialrelease": [
         # 上游 astroAiSnapshot.js:2029-2033 [Q-363/T-344]：缺省基点=福点，期长=各座守护星小年（非行星大年）。
-        "黄道释放：自所选基点(默认幸运点,可改精神点等)所在星座起,按各星座守护星小年逐座、逐层释放,划分人生篇章(一级期)与子期(二级期)。",
-        "读法：期主星及其本命状态定该段主题;跳宫(LB)为重大转折;与幸运点十度关系看顺逆。",
+        "黄道释放：自所选起算点(默认福点,可改精神点等)所在星座起,按各星座守护星小年逐座、逐层释放(摩羯例外取 27 年),划分人生篇章(一级期,一年按 360 日)与子期(二级期,一月按 30 日)。",
+        "读法：期主星及其本命状态定该段主题;解结(LB,子期转满十二座后跳到对座,同一上级期内只一次)为重大转折;子期落福点所在座的四正位(第 1 / 4 / 7 / 10 座,第 10 座尤显)为高峰期 —— 更活跃、更关键,不等于吉;从精神点释放也按福点量;吉凶先看该座里与照到该座的星曜(吉星、凶星同座或相照),再看期主星的状态。",
     ],
     "firdaria": [
         "法达大限：波斯行星期法,日生盘自太阳、夜生盘自月亮起,诸星依序各主政若干年,内再均分子期。",
@@ -567,7 +567,7 @@ def _persian_lon_of(obj: dict[str, Any] | None) -> float | None:
 # 上游 components/astro/AstroPersianDirected.js 速率表 + 缺省（波斯速率 + 顺向 + 90 年 + 回归年）。
 # v3.14.0 新增「周期律」periodic：十星各按自身周期推（速率 = 360° ⁄ 周期年数），只推这十星，交点与阿拉伯点不向运；RATE 里它是 null。
 _PERSIAN_RATE: dict[str, float | None] = {"persian": 1.0, "prophected": 30.0, "naibod": 0.9856473, "periodic": None}
-_PERSIAN_RATE_LABEL = {"persian": "波斯 1°/年", "prophected": "Prophected 30°/年", "naibod": "Naibod 59′08″/年", "periodic": "周期律（每星一周期）"}
+_PERSIAN_RATE_LABEL = {"persian": "波斯 1°/年", "prophected": "Prophected 30°/年", "naibod": "Naibod 59′08″/年", "periodic": "七龄周期律（每星按所配年数走一周）"}
 # 周期律：每星走完一圈的年数（上游 PERIODIC_YEARS = 后端 symbolicdir.PERIODIC_YEARS：七曜取托勒密人生七龄，天海冥取恒星周期）。
 _PERSIAN_PERIODIC_YEARS = {
     "Moon": 4, "Mercury": 10, "Venus": 8, "Sun": 19, "Mars": 15, "Jupiter": 12, "Saturn": 30, "Uranus": 84, "Neptune": 165, "Pluto": 248,
@@ -581,7 +581,7 @@ _PERSIAN_YEAR_DAYS = 365.2421904
 _PERSIAN_YEAR_TYPES: dict[str, tuple[float, str]] = {
     "solar": (_PERSIAN_YEAR_DAYS, "回归年（365.2422 日）"),
     "sidereal": (365.256363, "恒星年（365.2564 日）"),
-    "hellenistic": (360.0, "埃及 / 希腊化年（360 日）"),
+    "hellenistic": (360.0, "希腊化配期年（360 日）"),
     "bija": (365.258756, "Bija 年（365.2588 日）"),
     "bijaClassic": (366.256399, "Bija 年 · 经典（366.2564 日）"),
 }
@@ -748,8 +748,8 @@ def _build_persiandirected_snapshot_text(
         return _render_snapshot_text([("波斯向运（Persian Directed）", "（本盘无波斯向运应期）")])
     way = "逆向(Converse)" if direction == "converse" else "顺向"
     if rate_key == "periodic":
-        head = (f"周期律：十星各按自身周期{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周),"
-                "交点与阿拉伯点不向运,本命宫头不动；下表为向运星触及本命的应期。")
+        head = (f"七龄周期律：十星各按所配年数走一周{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周;"
+                "七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期),交点与阿拉伯点不向运,本命宫头不动；下表为向运星触及本命的应期。")
     else:
         head = (f"黄经象征向运({_PERSIAN_RATE_LABEL.get(rate_key) or rate_key})：所有行星/点按此速率"
                 f"{way}推进,本命宫头不动；下表为向运星触及本命的应期。")
@@ -865,7 +865,7 @@ def _build_persianchart_section_text(directed: dict[str, Any], persian_year: str
         return ""
     chart = directed["chart"]
     periodic = directed.get("rateKey") == "periodic"
-    rate_text = "periodic（周期律：十星各按自身周期，交点与阿拉伯点不向运）" if periodic else f"{directed.get('rateKey') or 'persian'}"
+    rate_text = "periodic（七龄周期律：十星各按所配年数走一周，交点与阿拉伯点不向运）" if periodic else f"{directed.get('rateKey') or 'persian'}"
     year_text = f"（年长：{_PERSIAN_YEAR_TYPES[persian_year][1]}）" if persian_year in _PERSIAN_YEAR_TYPES and persian_year != "solar" else ""
     lines = [
         f"目标日期：{directed.get('date') or '—'}　速率：{rate_text}　"
@@ -971,7 +971,7 @@ def _build_decennials_snapshot_text(response: dict[str, Any], settings: dict[str
     birth_text = params.get("birth") or f"{params.get('date', '—')} {params.get('time', '—')}"
     true_solar = chart.get("nongli", {}).get("birth", "无") if isinstance(chart, dict) else "无"
     order_label = "迦勒底星序" if settings.get("orderType") == DECENNIAL_ORDER_CHALDEAN else "实际黄道次序"
-    day_label = "Hephaistio（原表日数）" if settings.get("dayMethod") == DECENNIAL_DAY_METHOD_HEPHAISTIO else "Valens（精确）"
+    day_label = "Hephaistio（整日表）" if settings.get("dayMethod") == DECENNIAL_DAY_METHOD_HEPHAISTIO else "Valens（精确）"
     # 上游 utils/decennials.js:577-582 getDecennialCalendarLabel（AstroDecennials.js:193 [时间口径] 行逐字取它）：
     # 1461/1440 的换算比是儒略年，不是回归年（v3.11.3 起上游即此文案，本仓此前一直印「按回归年换算」）。
     cal_label = (
@@ -1395,9 +1395,18 @@ def _build_predictive_snapshot_text(tool_name: str, payload: dict[str, Any], res
     birth_lines = _ptext.build_predictive_birth_lines(_predictive_birth_source(response, payload))
     star_lines = _predictive_star_info_lines(natal_wrap) if natal_wrap else []
     natal_config = [*birth_lines, *star_lines]
+    setup_lines = _predictive_setup_lines(params)
+    # 上游 v3.16.0：太阳返照的两项口径只在非缺省时写明（缺省 = 精确回归、按黄道度落宫，不加行）；希腊式取的是另一个时刻，
+    # 连同实际起盘时刻（回包 result.date）一起写，免得读的人拿「推运时间」当返照时刻。
+    if tool_name == "solarreturn":
+        if f"{payload.get('solarReturnVariant') or ''}" == "hellenistic":
+            actual = response.get("date") if isinstance(response, dict) else None
+            setup_lines.append(f"太阳返照法：希腊式(月定上升){f';实际起盘时刻 {actual}' if actual else ''}")
+        if f"{payload.get('returnLatitudeMode') or ''}" == "withLatitude":
+            setup_lines.append("返照落宫投影：计入黄纬")
     sections: list[tuple[str, str]] = [
         ("本命盘配置", _join_lines(natal_config) or "无"),
-        ("起盘信息", _join_lines(_predictive_setup_lines(params)) or "无"),
+        ("起盘信息", _join_lines(setup_lines) or "无"),
     ]
     if tool_name == "profection":
         # [Q-105 裁决 2026-09-18] 年/月/日小限摘要（粒度 profGrain、起点 profStart；缺省 年/上升）。

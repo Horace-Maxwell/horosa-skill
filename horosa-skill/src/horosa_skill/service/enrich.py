@@ -1080,6 +1080,13 @@ class EnrichMixin:
             if isinstance(err, dict) and err.get("reason") == "unknown_school":
                 self._raise_tongshu_unknown_school(err, field="tongshu.school")
         text = f"{js.get('text') or ''}".strip()
+        rizi = payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None
+        if rizi is not None and not rizi.get("persons") and "[年度黄道吉日榜]" in text:
+            # 上游 v3.16.0 search_rizi 不给当事人时的 assumptions 原句
+            from horosa_skill.input_fields import add_input_note
+
+            add_input_note("没有结合当事人八字;要看对某个人合不合,给 persons",
+                           "No person's bazi was used; give rizi.persons to score the dates for someone.")
         if text:
             enriched = dict(response_data)
             enriched["_calendarExtras"] = text

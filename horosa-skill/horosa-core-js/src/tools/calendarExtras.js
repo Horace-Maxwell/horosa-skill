@@ -5,6 +5,7 @@ import { DEFAULT_TONGSHU_SETTINGS } from '../vendor/calendar/tongshuSchools.js';
 import { tongshuSchoolCheck } from './tongshu.js';
 import { buildRiziSnapshotText } from '../vendor/calendar/riziSnapshot.js';
 import { personBazi, buildPersonalizedDates } from '../vendor/calendar/riziEngine.js';
+import { buildYearAuspicious } from '../vendor/calendar/yearAuspicious.js';
 import { datePartOf } from '../vendor/bazi/dateStrSafe.js';
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../vendor/bazi/dayBoundary.js';
 
@@ -17,7 +18,8 @@ import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../vendor/baz
  * 段的取舍（避免与 NongLi 段重复）：
  * - huangli：只取中间 8 段，丢掉它自带的 [起盘信息] 与 [方法说明]（calendar 已由 NongLi 提供）；
  * - tongshu：取 [通书择日] 与 [本月逐日表]（v58 候选段，只有董公/天元乌兔两派产），丢掉它的 [方法说明]；
- * - rizi：[日子馆·个性化择日] + [当事人八字] + [个性化吉日榜 …] + [所选吉日·完整日课]，**只有传了 persons 才产**
+ * - rizi：[日子馆·个性化择日] + [当事人八字] + [个性化吉日榜 …] + [所选吉日·完整日课]，**只有传了 persons 才产**；
+ *   不给 persons（上游 v3.16.0 search_rizi）→ [年度黄道吉日榜]：这一年这件事的通书吉日榜，不看任何人的八字（黄历页同一函数）
  *   （无当事人就没有个性化可言）；它自带的 [方法说明] 丢掉。
  *
  * payload: {
@@ -76,6 +78,21 @@ export function runCalendarExtras(payload) {
   try {
     const rz = source.rizi && typeof source.rizi === 'object' ? source.rizi : null;
     const people = rz && Array.isArray(rz.persons) ? rz.persons : [];
+    if (rz && !people.length) {
+      // 上游 v3.16.0 utils/aiTools/tools/searchRizi.js：不给当事人 = 年度黄道吉日榜（buildYearAuspicious，与黄历页那张榜同一函数）。
+      // 表头 / 列 / 依据串逐字同上游；段头独占一行（skill 导出解析器要求段头单列一行；上游写成「[年度黄道吉日榜] 年份 · 事项」同一行）。
+      const event = rz.event || 'marriage';
+      const rzYear = Number(rz.year) || year;
+      const topN = Number(rz.topN) || 15;
+      const bucket = (buildYearAuspicious(rzYear, { events: [event], topN }) || {})[event];
+      const list = ((bucket && bucket.list) || []).filter((d) => !rz.strongOnly || d.score >= 8);
+      const label = (bucket && bucket.label) || event;
+      const lines = ['[年度黄道吉日榜]', `${rzYear} 年 · ${label}(不结合个人八字)`,
+        '| 公历 | 星期 | 农历 | 日干支 | 建除 | 值宿 | 黄黑道 | 评分 | 依据 |', '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+        .concat(list.map((d) => `| ${d.ymd} | ${d.week || ''} | ${d.lunar || ''} | ${d.ganzhi || ''} | ${d.jianchu || ''} | ${d.xiu || ''} | ${d.huangdao || ''} | ${d.score} | ${(d.reasons || []).map((r) => (r && typeof r === 'object' ? `${r.text || ''}` : `${r || ''}`)).filter(Boolean).join(';')} |`));
+      if (!list.length) { lines.push('(这一年这件事没有评上榜的日子)'); }
+      blocks.push(lines.join('\n'));
+    }
     if (people.length) {
       // 上游 RiziMain.baziOf：person 本身保留，八字挂在它的 `bazi` 字段上（riziSnapshot 用
       // `persons.filter(p => p && p.bazi)` 决定 [当事人八字] 段出不出）。

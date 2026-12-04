@@ -323,7 +323,9 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   `india_rectify` (birth-time rectification from dated events; the user decides), `astrodata` (celebrity data).
 - **Sky read-out** (pure astronomy, not a chart): `horosa_sky_at` (facade) — where the Sun, Moon, planets and bright stars
   are in the sky at one moment and place, rise / transit / set, twilight, moon phase (「今晚几点能看到木星」); give `date` /
-  `time` / `place`, explain from `content`.
+  `time` / `place`, explain from `content`. Also: `stars: ["织女一", "Vega"]` looks up named stars; `center: "helio"` (or a
+  planet) gives positions seen from that body; `find: {kind: "azimuth" | "solarEclipse" | "lunarEclipse", …}` searches when a
+  body reaches a compass bearing, or the next eclipses.
 - **Western predictive and timing** (most need a target, §4; which ones: `references/predictive.md`): `solarreturn`, `lunarreturn`, `givenyear`, `solararc`,
   `profection`, `pd`, `pdchart`, `zr`, `firdaria`, `decennials`, `agepoint`, `distributions`,
   `triplicityrulers`, `keypoints`, `lunationphase`, `extrareturns`, `jaynesprog`, `vedicprog`, `planetaryarc`,
@@ -343,7 +345,8 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   `zhufang` — 玛雅历 / 十三月亮历 / 人类图 / 灵名字母 (Maya calendar, Dreamspell, Human Design, spirit-name letters).
 - **Chinese casting** (moment): `qimen`, `liureng_gods`, `taiyi`, `jinkou`, `sanshiunited`, `sixyao` (六爻),
   `xiaoliuren`, `feigong`, `xiaochengtu`, `guice`, `lingqi`, `tongshefa`, `geomancy`, `tarot` (`spread` uses
-  engine keys such as `three`, `celtic`; a wrong key lists the allowed ones).
+  engine keys such as `three`, `celtic`; a wrong key lists the allowed ones; if the user drew their own cards, pass
+  `cards` in spread order, e.g. `["愚者", "魔术师 逆位", "女祭司"]` — no shuffle, the spread is built from what they drew).
 - **卦义 lookup**: `gua_desc`, `gua_meiyi`.
 - **神数**: `zhengchuan` (神数正传, `school`), `wangji`, `wuzhao`, `taixuan`, `jingjue`, `shenyishu`, `shaozi`,
   `tieban`, `fendjing`, `beiji`, `nanji`, `chunzi`, `xianqin`, `cetian`, `qizhengkin`.

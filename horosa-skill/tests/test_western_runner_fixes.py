@@ -206,7 +206,7 @@ def test_decennials_settings_reach_the_timeline_and_the_text(tmp_path: Path) -> 
     assert result.data["settings"] == {"startMode": "sect_light", "orderType": "chaldean", "dayMethod": "hephaistio",
                                        "calendarType": "calendar_365_25"}
     body = _section(_text(result), "十年大运设置")
-    assert "分配次序：迦勒底星序" in body and "日限体系：Hephaistio（原表日数）" in body and "365.25天/年" in body
+    assert "分配次序：迦勒底星序" in body and "日限体系：Hephaistio（整日表）" in body and "365.25天/年" in body
     with pytest.raises(ToolValidationError) as info:
         _service(tmp_path).run_tool("decennials", {**_BIRTH, "orderType": "chaldaean"}, save_result=False)
     assert info.value.code == "tool.invalid_option" and info.value.details["field"] == "orderType"

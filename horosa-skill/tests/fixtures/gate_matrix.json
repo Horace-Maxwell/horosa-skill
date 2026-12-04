@@ -2490,6 +2490,7 @@
    "code": "agent_guidance.required",
    "defaults": [
     "eleLifeMode",
+    "nodeMode",
     "nodeType/lilithType",
     "plate",
     "ziZheng"
@@ -2508,6 +2509,7 @@
    "code": "agent_guidance.required",
    "defaults": [
     "eleLifeMode",
+    "nodeMode",
     "nodeType/lilithType",
     "plate",
     "ziZheng"
@@ -2568,6 +2570,7 @@
    "defaults": [
     "lilithType",
     "maxSpanDays",
+    "nodeMode",
     "nodeType",
     "su28Mode",
     "zeriSnapshotExplainRows",
@@ -2587,6 +2590,7 @@
    "defaults": [
     "lilithType",
     "maxSpanDays",
+    "nodeMode",
     "nodeType",
     "su28Mode",
     "zeriSnapshotExplainRows",

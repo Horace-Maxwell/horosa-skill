@@ -138,6 +138,7 @@ _EXTRA_LABELS = {
     "orbScale": "容许度整体倍率", "orbs": "逐星容许度",
     "transformKind": "变换种类", "transformPlanet": "基准星", "transformShift": "宫位同转", "transformHouse": "对应宫头",
     "transformVariant": "变换口径", "zodiacVersion": "黄道版本",
+    "nodeMode": "罗计南北",   # 上游 v3.16.0 七政择日扫描 / 七政择日动盘
     # 审计 O-13：字段说明里取不到叫法的设置键（含 options 里的嵌套键），逐个按闸门问题与引擎词表的含义写。
     "technique": "导出技法", "action": "检索动作", "category": "问事类别", "deck": "牌组", "desc": "排序", "limit": "条数上限",
     "paiPanType": "排盘方式", "options": "口径覆写", "options.timeBasis": "时间基准", "options.style": "盘式", "options.tn": "太乙扫描口径",

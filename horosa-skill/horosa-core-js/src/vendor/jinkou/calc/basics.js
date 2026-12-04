@@ -2,6 +2,8 @@
 // 从 JinKouCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import * as LRConst from '../../liureng/LRConst.js';
 import { WuZiDunStart, DayTimeZi, JinKouGuiRuleLiuRenClassic, GuiReverseStartZi, JinKouGuiRuleLiuReng, JinKouGuiShenSeq, JinKouGuiShenZi, JinKouYueJiangByJieQi_JiaoJie, JinKouYueJiangByJieQi, JinKouYueJiangByMonthBranch, JinKouYueJiangName } from './tables.js';
+import { parseDateTimeParts } from '../../utils/dateTimeParse.js';
+import { resolveCurrentJieqi } from '../../dunjia/calc/basics.js';
 
 function uniq(arr){
 	const map = {};
@@ -126,11 +128,24 @@ function normalizeJieqiName(jieqi){
 	return normalized.substring(0, 2);
 }
 
-function resolveJieqiForYueJiang(liureng){
+// 起课那一刻已过的最近一个节气(二十四气,含中气)。月将按中气换将,要的正是这一项。
+// 不能只看后端的 jiedelta:它只写「某节后第 N 天」(只认节、不认中气),中气到下一个节之间的半个月会把上一个节当成当令节气,
+// 月将晚一宫(如雨水后仍取立春 → 子,应为亥)。与奇门同一解析(resolveCurrentJieqi:本地节气时刻表,按起课钟表时刻比),
+// 钟表时刻取 nongli.clockTime(真太阳时换算前的输入时刻;中气是太阳到某黄经的物理时刻,与时间基准无关)。取不到时刻才退回旧兜底。
+// 节气时刻表按起课所在时区生成(钟表时刻是当地钟表):时区取调用方给的 → 取数时记在农历上的 nongli.zone → 东八区兜底。
+// 计算服务回的农历本身不带时区,此前恒按东八区比,非东八区在交节 / 交中气后约等于时差的那几个小时月将差一宫
+function resolveJieqiForYueJiang(liureng, zone){
 	if(!liureng || !liureng.nongli){
 		return '';
 	}
 	const nongli = liureng.nongli;
+	const parts = parseDateTimeParts(`${nongli.clockTime || ''}`);
+	if(parts){
+		try{
+			const jq = normalizeJieqiName(resolveCurrentJieqi(nongli, parts, null, zone || nongli.zone || '+08:00'));
+			if(jq){ return jq; }
+		}catch(e){ /* 本地节气表域外 → 退回下面的旧兜底 */ }
+	}
 	const direct = normalizeJieqiName(nongli.jieqi);
 	if(direct){
 		return direct;
@@ -259,8 +274,17 @@ export function buildJinKouPlates(yuejiang, timeZi, guiCircle){
 	});
 }
 
-export function getYueJiang(liureng, monthZi, school){
-	const jieqi = resolveJieqiForYueJiang(liureng);
+// 把起课时区记到一课的农历上(计算服务 /liureng/gods 回的农历不带时区;已经带了的不改)。result 可以是回包的 Result 或 liureng 本身
+export function stampLessonZone(result, zone){
+	const lr = result && result.liureng ? result.liureng : result;
+	if(lr && lr.nongli && typeof lr.nongli === 'object' && !lr.nongli.zone && typeof zone === 'string' && /^[+-]\d{1,2}:?\d{2}$/.test(zone.trim())){
+		lr.nongli.zone = zone.trim();
+	}
+	return result;
+}
+
+export function getYueJiang(liureng, monthZi, school, zone){
+	const jieqi = resolveJieqiForYueJiang(liureng, zone);
 	// A1 月将换将流派：jiaojie=交节即换、否则中气换将(默认)。节气名缺失时两派均 fallback 月支六合。
 	const table = school === 'jiaojie' ? JinKouYueJiangByJieQi_JiaoJie : JinKouYueJiangByJieQi;
 	if(jieqi && table[jieqi]){

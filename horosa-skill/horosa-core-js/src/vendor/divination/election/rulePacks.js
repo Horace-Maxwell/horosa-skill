@@ -31,6 +31,10 @@ function moonVocEff(facts){
 	return !!resolveMoonVoc(facts, eff ? { vocMode: eff.vocMode, vocIncludeOuter: !!eff.vocIncludeOuter } : {}).voc;
 }
 
+// 月空在 must_avoid 里有两种登记写法:moon_voc(规则包代码)与 moon_void_of_course(红线 id)。判的是同一件事
+// (resolveMoonVoc 单源),两种写法都出这一条判据行;否决由 scoring 按归一后的代码判(登记了就一票否决)。
+const moonVocCheck = (f) => ({ pass: !moonVocEff(f), label: '月不空亡' });
+
 // must_avoid 检验：pass=已避开（好）
 const AVOID_CHECK = {
 	venus_retro: (f) => ({ pass: !retro(f, 'venus'), label: '金星不逆行' }),
@@ -41,7 +45,8 @@ const AVOID_CHECK = {
 	jupiter_retro: (f) => ({ pass: !retro(f, 'jupiter'), label: '木星不逆行' }),
 	moon_in_scorpio: (f) => ({ pass: !(p(f, 'moon') && p(f, 'moon').sign === 'scorpio'), label: '月不落天蝎' }),
 	moon_29deg: (f) => ({ pass: !(p(f, 'moon') && p(f, 'moon').signlon >= 29), label: '月不在 29°' }),
-	moon_voc: (f) => ({ pass: !moonVocEff(f), label: '月不空亡' }),
+	moon_voc: moonVocCheck,
+	moon_void_of_course: moonVocCheck,
 	mars_in_1_or_7: (f) => ({ pass: !inHouse(f, 'mars', [1, 7]), label: '火星不在 1/7 宫' }),
 	saturn_on_angle_1_7: (f) => ({ pass: !inHouse(f, 'saturn', [1, 4, 7, 10]), label: '土星不临角宫' }),
 	uranus_on_angle_1_7: (f) => ({ pass: !inHouse(f, 'uranus', [1, 7]), label: '天王不在 1/7 宫' }),

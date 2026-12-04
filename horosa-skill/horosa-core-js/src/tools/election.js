@@ -11,6 +11,7 @@ import { buildFacts } from '../vendor/divination/engine/chartFacts.js';
 import { SIGN_ORDER } from '../vendor/divination/data/signs.js';
 import { CLASSICAL_PLANETS } from '../vendor/divination/data/planets.js';
 import { rankResults, buildScanRecommendation } from '../vendor/divination/election/workflow.js';
+import { vetoedByTopic } from '../vendor/divination/election/scoring.js';
 import { judgeLayerFromPlain } from '../vendor/utils/judgeLayerHeadless.js';
 import { checkSpecValue } from '../shared/specOptions.js';
 
@@ -168,6 +169,8 @@ export function runElectionTool(payload) {
         return {
           time: c.time, label: c.label, idx: c.idx, score: rep.overall.score, grade: rep.overall.gradeCn,
           crit: flags.filter((x) => x.severity === 'critical').length, high: flags.filter((x) => x.severity === 'high').length,
+          // 上游 v3.16.0（scanElectionMoments / ElectionMain 同判据）：被本用事红线一票否决的排在可用时刻之后（workflow.rankResults）
+          vetoed: vetoedByTopic(flags, rep.topic),
         };
       } catch (error) {
         return null;
@@ -183,7 +186,7 @@ export function runElectionTool(payload) {
         mode: input.mode === 'days' ? 'days' : 'hours',
         total: ranked.length,
         failed: cands.length - ranked.length,
-        ranked: ranked.slice(0, limit).map(({ time, label, score, grade, crit, high }) => ({ time, label, score, grade, crit, high })),
+        ranked: ranked.slice(0, limit).map(({ time, label, score, grade, crit, high, vetoed }) => ({ time, label, score, grade, crit, high, vetoed: !!vetoed })),
         recommendation: ranked.length ? buildScanRecommendation(ranked) : '',
         school: westSchool || 'modern_main',
         params_applied: Object.keys(electionParams).sort(),

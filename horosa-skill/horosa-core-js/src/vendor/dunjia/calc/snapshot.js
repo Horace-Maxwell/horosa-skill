@@ -6,7 +6,8 @@ import { LUOSHU_NUM } from '../DunJiaFaDoc.js';
 import { buildFaQimenAnalysis } from '../DunJiaFaCalc.js';
 import { QIMEN_WU_HE, buildQimenWangShuai } from './tables.js';
 import { joinList } from './shensha.js';
-import { jiGanLines, tuiYanLines } from './overlay.js';
+import { godsPresetApplies } from './options.js';
+import { jiGanLines, tuiYanLines, anGanLines } from './overlay.js';
 import { jianChuLines } from '../../utils/jianChu.js';
 
 // GFM 表化同构数据行(空 cell → —),供 AI 导出/挂载可读化;数据层零变化——表行可逆变换逐字复原旧格式行。
@@ -39,7 +40,7 @@ export function buildDunJiaSnapshotText(pan){
 		L.push(`大吉时：${pan.jinhan.jiShi}`);
 		L.push(`十二时辰黄黑道：${pan.jinhan.shiText}`);
 		L.push('吉凶判则（书定）：门重于星；开休生=吉门，杜景=平，死惊伤=凶门；天乙太乙太阴青龙=吉星，轩辕招摇=平，摄提咸池天符=凶星。');
-		if(pan.jianChu){ L.push(...jianChuLines(pan.ganzhi, pan.dateStr)); }
+		if(pan.jianChu){ L.push(...jianChuLines(pan.ganzhi, pan.dateStr, pan.zone)); }
 		return L.join('\n');
 	}
 
@@ -81,7 +82,8 @@ export function buildDunJiaSnapshotText(pan){
 	lines.push(`定局法：${pan.options.dingFaLabel || pan.options.qijuMethodLabel}`);
 	lines.push(`盘式：${pan.options.schoolLabel || '转盘（排宫）'}`);
 	// 非默认档才出注记(默认字节稳)
-	if(pan.options.godsPresetLabel && (pan.options.godsPreset && pan.options.godsPreset !== 'baihu_xuanwu')){ lines.push(`八神取神：${pan.options.godsPresetLabel}`); }
+	// 只在八神取神管用时写(飞盘 / 混合盘神层取飞走九神,写了与盘面不符)
+	if(pan.options.godsPresetLabel && (pan.options.godsPreset && pan.options.godsPreset !== 'baihu_xuanwu') && godsPresetApplies({ school: pan.options.school || pan.school, mixShen: pan.options.mixShen })){ lines.push(`八神取神：${pan.options.godsPresetLabel}`); }
 	// 中宫寄宫非默认档注记(默认恒坤=零注记字节稳)
 	if(pan.options.jiGongModeLabel && pan.options.jiGongMode && pan.options.jiGongMode !== 'kun'){ lines.push(`中宫寄宫：${pan.options.jiGongModeLabel}`); }
 	// 值使取法非默认档注记(默认零注记字节稳;飞盘 / 混合盘取法不适用,不出)
@@ -109,20 +111,13 @@ export function buildDunJiaSnapshotText(pan){
 	if(pan.keIndex){
 		lines.push(`刻序：本时辰第${pan.keIndex}刻${pan.keGanZhi ? `（刻柱${pan.keGanZhi}）` : ''}（十二分钟一局，${pan.options.keJiaFenDunLabel || '子后阳·午后阴'}${pan.options.keZiZhengHuanShi ? `，子正换时·时辰${pan.keTimeGanZhi || ''}` : ''}）`);   // 子正换时开时注明所用时辰
 	}
-	if(pan.anGan){
-		lines.push(`暗干：${pan.options.anGanModeLabel || ''}`);
-		const parts = [];
-		'坎坤震巽中乾兑艮离'.split('').forEach((gua)=>{
-			if(pan.anGan[gua]){ parts.push(`${gua}${pan.anGan[gua]}${pan.anZhi && pan.anZhi[gua] ? pan.anZhi[gua] : ''}`); }
-		});
-		if(parts.length){ lines.push(`暗干分布：${parts.join('、')}`); }
-	}
+	if(pan.anGan){ lines.push(...anGanLines(pan.anGan, pan.anZhi, pan.options.anGanModeLabel)); }
 	// 寄干 / 天禽 / 推演(翻宫·转宫):开关开才有,缺省快照逐字不变
 	if(pan.jiGan){ lines.push(...jiGanLines(pan.jiGan)); }
 	if(pan.tuiYan){ lines.push(...tuiYanLines(pan.tuiYan)); }
-	if(pan.jianChu){ lines.push(...jianChuLines(pan.ganzhi, pan.dateStr)); }   // 十二建星(开关开才有;三式合一另在概览段出,不经这里)
+	if(pan.jianChu){ lines.push(...jianChuLines(pan.ganzhi, pan.dateStr, pan.zone)); }   // 十二建星(开关开才有;三式合一另在概览段出,不经这里)
 	if(pan.shuziInfo){
-		lines.push(`阴盘起局：报数 ${pan.shuziInfo.digits}，各位求和 ${pan.shuziInfo.sum}，除9(余0作9)定局数；用神宫 ${pan.shuziInfo.gong} 宫（${pan.shuziInfo.gua}·${pan.shuziInfo.direction}）。阴阳遁按节气、局已据报数置换；阴盘奇门取数与余数映射各家有别，断盘侧重用神宫象意。`);
+		lines.push(`阴盘起局：报数 ${pan.shuziInfo.digits}，各位求和 ${pan.shuziInfo.sum}，除9(余0作9)定局数；用神宫 ${pan.shuziInfo.gong} 宫（${pan.shuziInfo.gua}·${pan.shuziInfo.direction}；以同一余数定用神宫，出处未查到，仅作参考）。阴阳遁按节气、局已据报数置换；阴盘奇门取数与余数映射各家有别。`);
 	}
 	if(pan.school === '飞盘'){
 		lines.push('飞盘体系：洛书飞布九星九门九神（含中宫），九神为符蛇阴合勾常雀地天。');

@@ -533,6 +533,9 @@ class GuolaoRunners:
         # [虚实]/[本命化曜]/[流年流曜]（v0.36.0 C1）：Java /qizheng/moira 规则层 + 流年盘二次铸盘。
         # Java 不可用（A5 冷却快速失败 / 降级）→ 三段缺席并进 envelope.warnings，其余段不受影响（optional 段）。
         moira_sections: dict[str, str] = {}
+        # 上游 v3.16.0 [天星择日双轮]：择时时刻 = 流年时刻，借流年盘与 Moira 规则（双轮「态」列 = 规则层殿旺喜庙）
+        wheel_on, wheel_election, wheel_life = self._guolao_election_settings(payload)
+        wheel_text = ""
         moira_rules_slim: dict[str, Any] | None = None
         moira_rules_full: dict[str, Any] | None = None
         if payload.get("moiraRules", True) is not False:
@@ -563,6 +566,19 @@ class GuolaoRunners:
                 sections = js3.get("sections") if isinstance(js3, dict) else None
                 if isinstance(sections, dict):
                     moira_sections = {k: f"{v or ''}".strip() for k, v in sections.items()}
+                if wheel_on:
+                    try:
+                        ele_pan = self._guolao_election_pan(payload, transit_params, transit_chart, guolao_settings, life_mode=wheel_life)
+                        ele_js = self.js_client.run("guolao_election", {
+                            "electionData": ele_pan, "transitChartObj": transit_chart, "moiraRules": rules if isinstance(rules, dict) else {},
+                            "election": wheel_election, "transitDate": transit_date,
+                            "gpsLat": transit_params.get("gpsLat"), "gpsLon": transit_params.get("gpsLon"),
+                            "at": f"{transit_date} {transit_time}".strip(), "lifeMode": wheel_life,
+                        })
+                        wheel_text = f"{(ele_js or {}).get('text') or ''}".strip() if isinstance(ele_js, dict) else ""
+                    except Exception as exc:  # noqa: BLE001 — 双轮段缺席并说明，其余段不受影响
+                        _degrade("guolao election wheel failed: %s", exc,
+                                 note="七政 [天星择日双轮] 本次未产出（择日动盘 /qizhengelection/pan 不可用），其余段不受影响。")
                 if isinstance(rules, dict):
                     moira_rules_full = rules
                     # 报告的 Moira 盘（GuoLaoMoiraWheel）要规则全集 + 流年盘；只在出报告的补算作用域里交出去，结果不带
@@ -606,6 +622,11 @@ class GuolaoRunners:
             at = snapshot_text.find(marker)
             joined = "\n\n".join(moira_blocks)
             snapshot_text = f"{snapshot_text[:at]}{joined}\n\n{snapshot_text[at:]}" if at >= 0 else f"{snapshot_text}\n\n{joined}"
+        if wheel_on and not wheel_text and payload.get("moiraRules", True) is False:
+            _degrade("guolao election wheel needs moiraRules", note="七政 [天星择日双轮] 要流年盘与 Moira 规则（moiraRules 不能是 false），本次未产出。")
+        if wheel_text:
+            # 上游 main/snapshot.js：`${base}\n\n${ele}`——双轮段缀在七政正文最后
+            snapshot_text = f"{snapshot_text}\n\n{wheel_text}" if snapshot_text else wheel_text
         response = dict(response)
         response["snapshot_text"] = snapshot_text
         response["guolaoPatterns"] = patterns
@@ -648,6 +669,18 @@ class GuolaoRunners:
         tp = moira.get("transitParams") if isinstance(moira.get("transitParams"), dict) else {}
         # 静盘西占宫位格 = 页面 requestElectionData 的 /qizhengelection/pan（同键同缺省：eleLifeMode sunrise、ayanamsaDeg 0、
         # 紫炁与天海冥黄经透传自流年盘）
+        su28, settings = self._guolao_chart_settings(payload)
+        election = self._guolao_election_pan(payload, tp, transit, settings, life_mode="sunrise")
+        # 盘面四角注记读页面 fields：宿度制 / 命度法 / 罗计月孛取法按 runner 实际起盘用的值（缺省各页不同，不交给 adapter 猜）
+        params = {**payload, "doubingSu28": su28,
+                  **{key: settings[key] for key in ("guolaoLifeMode", "guolaoNodeType", "guolaoLilithType") if settings.get(key)}}
+        return {"root": root, "moira": moira, "election": election, "params": params}
+
+    def _guolao_election_pan(self, payload: dict[str, Any], tp: dict[str, Any], transit: dict[str, Any],
+                             settings: dict[str, str], *, life_mode: str) -> dict[str, Any]:
+        """七政「天星择日」动盘数据 = 页面 requestElectionData 的 /qizhengelection/pan（上游 guolao/main/election.js 与
+        main/snapshot.js buildGuolaoElectionSectionHeadless 同一份请求）：择时时刻 = 流年时刻，静盘时刻 = 本命时刻；
+        炁与天海冥黄经透传自流年盘；罗计取法 / 月孛 / 罗计南北与主盘同档（v3.16.0：后端按 nodeMode 标升交点为计或罗）。"""
         transit_objects = {o.get("id"): o for o in ((transit.get("chart") or {}).get("objects") or []) if isinstance(o, dict)}
         extra = []
         ziqi = transit_objects.get("Purple Clouds")
@@ -659,20 +692,61 @@ class GuolaoRunners:
                 extra.append({"id": body_id, "label": label, "lon": float(body["lon"]),
                               "lat": float(body["lat"]) if _finite_number(body.get("lat")) is not None else 0,
                               "speed": float(body["lonspeed"]) if _finite_number(body.get("lonspeed")) is not None else 0})
-        election = self._require_qizhengelection_ok(self._call_remote("/qizhengelection/pan", {
+        node_mode = "northRahuSouthKetu" if settings.get("guolaoNodeMode") == "northRahuSouthKetu" else "northKetuSouthRahu"
+        return self._require_qizhengelection_ok(self._call_remote("/qizhengelection/pan", {
             "date": tp.get("date"), "time": tp.get("time") or "12:00:00",
             "staticDate": payload.get("date"), "staticTime": payload.get("time"),
             "zone": tp.get("zone") or "8:00", "gpsLat": tp.get("gpsLat"), "gpsLon": tp.get("gpsLon"),
-            "eleLifeMode": "sunrise",
+            "eleLifeMode": life_mode,
             "nodeType": "true" if tp.get("guolaoNodeType") == "true" else "mean",
             "lilithType": "true" if tp.get("guolaoLilithType") == "true" else "mean",
+            "nodeMode": node_mode,
             "ayanamsaDeg": 0, "extraBodies": extra,
         }), endpoint="/qizhengelection/pan", expect="dict")
-        # 盘面四角注记读页面 fields：宿度制 / 命度法 / 罗计月孛取法按 runner 实际起盘用的值（缺省各页不同，不交给 adapter 猜）
-        su28, settings = self._guolao_chart_settings(payload)
-        params = {**payload, "doubingSu28": su28,
-                  **{key: settings[key] for key in ("guolaoLifeMode", "guolaoNodeType", "guolaoLilithType") if settings.get(key)}}
-        return {"root": root, "moira": moira, "election": election, "params": params}
+
+    # 七政「天星择日双轮」（上游 v3.16.0 挂载齿轮 astroFields.js:490-505；缺省 = 上游 GuoLaoChartStyle.GUOLAO_ELECTION_DEFAULT /
+    # getStoredGuolaoEleLifeMode 出厂值）。headless 没有「七政页停在双轮盘式」这个页面状态 → 只在 guolaoElectionWheel=1 时出。
+    _GUOLAO_ELECTION_DEFAULT: dict[str, Any] = {
+        "dynMode": "horizon", "hsys": "P", "ziZheng": "true", "plate": "di", "adjNorth": True, "magShiftManual": 0, "zuoShanDeg": 0,
+    }
+    _GUOLAO_ELECTION_CHOICES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+        "guolaoEleDynMode": ("dynMode", "动盘", ("horizon", "quick")),
+        "guolaoEleZiZheng": ("ziZheng", "子正", ("true", "magnetic")),
+        "guolaoElePlate": ("plate", "二十四山盘", ("tian", "di", "ren")),
+    }
+    _GUOLAO_ELE_LIFE_MODES = ("sunrise", "noon", "sunset")
+
+    def _guolao_election_settings(self, payload: dict[str, Any]) -> tuple[bool, dict[str, Any], str]:
+        """(出不出, election 口径, 立命时刻)；认不出的值结构化报错（上游齿轮下拉不会给出表外值）。"""
+        raw = payload.get("guolaoElectionWheel")
+        on = raw in (True, 1, "1", "true", "on")
+        if raw not in (None, "", True, False, 0, 1, "0", "1", "true", "false", "on", "off"):
+            raise ToolValidationError(bilingual(f"guolaoElectionWheel 只收 1（出）/ 0（不出），收到 {raw!r}。", f"guolaoElectionWheel takes 1 (show) / 0 (hide), got {raw!r}."),
+                                      code="tool.guolao_invalid_setting", details={"field": "guolaoElectionWheel", "value": raw})
+        election = dict(self._GUOLAO_ELECTION_DEFAULT)
+        for key, (target, label, allowed) in self._GUOLAO_ELECTION_CHOICES.items():
+            value = payload.get(key)
+            if value in (None, ""):
+                continue
+            if f"{value}" not in allowed:
+                raise ToolValidationError(bilingual(f"{key}（{label}）只收 {' / '.join(allowed)}，收到 {value!r}。", f"{key} takes {' / '.join(allowed)}, got {value!r}."),
+                                          code="tool.guolao_invalid_setting", details={"field": key, "value": value, "allowed": list(allowed)})
+            election[target] = f"{value}"
+        zuo = payload.get("guolaoEleZuoShan")
+        if zuo not in (None, ""):
+            try:
+                deg = float(zuo)
+            except (TypeError, ValueError):
+                deg = float("nan")
+            if not (0 <= deg < 360):
+                raise ToolValidationError(bilingual(f"guolaoEleZuoShan（座山度数）要 0–359.99，收到 {zuo!r}。", f"guolaoEleZuoShan (sitting-mountain bearing) must be 0-359.99, got {zuo!r}."),
+                                          code="tool.guolao_invalid_setting", details={"field": "guolaoEleZuoShan", "value": zuo})
+            election["zuoShanDeg"] = deg
+        life = payload.get("guolaoEleLifeMode")
+        if life not in (None, "") and f"{life}" not in self._GUOLAO_ELE_LIFE_MODES:
+            raise ToolValidationError(bilingual(f"guolaoEleLifeMode（立命时刻）只收 {' / '.join(self._GUOLAO_ELE_LIFE_MODES)}，收到 {life!r}。", f"guolaoEleLifeMode takes {' / '.join(self._GUOLAO_ELE_LIFE_MODES)}, got {life!r}."),
+                                      code="tool.guolao_invalid_setting", details={"field": "guolaoEleLifeMode", "value": life})
+        return on, election, f"{life}" if life not in (None, "") else "sunrise"
 
     # 宿度制九档（perchart.py:54-62 SU28_MODE_* / parseSu28Mode :731-748；上游 newChartSeeds.js:48 check 0–8）。
     _SU28_MODES = frozenset(range(9))

@@ -115,7 +115,9 @@ class AstrodataRunners:
     #   * figures/stories 的 page/page_size 折算成 limit/offset（显式 limit/offset 优先）。
     _XUANSHI_ACTIONS: dict[str, tuple[str, tuple[str, ...]]] = {
         "search": ("/xuanshi/search", ("q", "limit", "tradition")),  # :514-516
-        "events": ("/xuanshi/events", ("q", "tradition", "dynasty", "technique", "history", "evidence", "page", "page_size")),  # :114-124
+        # 上游 v3.16.0 search_xuanshi：dynasties / techniques / histories 多值筛选（任一命中即算；给了 dynasties 就不看 dynasty），
+        # 后端 webxuanshisrv `_list(d, …)` 早已收（list 或分隔串）——skill 照收照发。
+        "events": ("/xuanshi/events", ("q", "tradition", "dynasty", "technique", "history", "evidence", "dynasties", "techniques", "histories", "page", "page_size")),  # :114-133
         "event": ("/xuanshi/event", ("id",)),  # :138（event_id / id 双认）
         "celestial": ("/xuanshi/celestial", ("dynasty", "omen", "history", "source", "year_from", "year_to", "has_crosswalk", "in_chapter", "q", "page", "page_size")),  # :155-165（q→keyword）
         "celestial_event": ("/xuanshi/celestial_event", ("id",)),  # :179

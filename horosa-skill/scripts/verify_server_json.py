@@ -9,8 +9,10 @@ v0.41.0 adds the rules the registry only enforces at PUBLISH time — its `/v0/v
 `mcp-publisher validate`) answered `valid:true` for our old pypi+mcpb file that a real publish would reject:
 - the namespace must spell the GitHub owner exactly as GitHub does (`io.github.Horace-Maxwell/…`): the OIDC grant
   is `io.github.<repository_owner>/*` and the permission check is a case-sensitive prefix match (registry issue #689);
-- no `pypi` package yet (the registry requires that version to exist on PyPI and carry an `mcp-name:` marker in
-  its README; PyPI is live since 0.53.1 but that release has no marker and the pipeline does not order PyPI first);
+- a `pypi` package (allowed since v0.54.0) must be exactly the published one — identifier `horosa-skill`, the server
+  version, `uvx` + `serve --transport stdio` — and the registry workflow must wait for PyPI to serve that version
+  (with the `mcp-name:` README marker) before it publishes: the registry refuses a pypi package that is not on PyPI
+  yet, and release-runtime only dispatches publish-pypi (`registry_workflow_problems`);
 - `_meta…/publisher-provided` ≤ 4096 bytes; mcpb identifiers are tag-pinned GitHub release URLs.
 The facts and their sources: contracts/third_party_facts.json `mcp-registry.publish`.
 """
@@ -113,14 +115,20 @@ def server_json_problems(payload: dict, *, pyproject_text: str | None = None) ->
         if registry_type not in {"npm", "pypi", "nuget", "cargo", "oci", "mcpb"}:
             errors.append(f"registryType must be a real distribution channel, got {registry_type!r}")
         if registry_type == "pypi":
-            # v0.41.0 起禁 pypi 条目：注册表发布时要求那一版已在 PyPI 且其 README 带 `mcp-name:` 标记（/v0/validate 却说 valid）。
-            # 2026-12-02 PyPI 已开通，但 0.53.1 的 PyPI README 没有标记（标记从下一版起在 horosa-skill/README.md），而且
-            # release-runtime 里 mcp-registry 与 publish-pypi 是并行的——先把「PyPI 先到、注册表后登」排好序再放开这一条。
-            errors.append(
-                "packages[%d] is a pypi package — the registry needs that version on PyPI with an `mcp-name:` README marker "
-                "before it is listed, and the release pipeline does not order PyPI before the registry yet; "
-                "list the mcpb bundle only" % index
-            )
+            # v0.54.0 放开 pypi 条目（v0.41.0 起禁）：注册表发布时要求那一版已在 PyPI 且 README 带 `mcp-name:` 标记。
+            # 排序由 publish-mcp-registry.yml 的等待步保证（registry_workflow_problems 盯它）；这里钉条目本身。
+            if package.get("identifier") != "horosa-skill":
+                errors.append(f"packages[{index}] pypi identifier must be the PyPI project `horosa-skill`, got {package.get('identifier')!r}")
+            if str(package.get("version") or "") != version:
+                errors.append(f"packages[{index}] pypi version {package.get('version')!r} must equal the server version {version!r} (PyPI versions are immutable; the registry checks that exact one)")
+            if package.get("runtimeHint") != "uvx":
+                errors.append(f"packages[{index}] pypi runtimeHint must be 'uvx' (README 的安装方式), got {package.get('runtimeHint')!r}")
+            if not isinstance(transport, dict) or transport.get("type") != "stdio":
+                errors.append(f"packages[{index}] pypi transport must be stdio (`serve --transport stdio`)")
+            args = [a.get("value") if a.get("type") == "positional" else f"{a.get('name')}={a.get('value')}"
+                    for a in package.get("packageArguments") or [] if isinstance(a, dict)]
+            if args[:2] != ["serve", "--transport=stdio"]:
+                errors.append(f"packages[{index}] pypi packageArguments must start with `serve --transport stdio`, got {args!r}")
         if registry_type == "mcpb":
             digest = str(package.get("fileSha256") or "")
             if not re.fullmatch(r"[a-f0-9]{64}", digest):
@@ -149,12 +157,37 @@ def server_json_problems(payload: dict, *, pyproject_text: str | None = None) ->
     return errors
 
 
+REGISTRY_WORKFLOW = ROOT / ".github" / "workflows" / "publish-mcp-registry.yml"
+
+
+def registry_workflow_problems(payload: dict, workflow_text: str) -> list[str]:
+    """A pypi package in server.json is only safe if publish-mcp-registry waits for PyPI to serve that version (with the
+    `mcp-name:` marker) before `mcp-publisher publish`, and fails on timeout instead of listing a missing package."""
+    if not any(isinstance(p, dict) and p.get("registryType") == "pypi" for p in payload.get("packages") or []):
+        return []
+    problems: list[str] = []
+    wait_at = workflow_text.find("Wait until PyPI serves this version")
+    publish_at = workflow_text.find('mcp-publisher" publish')
+    if wait_at < 0:
+        problems.append("server.json lists a pypi package but publish-mcp-registry.yml has no 'Wait until PyPI serves this version' step")
+    elif publish_at >= 0 and wait_at > publish_at:
+        problems.append("publish-mcp-registry.yml waits for PyPI only AFTER publishing to the registry — the wait must come first")
+    for pattern, why in ((r"https://pypi\.org/pypi/", "the wait must ask PyPI's JSON API for the exact version"),
+                         (r"mcp-name: ", "the wait must check the `mcp-name:` README marker the registry checks"),
+                         (r"time\.monotonic\(\) \+ 600\b", "the wait must give up after 10 minutes"),
+                         (r'sys\.exit\(f"::error::PyPI still has no', "a timeout must fail the step")):
+        if wait_at >= 0 and not re.search(pattern, workflow_text):
+            problems.append(f"publish-mcp-registry.yml PyPI wait: {why} (missing /{pattern}/)")
+    return problems
+
+
 def main() -> None:
     payload = json.loads(SERVER_JSON.read_text(encoding="utf-8"))
     errors = server_json_problems(payload, pyproject_text=PYPROJECT.read_text(encoding="utf-8"))
+    errors += registry_workflow_problems(payload, REGISTRY_WORKFLOW.read_text(encoding="utf-8"))
     if errors:
         raise SystemExit("server.json: FAIL\n- " + "\n- ".join(errors))
-    print("server.json: ok (registry-schema conformant; publish-time rules: owner casing, mcpb-only, publisher meta ≤ 4 KB)")
+    print("server.json: ok (registry-schema conformant; publish-time rules: owner casing, pypi entry pinned + PyPI-first wait, publisher meta ≤ 4 KB)")
 
 
 if __name__ == "__main__":

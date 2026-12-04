@@ -10,6 +10,7 @@
 //   * deck / spread 不认识、或牌阵不在该牌组 caps.spreads 允许表内 → 结构化报错（此前静默换 rws / three）。
 import { buildReading, resolveSettings } from '../vendor/tarot/engine/reading.js';
 import { buildReadingText } from '../vendor/tarot/engine/reportText.js';
+import { resolveDrawnInput, drawnFits } from '../vendor/tarot/engine/manualDraw.js';   // 上游 v3.16.0 实体牌局
 import { DEFAULT_DECK, getDeck, hasDeck, listDeckIds } from '../vendor/tarot/engine/deckRegistry.js';
 import { SPREADS, DEFAULT_SPREAD } from '../vendor/tarot/engine/spreads.js';
 import { YESNO_MODES } from '../vendor/tarot/engine/verdict.js';
@@ -90,8 +91,10 @@ export function runTarot(payload) {
       spread = allowedSpreads.indexOf(DEFAULT_SPREAD) >= 0 ? DEFAULT_SPREAD : (allowedSpreads[0] || DEFAULT_SPREAD);
     }
     const rawSeed = p.seed != null ? p.seed : p.timeSeed;
-    const seed = `${rawSeed != null ? rawSeed : ''}`;
-    if (!seed) {
+    // 上游 v3.16.0 实体牌局：给了 cards（按牌阵位序报出的牌）就不洗牌、不要种子（seedMode: 'physical'）。
+    const physical = Array.isArray(p.cards) && p.cards.length > 0;
+    const seed = physical ? '' : `${rawSeed != null ? rawSeed : ''}`;
+    if (!seed && !physical) {
       return fail('missing_seed', '塔罗需要种子（seed）');
     }
     const question = p.question || '';
@@ -138,6 +141,19 @@ export function runTarot(payload) {
       }
       settings[key] = value;
     }
+    const notes = [];
+    if (physical) {
+      // 上游 utils/aiTools/divinationCast.js tarot 分支逐式：报名 → drawn；报了逆位而本局不读逆位 → 这一局按报出的读逆位；再核能否成阵。
+      const r = resolveDrawnInput(deck, spread, p.cards, settings);
+      if (!r.ok) { return fail('invalid_cards', r.message, { key: 'cards' }); }
+      if (r.reversedGiven && !resolveSettings(deckObj, settings).reversals) {
+        settings.reversals = true;
+        notes.push(`报了逆位,${deckObj.title}按设置不读逆位 —— 这一局按报出的读逆位`);
+      }
+      const fit = drawnFits(deck, spread, r.drawn, settings);
+      if (!fit.ok) { return fail('invalid_cards', fit.message, { key: 'cards' }); }
+      settings.drawn = r.drawn;
+    }
     const reading = buildReading(deck, spread, seed, settings);
     if (!reading) {
       return fail('reading_failed', 'buildReading 未返回牌阵');
@@ -147,12 +163,15 @@ export function runTarot(payload) {
     if (!snapshotText || !snapshotText.trim() || snapshotText.startsWith('【塔罗】尚未')) {
       return fail('reading_failed', 'buildReadingText 未产出快照');
     }
-    const applied = Object.keys(settings).filter((k) => k !== 'question').sort();
+    const applied = Object.keys(settings).filter((k) => k !== 'question' && k !== 'drawn').sort();
     return {
       snapshot_text: snapshotText,
       deck,
       spread,
-      data: { ok: true, deck, spread, params_applied: applied, params_ignored: ignored.sort(), board_context: boardContext(reading) },
+      data: {
+        ok: true, deck, spread, params_applied: applied, params_ignored: ignored.sort(), board_context: boardContext(reading),
+        ...(physical ? { seed_mode: 'physical', drawn: settings.drawn, notes } : {}),
+      },
     };
   } catch (e) {
     return fail('reading_failed', `${(e && e.message) || e}`);

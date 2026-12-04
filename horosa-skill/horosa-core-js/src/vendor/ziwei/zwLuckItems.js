@@ -4,11 +4,11 @@
 // 可能错年）；buildLiunianItems 补 liunianSihuaGan='ming_gong_gan' 分支；buildLiuyueItems 补
 // liuYueBasis='taisui' 锚；buildXiaoxianItems 改走 ZiWeiHelper.xiaoxianClockwise（此前 inline 读
 // localStorage，headless 恒抛 → 阴阳选项被静默忽略）。
+// v3.16.0 对齐：birthYearOf / yearGanzi 改走 ZiWeiHelper 单源（公元前按天文年排）、大限 / 小限年份走 addDisplayYears（跨公元元年不出「0 年」）。
 // v3.13.0 对齐：buildLiuriItems 改走连续日序 julianDayIndex（dayGanziByDate → dayGanziByJdi，不经 JS Date；
 // Date 外推格里历会跳过 1582 以前的儒略闰日，流日日干支在 1582 以前整体错位——真值修复）；其余仅上游注释去标签。
 import { julianDayIndex } from '../utils/julianDayIndex.js';
-import { parseYearFromDateStr } from '../bazi/dateStrSafe.js';
-import { ganzhiYearBase } from '../utils/ganzhiYearBase.js';
+import { addDisplayYears } from '../bazi/dateStrSafe.js';
 import { Lunar, LunarMonth } from 'lunar-javascript';
 import * as ZWConst from '../bazi/ZWConst.js';
 import * as ZiWeiHelper from './ZiWeiHelper.js';
@@ -48,10 +48,10 @@ function buildDaxianItems(chart) {
 function buildLiunianItems(chart, daxian) {
 	if (!chart || !daxian) return [];
 	const birthY = birthYearOf(chart);
-	const startYear = birthY + daxian.start - 1;
+	const startYear = addDisplayYears(birthY, daxian.start - 1);   // 显示年算术:跨公元元年不出「0 年」
 	const out = [];
 	for (let k = 0; k < (daxian.end - daxian.start + 1); k++) {
-		const year = startYear + k;
+		const year = addDisplayYears(startYear, k);
 		const gz = yearGanzi(year);
 		if (!gz || gz.length < 2) continue;
 		const zhi = gz.charAt(1);
@@ -93,7 +93,7 @@ function buildXiaoxianItems(chart, daxian) {
 		if (!house) continue;
 		const ganzi = house.ganzi;
 		out.push({
-			id: `xx-${age}`, level: 'xiaoxian', age, year: birthY + age - 1, mingIndex: idx,
+			id: `xx-${age}`, level: 'xiaoxian', age, year: addDisplayYears(birthY, age - 1), mingIndex: idx,
 			ganzi, gan: ganzi.charAt(0), zhi: ganzi.charAt(1),
 			top: `${age}岁`, sub: `${ganzi}`,
 		});
@@ -186,21 +186,12 @@ function houseIdxByBranch(chart, zhi) {
 }
 
 function birthYearOf(chart) {
-	if (chart && chart.birth) {
-		const y = parseYearFromDateStr(`${chart.birth}`);
-		if (!Number.isNaN(y)) {
-			const gz = `${(chart.yearGan || '')}${(chart.yearZi || '')}`.trim();
-			return gz.length >= 2 ? ganzhiYearBase(y, gz) : y;
-		}
-	}
-	return 2000;
+	return ZiWeiHelper.ziweiBirthYearOf(chart);
 }
 
 function yearGanzi(year) {
 	if (!Number.isFinite(year)) return '';
-	const gi = (((year - 4) % 10) + 10) % 10;
-	const zi = (((year - 4) % 12) + 12) % 12;
-	return GANS[gi] + DIZI[zi];
+	return ZiWeiHelper.ziweiYearGanzi(year);
 }
 
 function monthGan(yearGan, monthIdx /*0=正月*/) {

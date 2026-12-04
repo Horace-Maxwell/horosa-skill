@@ -1,6 +1,7 @@
 // 断法层(下):行年、六神六亲、旺相分数与长生、阴盘、内外、合占、方位、四象、格局、四囚、应期、神煞说明
 // 从 JinKouCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import * as LRConst from '../../liureng/LRConst.js';
+import { isZhangShengGanKey, zhangShengBranchOf } from '../../liureng/LRZhangSheng.js';
 import { JINKOU_XINGNIAN_GE, JINKOU_LIUSHEN_DOC, JINKOU_LIUQIN_DOC, JINKOU_SIXIANG_SHU, JINKOU_SIXIANG_WUXING, JINKOU_TIANQI_TEXT, JINKOU_GEJU_DOC, JINKOU_DIZHI_DOC, JINKOU_SHENSHA_DOC } from '../JinKouDoc.js';
 import { wuxingRelation, branchRelTypes } from './readings.js';
 import { rowZhi, getElem } from './basics.js';
@@ -137,7 +138,13 @@ export function jinKouSoilStart(mode){
 }
 
 // 某五行的十二长生落支表 {长生:'申', 沐浴:'酉', …}；土随流派，其余四行恒定。
+// 取法是天干(十干长生)时走与六壬页同一组查表(阳顺阴逆,戊己随丙丁),不受「土长生」流派影响。
 export function jinKouPhaseTable(elem, soilMode){
+	if(isZhangShengGanKey(elem)){
+		const out = {};
+		JINKOU_CHANGSHENG_ORDER.forEach((name)=>{ out[name] = zhangShengBranchOf(elem, name); });
+		return out;
+	}
 	// 五行取值非法（外部传了错值/空值）时回落默认「土」，而不是吐一张空表 ——
 	// 空表会让右栏十二长生整列变「—」、快照 [十二长生] 段全为「无」，是静默降级。
 	const key = JINKOU_CHANGSHENG_START[elem] !== undefined || elem === '土' ? elem : '土';

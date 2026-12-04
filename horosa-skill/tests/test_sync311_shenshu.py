@@ -278,7 +278,7 @@ def test_xianqin_yanfa_school_and_switches_reach_the_engine(tmp_path) -> None:
     fenghuang = _section(_run(service, "xianqin", {**BASE, "gender": 1, "options": {"school": "fenghuang"}}).data["snapshot_text"], "演法·流派")
     assert fenghuang.startswith("凤凰演禽(现代占课);时禽=我/翻禽=彼")
     custom = _section(_run(service, "xianqin", {**BASE, "gender": 1, "options": {"woBi": "shi", "monthVerse": "B"}}).data["snapshot_text"], "演法·流派")
-    assert custom.startswith("custom;时禽=我") and "月禽口诀B版" in custom, "偏离预设 → school 标 custom（上游 setOption 同律）"
+    assert custom.startswith("自定义(由池本理《禽星易见》改动);时禽=我") and "月禽口诀B版" in custom, "偏离预设 → 标「自定义(由<预设>改动)」（上游 v3.16.0）"
 
 
 def test_yanqin_js_rejects_values_outside_the_engine_vocabulary(tmp_path) -> None:

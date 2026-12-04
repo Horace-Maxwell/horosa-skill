@@ -4,7 +4,8 @@
 //   甲子丁卯庚申庚辰(阳男·辰时)→先天天风姤·元堂上九；丁巳丙午壬寅辛丑(阴男)→水风井；壬子年命例 澤地萃(元堂4)→地水師(元堂1)。
 import TIAOWEN from './data/heluoTiaowen.json' with { type: 'json' };
 import { Solar } from 'lunar-javascript';
-import { parseDateParts } from '../bazi/dateStrSafe.js';
+import { parseDateParts, addDisplayYears } from '../bazi/dateStrSafe.js';
+import { ganzhiOfSolarYear } from '../utils/ganzhiYearBase.js';
 import { bjShiftMinutes, shiftSolarMinutes } from '../utils/beijingTimeShift.js';
 
 // ── 八卦（自下而上三爻 bit：1阳 0阴）──
@@ -80,7 +81,9 @@ function reduceDi(d) {
 // 判元改用与 jiNian 同一 180 年循环(1864 甲子起,每元 60 年):此前按民国年固定阈值(≤12 上元 / ≤72 中元)不循环,
 // 1804–1863、2044 年后判元与纪年互相矛盾(1850 纪年下元/寄宫上中元;2050 纪年上元/寄宫下元)。1864–2043 内结果逐字同旧。
 function sanYuanOf(birthYear) {
-	const cyc = (((birthYear || 0) - 1864) % 180 + 180) % 180;   // 0..179
+	const y = Number(birthYear) || 0;
+	const astro = y < 0 ? y + 1 : y;                                   // 显示年 → 天文年(公元前不错一年)
+	const cyc = ((astro - 1864) % 180 + 180) % 180;   // 0..179
 	return Math.floor(cyc / 60);                                   // 0 上元 / 1 中元 / 2 下元
 }
 function wuJiGong(birthYear, yangGan, isMale, mode = 'manualSanYuan') {
@@ -216,10 +219,12 @@ function splitGz(gz) { return [gz[0], gz[1]]; }
 
 // ── 起运 ──
 function ying(p) { return p <= 3 ? p + 3 : p - 3; }   // 应爻：1↔4 2↔5 3↔6
+// 年份一律是显示年(历史纪年,公元前 1 年 = -1、没有 0 年);干支按天文年排(单源 utils/ganzhiYearBase)。
+// 此前直接拿显示年取模,公元前的流年干支整体错一位(公元前 500 年辛丑生,取成庚子)。
 export function yearGanzhi(year) {
-	return GAN[((year - 4) % 10 + 10) % 10] + ZHI[((year - 4) % 12 + 12) % 12];
+	return ganzhiOfSolarYear(year);
 }
-function isYangYear(year) { return ((year - 4) % 10 + 10) % 10 % 2 === 0; } // 年干 甲丙戊庚壬
+function isYangYear(year) { return GAN.indexOf(ganzhiOfSolarYear(year).charAt(0)) % 2 === 0; } // 年干 甲丙戊庚壬
 
 // 大限：先天卦元堂起、自下往上(绕行六爻)、阳爻9阴爻6年；行完先天接后天。虚岁(生即1)。
 export function daYun(xian, hou, birthYear = 0) {
@@ -233,7 +238,7 @@ export function daYun(xian, hou, birthYear = 0) {
 			segs.push({
 				gua: g.name, lines: g.lines.slice(), pos, yang, years: yrs,
 				ageStart: age, ageEnd: age + yrs - 1,
-				yearStart: birthYear ? birthYear + age - 1 : null,
+				yearStart: birthYear ? addDisplayYears(birthYear, age - 1) : null,   // 跨公元元年不出 0 年
 			});
 			age += yrs;
 		}
@@ -253,7 +258,7 @@ export function liuNian(seg, birthYear = 0, opts = {}) {
 	if (!g) return [];
 	let lines = guaLines(g.up, g.low);
 	const out = [];
-	const yearOf = (i) => (birthYear ? birthYear + seg.ageStart - 1 + i : null);
+	const yearOf = (i) => (birthYear ? addDisplayYears(birthYear, seg.ageStart - 1 + i) : null);
 	const push = (i, ln, pos) => {
 		const y = yearOf(i);
 		out.push({
@@ -808,7 +813,7 @@ export function buildSnapshotText(chart, jg, dy, extra = {}) {
 		dy.all.forEach((s) => { lines.push(`| ${s.ageStart}-${s.ageEnd}岁 | ${s.gua} | ${yaoName(s.lines, s.pos)} | ${s.yang ? '阳9' : '阴6'} |`); });
 		// 流年卦(全生涯):此前 buildSnapshotText 从不调用 liuNian → 挂载/导出都丢了整层流年卦(用户反馈「缺一大部分流年卦」)。
 		// birthYear 由 dy.all[0].yearStart 反推(daYun 传 birthYear 时 segs 带 yearStart);缺则流年仍出 岁/卦/动爻(year/干支为空)。
-		const birthYear = (dy.all[0] && dy.all[0].yearStart) ? (dy.all[0].yearStart - dy.all[0].ageStart + 1) : 0;
+		const birthYear = (dy.all[0] && dy.all[0].yearStart) ? addDisplayYears(dy.all[0].yearStart, -(dy.all[0].ageStart - 1)) : 0;
 		const ynRows = [];
 		dy.all.forEach((s) => { liuNian(s, birthYear, { step2: snapOpts.liunianStep2 }).forEach((r) => { ynRows.push(r); }); });
 		if (ynRows.length) {
@@ -825,7 +830,7 @@ export function buildSnapshotText(chart, jg, dy, extra = {}) {
 		}
 	}
 	// [断验] 纪年 + 卦气旺衰 + 十吉(与中栏/命盘页显示同源)
-	const byr = (dy && dy.all && dy.all[0] && dy.all[0].yearStart) ? (dy.all[0].yearStart - dy.all[0].ageStart + 1) : (extra.birthYear || 0);
+	const byr = (dy && dy.all && dy.all[0] && dy.all[0].yearStart) ? addDisplayYears(dy.all[0].yearStart, -(dy.all[0].ageStart - 1)) : (extra.birthYear || 0);
 	const jn = jiNian(byr, { huangdiOffset: snapOpts.huangdiOffset });
 	const sj = jg ? shiJi(chart, jg) : null;
 	const wsX = season ? wangShuai(chart.xian.name, season) : null;

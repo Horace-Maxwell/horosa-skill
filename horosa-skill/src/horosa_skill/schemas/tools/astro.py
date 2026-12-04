@@ -230,6 +230,7 @@ class GuoLaoInput(BirthInput, _AscRaModeKnob):
         "guolaoNodeMode", "guolaoTrueSolarTime", "guolaoNodeType", "guolaoLilithType",
         "guolaoAyanamsa", "guolaoTuibianMethod", "guolaoGufaPrecess", "guolaoEqTropicalAnchor",
         "guolaoLimitYearBoundary", "guolaoAspects", "guolaoAspectOrbs", "guolaoHiddenPlanets",
+        "guolaoElectionWheel", "guolaoEleDynMode", "guolaoEleZiZheng", "guolaoElePlate", "guolaoEleLifeMode", "guolaoEleZuoShan",
     })
     # 宿度制（上游 GuoLaoChartStyle.js:19 缺省 0 荀爽距星——v3.13.0 由 2 改；值域 guolaoData.SU28_MODE_LABEL 0–8）。BirthInput 那个是 bool
     # （宿占用），这里放宽成 int —— 2–8 此前被 pydantic 拒；旧 true/false 照后端 parseSu28Mode 解释为 1/0。
@@ -260,6 +261,14 @@ class GuoLaoInput(BirthInput, _AscRaModeKnob):
     guolaoTrueSolarTime: str | None = Field(default=None, description="报时星太阳时：true 真太阳时（缺省）| mean 平太阳时 | off 钟表时。")
     guolaoNodeType: str | None = Field(default=None, description="罗计取法：mean 平交点（缺省）| true 真交点。")
     guolaoLilithType: str | None = Field(default=None, description="月孛取法：mean 平远地点（缺省）| true 真远地点。")
+    # 上游 v3.16.0 [天星择日双轮]（挂载齿轮「天星择日」组，astroFields.js:490-505）：择时时刻 = 流年时刻（moiraTransitDate/Time）。
+    # headless 无「七政页停在双轮盘式」这一页面状态 → 只在 guolaoElectionWheel=1 时出；其余各项空 = 上游七政页出厂值。
+    guolaoElectionWheel: int | bool | str | None = Field(default=None, description="[天星择日双轮] 段：1 出 / 0 不出（缺省不出）。")
+    guolaoEleDynMode: str | None = Field(default=None, description="双轮动盘：horizon 地平动盘（缺省）| quick 黄道动盘。")
+    guolaoEleZiZheng: str | None = Field(default=None, description="双轮子正：true 正北（缺省）| magnetic 磁北（WMM 自动求磁偏）。")
+    guolaoElePlate: str | None = Field(default=None, description="双轮二十四山盘：di 地盘（缺省）| tian 天盘 | ren 人盘。")
+    guolaoEleLifeMode: str | None = Field(default=None, description="双轮立命时刻：sunrise 日出（缺省）| noon 正午 | sunset 日落。")
+    guolaoEleZuoShan: float | str | None = Field(default=None, description="双轮座山度数（罗盘方位 0–359.99，缺省 0）。")
     guolaoAyanamsa: str | None = Field(default=None, description="恒星制岁差（仅宿度制 4）：47 制键，缺省郑氏。")
     guolaoTuibianMethod: str | None = Field(default=None, description="推变黄道术（仅宿度制 6）：jiyuan 纪元（缺省）| jintui 进退 | huiyuan 会圆。")
     guolaoGufaPrecess: int | bool | None = Field(default=None, description="古宿随岁差（仅宿度制 6）：0 钉死元时（缺省）| 1 东移。")
@@ -306,7 +315,7 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
         "geodeticZero", "cuspLines", "coord", "posType", "horizon", "nodeType", "lilithType", "draconic", "harmonic",
         "vibration", "midpointMode", "lotsCustom", "asteroids", "ayanamsa", "stars", "ccgDate", "ccgTime", "ccgMix",
         "relMode", "relDate", "relTime", "relZone", "relLat", "relLon", "paranMode", "showLS", "showGeodetic",
-        "showStarParans", "eclipse", "eclipseFilter", "climes", "climesObliquity",
+        "showStarParans", "eclipse", "eclipseFilter", "climes", "climesObliquity", "showLots", "showTreasure",
     })
     geodeticZero: float | None = Field(default=None, description="地理等价 0°♈ 子午线（东经度；缺省流派默认）。")
     cuspLines: bool | None = Field(default=None, description="十二宫尖线（opt-in，按 pointHsys 宫制）。")
@@ -336,6 +345,9 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
     showLS: bool | None = Field(default=None, description="快照含本地空间线子块。")
     showGeodetic: bool | None = Field(default=None, description="快照含地理等价线子块。")
     showStarParans: bool | None = Field(default=None, description="快照含固定星交映（须 stars）。")
+    # 上游 v3.16.0 snapshotUiState（AstroAcg.js:281-283）：开着才进 [占星地图] 正文的两个 ◆ 子块（后端 lots 恒随盘回）。
+    showLots: bool | None = Field(default=None, description="快照含阿拉伯点线子块（福点/精神点/古典点/自定义）。")
+    showTreasure: bool | None = Field(default=None, description="快照含寻宝图评分（须落点 clickLat/clickLon）。")
     # 上游 v3.14.0 两层（AstroAcg.js ACG_PAGE_SETTINGS :148-151；词表 western_vocab.ACG_LAYER_VOCABULARIES ← utils/acgLayers.js）。
     # eclipse / eclipseFilter 是后端重算（ACGraph._eclipse → acg/eclipse_path.py），开了才下发；climes / climesObliquity 是快照
     # 图层（纬度由 vendored acgLayers 按最长昼推，黄赤交角取后端 meta.obliquity 或托勒密值）。都进 [占星地图] 段的 ◆ 子块。
@@ -380,7 +392,8 @@ class GermanyInput(BirthInput):
     # 照常声明（校验 + MCP 扁平面收顶层键），不进 tools/list 广告层（预算）；说明见 agent_guidance options_keys。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset(
         {"school", "orb", "personalOrb", "strictFactors", "frames", "declination", "davison", "mpCoord",
-         "transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd"}
+         "transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd",
+         "showTnp", "showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt"}
     )
     school: Literal["classic", "pure", "uranian", "cosmo"] | None = Field(
         default=None, description="汉堡流派：classic 原始汉堡（缺省）| pure 纯净派 | uranian 美国对称 | cosmo 宇宙生物学（不用虚星，缺省容许度 1.5°）。"
@@ -404,8 +417,15 @@ class GermanyInput(BirthInput):
     dialBase: float | None = Field(default=None, description="盘基：90（缺省）| 45 | 22.5 | 11.25（差值表 / 行运接触；图形星历只认 90 / 45 / 22.5）。")
     ephemStart: str | None = Field(default=None, description="图形星历起 YYYY-MM-DD：与 ephemEnd 都给才产 [图形星历]（相隔 ≤366 天，超出截到起点后 366 天）。")
     ephemEnd: str | None = Field(default=None, description="图形星历止 YYYY-MM-DD。")
+    # 星阙 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride / buildGermanySnapshotText）：缺省 = 逐字同旧。
+    showTnp: bool | None = Field(default=None, description="TNP（八颗汉堡虚星）进不进盘面与读数：缺省 true；false = 中点 / 中点相位 / 折叠盘 / 行星图都剔虚星（白羊点照留）。")
+    showEastPoint: bool | None = Field(default=None, description="东点（赤道上升）入点集：true 进折叠盘 / 行星图 / 映点 / 中点列表与汉堡要素（缺省 false）。")
+    showVertex: bool | None = Field(default=None, description="宿命点入点集：true 同上（缺省 false）。")
+    focusFactor: str | None = Field(default=None, description="行星图聚焦因子 id（如 Sun / MC / Kronos）：只列含它的行星图。")
+    extendedAxes: bool | None = Field(default=None, description="映点加 15° 固定星座镜轴（盘基不整除 90° 时才与基本轴有别）。")
+    progressedAt: str | None = Field(default=None, description="次限推运推至时刻 YYYY-MM-DD[ HH:MM[:SS]]：产 [次限推运接触]（一天 = 一年；推运因子落本命单点 / 中点轴）。")
 
-    @field_validator("transitAt", "ephemStart", "ephemEnd", mode="before")
+    @field_validator("transitAt", "ephemStart", "ephemEnd", "progressedAt", mode="before")
     @classmethod
     def _germany_time_layer_dates(cls, value: Any, info: Any) -> Any:
         if value in (None, ""):
@@ -413,7 +433,7 @@ class GermanyInput(BirthInput):
         import re
 
         text = f"{value}".strip()
-        pattern = r"-?\d{1,5}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}(:\d{2})?)?" if info.field_name == "transitAt" else r"-?\d{1,5}-\d{1,2}-\d{1,2}"
+        pattern = r"-?\d{1,5}-\d{1,2}-\d{1,2}([ T]\d{1,2}:\d{2}(:\d{2})?)?" if info.field_name in ("transitAt", "progressedAt") else r"-?\d{1,5}-\d{1,2}-\d{1,2}"
         if not re.fullmatch(pattern, text):
             raise ValueError(f"{info.field_name} 要 YYYY-MM-DD{'[ HH:MM[:SS]]' if info.field_name == 'transitAt' else ''}，收到 {value!r} / "
                              f"{info.field_name} must be a date{' (optionally with time)' if info.field_name == 'transitAt' else ''}.")

@@ -26,19 +26,46 @@ function stemCellsExceptDay(four){
 		.filter(Boolean);
 }
 
-// 正格定格（§9.2.1 优先级）：本气透干→本气十神；本气不透而中/余气透→透出者；皆不透→本气（暗）；本气比劫→建禄/阳刃
+// 十干禄位与刃位:禄 —— 甲寅 乙卯 丙戊巳 丁己午 庚申 辛酉 壬亥 癸子(《三命通會》卷三〈論十干祿〉:戊寄巳、己寄午,
+// 辰戌丑未「四宫無祿」);刃 —— 禄前一辰,只五阳干有(同书〈論羊刃〉「甲丙戊庚壬五陽干有刃,乙丁己辛癸五陰干無刃」)
+const LU_ZHI = { 甲: '寅', 乙: '卯', 丙: '巳', 丁: '午', 戊: '巳', 己: '午', 庚: '申', 辛: '酉', 壬: '亥', 癸: '子' };
+const REN_ZHI = { 甲: '卯', 丙: '午', 戊: '午', 庚: '酉', 壬: '子' };
+const SIKU = { 辰: 1, 戌: 1, 丑: 1, 未: 1 };
+const YANG_REN_GAN = { 甲: '乙', 丙: '丁', 戊: '己', 庚: '辛', 壬: '癸' };
+// 取用与成败按哪一类看:月劫与建禄同类(禄劫不立格,另取财官食伤),阳刃另论
+const gejuKind = (geju)=>(geju && geju.lujie ? '比' : (geju && geju.tenGod));
+
+// 正格定格（§9.2.1 优先级）：月令是日主禄位 → 建禄格;是阳干刃位 → 阳刃格;否则本气透干→本气十神；
+// 本气不透而中/余气透→透出者；皆不透→本气（暗）。本气为比劫而月令既非禄也非刃时(阴干逢劫财之月 / 四库月):
+// 阴干之月称月劫,取用同建禄;四库杂气按透干取格,不透取库中首个非比劫之气(暗藏)。
 function computeGeju(four){
 	const monthCang = (four.month && four.month.stemInBranch) || [];
 	if(!monthCang.length){ return null; }
 	const benqi = monthCang[0];
-	const benqiRel = benqi && benqi.relative ? benqi.relative : '';
+	const dayGan = four.day && four.day.stem ? four.day.stem.cell : '';
+	const monZhi = four.month && four.month.branch ? four.month.branch.cell : '';
 
-	// §9.2.1 末条优先：月令本气为比/劫 → 建禄/阳刃格（不以比劫为格，不再看透干）
-	if(benqiRel === '比'){ return { name: '建禄格', tenGod: '比', gan: benqi.cell, via: '月令本气' }; }
-	if(benqiRel === '劫'){ return { name: '阳刃格', tenGod: '劫', gan: benqi.cell, via: '月令本气' }; }
+	if(dayGan && monZhi && LU_ZHI[dayGan] === monZhi){ return { name: '建禄格', tenGod: '比', gan: dayGan, via: '月令禄位' }; }
+	// 刃即劫财之干(甲刃乙、丙戊刃丁己之己 …:日干的下一干),不取月支本气(戊日午月本气丁是印)
+	if(dayGan && monZhi && REN_ZHI[dayGan] === monZhi){ return { name: '阳刃格', tenGod: '劫', gan: YANG_REN_GAN[dayGan], via: '月令刃位' }; }
+
+	const touStems = stemCellsExceptDay(four);
+	const isBiJie = (c) => !!c && (c.relative === '比' || c.relative === '劫');
+	if(isBiJie(benqi)){
+		if(!SIKU[monZhi]){
+			return { name: '月劫格', tenGod: '劫', gan: benqi.cell, via: '月令本气劫财(阴干无刃)', lujie: true };
+		}
+		// 四库杂气:比劫不立格,看库中其余之气
+		const rest = monthCang.map((c, i) => ({ c, i })).filter((o) => o.i > 0 && !isBiJie(o.c));
+		const tou = rest.find((o) => touStems.indexOf(o.c.cell) >= 0);
+		const pick = tou || rest[0];
+		if(pick){
+			const rel = pick.c.relative || '';
+			return { name: GE_NAME[rel] || (rel ? `${rel}格` : '未定'), tenGod: rel, gan: pick.c.cell, via: tou ? '杂气透干' : '杂气暗藏' };
+		}
+	}
 
 	// 否则按透干优先：本气透→本气；本气不透而中/余气透→透出者；皆不透→本气（暗藏）
-	const touStems = stemCellsExceptDay(four);
 	const benqiTou = benqi && touStems.indexOf(benqi.cell) >= 0;
 	let source = benqi;
 	let via = benqiTou ? '本气透干' : '本气暗藏';
@@ -248,10 +275,10 @@ function computeGejuYong(four, geju){
 		枭: { xi: [cai], ji: [yin], note: '偏印格逆用：财制枭；忌枭夺食。' },
 		食: { xi: [cai], ji: [yin], note: '食神格顺用：财泄食、身旺有气；忌枭印夺食。' },
 		伤: { xi: [yin, cai], ji: [guan], note: '伤官格逆用：伤官配印、伤官生财；忌伤官见官。' },
-		比: { xi: [guan, shi, cai], ji: [bi], note: '建禄格无格：另取官杀/食伤/财为用；忌比劫再成群。' },
+		比: { xi: [guan, shi, cai], ji: [bi], note: '禄劫不立格：另取官杀/食伤/财为用；忌比劫再成群。' },
 		劫: { xi: [guan, shi], ji: [bi], note: '阳刃格逆用：官杀制刃、食伤泄秀；忌群刃无制。' },
 	};
-	const m = MAP[geju.tenGod];
+	const m = MAP[gejuKind(geju)];
 	if(!m){ return null; }
 	const xi = Array.from(new Set(m.xi)).map((e) => EL_LABEL[e]);
 	const ji = Array.from(new Set(m.ji || [])).map((e) => EL_LABEL[e]).filter((l) => xi.indexOf(l) < 0);
@@ -287,7 +314,7 @@ function computeChengBai(four, geju, gejuYong){
 
 	// ① 忌神坏格：查各格忌神透干（杀格=财党无制、阳刃=刃旺无制、建禄=群比无依 另判）
 	const breaks = [];
-	const g = GE_JI[geju.tenGod];
+	const g = GE_JI[gejuKind(geju)];
 	if(g){
 		tou.forEach((s) => { if(g.rels.indexOf(relOf(s)) >= 0){ breaks.push({ gan: s.cell, el: s.element, why: g.why }); } });
 	}
@@ -296,12 +323,12 @@ function computeChengBai(four, geju, gejuYong){
 		const hasShi = tou.some((s) => relOf(s) === '食' || relOf(s) === '伤');
 		if(caiTou.length && !hasShi){ caiTou.forEach((s) => breaks.push({ gan: s.cell, el: s.element, why: '财党生杀攻身（无食制）' })); }
 	}
-	if(geju.tenGod === '劫'){
+	if(gejuKind(geju) === '劫'){
 		const hasZhi = tou.some((s) => ['官', '杀', '食', '伤'].indexOf(relOf(s)) >= 0)
 			|| benqiEls.indexOf(KE_BY[four.day.stem.element]) >= 0;
 		if(!hasZhi){ breaks.push({ gan: '', el: '', why: '刃旺无制（官杀食伤俱缺）' }); }
 	}
-	if(geju.tenGod === '比'){
+	if(gejuKind(geju) === '比'){
 		const biCnt = tou.filter((s) => relOf(s) === '比' || relOf(s) === '劫').length;
 		const hasYong = tou.some((s) => ['官', '杀', '财', '才', '食', '伤'].indexOf(relOf(s)) >= 0);
 		if(biCnt >= 2 && !hasYong){ breaks.push({ gan: '', el: '', why: '比劫成群无泄无克' }); }

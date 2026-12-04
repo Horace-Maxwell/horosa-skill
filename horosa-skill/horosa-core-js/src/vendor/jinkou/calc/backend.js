@@ -3,7 +3,7 @@
 import { parseDateTimeText, parseFieldsDateTime } from '../../utils/fieldsDateTime.js';
 
 
-import { getYinYangSign, rowZhi } from './basics.js';
+import { getYinYangSign, rowZhi, getYueJiang } from './basics.js';
 import { JinKouElementColor, JinKouYueJiangName } from './tables.js';
 import { buildJinKouRelations, buildJinKouBihe, buildJinKouXiangyi, buildJinKouDong } from './readings.js';
 import { buildJinKouBranchRelations, buildJinKouGeju, buildJinKouTaixuan, buildJinKouYongStrength, buildJinKouYingQi } from './layers.js';

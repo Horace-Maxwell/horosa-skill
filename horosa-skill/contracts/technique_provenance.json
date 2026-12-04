@@ -387,6 +387,7 @@
     "guolao_chart": {
       "compute_class": "composite",
       "engines": [
+        "guolao_election",
         "guolao_moira",
         "guolao_star_dignity"
       ],

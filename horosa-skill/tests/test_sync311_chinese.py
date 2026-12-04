@@ -116,7 +116,7 @@ def test_bazi_info_gains_time_basis_and_shengxiao_lines(tmp_path) -> None:
     # 正月初一岁首 = 戊申年 → 猴（两档正好差一个生肖；公开历法事实）。
     assert "生肖：羊（岁首=立春）" in info
     assert info.index("农历：二〇二八年正月初五") < info.index("生肖：羊（岁首=立春）") < next(
-        i for i, line in enumerate(info) if line.startswith("直接时间：2028-01-30 09:33:00")
+        i for i, line in enumerate(info) if line.startswith("钟表时间：2028-01-30 09:33:00")
     )
     lunar = _section(_bazi_local_text(tmp_path, _bazi_payload(zodiacBoundary="lunar")), "起盘信息")
     assert "生肖：猴（岁首=正月初一）" in lunar

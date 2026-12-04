@@ -16,6 +16,10 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.54.0-dev (2026-12-03) | 星阙 v3.16.0 同步逐条审计时抓到：奇门阴盘·时间起局 23 点那一小时差一局（后端农历没有随日界进位的那一份，上游的桥会补）、地占传本注记表只镜像了 9 张里的 6 张、七政择日后端缺省翻成北计南罗而 skill 不发 nodeMode、择日扫描被一票否决的时刻照样排第一 | 连入参准备一起核；镜像表整表对拍；后端 diff 看请求键与缺省；`tests/test_sync316.py` 15 条全对旧代码红 |
+| v0.54.0-dev (2026-12-03) | 奇门快照首行一直是「奇门遁甲方盘（）」：skill 不传 paiPanType，vendored 首行严格相等查表查不到 | 上游页面 state 恒有的键 headless 落出厂值；金标里的空括号当缺陷查 |
+| v0.54.0-dev (2026-12-03) | 知识检索被新手册的连词句打穿；端口审计被注释里的通用文件名（inputs.js / requests.js）刷出 16 条假命中 | 词表外含连词的片段不收、中文别名后照常切词；注释写技法页不写通用基名 |
+| v0.54.0-dev (2026-12-03) | app-charts bundle 超上限（上游 QuickDockBar 等页面 UI 被打进来）；夹具白名单裁剪裁掉了上游新读的字段 | UI 进 APP_UI_ONLY stub、图逐字节同才调上限；夹具改显式丢弃名单 |
 | v0.53.2-dev (2026-11-30) | 按 FactPack 手册做公开展示：社交预览图把技法数画进位图，没有守卫会盯；用 `gh api markdown` 核 README 时徽章全竖排，是 gfm 评论模式把软换行渲成 `<br>` | 位图的 HTML 源进 COUNT_DOCS；核 README 渲染用 `mode: markdown` |
 | v0.53.2-dev (2026-11-24) | v0.53.1 发版后 runtime-matrix macOS lane 红 1：`test_tarot_engine_settings_reach_the_engine` 断言「大牌数字」计时有「个月内」，缺省真随机下另取大牌抽到愚者（0）就是「此事难成于期内」，约 1/22；48926308 把其它起卦 live 用例改了确定性档，漏了这条（real_js，离线 CI 也会抽中） | 走生辰种子档 + 断言 `cast_method == birth_fields`（去掉即确定性红）；AGENTS 真随机条补「断言具体内容走确定性档」 |
 | v0.53.2-dev (2026-11-24) | Windows 复验 v0.53.1 候选：本机门禁镜像 `run_ci_gates.py` 26 步红 1（export-contract mirror 要 aiExport.js），182 条 [upstream-checkout] 测试静默跳过——v0.51.0 起 CI 先浅取钉住的公开上游、设 HOROSA_SOURCE_ROOT，镜像没跟上；mac 维护机有 vendored 树看不见 | `ensure_upstream` 照 ci.yml 取同一份到 `.upstream/horosa-public`（LF、复用、离线 `--no-upstream`）。接上上游后又露出两处 Windows 专属坏：revendor relocate 写反斜杠说明符（112 条假漂移）、五条上游对照用例把裸盘符路径拼进 .mjs import；各修各守 |
@@ -278,6 +282,64 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.54.0-dev / 2026-12-03 — 星阙 v3.16.0 同步：后端农历缺「随日界进位」那一份；镜像表只抄了一半；后端缺省悄悄翻了
+
+- **现象**（逐条审计 391 条 port-audit 命中时抓到，不是测试红出来的）：
+  - 奇门「阴盘·时间起局」在「23 点算第二天」开着的那一小时，局数少一档：2026-06-11 23:30 上游是农历日 27、局 3，skill 读到 26、局 2。
+  - 天文地占快照的「传本设置」里，四正入宫、取法官之图上升、掷骰 / 时间起卦等一律不写；`zodiacSystem=planetary_alt`（上游 v3.9 起就有）被词表拒掉。
+  - 七政择日扫描与七政择日动盘没有「罗计南北」：后端 v3.16 把缺省从北罗南计改成北计南罗，并新读 `nodeMode`，skill 一个键都不发。
+  - 择日扫描的排名里，被本用事红线一票否决的时刻照样能排第一（上游已把它们压到可用时刻之后）。
+  - 占星地图新增的两块正文（阿拉伯点线、寻宝图评分）在 skill 里没有入口。
+  - （全量 pytest 抓到，审计没抓到）塔罗报告盘图的逆位牌不再倒转：上游把 `rotate(180deg)` 从 `.horosa-tarot-card-face` 挪到内层
+    `.horosa-tarot-card-visual`（只倒图案、牌名保持正向），重画的 adapter 还在外层找。adapter 从没在注释里引过 `spreadViews.js`，所以审计看不到它。
+  - （用户要求复查时抓到）两条结论写错了：`SanshiUnitedBoard.js` 记成「中宫为既有版式、port_unchanged」，实际上游在盘心新画了中五宫暗干，
+    adapter 的 `centerBlock` 只转四课 / 三传，这一层被整个丢掉；`skyAt.js` 套了「其余差异为页面 UI」的批量说明，实际 sky_at 多了日心 / 行星心与天象搜索两种模式。
+    根因是 64 条「文件级命中、文件内函数另有结论」的说明是脚本批量生成的，没逐个看文件里新增的 JSX 渲染和工具 schema。
+- **根因**：
+  - 上游取农历的桥（`preciseCalcBridge.ensureYearGZByLunar`）会给后端 `/nongli/time` 补 `dayBoundaryLunar`，`yinpanTimeJu` 读的正是它。
+    skill 的奇门路径直接把后端农历交给 `calcDunJia`，跳过了这座桥。这次没有函数「被抄错」，是**少走了一层上游胶水**。
+  - `text/divination.py` 的 `_GEO_GNAME` 当初只镜像了上游 GNAME 九张表里的六张。审计只看「这次变了的函数」，旧的半截镜像不会被列出来。
+    这次是 `cast_method` 表加了一档，才顺着看到另外两张也没抄。
+  - 后端 diff 只扫了 Python 引擎文件，没把 `webqizhengelectionsrv.py` 读的请求键与缺省值当成「接口变化」核对。
+- **修**：`tools/qimen.js completeNongliLocalFields`（同口径补 `yearGZByLunar` / `dayBoundaryLunar`）；`_GEO_GNAME` 补齐三表，并补 `planetary_alt` 与 `planetary_chart`
+  注记；qizhengzeri / qizhengelection / 七政报告补算都发 `nodeMode`（`guolaoNodeMode` 作别名，越界报错）；election scan 行补 `vetoed`；
+  `AcgInput.showLots / showTreasure` 透传给 uiState。
+- **守卫**：`tests/test_sync316.py`（15 条，全部对旧代码跑过一遍都是红的）；23:30 那条另做定点对照：只去掉补键 → 农历日 26、局 2，测试红。
+  `test_qizhengzeri_scan_sends_node_mode_v316`（负向对照：旧 runner 红）。审计台账 `contracts/upstream_port_audit.json` 391 条逐条结论。
+- **规则**：移植上游函数时，连它的**入参是怎么准备的**一起核（取数桥、缓存层补的键）。碰到一张镜像表就整表对拍，不只核变了的那一项。
+  后端 diff 要看请求键和缺省值，缺省翻转等于结果变了。重画上游组件的 adapter 要在注释里写明它照的是哪个上游文件，审计才盯得住。
+  文件级命中的结论不能批量套话：逐个看新增的渲染（JSX 新元素）、新导出函数、新的后端调用和工具 schema 字段，再下结论。
+
+### v0.54.0-dev / 2026-12-03 — 奇门快照首行一直是「奇门遁甲方盘（）」
+
+- **现象**：同步时对快照逐行读，首行括号里是空的。这个现象早于 v3.16，以前的金标一直把空括号当成正确输出。
+- **根因**：vendored 快照首行按 `PAIPAN_OPTIONS` 严格相等查 `paiPanType`；上游页面 state 恒带 `paiPanType: 3`，skill 不传就查不到。
+- **修**：`options_cn._qimen_effective_options` 缺省把 `paiPanType` 落成 3（上游出厂值）。
+- **守卫**：`test_qimen_yinpan_time_couples_the_upstream_preset` 断言缺省是 3；相关金标改为「奇门遁甲方盘（时家奇门）」。
+- **规则**：上游页面 state 里恒有的键，headless 也要落成出厂值，不能「不传 = 后端缺省」。金标里出现空括号、空冒号这类形状要当缺陷查。
+
+### v0.54.0-dev / 2026-12-03 — 知识检索被新手册的连词句打穿；端口审计被通用文件名刷出一串假命中
+
+- **现象**：
+  - 重生成 v3.16 知识包后，知识检索 / 改写用例红：手册改写成口语以后，句子里带连词的长串被当成一个「词」收下，问句切不出正确的术语。
+  - 给 `tools/jinkou.js` 写注释「上游 inputs.js / requests.js」后，`audit_upstream_ports --scan` 多出 16 条命中，所有同名的 `inputs.js` / `requests.js` 都被算进来。
+- **根因**：`_segment` 会把词表外的长串原样收下，串里有「和 / 与 / 及 / 跟 / 或」也一样。中文别名换完后又跳过了切词。
+  审计按文件名（或 ≥8 字的驼峰主名）匹配，基名重复的上游文件都会命中。
+- **修**：词表外的片段只要含连词就不收；中文别名换完照常切词，只有英文别名跳过切词；问句外壳补「如何判断 / 怎么判断 / 怎样判断 / 如何看 / 怎么看待」。
+  注释改写成「金口诀页 / 挂载复算」这类说法，不写通用基名。
+- **守卫**：`tests/test_knowledge_retrieval.py` / `test_knowledge_rewrite.py`（评测下限 + 改写契约）；审计重扫 391 条、0 未审。
+- **规则**：在 skill 文件里引用上游时，写技法页或带父目录的路径，别写 `index.js` / `inputs.js` / `requests.js` 这种基名。
+
+### v0.54.0-dev / 2026-12-03 — 报告盘图 bundle 超过 5.6 MB 上限；夹具裁剪把上游新读的字段裁掉了
+
+- **现象**：重打 app-charts bundle 后 `test_app_charts` 红在体积上限；重录的几份 live 夹具回放出来与 live 不一致——上游 builder 新读的 `yearStars`、`nongli` 被裁掉了。
+- **根因**：上游 v3.16 的组件新引了「本盘动作栏」`QuickDockBar` 和 `services/qizheng|astro3d`，它们是纯页面 UI，跟着被打进了 bundle。
+  夹具裁剪用的是「保留白名单」，上游新读的字段不在名单里就被裁掉。
+- **修**：这三项进 `APP_UI_ONLY` stub；33 张夹具图与未 stub 版逐字节相同之后，上限才从 5.6 MB 调到 5.7 MB（理由写进测试 docstring）。
+  夹具裁剪改成「显式丢弃名单」，Java `Result` 信封先拆掉再存。
+- **守卫**：`tests/test_app_charts.py`（上限 + stub 清单）；`build.mjs --check` 进本机发版前检查；夹具回放测试。
+- **规则**：bundle 变大先查是不是页面 UI 被打进来了，再考虑调上限；夹具只按名单丢字段，不按白名单留。
 
 ### v0.53.2-dev / 2026-11-30 — 公开展示：位图里的技法数没人盯；gfm 渲染把徽章排成一竖列
 

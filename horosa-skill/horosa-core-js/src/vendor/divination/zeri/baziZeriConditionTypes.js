@@ -50,6 +50,11 @@ const SANHUI_JU = ['寅卯辰', '巳午未', '申酉戌', '亥子丑'];
 const MATCH_MODE_FIELD = { key: 'matchMode', kind: 'select', label: '匹配', options: [{ value: 'any', label: '任一命中' }, { value: 'all', label: '全部命中' }], hint: '多选值之间的组合方式' };
 const PILLAR_FIELD = { key: 'pillars', kind: 'multiselect', label: '限定柱', options: [{ value: 'year', label: '年柱' }, { value: 'month', label: '月柱' }, { value: 'day', label: '日柱' }, { value: 'time', label: '时柱' }], hint: '空=任意柱' };
 const needValues = (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '';
+// 农历日 / 月 / 闰月三面的值域(lunar_date 的三个同键字段与校验共用)
+const LUNAR_DAY_OPTIONS = Array.from({ length: 30 }, (_, i)=>({ value: `${i + 1}`, label: `${i + 1}` }));
+const LUNAR_MONTH_OPTIONS = Array.from({ length: 12 }, (_, i)=>({ value: `${i + 1}`, label: `${i + 1}` }));
+const LUNAR_LEAP_OPTIONS = [{ value: 'leap_yes', label: '是闰月' }, { value: 'leap_no', label: '非闰月' }];
+const lunarDomainOf = (dim)=>(dim === 'month' ? LUNAR_MONTH_OPTIONS : (dim === 'leap' ? LUNAR_LEAP_OPTIONS : LUNAR_DAY_OPTIONS));
 const modeText = (p)=>(p.matchMode === 'all' ? '(全部)' : '');
 const pillarText = (p)=>((p.pillars && p.pillars.length) ? `@${p.pillars.map((x)=>({ year: '年', month: '月', day: '日', time: '时' }[x] || x)).join('')}` : '');
 
@@ -595,11 +600,22 @@ export const BAZI_CONDITION_TYPES = {
 		keyDeps: ['dayGz'],
 		label: '农历日/月/闰月',
 		defaults: { dim: 'day', values: ['1'] },
+		// 取值的值域随判面换(日 1–30 / 月 1–12 / 闰月 是·非):三个同键字段按判面只出一个;切判面时取值重置成新判面的合法值。
+		// 此前一张 1–30 + 是 / 非 的合表、切判面不重置、校验只查空 —— 判面切到「闰月」后取值还是缺省的「1」,永不命中且不报错
 		fields: [
-			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'day', label: '农历日(1-30)' }, { value: 'month', label: '农历月(1-12)' }, { value: 'leap', label: '闰月' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...Array.from({ length: 30 }, (_, i)=>({ value: `${i + 1}`, label: `${i + 1}` })), { value: 'leap_yes', label: '是闰月' }, { value: 'leap_no', label: '非闰月' }], showIf: (p)=>true, hint: 'nongli.monthNum/dayNum/leap(黄历同源);闰月档选 是/非' },
+			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'day', label: '农历日(1-30)' }, { value: 'month', label: '农历月(1-12)' }, { value: 'leap', label: '闰月' }],
+				resetsByValue: { day: { values: ['1'] }, month: { values: ['1'] }, leap: { values: ['leap_yes'] } } },
+			{ key: 'values', kind: 'multiselect', label: '农历日(任一)', options: LUNAR_DAY_OPTIONS, showIf: (p)=>(p.dim || 'day') === 'day', hint: 'nongli.dayNum(黄历同源)' },
+			{ key: 'values', kind: 'multiselect', label: '农历月(任一)', options: LUNAR_MONTH_OPTIONS, showIf: (p)=>p.dim === 'month', hint: 'nongli.monthNum(黄历同源;闰月按所闰之月计)' },
+			{ key: 'values', kind: 'multiselect', label: '闰月', options: LUNAR_LEAP_OPTIONS, showIf: (p)=>p.dim === 'leap', hint: 'nongli.leap(黄历同源)' },
 		],
-		validate: needValues,
+		validate: (p)=>{
+			const empty = needValues(p);
+			if(empty){ return empty; }
+			const legal = lunarDomainOf(p.dim).map((o)=>o.value);
+			const bad = (p.values || []).filter((v)=>legal.indexOf(`${v}`) < 0);
+			return bad.length ? `取值 ${bad.join('、')} 不属于「${({ day: '农历日', month: '农历月', leap: '闰月' })[p.dim || 'day'] || '农历日'}」` : '';
+		},
 		summary(p){ return `${({ day: '农历日', month: '农历月', leap: '闰月' })[p.dim] || '农历日'}:${(p.values || []).join('/')}`; },
 		evaluate(pan, p){
 			const n = pan.nongli || {};

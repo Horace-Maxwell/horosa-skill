@@ -465,6 +465,9 @@ class TarotInput(BirthInput):
     seed: str | None = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一副牌）。")
     seedMode: Literal["random", "birth"] | None = Field(
         default=None, description="抽牌方式：random 真随机（缺省，同上游页面）/ birth 按姓名·出生时刻·地点派生（同人同刻同地同牌）。给了 seed 时不看本项。")
+    # 上游 v3.16.0 实体牌（逐张录入）：用户自己抽的牌按牌阵位序报出（牌名如「权杖五 逆位」/ The Emperor，或 {card, reversed}），
+    # 给了就不洗牌、不取种子；张数、重复、指示牌、大牌子集阵由引擎 drawnFits 核（不合即 tool.tarot_invalid_cards）。
+    cards: list[Any] | None = Field(default=None, description="实体牌：按牌阵位序报出的牌（名或 {card,reversed}）；给了就不洗牌")
     # 缺省随牌组（deck.usesReversals）；显式 true/false 一律下发（此前 true 从不下发，马赛系开不了逆位）。
     usesReversals: bool | None = None
     # dignities 元素尊位强弱、variant 对应体系（A/B/C），影响逐牌详解与综合断语。

@@ -23,7 +23,7 @@ export const ELECTION_PARAM_SPEC = [
 		] },
 	{ key: 'orbProfile', group: '相位', label: '容许度档', type: 'select', default: 'modern',
 		options: [
-			{ value: 'modern', label: '现代宽轨（后端半距和原样）' },
+			{ value: 'modern', label: '现代宽轨（按星盘相位表原样）' },
 			{ value: 'moiety', label: '古典 moiety（光半径和收紧）' },
 			{ value: 'sign', label: '整宫紧轨（须同座位相）' },
 		],
@@ -31,7 +31,7 @@ export const ELECTION_PARAM_SPEC = [
 	{ key: 'vocMode', group: '月亮', label: '空亡口径', type: 'select', default: 'classic',
 		options: [
 			{ value: 'classic', label: '无入相即空（1647 · 现行）' }, { value: 'by_orb', label: '容许度 12°30′' },
-			{ value: 'by_sign_perfect', label: '本座内须完成（现代）' }, { value: 'by_sign_orb', label: '本座内入容许度（16c）' },
+			{ value: 'by_sign_perfect', label: '本座内须完成（现代）' }, { value: 'by_sign_orb', label: '出座前逼近容许度（16c）' },
 			{ value: 'kenodromia', label: '30° 法（希腊化）' }, { value: 'exempt4', label: '无入相＋四座豁免（中世纪）' },
 		] },
 	{ key: 'bodySet', group: '用星', label: '用星集', type: 'select', default: 'modern10',
@@ -73,8 +73,8 @@ export const ELECTION_PARAM_SPEC = [
 			{ value: 'nodes_after_mars', label: '交点承火星后（拉丁传本）' },
 		],
 		hint: '仅作用于夜生盘;昼生盘二交点恒在七曜之末。' },
-	{ key: 'zrLot', group: '合参', label: 'ZR 释放点', type: 'select', default: 'fortune',
-		options: [ { value: 'fortune', label: '幸运点（身体/境遇）' }, { value: 'spirit', label: '精神点（事业/行动）' } ] },
+	{ key: 'zrLot', group: '合参', label: 'ZR 起算点', type: 'select', default: 'fortune',
+		options: [ { value: 'fortune', label: '福点（身体/境遇）' }, { value: 'spirit', label: '精神点（事业/行动）' } ] },
 	{ key: 'pdTimeKey', group: '合参', label: '主限时间钥匙', type: 'select', default: 'Ptolemy',
 		options: [
 			// 值须在后端 STATIC_TIME_KEY_SCALES / 前端 SUPPORTED_PD_TIME_KEYS 白名单内:此前 'Cardan'(表键为 Cardano)与
@@ -82,7 +82,7 @@ export const ELECTION_PARAM_SPEC = [
 			{ value: 'Ptolemy', label: '1°=1年' }, { value: 'Naibod', label: '0°59′08″（日均行）' },
 			{ value: 'Cardano', label: '0°59′12″（Cardano）' }, { value: 'TrueSolarArc', label: '真太阳弧（逐年实弧）' },
 		],
-		hint: '仅作用于「合参」页主限命中列表的补拉请求;主限引擎与默认路径只读不碰。' },
+		hint: '主限弧几度折一年:只影响「合参」页的主限命中;要先选本命盘、再点「拉主限命中」才用得上。' },
 ];
 
 export const ELECTION_PARAM_BY_KEY = {};
@@ -105,7 +105,8 @@ export function electionCalibreDefaults(){
 		viaCombustaVariant: 'standard', bodySet: 'modern10', mansionAnchor: 'equal_aries0',
 		fixedStarOrb: 1, fixedStarOrbMode: 'school', partileDef: 'same_degree', antisciaOrb: 1,
 		marriageTradition: 'valens', querentGender: 'male', erosConstruction: 'paulus', lotsReversal: 'classic',
-		firdariaNightOrder: 'nodes_after_mars', zrLot: 'fortune', pdTimeKey: 'Ptolemy',
+		// 法达夜序随参数表缺省(交点缀七曜末 = 原序;与 timeLords.firdariaSeq 未传时同一档):此前这里仍是拉丁传本,表上标「默认」的档并不生效
+		firdariaNightOrder: 'nodes_end', zrLot: 'fortune', pdTimeKey: 'Ptolemy',
 	};
 }
 

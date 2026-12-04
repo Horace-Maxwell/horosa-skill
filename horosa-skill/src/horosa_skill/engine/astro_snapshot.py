@@ -343,7 +343,7 @@ CLASSICAL_PARAM_SPEC_NON_DEFAULT: tuple[tuple[str, str | None, str, Any, tuple[A
 
 def classical_backend_overrides(get_val: Callable[[str], Any]) -> dict[str, Any]:
     """classicalChartGlobals.js:152-208 classicalBackendOverrides：只产「非默认」键（float 差 >1e-9 / int 强转 ≠ 默认 /
-    str 不等默认且非同义词；值域外脏值不发；vocIncludeOuter 只随非默认且非 exempt4 的 vocMode；termsVariant=4 须随盘
+    str 不等默认且非同义词；值域外脏值不发；vocIncludeOuter 开着就发（v3.16.0 起无伴发规则）；termsVariant=4 须随盘
     12 座表体，headless 无本机编辑器仓 → 无表即降级不发 4）。"""
     out: dict[str, Any] = {}
     for key, backend_key, value_type, default, aliases, options in CLASSICAL_PARAM_SPEC_NON_DEFAULT:
@@ -381,8 +381,7 @@ def classical_backend_overrides(get_val: Callable[[str], Any]) -> dict[str, Any]
         ):
             continue
         out[backend_key or key] = val
-    if "vocIncludeOuter" in out and ("vocMode" not in out or out["vocMode"] == "exempt4"):
-        del out["vocIncludeOuter"]
+    # 上游 v3.16.0 classicalBackendOverrides：vocIncludeOuter 不再有伴发规则——六种空亡口径（含默认 1647 与四座豁免）都按同一目标星集，开着就发。
     if out.get("termsVariant") == 4:
         rec_day = get_val("customTermsDay")
         rec_night = get_val("customTermsNight")
@@ -418,7 +417,7 @@ _CLS_CALIBRE_LABELS: dict[str, tuple[str, dict[str, str] | None, Callable[[Any],
     "cazimiOrb": ("日心 cazimi", None, lambda v: f"{_js_str(_js_math_round(_js_number(v) * 60))}′"),
     "combustOrb": ("燃烧上界", None, lambda v: f"{_js_str(v)}°"),
     "underBeamsOrb": ("日光束外界", None, lambda v: f"{_js_str(v)}°"),
-    "vocMode": ("空亡口径", {"by_orb": "容许度12°30′", "by_sign_perfect": "本座内须完成(现代)", "by_sign_orb": "本座内入容许度(16c)", "kenodromia": "30°法(希腊化)", "exempt4": "无入相+四座豁免(中世纪)"}, None),
+    "vocMode": ("空亡口径", {"by_orb": "容许度12°30′", "by_sign_perfect": "本座内须完成(现代)", "by_sign_orb": "出座前逼近容许度(16c)", "kenodromia": "30°法(希腊化)", "exempt4": "无入相+四座豁免(中世纪)"}, None),
     "vocIncludeOuter": ("空亡计三王星", {"1": "开"}, None),
     "fixedStarOrb": ("恒星平轨", None, lambda v: f"{_js_str(v)}°"),
     "fixedStarOrbMode": ("恒星轨档", {"byMagnitude": "按星等"}, None),
@@ -440,7 +439,7 @@ _CLS_CALIBRE_LABELS: dict[str, tuple[str, dict[str, str] | None, Callable[[Any],
     "almutenTripMode": ("Almuten 三分", {"sectRulerOnly": "仅当值主"}, None),
     "planetaryHourMethod": ("行星时", {"unequal": "昼夜不等时(传统)", "equal24": "廿四时等分"}, None),
     "orbSystem": ("容许度体系", {"byAspect": "按相位名", "wholeSign": "整星座位相", "wholeSignMoiety": "整星座内半距和"}, None),
-    "luminaryOrbBonus": ("发光体·四轴加成", None, lambda v: f"{_js_str(v)}%"),
+    "luminaryOrbBonus": ("发光体轨加成", None, lambda v: f"{_js_str(v)}%"),
     "aspectIncludeCusps": ("宫头相位", {"1": "开(≤3°)"}, None),
     "aspectIncludeLots": ("点位相位", {"1": "开(受体·≤3°)"}, None),
     "aspectIncludeMidpoints": ("中点相位", {"1": "开(日月四轴·硬相≤1.5°)"}, None),
@@ -1466,14 +1465,14 @@ def build_classical_section(chart_obj: Any, *, pattern_overview: Any = None) -> 
 # ─────────────────────── [古典格局]（astroAiSnapshot.js:1505-1689）───────────────────────
 
 _CLS_OVR_ASP = {"sextile": "六分", "square": "四分", "trine": "三分", "conjunction": "合", "opposition": "冲"}
-# astroAiSnapshot.js:1507-1519 CLS_LOT_CN（与 AstroAnalysisLab.js LOT_CN 同源；Radix=本源点，Basis=根基点）。
+# astroAiSnapshot.js:1507-1519 CLS_LOT_CN（与 AstroAnalysisLab.js LOT_CN 同源；Radix=光耀点（v3.16.0 与页面同名；此前「本源点」），Basis=根基点）。
 _CLS_LOT_CN = {
     "Pars Fortuna": "福点", "Pars Fortunae": "福点", "Pars Spirit": "精神点", "Pars Faith": "信仰点", "Pars Substance": "资财点",
     "Pars Wedding [Male]": "婚姻点(男)", "Pars Wedding [Female]": "婚姻点(女)", "Pars Sons": "子女点",
     "Pars Father": "父亲点", "Pars Mother": "母亲点", "Pars Brothers": "兄弟点", "Pars Diseases": "疾厄点",
     "Pars Death": "死亡点", "Pars Travel": "旅行点", "Pars Friends": "朋友点", "Pars Enemies": "仇敌点",
     "Pars Saturn": "土星点", "Pars Jupiter": "木星点", "Pars Mars": "火星点", "Pars Venus": "金星点",
-    "Pars Mercury": "水星点", "Pars Horsemanship": "骑术点", "Pars Life": "生命点", "Pars Radix": "本源点",
+    "Pars Mercury": "水星点", "Pars Horsemanship": "骑术点", "Pars Life": "生命点", "Pars Radix": "光耀点",
     "Pars Eros": "爱欲点", "Pars Necessity": "必然点", "Pars Courage": "勇气点", "Pars Victory": "胜利点",
     "Pars Nemesis": "报应点",
     "Pars Basis": "根基点", "Pars Exaltation": "擢升点", "Pars Sons Valens": "儿子点",

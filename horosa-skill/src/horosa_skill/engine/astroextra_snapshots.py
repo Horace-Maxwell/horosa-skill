@@ -103,7 +103,8 @@ ASTRO_TXT_MSG: dict[str, str] = {
     "MC": "中天",
     "IC": "天底",
     "Sidereal": "恒星黄道",
-    "Pars Spirit": "灵点",
+    "Pars Spirit": "精神点",   # 上游 v3.16.0 AstroText：全站统一叫「精神点」（此前「灵点」）
+    "EastPoint": "东点",   # 上游 v3.16.0 AstroText 新增（量化盘可选点，赤道上升）
     "Pars Faith": "信心点",
     "Pars Substance": "占有点",
     "Pars Wedding [Male]": "婚姻点（男性）",

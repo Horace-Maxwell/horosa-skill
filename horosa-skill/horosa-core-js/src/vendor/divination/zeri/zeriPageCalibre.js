@@ -1,3 +1,5 @@
+import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
+
 // 择日内嵌技法页「左栏口径 × 扫描」的单一登记处(纯数据,宿主 / 扫描引擎 / 概览浮窗 / 内嵌页都从这里取)。
 //
 // 择日宿主内嵌的是完整技法页,左栏的起课 / 起局口径用户照样能改。每个会改变判定的口径只能是三种之一:
@@ -56,10 +58,13 @@ export const ZIWEI_PAGE_SCAN_KEYS = ['yearBoundary', 'lateZi', 'sanPan', 'daxian
 // 紫微页这些键的出厂值(= 紫微设置单例的出厂值;扫描引擎对缺键就按它起盘)。只用于「结果已过期」指纹把缺席的页面键补成出厂值:
 // 页面口径进扫描之前存的存案 / 方案不带这些键,当时就是按出厂口径扫的 —— 不补,设置是出厂值时也会误亮过期
 export const ZIWEI_PAGE_FACTORY = Object.freeze({
-	yearBoundary: 'lunar_1_1', lateZi: 'global', sanPan: 'tian', daxianSpan: 10, tianmaBasis: 'month', starSet: 'full', shangShi: 'fixed',
-	leapMonth: 'mid_split', huoling: 'sanhe', kongNaming: 'modern', lifeMasterBy: 'year_branch', changshengStart: 'shui_tu',
+	yearBoundary: 'lunar_1_1', lateZi: 'global', sanPan: 'tian', daxianSpan: 10, tianmaBasis: 'year', starSet: 'full', shangShi: 'fixed',
+	leapMonth: 'mid_split', huoling: 'sanhe', kongNaming: 'modern', lifeMasterBy: 'ming_branch', changshengStart: 'shui_tu',
 	changshengDirection: 'yinyang', kuiYue: 'jia_wu_geng', kongwangStyle: 'double', xiaoxianMode: '0',
 });
+// 不带页面键的旧存案 / 方案都早于「天马缺省按生年支、命主缺省按命宫支」这次改动(扫描时冻结页面口径之后存的都带全键):
+// 过期指纹给它们补的是**当时**的出厂值(月马 / 生年支),否则按今天的出厂值补,口径明明不同也不亮「已过期」
+export const ZIWEI_PAGE_FACTORY_BEFORE_PAGE_KEYS = Object.freeze({ ...ZIWEI_PAGE_FACTORY, tianmaBasis: 'month', lifeMasterBy: 'year_branch' });
 
 // ── 印度(印度择日) ──
 // 岁差制 / 交点 = 工作台参数(扫描后端只收这两项):点结果行按工作台值回写内嵌印度页(左栏亲手改过的覆盖掉);
@@ -74,15 +79,49 @@ export const INDIA_ZERI_LOCKED = {
 
 // ── 七政(七政择日) ──
 // 排盘引擎在择日里锁定星阙七政引擎(扫描与之同一套黄经 / 宿界 / 命宫);「坚七政」是另一套引擎,择日里不可选
+// 「罗计南北」这一项之前存的七政择日存案 / 方案 / 历史没有 nodeMode:那时扫描按罗睺在升交点判(北罗南计),
+// 载回时补成北罗南计 —— 按新出厂值(北计南罗)补,冻结命中表里涉及罗计的行与详情判读、内嵌盘会整体翻转
+export const QIZHENG_ZERI_LEGACY_SAVED = Object.freeze({ nodeMode: 'northRahuSouthKetu' });
 export const QIZHENG_ZERI_LOCKED = {
 	engineMode: { value: 'horosa', label: '星阙七政引擎', hint: '择日按星阙七政引擎扫描;「坚七政」盘式在择日里不可用' },
 };
+
+// 工作台参数 → 点选起盘那张七政盘的口径(宿度制 / 罗计南北 / 交点 / 月孛 / 命度法;与扫描判定同一份)。
+// 内嵌七政页(QizhengZeriMain.buildFields)与 AI 存择日事盘(save_zeri_case 起母技法正文)同取这里:
+// 此前工具起正文时只带时间地点,宿度制回落荀爽距星、罗计跟本机七政页,存下的正文与命中判定不是同一张盘
+export function qizhengWorkbenchToRecord(o){
+	const opts = o || {};
+	return {
+		doubingSu28: opts.su28Mode !== undefined && opts.su28Mode !== null && `${opts.su28Mode}` !== '' ? Number(opts.su28Mode) : 2,
+		guolaoNodeMode: opts.nodeMode === 'northRahuSouthKetu' ? 'northRahuSouthKetu' : 'northKetuSouthRahu',
+		guolaoNodeType: opts.nodeType === 'true' ? 'true' : 'mean',
+		guolaoLilithType: opts.lilithType === 'true' ? 'true' : 'mean',
+		guolaoLifeMode: 'asc',
+		guolaoBodyMode: 'taiyin',
+		guolaoTrueSolarTime: 'true',
+		guolaoEqTropicalAnchor: 'dongzhi',
+		guolaoGufaPrecess: 0,
+		timeAlg: 1,
+	};
+}
 
 // ── 八字(八字择日) ──
 // 南半球月令 / 命宫起法 / 天医口径:扫描起盘照用内嵌八字页当前值(baziScanParams → buildLocalNongliLite;
 // 天医口径进神煞条件),开始择时那一刻冻结,点结果行时按冻结值回写;旧方案没带 → 出厂值(none / tongxing / xieji)
 export const BAZI_PAGE_SCAN_KEYS = ['southMonth', 'minggongMethod', 'tianyiSchool'];
 export const BAZI_PAGE_FACTORY = Object.freeze({ southMonth: 'none', minggongMethod: 'tongxing', tianyiSchool: 'xieji' });
+// 八字择日工作台的出厂值(页面构造与 AI 择日搜索共用;日界两键 = 全局现值)
+export function baziZeriDefaultOptions(){
+	return { timeAlg: 0, after23NewDay: defaultAfter23NewDay(), lateZiHourUseNextDay: defaultLateZiHourUseNextDay(), godKeyPos: '年', phaseType: 0 };
+}
+// 工作台参数 → 点选起盘那张八字盘的口径(时间算法 / 起运 / 神煞起点 / 日界两键;缺键回落出厂值)。
+// 内嵌八字页与 AI 存择日事盘同取这里(此前工具起正文时用的是本机八字页的设置,与扫描判定不同)
+export function baziWorkbenchToRecord(o){
+	const opts = o || {};
+	const dflt = baziZeriDefaultOptions();
+	const pick = (k)=>(opts[k] !== undefined ? opts[k] : dflt[k]);
+	return { timeAlg: pick('timeAlg'), phaseType: pick('phaseType'), godKeyPos: pick('godKeyPos'), after23NewDay: pick('after23NewDay'), lateZiHourUseNextDay: pick('lateZiHourUseNextDay') };
+}
 
 // 锁定表 → 回写值 { key: value }
 export function lockedValuesOf(table){

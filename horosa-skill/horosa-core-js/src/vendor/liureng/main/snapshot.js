@@ -1,7 +1,7 @@
 // 六壬页 · AI 快照正文。
 // 只被 components/lrzhan/LiuRengMain.js 与同目录 main/ 下的兄弟模块引用。
 import * as LRConst from '../../liureng/LRConst.js';
-import { liurengWangXiang, judgeKongWang } from '../../liureng/LRZhangSheng.js';
+import { liurengWangXiang, judgeKongWang, isZhangShengGanKey, zhangShengKeyLabel, zhangShengKeyShort } from '../../liureng/LRZhangSheng.js';
 import { buildXiangContext } from '../../liureng/LRXiangDoc.js';
 import { computeFrontendShenSha, computeYearShenSha, computeMonthShenSha } from '../../liureng/LRShenShaDoc.js';
 import { detectJianChuan } from '../../liureng/LRJianChuanDoc.js';
@@ -71,7 +71,8 @@ export function buildLiuRengSnapshotText(params, liureng, runyear, chartObj, gui
 		const _sb = { app: '计起点不计本家', both: '两端皆计', neither: '皆不计' }[_castOpts.seHaiBoundary || 'app'];
 		lines.push(`涉害取舍：${_sm}·${_sb}${_castOpts.shiRuKe ? '·始入课单列(十法)' : ''}`);
 	}
-	lines.push(`十二长生五行：${fmtValue(zhangshengElem)}`);
+	// 五行长生照旧写「十二长生五行：土」;十干长生写取法全名(阴干逆行要让读的人看得出)
+	lines.push(isZhangShengGanKey(zhangshengElem) ? `十二长生：${zhangShengKeyLabel(zhangshengElem)}` : `十二长生五行：${fmtValue(zhangshengElem)}`);
 	lines.push(`十二盘式：${fmtValue(panStyle && panStyle.name ? panStyle.name : '')}`);
 	lines.push(`问测人性别：${xingbie}`);
 	lines.push('');
@@ -270,7 +271,7 @@ export function buildLiuRengSnapshotText(params, liureng, runyear, chartObj, gui
 			if(cx.wuxing){ rowParts.push(`五行：${cx.wuxing}${cx.wuxingXiang ? `（${cx.wuxingXiang.keyword}）` : ''}`); }
 			if(cx.direction){ rowParts.push(`方位：${cx.direction}`); }
 			if(cx.liuqin){ rowParts.push(`六亲：${cx.liuqin}`); }
-			if(cx.zhangsheng){ rowParts.push(`${cx.zhangshengElem}·长生：${cx.zhangsheng}`); }
+			if(cx.zhangsheng){ rowParts.push(`${zhangShengKeyShort(cx.zhangshengElem)}·长生：${cx.zhangsheng}`); }
 			if(cx.yima){ rowParts.push(`驿马：${cx.yima}`); }
 			if(rowParts.length){ xiangLines.push(rowParts.join('　')); }
 			if(cx.symbol){ xiangLines.push(`类象：${cx.symbol}`); }

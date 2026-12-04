@@ -1,6 +1,7 @@
 """三式 runner（SanshiRunners）：奇门 / 太乙 / 金口诀（ken 后端）、大六壬、三式合一。"""
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from horosa_skill.civil_calendar import _leading_year_of
@@ -45,6 +46,15 @@ _LIURENG_NO_CHART = bilingual(
     "Liu Ren: the same-moment chart could not be fetched, so sections that depend on it are absent; the lessons and transmissions are unaffected.",
 )
 
+
+
+
+def _stamp_lesson_zone(liureng: Any, zone: Any) -> None:
+    """上游 v3.16.0 jinkou/calc/basics.stampLessonZone（regenDivination / JinKou requests 同用）：/liureng/gods 回的农历不带时区，
+    把起课时区记到一课的农历上（已经带了的不改）——月将 / 十二建星按起课所在时区比交节、交中气（东八区以外起课不再错一天）。"""
+    if isinstance(liureng, dict) and isinstance(liureng.get("nongli"), dict) and not liureng["nongli"].get("zone") \
+            and isinstance(zone, str) and re.fullmatch(r"[+-]\d{1,2}:?\d{2}", zone.strip()):
+        liureng["nongli"]["zone"] = zone.strip()
 
 class SanshiRunners:
     _TIAN_GAN = ("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
@@ -291,6 +301,7 @@ class SanshiRunners:
                 _liureng_gods_payload("liureng_gods", payload, jinkou_time_alg),
             )
             liureng = remote.get("liureng", remote)
+            _stamp_lesson_zone(liureng, payload.get("zone"))
         nongli = liureng.get("nongli") if isinstance(liureng, dict) and isinstance(liureng.get("nongli"), dict) else {}
         # 地分缺省 = 自动取占时支（上游 JinKouMain.js:902 diFenAuto:true → resolveJinKouDiFen 首次起课取
         # 占时支）。此前缺省发「子」给 ken（本地脚手架却取占时支），默认盘恒按子地分起。
@@ -306,6 +317,13 @@ class SanshiRunners:
         ken_response = None
         if not school_overrides:
             ken_parts: dict[str, Any] = _ken_datetime_parts(payload)
+            # 上游 v3.16.0 fetchJinKouPan：没手选月将时也把本地按起课时刻（含中气）算好的月将带给 ken——ken 只认 jiedelta
+            # （「某节后第 N 天」，不认中气），中气到下一个节之间的半个月月将会晚一宫。
+            ken_yuejiang = _jinkou_manual_branch(options.get("yueJiang") or options.get("yuejiang"))
+            if not ken_yuejiang and nongli:
+                auto = self.js_client.run("jinkou_yuejiang", {"nongli": nongli, "school": options.get("schoolYueJiang"),
+                                                              "zone": payload.get("zone")}) or {}
+                ken_yuejiang = f"{((auto.get('data') or {}) if isinstance(auto, dict) else {}).get('yueJiang') or ''}"
             if time_basis == "trueSolar":
                 # 上游 fetchJinKouPan → resolveCalculationDateTime（JinKouCalc.js:2630，v3.13.0）：真太阳时 = liureng.nongli.birth。
                 solar = _parse_taiyi_datetime_text(nongli.get("birth"))
@@ -317,7 +335,7 @@ class SanshiRunners:
                     **ken_parts,
                     "zone": payload.get("zone"),
                     "difen": difen,
-                    "yuejiang": _jinkou_manual_branch(options.get("yueJiang") or options.get("yuejiang")),
+                    "yuejiang": ken_yuejiang,
                     "zhanshi": _jinkou_manual_branch(options.get("zhanShi") or options.get("zhanshi")),
                     "timeBasis": time_basis,
                     "realSunTime": nongli.get("birth", ""),
@@ -405,6 +423,7 @@ class SanshiRunners:
         gods_payload = _liureng_gods_payload(tool_name, payload, time_alg)
         remote = self._call_remote("/liureng/gods", gods_payload)
         liureng = remote.get("liureng", remote)
+        _stamp_lesson_zone(liureng, gods_payload.get("zone") or payload.get("zone"))
         runyear = None
         remote_payloads: dict[str, Any] = {"/liureng/gods": gods_payload}
         if tool_name == "liureng_runyear":

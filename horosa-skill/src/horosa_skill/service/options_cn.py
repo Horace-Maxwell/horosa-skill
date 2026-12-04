@@ -211,8 +211,13 @@ def _jinkou_validate_options(options: dict[str, Any]) -> None:
         if value not in (None, "", "auto") and (len(str(value)) != 1 or str(value) not in _GANZHI_BRANCHES):
             raise _jinkou_option_error(key, value, ["auto", *_GANZHI_BRANCHES])
     wuxing = options.get("wuxing")
-    if wuxing not in (None, "") and wuxing not in ("木", "火", "土", "金", "水"):
-        raise _jinkou_option_error("wuxing", wuxing, ["木", "火", "土", "金", "水"])
+    if wuxing not in (None, "") and wuxing not in _ZHANGSHENG_CHOICES:
+        raise _jinkou_option_error("wuxing", wuxing, list(_ZHANGSHENG_CHOICES))
+
+
+# 十二长生取法（上游 v3.16.0 LRZhangSheng.resolveZhangShengKey，六壬 / 金口诀同一张）：auto 随日干五行（缺省）/
+# auto_gan 随日干本身（十干长生：阳干顺、阴干逆，《三命通会》卷二）/ 手选五行 / 手选天干。
+_ZHANGSHENG_CHOICES = ("auto", "auto_gan", "木", "火", "土", "金", "水", "甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
 
 
 def _jinkou_school_overrides(options: dict[str, Any]) -> list[str]:
@@ -372,7 +377,11 @@ def _ken_datetime_parts(payload: dict[str, Any]) -> dict[str, int]:
 # 5=综合 为引擎保留分支）。缺省起局法 = 上游 DunJiaMain.js:128 DEFAULT_OPTIONS.qijuMethod 'zhirun'（置闰）——
 # 此前 skill 缺省发 chaibu（且把 maoshan/wurun 也压成 chaibu），而本地脚手架 calcDunJia 缺省 zhirun：
 # ken 按拆补算盘、[盘型]「定局法」却标置闰，同一张盘两套口径（live 实测局数文本「阴遁一局中」vs「中元」）。
-_QIMEN_QIJU_METHODS = ("zhirun", "chaibu", "maoshan", "wurun", "shuzi")
+# 上游 v3.16.0：时家另有「阴盘·时间起局」yinpan_time（局 = 年支序 + 农历月 + 农历日 + 时支序，除九取余；原「阴盘」改名「阴盘·报数」）
+_QIMEN_QIJU_METHODS = ("zhirun", "chaibu", "maoshan", "wurun", "shuzi", "yinpan_time")
+# 选「阴盘·时间起局」时的连带（上游 calc/options.js YINPAN_PRESET / qijuMethodOptionPatch：设置编辑器里选中时一并设成阴盘排法）。
+# skill 没有编辑器：调用方**没给**的键按这份连带补，给了的照用（与用户在界面上选中后再单独改同一结果）。
+_QIMEN_YINPAN_PRESET = {"school": "转盘", "jiGongMode": "kun", "godsPreset": "baihu_xuanwu"}
 _QIMEN_SCHOOLS = ("转盘", "飞盘", "混合")
 _QIMEN_PAIPAN_TYPES = (0, 1, 2, 3, 4, 5, 6)
 
@@ -395,7 +404,11 @@ def _js_parse_int(value: Any) -> int | None:
 # 值使「阳遁死门·阴遁生门」(3)、暗干第六法「时干加值使·按天盘干序转」与附加层五键（寄干 / 天禽 / 推演 ×2 / 十二建星，缺省关）。
 _QIMEN_JIGONG_MODES = ("kun", "yang_gen_yin_kun", "yang_kun_yin_gen", "gen", "siwei", "bajie")
 _QIMEN_ZHISHI_TYPES = (0, 1, 2, 3)
-_QIMEN_ANGAN_MODES = ("off", "dipan", "zhishi_fei", "zhishi_zhuan", "manpan_fei", "tianpan_zhuan")
+_QIMEN_ANGAN_MODES = (
+    "off", "dipan", "zhishi_fei", "zhishi_zhuan", "manpan_fei", "tianpan_zhuan",
+    # 上游 v3.16.0 暗干新增四法：六仪三奇序飞布（伏吟入中三说）与阴盘隐干
+    "zhishi_fei_yiqi", "zhishi_fei_yiqi_quan", "zhishi_fei_yiqi_tong", "yinpan_yingan",
+)
 _QIMEN_TUIYAN_VIEWS = ("off", "fan", "zhuan")
 _QIMEN_TUIYAN_GONGS = ("shigan", "zhifu", "zhishi", "8", "3", "4", "1", "9", "6", "7", "2")
 _QIMEN_OVERLAY_SWITCHES = ("showJiGan", "showTianQin", "showJianChu")
@@ -458,11 +471,20 @@ def _qimen_effective_options(payload: dict[str, Any]) -> dict[str, Any]:
     # 日界两开关落成生效值（0 / 1 整数，缺省上游出厂 1 / 1）：JS 的标签按 `${value}` 查表（DAY_SWITCH_OPTIONS），
     # 布尔 True 印成「true」、缺省印成空——奇门择日的「参数」行曾因此与同一张盘的「换日」行对不上。
     options.update(_resolved_day_switches(options))
+    # 排盘家缺省落成上游页面的出厂值 3（时家）：vendored snapshot 的首行「奇门遁甲方盘（${paiPanLabel}）」按严格相等查
+    # PAIPAN_OPTIONS，不传就印成「奇门遁甲方盘（）」（此前一直如此；上游页面 state 恒带 paiPanType，不会空）。
+    if options.get("paiPanType") in (None, ""):
+        options["paiPanType"] = 3
     method = options.get("qijuMethod")
     if method in (None, ""):
         options["qijuMethod"] = "zhirun"
     elif method not in _QIMEN_QIJU_METHODS:
         raise _qimen_option_error("qijuMethod", method, list(_QIMEN_QIJU_METHODS))
+    if options["qijuMethod"] == "yinpan_time":
+        for key, value in _QIMEN_YINPAN_PRESET.items():
+            options.setdefault(key, value)
+        if options.get("anGanMode") in (None, ""):
+            options["anGanMode"] = "yinpan_yingan"   # 上游：原来没开暗干时换成阴盘隐干；调用方自选的暗干（含显式 off）不动
     if options["qijuMethod"] == "shuzi" and not re.sub(r"[^0-9]", "", str(options.get("shuziReportNumber") or "")):
         # 上游 calcDunJia：报数空 → 静默退节气拆补（「占位不崩」，页面上有输入框可见）；headless 没有那个框，直接报错。
         raise ToolValidationError(
@@ -506,7 +528,7 @@ def _qimen_local_route_reasons(options: dict[str, Any]) -> list[str]:
         reasons.append("paiPanType")
     if options.get("school") in ("飞盘", "混合"):
         reasons.append("school")
-    if options.get("qijuMethod") == "shuzi":
+    if options.get("qijuMethod") in ("shuzi", "yinpan_time"):   # 上游 v3.16.0 isQimenLocalRoute：阴盘·时间起局同走本地
         reasons.append("qijuMethod")
     zhi_shi = _js_parse_int(options.get("zhiShiType"))
     if (0 if zhi_shi is None else zhi_shi) != 0:
