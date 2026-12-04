@@ -323,7 +323,9 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   `india_rectify` (birth-time rectification from dated events; the user decides), `astrodata` (celebrity data).
 - **Sky read-out** (pure astronomy, not a chart): `horosa_sky_at` (facade) — where the Sun, Moon, planets and bright stars
   are in the sky at one moment and place, rise / transit / set, twilight, moon phase (「今晚几点能看到木星」); give `date` /
-  `time` / `place`, explain from `content`.
+  `time` / `place`, explain from `content`. Also: `stars: ["织女一", "Vega"]` looks up named stars; `center: "helio"` (or a
+  planet) gives positions seen from that body; `find: {kind: "azimuth" | "solarEclipse" | "lunarEclipse", …}` searches when a
+  body reaches a compass bearing, or the next eclipses.
 - **Western predictive and timing** (most need a target, §4; which ones: `references/predictive.md`): `solarreturn`, `lunarreturn`, `givenyear`, `solararc`,
   `profection`, `pd`, `pdchart`, `zr`, `firdaria`, `decennials`, `agepoint`, `distributions`,
   `triplicityrulers`, `keypoints`, `lunationphase`, `extrareturns`, `jaynesprog`, `vedicprog`, `planetaryarc`,

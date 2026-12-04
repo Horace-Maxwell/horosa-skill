@@ -323,7 +323,8 @@ class ZeriRunners:
             if node_mode is not None:
                 if node_mode not in ("northKetuSouthRahu", "northRahuSouthKetu"):
                     raise ToolValidationError(
-                        "七政择日动盘的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                        bilingual("七政择日动盘的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                                  "qizhengelection nodeMode takes northKetuSouthRahu (default) or northRahuSouthKetu."),
                         code="tool.qizhengelection_bad_nodemode",
                         details={"nodeMode": node_mode, "allowed": ["northKetuSouthRahu", "northRahuSouthKetu"]},
                     )
@@ -1039,7 +1040,8 @@ class ZeriRunners:
             merged["su28Mode"] = su28
             if merged.get("nodeMode") not in ("northKetuSouthRahu", "northRahuSouthKetu"):
                 raise ToolValidationError(
-                    "七政择时的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                    bilingual("七政择时的罗计南北 nodeMode 只接受 northKetuSouthRahu（北计南罗，缺省）或 northRahuSouthKetu（北罗南计）。",
+                              "qizhengzeri nodeMode takes northKetuSouthRahu (default) or northRahuSouthKetu."),
                     code="tool.qizhengzeri_bad_nodemode",
                     details={"nodeMode": merged.get("nodeMode"), "allowed": ["northKetuSouthRahu", "northRahuSouthKetu"]},
                 )

@@ -1501,6 +1501,24 @@
       "mode": "verbatim",
       "deviations": []
     },
+    "guolao/electionGeomag.js": {
+      "upstream": "components/guolao/electionGeomag.js",
+      "mode": "verbatim",
+      "why": "上游 v3.16.0 [天星择日双轮] 子正=磁北且「自行修正」时按 WMM 求择时年月的磁偏角（无 import 的纯函数，系数内嵌）"
+    },
+    "guolao/electionRows.js": {
+      "upstream": "components/guolao/electionRows.js",
+      "mode": "verbatim",
+      "why": "上游 v3.16.0 七政「天星择日」双列表行与快照 [天星择日双轮] 的单源（guolaoElectionRows / buildGuolaoElectionSnapshotText），tools/guolaoElection.js 调它",
+      "deviations": [
+        {
+          "kind": "import_redirect",
+          "specifier": "./GuoLaoMoiraWheel.js",
+          "to": "./moiraWheelDefs.js",
+          "why": "上游从 React 盘面组件 GuoLaoMoiraWheel（拖 react-dom / less / 浮层）取 MOIRA_PLANET_DEFS；那只是 moiraWheel/constants.js 的 PLANET_DEFS 再导出，经 skill 窄 shim 取同一个常量"
+        }
+      ]
+    },
     "guolao/guolaoData.js": {
       "upstream": "components/guolao/guolaoData.js",
       "mode": "verbatim",
@@ -1564,6 +1582,15 @@
       "mode": "verbatim",
       "why": "行运法（洞微大限 / 小限 / 月限 / 童限）纯前端 compute，只 import 同目录 guolaoData。[限法实算] 与 [大限] 的所选行运法结构依赖它。",
       "deviations": []
+    },
+    "guolao/moiraWheel/constants.js": {
+      "upstream": "components/guolao/moiraWheel/constants.js",
+      "mode": "verbatim",
+      "why": "上游 v3.16.0 [天星择日双轮]：electionRows 读 PLANET_DEFS（七政十一曜 label ↔ AstroConst id）配静盘列；纯常量（AstroConst 取 src/constants 共享 shim，所用 id 全在）"
+    },
+    "guolao/moiraWheelDefs.js": {
+      "mode": "bespoke",
+      "why": "skill 自写的一行 shim：export { PLANET_DEFS as MOIRA_PLANET_DEFS } from './moiraWheel/constants.js'（逐字 vendored），替代上游 GuoLaoMoiraWheel 组件里的同名再导出；不含任何自写值。"
     },
     "heluo/data/heluoTiaowen.json": {
       "upstream": "utils/data/heluoTiaowen.json",
