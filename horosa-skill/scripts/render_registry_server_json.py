@@ -58,6 +58,22 @@ def head_status(url: str, *, timeout: float = 10.0) -> tuple[int, str | None]:
         return exc.code, exc.headers.get("Location") if exc.headers else None
 
 
+def head_problems(payload: dict, *, head=head_status) -> list[str]:
+    """Repeat the registry's publish-time HEAD for the packages that ARE urls (mcpb).
+
+    v0.54.0: a pypi package's `identifier` is the PyPI project name ("horosa-skill"), not a url — probing it crashed the
+    first real two-package publish (`unknown url type: 'horosa-skill'`). PyPI presence is the workflow's wait step's job.
+    """
+    problems: list[str] = []
+    for package in payload.get("packages") or []:
+        if package.get("registryType") != "mcpb":
+            continue
+        status, location = head(str(package.get("identifier")))
+        if not (status == 200 or (300 <= status < 400 and location)):
+            problems.append(f"HEAD {package.get('identifier')} → {status} (the registry needs 200 or a redirect; is the release still a draft?)")
+    return problems
+
+
 def sums_digest(sums_text: str, filename: str) -> str | None:
     for line in sums_text.splitlines():
         parts = line.split()
@@ -131,15 +147,12 @@ def main(argv: list[str] | None = None) -> int:
             sums_text = response.read().decode("utf-8")
     payload, problems = render(checked_in, tag=args.tag, sums_text=sums_text)
     if not problems and not args.no_head:
-        for package in payload.get("packages") or []:
-            status, location = head_status(str(package.get("identifier")))
-            if not (status == 200 or (300 <= status < 400 and location)):
-                problems.append(f"HEAD {package.get('identifier')} → {status} (the registry needs 200 or a redirect; is the release still a draft?)")
+        problems += head_problems(payload)
     if problems:
         print("registry server.json: FAIL\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
-    package = payload["packages"][0]
+    package = next(p for p in payload["packages"] if p.get("registryType") == "mcpb")
     print(f"registry server.json: ok → {args.out} ({payload['name']} {payload['version']}, sha {package['fileSha256'][:12]}…)")
     return 0
 

@@ -168,3 +168,23 @@ def test_render_pins_the_pypi_version_to_the_tag() -> None:
     [pypi] = [p for p in payload["packages"] if p["registryType"] == "pypi"]
     assert pypi["version"] == "9.9.9" and pypi["identifier"] == "horosa-skill"
 
+
+
+def test_head_probe_skips_the_pypi_name_and_still_checks_the_mcpb_url() -> None:
+    """v0.54.0 真发布红在这里：HEAD 循环把 pypi 的 identifier（项目名，不是 url）也拿去 urlopen → unknown url type。
+    离线测试一律 --no-head，所以从没跑到。负向对照：探针对非 url 抛错，旧循环必红。"""
+    sums = f"{SHA}  horosa-skill-9.9.9.mcpb\n"
+    payload, problems = render_mod.render(SERVER, tag="v9.9.9", sums_text=sums)
+    assert problems == [], problems
+    assert {p["registryType"] for p in payload["packages"]} == {"mcpb", "pypi"}
+    probed: list[str] = []
+
+    def fake_head(url: str):
+        if not url.startswith("https://"):
+            raise ValueError(f"unknown url type: {url!r}")
+        probed.append(url)
+        return 302, "https://objects.githubusercontent.com/x"
+
+    assert render_mod.head_problems(payload, head=fake_head) == []
+    assert probed == ["https://github.com/Horace-Maxwell/horosa-skill/releases/download/v9.9.9/horosa-skill-9.9.9.mcpb"]
+    assert render_mod.head_problems(payload, head=lambda url: (404, None)) != []  # a draft asset still fails

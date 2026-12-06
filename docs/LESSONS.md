@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
 | v0.54.0-dev (2026-12-03) | 星阙 v3.16.0 同步逐条审计时抓到：奇门阴盘·时间起局 23 点那一小时差一局（后端农历没有随日界进位的那一份，上游的桥会补）、地占传本注记表只镜像了 9 张里的 6 张、七政择日后端缺省翻成北计南罗而 skill 不发 nodeMode、择日扫描被一票否决的时刻照样排第一 | 连入参准备一起核；镜像表整表对拍；后端 diff 看请求键与缺省；`tests/test_sync316.py` 15 条全对旧代码红 |
 | v0.54.0-dev (2026-12-03) | 奇门快照首行一直是「奇门遁甲方盘（）」：skill 不传 paiPanType，vendored 首行严格相等查表查不到 | 上游页面 state 恒有的键 headless 落出厂值；金标里的空括号当缺陷查 |
 | v0.54.0-dev (2026-12-03) | 知识检索被新手册的连词句打穿；端口审计被注释里的通用文件名（inputs.js / requests.js）刷出 16 条假命中 | 词表外含连词的片段不收、中文别名后照常切词；注释写技法页不写通用基名 |
@@ -282,6 +283,20 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.54.0 / 2026-12-06 — 注册表渲染的 HEAD 探针把 pypi 项目名当 url
+
+**症状**：v0.54.0 转公开后 release-runtime 只红 `mcp-registry / publish`：`render_registry_server_json.py` 抛
+`ValueError: unknown url type: 'horosa-skill'`，注册表停在 0.53.1。PyPI 0.54.0 已由自动 dispatch 发出，发布页完整。
+
+**根因**：渲染脚本在发送前对**每个** package 的 `identifier` 做注册表式 HEAD（200 或 3xx+Location）。v0.54.0 起
+`server.json` 多了 pypi 条目，它的 identifier 是 PyPI 项目名而不是 url。离线用例全部走 `--no-head`，
+mcpb+pypi 两包条目第一次跑到 HEAD 这一段就是真发版——又一次「只在 publish 时执行、没人发过所以没人见过」。
+
+**守卫**：`head_problems(payload, head=...)` 只探 `registryType == "mcpb"`；PyPI 上有没有这一版仍由工作流的等待步核。
+`tests/test_mcp_registry.py::test_head_probe_skips_the_pypi_name_and_still_checks_the_mcpb_url` 用可注入探针，
+对非 url 抛与 urllib 同样的错（负向对照：去掉过滤即红，报 `unknown url type`），并确认草稿资产（404）仍拦。
+补登记：修复合进 main 后 `gh workflow run publish-mcp-registry.yml -f tag=v0.54.0`。
 
 ### v0.54.0-dev / 2026-12-03 — 星阙 v3.16.0 同步：后端农历缺「随日界进位」那一份；镜像表只抄了一半；后端缺省悄悄翻了
 
