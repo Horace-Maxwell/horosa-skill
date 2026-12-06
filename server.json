@@ -14,7 +14,7 @@
       "registryType": "mcpb",
       "identifier": "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.54.0/horosa-skill-0.54.0.mcpb",
       "version": "0.54.0",
-      "fileSha256": "f2f3c6617012c753addbd735ad6bf9c8f8b98045476d842e245155ca5072af09",
+      "fileSha256": "7506203293b3a7c1b5e0ff1ed4216f6b2300e5e4f959395af03e9ff1f13f26bf",
       "transport": {
         "type": "stdio"
       },
