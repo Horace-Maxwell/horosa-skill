@@ -53,6 +53,8 @@
 | `horosa-skill/examples/clients/openclaw-mcp.md` | OpenClaw 接入示例 | 同上 | 同上 |
 | `horosa-skill/examples/clients/openwebui-streamable-http.md` | Open WebUI 接入示例 | 同上 | 同上 |
 | `horosa-skill/examples/clients/remote-connectors-oauth-gateway.md` | claude.ai / ChatGPT 经 OAuth 网关 | 连接器事实变化 | `check_client_matrix_connectors`、ledger |
+| `horosa-skill/examples/clients/hermes-agent.md` | Hermes Agent 接入示例（profile 级 MCP + skill） | Hermes 配置路径 / 工具命名变化 | `check_links` |
+| `horosa-skill/examples/clients/antigravity.md` | Google Antigravity 接入示例（插件包 + agy CLI） | 插件 / 工具命名空间事实变化 | `check_links` |
 | `horosa-skill/contracts/third_party_facts.json` | 第三方事实账本（来源 URL + 核实日期） | 任何第三方事实变化；每 120 天复核 | `check_third_party_facts`、`docs-currency.yml` |
 | `vendor/README.md` | vendor 目录说明 | 镜像子树增删 | `check_links` |
 | `CONTRIBUTING.md` / `SECURITY.md` / `SUPPORT.md` / `CODE_OF_CONDUCT.md` | 社区元文档 | 流程 / 联系方式变化 | `check_links` |
