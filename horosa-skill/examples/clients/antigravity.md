@@ -1,6 +1,6 @@
 # Google Antigravity 接入 Horosa Skill
 
-适用于 Antigravity App 与 Antigravity CLI（`agy`）。二者共享同一套本地 customization 配置。
+适用于 Antigravity App 与 Antigravity CLI（`agy`）。
 前置：已完成 `uv sync`、`uv run horosa-skill install`，且 `uv run horosa-skill doctor` 通过。
 
 仓库没有为 Antigravity 内置 `setup --client` 键；按需手工打包一个插件目录即可。
@@ -39,10 +39,10 @@
 agy plugin validate <plugin-dir>
 agy plugin install <plugin-dir>
 agy plugin list
-agy agent
+agy agents
 ```
 
-在 CLI 中验证（注意 `--print-timeout` 必须带单位）：
+在 CLI 中验证（`--print-timeout` 写成 `120s` 这样带单位的时长；缺省 `0s` 表示不限时）：
 
 ```bash
 agy -p "用 horosa 起一张当前时间的奇门盘，先按 SKILL.md 澄清缺项。" --agent <agent-name> --print-timeout 120s
@@ -52,10 +52,10 @@ App 中在 Customizations → Installed → Custom Agents 选择对应 agent。
 
 ## 注意
 
-- 插件里的工具名带命名空间：`<plugin-name>_<server-key>__<tool>`，例如
-  `my-plugin_horosa__horosa_knowledge_search`。Hermes 等客户端的 `horosa_*` 写法在
-  Antigravity 里不通用；不要把两种名字混写进同一份技能。
-- 浏览器端 `antigravity.google.com` 的 Remote Agents 只能连接 Marketplace 里 OAuth 授权的插件；
-  本地打包的插件要用 CLI 或桌面 App 安装。Remote Control 可以从浏览器操作本机安装的插件。
+- 插件里的 MCP 服务器名带插件命名空间：`<plugin-name>_<server-key>`（例如 `my-plugin_horosa`）。
+  工具按需加载（缺省）时，模型经内置的 `call_mcp_tool` 按服务器名 + 工具名调用；预加载时工具以
+  `mcp_<服务器名>_<工具名>` 出现。不要把别的客户端里看到的带前缀工具名写死进技能。
+- 浏览器端的 Remote Agents 只带 Marketplace 里的插件；本地打包、跑本机 stdio 服务器的插件不会带到
+  远程会话，要用 CLI 或桌面 App 安装。Remote Control 可以从浏览器操作本机安装的插件。
 - Windows 上 `<repo>` 用正斜杠，runtime 根目录保持纯 ASCII；GUI 不继承 shell PATH，必要时写 `uv` 绝对路径。
 - 复制 `skills/horosa-agent/` 时一并保留 `UPSTREAM-LICENSE-AGPL-3.0.txt` 与上游署名。

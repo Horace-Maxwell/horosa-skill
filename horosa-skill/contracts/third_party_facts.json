@@ -39,7 +39,9 @@
     "augment",
     "deepcode",
     "dsh",
-    "agent-skills"
+    "agent-skills",
+    "hermes-agent",
+    "antigravity"
   ],
   "facts": [
     {
@@ -930,6 +932,38 @@
       "affects": [
         "README.md",
         "README_EN.md"
+      ]
+    },
+    {
+      "id": "hermes-agent.mcp-config",
+      "subject": "hermes-agent",
+      "fact": "MCP servers are read from `config.yaml` under top-level `mcp_servers`; per-server keys include `command`, `args`, `env`, `enabled`, `timeout` (per tool call, default 300 s) and `connect_timeout` (initial connection, seconds, default 60); stdio servers start when Hermes starts (unless `lazy: true`); tools are exposed to the model with a server prefix (reference page: `mcp__<server>__<tool>`; the features page writes `mcp_<server>_<tool>` — the docs disagree).",
+      "source_url": "https://hermesagent.com/docs/reference/mcp-config-reference",
+      "verified_on": "2026-12-08",
+      "affects": [
+        "horosa-skill/examples/clients/hermes-agent.md",
+        "horosa-skill/examples/clients/README.md"
+      ]
+    },
+    {
+      "id": "hermes-agent.profiles-and-paths",
+      "subject": "hermes-agent",
+      "fact": "A profile is a directory whose path Hermes receives as `HERMES_HOME` (`hermes -p <name>` → `~/.hermes/profiles/<name>`), each with its own `config.yaml` and `skills/`; default data root is `~/.hermes` on macOS/Linux/WSL and `%LOCALAPPDATA%\\hermes` on native Windows (Windows 10/11 supported natively); `HERMES_HOME` / installer path arguments relocate it. `hermes chat -q` on a TTY seeds an interactive session — one-shot needs `--oneshot`.",
+      "source_url": "https://hermesagent.com/docs/user-guide/profiles",
+      "verified_on": "2026-12-08",
+      "affects": [
+        "horosa-skill/examples/clients/hermes-agent.md"
+      ]
+    },
+    {
+      "id": "antigravity.plugins",
+      "subject": "antigravity",
+      "fact": "A plugin directory needs `plugin.json` (or `.antigravity-plugin/plugin.json`); `mcp_config.json`, `skills/`, `agents/`, `rules/`, `hooks.json` are optional. CLI: `agy plugin validate|install <dir>`, `agy plugin list`, `agy agents` (list agents), `agy --agent <name>`; headless `agy -p \"…\" --print-timeout <duration>` (examples `15m`; default `0s` = no limit). Bundled MCP servers are namespaced `<plugin-name>_<server-key>`; MCP tools load lazily by default (model calls `call_mcp_tool` with server + tool name) or eagerly as `mcp_<serverName>_<toolName>`. Remote Agents carry only Marketplace plugins (OAuth, keyless, API-key or skill-only); local stdio plugins stay local.",
+      "source_url": "https://antigravity.google/docs/build-plugins",
+      "verified_on": "2026-12-08",
+      "affects": [
+        "horosa-skill/examples/clients/antigravity.md",
+        "horosa-skill/examples/clients/README.md"
       ]
     }
   ]
