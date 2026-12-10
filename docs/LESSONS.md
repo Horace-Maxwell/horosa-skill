@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.54.1-dev (2026-12-10) | README 架构 / 一次调用两张改用 diagram-design 版式（中英同图）：它自带的 `verify_geometry.py` 只把 8–14 px 高的矩形当标签遮罩，中文 16 px 遮罩压到节点上它看不见；旧「每张图都嵌官方图标」测试对新版式不成立 | 本仓 `bilingual_problems` 自查任意高度遮罩 × 节点、中文 ≥ 12 px（各带负向对照）；图标测试限定在玻璃风格三张 |
 | v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
 | v0.54.0-dev (2026-12-03) | 星阙 v3.16.0 同步逐条审计时抓到：奇门阴盘·时间起局 23 点那一小时差一局（后端农历没有随日界进位的那一份，上游的桥会补）、地占传本注记表只镜像了 9 张里的 6 张、七政择日后端缺省翻成北计南罗而 skill 不发 nodeMode、择日扫描被一票否决的时刻照样排第一 | 连入参准备一起核；镜像表整表对拍；后端 diff 看请求键与缺省；`tests/test_sync316.py` 15 条全对旧代码红 |
 | v0.54.0-dev (2026-12-03) | 奇门快照首行一直是「奇门遁甲方盘（）」：skill 不传 paiPanType，vendored 首行严格相等查表查不到 | 上游页面 state 恒有的键 headless 落出厂值；金标里的空括号当缺陷查 |
@@ -283,6 +284,23 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.54.1-dev / 2026-12-10 — README 架构图改 diagram-design 版式：第三方 `verify_geometry` 看不见中文标签遮罩
+
+**症状**：用户要求按 cathrynlavery/diagram-design（MIT，源 74df9434）重画 README 的架构与「一次调用」两张图，并做成英文在上、
+中文在下的同图。把它自带的 `self_check.py` / `verify_geometry.py` 拉到 scratch 跑，40 张候选图全绿；做负向对照时，
+英文标签（12 px 高遮罩）挪到节点上能抓到，中文标签（16 px 高遮罩）挪到节点上照样「0 finding」。
+
+**根因**：`verify_geometry.py` 只把 20–200 宽、8–14 高的 `<rect>` 认作标签遮罩（它的 Latin 等宽标签规格）；
+diagram-design 自己的 CJK 规则又要求中文标签换 12 px sans + 16 px 遮罩——两条规则互不认识，中文图正好落进盲区。
+另外旧测试 `test_official_icon_is_the_brand_everywhere` 要求每张 README 图都内嵌官方图标，新版式没有抬头，不再成立。
+
+**守卫**：`tests/test_readme_diagrams.py::bilingual_problems` 对 `readme_dd.py` 画的两张图查「任意 rx=2 / 16 高遮罩 × 节点
+（rx 6 / 20）不相交」与「含中文的文字 ≥ 12 px」，同一测试里把 Archive 标签挪到存储节点上、把「本地存储」缩到 9 px 两个负向对照都红；
+`test_both_readmes_show_the_shared_bilingual_figures` 锁两份 README 共用同一组 `{fig}-{theme}.svg`；
+`verify_docs_sync.check_readme_diagrams_generated` 改按 `gen_readme_diagrams.svg_name` 取文件名（负向对照：README_EN 指回旧的
+`flow-en-dark.svg` 即报 `does not show flow-dark.svg`）。图标测试只约束仍是玻璃风格的封面 / 技法图谱 / 仓库结构。
+第三方检查脚本不进仓、不进 CI：只在改图时拉到 scratch、`python3 -I` 跑。
 
 ### v0.54.0 / 2026-12-06 — 注册表渲染的 HEAD 探针把 pypi 项目名当 url
 

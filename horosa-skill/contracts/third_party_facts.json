@@ -965,6 +965,17 @@
         "horosa-skill/examples/clients/antigravity.md",
         "horosa-skill/examples/clients/README.md"
       ]
+    },
+    {
+      "id": "diagram-design.grammar-and-checkers",
+      "subject": "diagram-design",
+      "fact": "cathrynlavery/diagram-design (MIT; read at 74df94341ebe711fbea8ce392c26f1e00bbc5b9e): architecture/flowchart grammar = ≤9 nodes, ≤12 arrows, ≤2 accent elements, ≤2 italic-serif callouts, orthogonal connectors with r=8 elbows, labels on opaque paper masks 6–10 px off the stroke, 4 px grid; CJK text ≥12 px with mono slots switched to 12 px sans and 16 px masks. Its scripts/self_check.py and scripts/verify_geometry.py are stdlib-only and offline; verify_geometry treats only 20–200 wide × 8–14 tall <rect>s as label masks, so 16 px CJK masks are outside its overlap check.",
+      "source_url": "https://github.com/cathrynlavery/diagram-design",
+      "verified_on": "2026-12-10",
+      "affects": [
+        "horosa-skill/scripts/readme_dd.py",
+        "horosa-skill/tests/test_readme_diagrams.py"
+      ]
     }
   ]
 }

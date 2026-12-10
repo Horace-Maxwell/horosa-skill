@@ -690,8 +690,10 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
    本地 `astropy/__init__.py` 会 shadow PyPI astropy）。
 8. 版本与文档：工具数跑 `scripts/bump_version.py --tool-counts`（改写全部声明并重渲镜像），再 `verify_mcp_list_budget.py --update-baseline`；README×2 全景表加行 + SKILL.md 工具路由加意图行
    （CI `verify_docs_sync.py` 因缺行而红）；「段补到既有工具 ≠ 新工具」——工具数徽章不动，测试数照更。
-   README 的五张图（`docs/assets/readme/*.svg`，中英 × 明暗）是**生成件**：技法 / 客户端 / 知识库数一变就跑
+   README 的五张图（`docs/assets/readme/*.svg`，明暗两版；架构 / 一次调用是 `readme_dd.py` 画的中英同图，其余分中英）是**生成件**：技法 / 客户端 / 知识库数一变就跑
    `uv run python scripts/gen_readme_diagrams.py`（门类数取自 README.md 的技法分组表，加行进对的组）；不重跑则 `check_readme_diagrams_generated` 红。
+   （v0.54.1）架构 / 一次调用两张按 diagram-design 版式画（`readme_dd.py`：≤ 9 节点、直角连线、标签遮罩离线 8 px、中文 ≥ 12 px）；改图时把它自带的
+   两个检查脚本（self_check.py / verify_geometry.py，第三方、不进仓）拉到 scratch 跑，但后者不认 16 px 高的中文遮罩——这一条靠 `bilingual_problems` 测试兜。
    社交预览图 `docs/assets/social-preview.png` 与真实盘图 `docs/assets/shot-*.png` 是位图：源在 `docs/assets/src/`（`social.html` 在 COUNT_DOCS 里，数一变改源再跑
    `sh docs/assets/src/render.sh` 重渲，并提醒维护者重新上传社交预览）。用 `gh api markdown` 核 README 渲染时用 `mode: markdown`——`gfm` 是评论模式，软换行变 `<br>`。
 9. **勿静默回退**：解析失败一律 raise 结构化错误，不许换默认值蒙混（`zone` 认不出 = `tool.invalid_zone`，曾回落 +08:00）；快照失败 log + `snapshot_error`，

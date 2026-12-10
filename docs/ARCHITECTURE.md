@@ -14,17 +14,24 @@ Horosa Skill 由五层组成：
 
 ## 结构图
 
-```mermaid
-flowchart TD
-  A["Claude / Codex / Open WebUI / OpenClaw"] --> B["MCP server / CLI"]
-  B --> C["HorosaSkillService"]
-  C --> D["Remote-compatible Java/Python runtime (incl. ken: kinqimen / kintaiyi / kinjinkou)"]
-  C --> E["horosa-core-js (统摄法 engine + ken-response → aiExport.js formatting)"]
-  C --> F["Export contract builder"]
-  C --> G["Knowledge bundle reader"]
-  C --> H["MemoryStore + JSON artifacts + manifests"]
-  C --> I["TraceRecorder JSONL"]
-```
+两张图与 README 共用（`horosa-skill/scripts/gen_readme_diagrams.py` → `readme_dd.py` 生成，diagram-design 版式，中英同图；
+技法数、客户端数取自注册表，别手改 SVG）。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/architecture-dark.svg" />
+  <img src="./assets/readme/architecture-light.svg" alt="Horosa Skill 架构图（中英对照）：AI 客户端 → MCP 服务 / 命令行 → 澄清闸 · 调度 → 技法 → 离线 runtime（Java 后端、Python 起盘服务、horosa-core-js），并归档到本地存储" width="100%" />
+</picture>
+
+一次调用在进程内部怎么走：
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/readme/flow-dark.svg" />
+  <img src="./assets/readme/flow-light.svg" alt="一次调用的进程内流程（中英对照）：字段校验 → 并入档案与地名 → 澄清闸（缺项先问用户）→ 本机起盘 → 快照 · 依据卡 · 归档 → 阅读视图" width="100%" />
+</picture>
+
+图里「技法」一格就是 `HorosaSkillService`（调度、export contract、记忆回写）；「本地存储」是 `MemoryStore`（SQLite + JSON
+artifacts + manifests）与 `TraceRecorder`（JSONL）。知识库读取（`horosa_knowledge_*`，打包的 hover knowledge 与用户自备笔记）
+同样在本地进程里，图上没有单列。
 
 ## ken 计算后端（v0.6.0）
 
