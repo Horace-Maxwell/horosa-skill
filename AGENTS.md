@@ -332,6 +332,10 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 `src/vendor/constants/`（32 行 Uranian 子集，没有）。上游的 `'../constants/AstroConst'` 在 vendor 树里
 恰好解析到后者 → 静默 `undefined`。一律 `import_redirect` 钉死。
 ⚠️ 「已 vendored」≠「是当前的」——查依赖要查新模块 import 的**具体符号**，不是查文件在不在。
+🔴 **re-vendor 管不到 skill 自己写的那一层（v0.55.0-dev）。** `fetch*` 在 revendor 时整个剥掉，请求体在 Python 里组：上游给后端请求加键
+（v3.16.1 `fetchTaiyiPan` 的 `pillars` / `clock` / `zone`）不会随 vendor 进来，离线回放也不红（回放键只取选定字段）——每次同步把后端 diff 里
+新读的请求键列一遍，逐个在 skill 的请求组装里找到出处。词表校验锚在 vendored 表上，上游**删掉**的选项值 / 轴会让同一个入参从合法变成报错：
+先查上游读回语义（`shijiCoord` 是「读回忽略」），照做并回报 warning，不让 vendored 词表替调用方做决定。
 🔴 **移植上游函数，连它的入参怎么准备的一起核（v0.54.0-dev）。** 上游取数桥 / 缓存层会给后端回包补键（`preciseCalcBridge.ensureYearGZByLunar`
 补 `yearGZByLunar` 与随日界进位的 `dayBoundaryLunar`），skill 直接把后端回包交给 vendored 引擎就跳过了这一层——奇门阴盘·时间起局在 23 点那一小时
 因此差一局（`tools/qimen.js completeNongliLocalFields` 补齐）。碰到一张镜像表（`_GEO_GNAME` 这类）就**整表**对拍，不只核这次变了的那一项：

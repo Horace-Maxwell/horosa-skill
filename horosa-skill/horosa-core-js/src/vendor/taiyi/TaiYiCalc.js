@@ -155,12 +155,28 @@ export function buildTaiyiBaziLocal(fields, options){
 	}
 }
 
-function applyNongliDisplay(pan, nongli, baziLocal){
+// 盘上显示的四柱(单一取法):本地八字(按出生地时区与所选时间基准排,交节按绝对时刻)→ 历法服务 → 计算服务自己排的。
+// 起盘时同一份四柱交给计算服务 / 本地引擎,局数、计神、年月日时计与盘上四柱同源(此前计算服务按东八区自己取柱,
+// 出生地不在东八区、或真太阳时跨交节时,显示的四柱与算局用的四柱可能差一柱)。
+// 历法服务那份(/nongli/time)恒按真太阳时排日柱、时柱(年柱、月柱按绝对时刻比交节,不随时间基准):本地八字缺席
+// (公元 1~9999 以外)且选直接时间时,日柱、时柱不取它,由计算服务按直接时间自己排。
+export function displayPillars(nongli, baziLocal, pan, options){
+	const four = baziLocal && baziLocal.bazi && baziLocal.bazi.fourColumns ? baziLocal.bazi.fourColumns : null;
+	const own = (pan && pan.ganzhi) || {};
+	const dayTimeNongli = (!four && !(options && options.timeBasis === 'trueSolar')) ? null : nongli;
+	return {
+		year: pillarFromFourColumns(four, 'year') || pickPillar(nongli, 'year', 'yearGanZi') || safeText(nongli && nongli.yearJieqi) || own.year || '',
+		month: pillarFromFourColumns(four, 'month') || pickPillar(nongli, 'month', 'monthGanZi') || own.month || '',
+		day: pillarFromFourColumns(four, 'day') || pickPillar(dayTimeNongli, 'day', 'dayGanZi') || own.day || '',
+		time: pillarFromFourColumns(four, 'time') || pickPillar(dayTimeNongli, 'time', 'timeGanZi') || (dayTimeNongli && safeText(dayTimeNongli.time)) || own.time || '',
+	};
+}
+
+function applyNongliDisplay(pan, nongli, baziLocal, options){
 	if(!pan || (!nongli && !baziLocal)){
 		return pan;
 	}
 	const baziNongli = baziLocal && baziLocal.bazi ? baziLocal.bazi.nongli : null;
-	const four = baziLocal && baziLocal.bazi && baziLocal.bazi.fourColumns ? baziLocal.bazi.fourColumns : null;
 	// 农历行与节后天数随时间基准(与四柱同一本地结果;本地按所选基准换算):此前取 /nongli/time 那份(恒按真太阳时),
 	// 选直接时间(缺省)时日界附近农历写成前一天、日柱却是当天。本地给不出(域外年份)才用历法服务那份。
 	const localLunar = baziNongli && safeText(baziNongli.month) && safeText(baziNongli.day)
@@ -174,22 +190,31 @@ function applyNongliDisplay(pan, nongli, baziLocal){
 		clockTime: (baziNongli && safeText(baziNongli.clockTime)) || pan.clockTime,
 		jiedelta: (baziNongli && safeText(baziNongli.jiedelta)) || (nongli && safeText(nongli.jiedelta)) || pan.jiedelta,
 		ganzhi: {
-			year: pillarFromFourColumns(four, 'year') || pickPillar(nongli, 'year', 'yearGanZi') || (pan.ganzhi && pan.ganzhi.year) || '',
-			month: pillarFromFourColumns(four, 'month') || pickPillar(nongli, 'month', 'monthGanZi') || (pan.ganzhi && pan.ganzhi.month) || '',
-			day: pillarFromFourColumns(four, 'day') || pickPillar(nongli, 'day', 'dayGanZi') || (pan.ganzhi && pan.ganzhi.day) || '',
-			time: pillarFromFourColumns(four, 'time') || pickPillar(nongli, 'time', 'timeGanZi') || (nongli && safeText(nongli.time)) || (pan.ganzhi && pan.ganzhi.time) || '',
+			...displayPillars(nongli, baziLocal, pan, options),
 			minute: (pan.ganzhi && pan.ganzhi.minute) || '',
 		},
 	};
 }
 
+// 本地引擎读历法服务的四柱(yearJieqi / monthGanZi / dayGanZi / time):换成盘上显示的那份,与计算服务同源。
+// 本地引擎自己不排四柱,显示那份缺某柱时仍读传入那份;它只在择日扫描里用,传入的是按直接时间排的公元 1~9999 年农历,与显示同口径
+function withDisplayPillars(nongli, baziLocal, options){
+	const p = displayPillars(nongli, baziLocal, null, options);
+	const patch = {};
+	if(p.year){ patch.yearJieqi = p.year; }
+	if(p.month){ patch.monthGanZi = p.month; }
+	if(p.day){ patch.dayGanZi = p.day; }
+	if(p.time){ patch.time = p.time; }
+	return Object.keys(patch).length ? { ...(nongli || {}), ...patch } : nongli;
+}
+
 export function calcTaiyi(fields, nongli, options){
 	const opt = options || {};
-	const pan = calcTaiyiPanFromKintaiyi(fields, nongli, opt);
+	const baziLocal = buildTaiyiBaziLocal(fields, opt);
+	const pan = calcTaiyiPanFromKintaiyi(fields, withDisplayPillars(nongli, baziLocal, opt), opt);
 	if(!pan){
 		return null;
 	}
-	const baziLocal = buildTaiyiBaziLocal(fields, opt);
 	// 直接时间=用户输入的钟表时,恒可自 fields 直出;极端年(lunar-js 域外 baziLocal 缺席、
 	// 后端 pan 无 clockTime)也不许显示「—」。
 	const clockFallback = (fields && fields.date && fields.date.value && fields.time && fields.time.value)
@@ -200,7 +225,7 @@ export function calcTaiyi(fields, nongli, options){
 		clockTime: pan.clockTime || clockFallback,
 		options: buildOptions(opt, pan, nongli),
 		palaces: normalizePalaces(pan.palace16),
-	}, nongli, baziLocal);
+	}, nongli, baziLocal, opt);
 }
 
 function resolveCalculationDateTime(fields, nongli, options){
@@ -220,7 +245,13 @@ export function normalizeBackendPan(pan, options, nongli, baziLocal){
 		...pan,
 		options: buildOptions(opt, pan, nongli),
 		palaces: normalizePalaces(pan.palace16),
-	}, nongli, baziLocal);
+	}, nongli, baziLocal, opt);
+}
+
+// 计算服务给了看得懂的中文原因(如所选流派在这一天之前没有积数)就照说;参数错 / 网络错才说服务不可用
+export function taiyiFailReason(e){
+	const msg = e && e.message ? `${e.message}` : '';
+	return /[\u4e00-\u9fff]/.test(msg) && !/param error|fetch\.failed/.test(msg) ? msg : '本地太乙服务不可用';
 }
 
 export function buildTaiyiSnapshotText(pan){

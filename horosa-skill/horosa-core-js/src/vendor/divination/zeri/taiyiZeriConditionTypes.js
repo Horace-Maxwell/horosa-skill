@@ -13,17 +13,18 @@ export { GROUP_TYPES, JOINER_CN };
 // 十六宫环(太乙盘位序;千年常量)。
 export const GONG16 = ['子', '丑', '艮', '寅', '卯', '辰', '巽', '巳', '午', '未', '坤', '申', '酉', '戌', '乾', '亥'];
 const GONG9 = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
-// 格局 kind→中文(computeGeju 的 kind 集;名文本同源自其 name 字段,此表只作 UI 选项)。
+// 格局 kind→中文(computeGeju 的 kind 集,判法依《太乙局》;名文本同源自其 name 字段,此表只作 UI 选项)。
+// 值(kind)沿用旧方案存的那几个,含义按原书归正:主方(文昌、主大小将)同宫囚、前后一宫迫、冲为对;客方(始击、客大小将)同宫掩、前后一宫击、冲为格。
 export const TAIYI_GEJU_KINDS = [
-	{ value: 'yan', label: '掩(掩太乙)' },
-	{ value: 'po', label: '迫(迫太乙)' },
-	{ value: 'guan', label: '关(算长而和)' },
-	{ value: 'qiu', label: '囚(主将同太乙)' },
-	{ value: 'ge', label: '格(主将对太乙)' },
-	{ value: 'dui', label: '对(始击相对)' },
-	{ value: 'ti', label: '提(二目提太乙)' },
-	{ value: 'xie', label: '挟(二目夹太乙)' },
-	{ value: 'ji', label: '击(始击犯主/客大将)' },   // 档名勘误:computeGeju 的 ji 判的是「始击与主/客大将同宫或对宫」,与太乙无关
+	{ value: 'yan', label: '掩(客方与太乙同宫)' },
+	{ value: 'po', label: '迫(主方在太乙前后一宫)' },
+	{ value: 'guan', label: '关(主客之将同宫)' },
+	{ value: 'qiu', label: '囚(主方与太乙同宫)' },
+	{ value: 'ge', label: '格(客方冲太乙)' },
+	{ value: 'dui', label: '对(主方冲太乙)' },
+	{ value: 'ti', label: '提(挟者落正宫)' },
+	{ value: 'xie', label: '挟(挟者落间辰)' },
+	{ value: 'ji', label: '击(客方在太乙前后一宫)' },
 ];
 
 const opt = (arr)=>arr.map((v)=>({ value: v, label: v }));
@@ -333,7 +334,7 @@ export const TAIYI_CONDITION_TYPES = {
 		defaults: { who: 'skyeyes', rel: 'same' },
 		fields: [
 			{ key: 'who', kind: 'select', label: '谁', options: [{ value: 'skyeyes', label: '文昌' }, { value: 'sf', label: '始击' }] },
-			{ key: 'rel', kind: 'select', label: '关系', options: [{ value: 'same', label: '同宫' }, { value: 'opposite', label: '对宫(环对冲)' }, { value: 'adjacent', label: '邻宫(迫象)' }   /* 掩=同宫、迫=前后一位:邻宫只对应迫 */] },
+			{ key: 'rel', kind: 'select', label: '关系', options: [{ value: 'same', label: '同宫' }, { value: 'opposite', label: '对宫(环对冲)' }, { value: 'adjacent', label: '前后一宫(迫 / 击)' }   /* 《太乙局》前后一宫含间辰(辰迫 / 辰击)与正宫(宫迫 / 宫击) */] },
 		],
 		summary(p){ return `${p.who === 'sf' ? '始击' : '文昌'}${({ same: '同', opposite: '对', adjacent: '邻' })[p.rel] || ''}太乙`; },
 		evaluate(pan, p){
@@ -345,7 +346,7 @@ export const TAIYI_CONDITION_TYPES = {
 			if(i1 >= 0 && i2 >= 0){
 				if(p.rel === 'same'){ pass = i1 === i2; }
 				else if(p.rel === 'opposite'){ pass = Math.abs(i1 - i2) === 8; }
-				else{ pass = Math.abs(i1 - i2) === 1 || Math.abs(i1 - i2) === 15; }
+				else{ const d = ((i1 - i2) % 16 + 16) % 16; pass = d === 1 || d === 2 || d === 14 || d === 15; }
 			}
 			return { pass, actual: `${p.who === 'sf' ? '始击' : '文昌'}${who || '?'}·太乙${ty || '?'}` };
 		},

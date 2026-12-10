@@ -51,6 +51,7 @@ const TOOL_RUNNERS = {
   aux_labs: lazy('./auxLabs.js', 'runAuxLabs'),  // 辅盘变换盘 / 黄道制的专属段（上游 v3.14.0）
   qimen: lazy('./qimen.js', 'runQimen'),
   taiyi: lazy('./taiyi.js', 'runTaiyi'),
+  taiyi_context: lazy('./taiyi.js', 'runTaiyiRequestContext'),   // 上游 v3.16.1 /taiyi/pan 的 pillars / clock / zone
   jinkou: lazy('./jinkou.js', 'runJinkou'),
   jinkou_yuejiang: lazy('./jinkou.js', 'runJinkouAutoYueJiang'),  // 上游 v3.16.0 fetchJinKouPan：自动月将本地算好随 ken 请求带过去
   liureng: lazy('./liureng.js', 'runLiureng'),

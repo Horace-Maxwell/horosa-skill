@@ -26,7 +26,7 @@ export function liurengWorkbenchToPage(o){
 }
 
 // ── 太乙(太乙择日;三式择日的太乙家同口径,键名按三式页改名) ──
-// 流派六轴:扫描照用页面当前值(applyTaiyiSchool)
+// 流派五轴:扫描照用页面当前值(applyTaiyiSchool)
 export const TAIYI_PAGE_SCAN_KEYS = ['school'];
 // 太乙已剔除的两个死键(十精 / 转盘:后端全仓零读取、前端零消费者)。此前登记在页面口径键里,旧方案 / 历史 / 存案里带着它们 ——
 // 载入时一律剔除(withoutKeys),不再写进内嵌太乙页、随存案落盘

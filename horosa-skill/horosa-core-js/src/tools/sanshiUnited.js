@@ -178,6 +178,8 @@ export function runSanshiUnited(payload) {
   // 寄干 / 推演两行快照直接读盘（dunjia.jiGan / dunjia.tuiYan），无需回填。
   if (dunjia && dunjia.jianChu) options.showJianChu = true;
   const taiyi = input.taiyi && typeof input.taiyi === 'object' ? input.taiyi : null;
+  // 上游 v3.16.1：太乙所选计式在这一天没有积数时（Python 传来后端的原因），【太乙】段写「未排：原因」，奇门 / 六壬照出
+  const taiyiUnavailable = !taiyi && input.taiyiUnavailable ? `${input.taiyiUnavailable}` : '';
   const chartWrap = input.chart && typeof input.chart === 'object'
     ? (input.chart.chart ? input.chart : { chart: input.chart })
     : null;
@@ -285,6 +287,7 @@ export function runSanshiUnited(payload) {
     liureng,
     dunjia,
     taiyi,
+    taiyiUnavailable,
     liurengRefBundle,
     keData,
     sanChuan,

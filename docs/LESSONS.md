@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
 | v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
 | v0.54.0-dev (2026-12-03) | 星阙 v3.16.0 同步逐条审计时抓到：奇门阴盘·时间起局 23 点那一小时差一局（后端农历没有随日界进位的那一份，上游的桥会补）、地占传本注记表只镜像了 9 张里的 6 张、七政择日后端缺省翻成北计南罗而 skill 不发 nodeMode、择日扫描被一票否决的时刻照样排第一 | 连入参准备一起核；镜像表整表对拍；后端 diff 看请求键与缺省；`tests/test_sync316.py` 15 条全对旧代码红 |
 | v0.54.0-dev (2026-12-03) | 奇门快照首行一直是「奇门遁甲方盘（）」：skill 不传 paiPanType，vendored 首行严格相等查表查不到 | 上游页面 state 恒有的键 headless 落出厂值；金标里的空括号当缺陷查 |
@@ -283,6 +284,25 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.55.0-dev / 2026-12-10 — 星阙 v3.16.1 同步：fetch 请求体的新键不随 vendor 走；上游撤掉的选项轴会被 vendored 词表反咬
+
+- **现象**（逐条审计 49 条 port-audit 命中时抓到）：
+  - 上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了 `pillars`（盘上显示的四柱）、`clock`、`zone`，计算服务据此算局；revendor 把 `fetch*` 整个剥掉，
+    skill 的请求在 Python 里组，re-vendor 之后照旧不发——纽约 1990-02-04 08:00 这类盘的年计 / 月计仍按东八区取成己巳 / 丁丑（应为庚午 / 戊寅）。
+    全量 pytest 不会红：离线夹具按选定字段回放，新键不进回放键。
+  - 上游流派表撤掉 `shijiCoord`（始击坐标），上游的语义是「旧存案读回时忽略」。skill 的 `resolveTaiyiSchool` 按 vendored 词表校验，
+    re-vendor 之后同一个入参从「合法」变成「太乙流派未知轴」报错——调用方什么都没改，结果从出盘变成报错。
+- **根因**：两件都是「vendored 代码之外、skill 自己写的那一层」跟着上游语义变了却没有自动跟上。`fetch*` 的请求体只能靠审计里那一条
+  `fetchTaiyiPan` 命中 + 后端 diff 里新读的键（`data.get("pillars")`）发现；词表校验锚在 vendored 表上，上游删项就等于 skill 新增一个报错。
+- **修法**：新 JS 入口 `taiyi_context` 跑 vendored `displayPillars(nongli, buildTaiyiBaziLocal(...))` + `parseFieldsDateTime`（revendor 的
+  `_reexport_required` 自动给 `displayPillars` 补 export），`sanshi.py` 并进 `/taiyi/pan` 请求体；`RETIRED_AXES` 白名单把撤掉的轴剥掉并回报
+  `school_ignored`，runner 出 warning。顺带：后端新的 `reason=accum_before_epoch` 报 `tool.taiyi_accum_before_epoch`（进 `RECOVERY_TABLE`），
+  三式合一里只标【太乙】「未排：原因」。
+- **守卫**：`tests/test_sync3161.py`（8 条，每条写了负向对照）——`taiyi_context` 纽约 / 东八区两盘的年月柱、请求体带 pillars / clock、
+  撤轴忽略且【太乙盘】逐字不变、accum_before_epoch 错误码与三式合一「未排」行（录制回放全链路）、紫微 `quanshu_hai` 的「安星时辰：亥时」。
+- **以后**：re-vendor 时把后端 diff 里**新读的请求键**列一遍（`git diff A B -- astropy/websrv | grep '^+' | grep -o 'data.get("[a-zA-Z_]*"'`），
+  每个键在 skill 的请求组装里找到出处；上游删掉的选项值 / 轴先查上游读回语义（忽略还是报错），skill 照做，不让 vendored 词表替调用方做决定。
 
 ### v0.54.0 / 2026-12-06 — 注册表渲染的 HEAD 探针把 pypi 项目名当 url
 

@@ -1704,7 +1704,7 @@
         "components/astro/indiaMain/jyotishData.js": "b27dd316ee24f6d64c1dac349072344fddd824662069c846138d0b1f9d123e4c",
         "components/astro/indiaMain/dasha.js": "ff7b77945133637b6ae0ffdaf71f7bf86407c1fc6f65064a548d767494f90f80",
         "components/astro/indiaChart/dashaLines.js": "417932292b461f8882c49b2bd86994d9457d98df6b7b91513ead0bb28a920d8d",
-        "components/astro/indiaChart/request.js": "1f1fbcbab6f85163a30449213819a9827f5474056354d48e5cb54a068716980a",
+        "components/astro/indiaChart/request.js": "701a33f438b94c6ad915dc8fe78aa7997acae42a85a74d524e6d9a30dc845c6e",
         "components/astro/indiaChart/snapshot.js": "de851ca597febff136592305e124d6145720df725fa72c76752165b5eda32b6a"
       }
     },
@@ -3492,13 +3492,13 @@
       "mode": "bespoke",
       "why": "自上游 ZiWeiMain.js 逐字抽出的紫微快照运限层 builder（[运限概览]/[运限]/[流派叠层] + formatLuckLayerLines/findDaxianForYear + 两张模块级常量）；该文件其余是 React 组件，整份 vendor 不可行。此前这些函数手抄在 tools/ziweiExtras.js 里、无源 sha 看守 → 上游 v3.11.0 的 [运限概览] 段与 [运限] 沈氏三限行静默缺了一版。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。（v3.15.0：上游把 ZiWeiMain 拆成壳 + main/*，抽取的函数原样在 main/snapshot.js，derived_from 随之改指。）",
       "derived_from": "components/ziwei/main/snapshot.js",
-      "derived_sha256": "d9f486fa396eba13d41e6051c3af8b0d033acd3c6464f93ddbf790a3d90fcf0d"
+      "derived_sha256": "672495279feec16a09ebcdcf488077703cf1338c2c4f3a8ffa21cc30a8b36774"
     },
     "ziwei/ziweiSnapshotText.js": {
       "mode": "bespoke",
       "why": "v0.40 mingli F8：自上游 ZiWeiMain.js 逐字抽出的紫微快照主 builder（normalizeGan…getLifeHouse :55-169 + buildZiWeiSnapshotText :407-614），与 ziweiSnapshotLayers.js 同源互补；此前紫微快照是 Python 手写 port（无四化流派/传本设置行、宫位总览无四化括注与庙旺档），22 个传本开关与 sihuaSchool 都进不了快照。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。（v3.15.0：上游把 ZiWeiMain 拆成壳 + main/*，抽取的函数原样在 main/snapshot.js，derived_from 随之改指。）",
       "derived_from": "components/ziwei/main/snapshot.js",
-      "derived_sha256": "d9f486fa396eba13d41e6051c3af8b0d033acd3c6464f93ddbf790a3d90fcf0d"
+      "derived_sha256": "672495279feec16a09ebcdcf488077703cf1338c2c4f3a8ffa21cc30a8b36774"
     },
     "ziwei/zwLuckItems.js": {
       "mode": "bespoke",
