@@ -125,6 +125,7 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 | [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md) | Section-by-section audit method for predictive exports |
 | [`docs/OPERATIONS.md`](./docs/OPERATIONS.md) · [`docs/EVALUATION.md`](./docs/EVALUATION.md) | Operations · evaluation (HorosaBench / faithfulness) |
 | [`docs/OFFLINE_RUNTIME_RELEASES.md`](./docs/OFFLINE_RUNTIME_RELEASES.md) | Offline runtime packaging & release |
+| [`docs/DATASET.md`](./docs/DATASET.md) | Open chart dataset: every 时辰 from 1900 to 2099, 八字 and 紫微, all cast by the engine |
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | Append-only lessons ledger · domain glossary |
 | [`server.json`](./server.json) · [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | MCP metadata · the single policy source for AI clients (with references/ sheets) · agent rules-of-record (iron laws / compute model / packaging & release law / symptom table) |
 
@@ -154,7 +155,7 @@ Local end-to-end signals:
 | Check | Result |
 | --- | --- |
 | Callable tools | `119 / 119 ok=true` |
-| Engineering tests | `8251 / 8251 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
+| Engineering tests | `8255 / 8255 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
 | Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
@@ -688,7 +689,7 @@ cd horosa-skill
 uv sync
 uv run horosa-skill install
 uv run horosa-skill doctor                              # expect issues: []
-uv run pytest -q                                        # 8251 passed; live integration tests auto-skip when services are down
+uv run pytest -q                                        # 8255 passed; live integration tests auto-skip when services are down
 uv run python scripts/run_benchmark.py                  # HorosaBench: registry-locked cases + dispatch / export parity / knowledge
 uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export / persist / retrieve / dispatch
 ```

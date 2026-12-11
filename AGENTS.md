@@ -332,7 +332,7 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 `src/vendor/constants/`（32 行 Uranian 子集，没有）。上游的 `'../constants/AstroConst'` 在 vendor 树里
 恰好解析到后者 → 静默 `undefined`。一律 `import_redirect` 钉死。
 ⚠️ 「已 vendored」≠「是当前的」——查依赖要查新模块 import 的**具体符号**，不是查文件在不在。
-🔴 **喂 app 组件不只是喂 `chart`（v0.56.0-dev）。** app 组件还会读 `this.fields.*`（紫微中宫的姓名读 `fields.name`）；adapter 传空 `fields` 时组件静默退回占位值（「匿名」）。新加或复核一个 adapter：把它画的组件读的 `fields.*` 逐个列出来，盘面要印的就从报告入参传进请求（`app_charts.plan` 的 `subject_name`）。
+🔴 **喂 app 组件不只是喂 `chart`（v0.56.0-dev）。** app 组件还会读 `this.fields.*`（紫微中宫的姓名读 `fields.name`）；adapter 传空 `fields` 时组件静默退回占位值（「匿名」）。新加或复核一个 adapter：把它画的组件读的 `fields.*` 逐个列出来，盘面要印的就从报告入参传进请求（`app_charts.plan` 的 `subject_name`）。批量排盘（`scripts/gen_chart_dataset.py`）同理不能信「跑完了」：新 worktree 没有 `horosa-core-js/node_modules`，每一格都会失败；脚本先排一格探路、整年全失败就停，不许写出空文件（已存在的年文件会被跳过，空文件等于把坏结果锁死）。
 🔴 **re-vendor 管不到 skill 自己写的那一层（v0.55.0-dev）。** `fetch*` 在 revendor 时整个剥掉，请求体在 Python 里组：上游给后端请求加键
 （v3.16.1 `fetchTaiyiPan` 的 `pillars` / `clock` / `zone`）不会随 vendor 进来，离线回放也不红（回放键只取选定字段）——每次同步把后端 diff 里
 新读的请求键列一遍，逐个在 skill 的请求组装里找到出处。词表校验锚在 vendored 表上，上游**删掉**的选项值 / 轴会让同一个入参从合法变成报错：

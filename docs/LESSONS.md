@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.56.0-dev (2026-12-11) | 批量排盘在新 worktree 里每一格都失败，却照样写出空的年文件：worktree 不带 `horosa-core-js/node_modules`，JS 引擎缺 `lunar-javascript`；生成脚本先排一格探路，失败就停，整年全失败也停 |
 | v0.56.0-dev (2026-12-11) | 报告里的紫微盘中宫一律印「姓名：匿名」：app 的 ZWCenterHouse 从 `fields.name` 取姓名，adapter 写死 `fields = {}`；虚构样例命主恰好叫「匿名」，截图里看不出 | 报告把入参 `name` 传进紫微请求、adapter 填 `fields.name`；喂 app 组件时把它读的 `this.fields.*` 逐个列出来对照，不只看 `chart` |
 | v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红；`since` 写成 0.55.0 时 v0.55.0 已切出（草稿无 Linux），PR CI 全绿 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py`；since 挪 0.56.0 + ci.yml「契约 vs 公开 latest」一步 |
 | v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
@@ -286,6 +287,21 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.56.0-dev / 2026-12-11 — 批量排盘每一格都失败，脚本却照样写出空文件
+
+**症状**：公开盘面数据集（`scripts/gen_chart_dataset.py`）在新开的 git worktree 里试跑 4 天：八字、紫微各 96 格全部
+`js_engine.execution_failed`，脚本仍写出 `year=1990.jsonl.gz`（48 字节，零条记录），日志只是一行「0 charts, 96 failed」。
+
+**根因**：`git worktree add` 只检出受控文件，`horosa-core-js/node_modules` 被忽略、不会带过去；本地 JS 引擎一 import
+`lunar-javascript` 就退出码 1。脚本把每格的失败当成个别现象记进 `failures.jsonl`，没有区分「环境整体坏了」。
+
+**修法**：worktree 里软链主仓的 `node_modules`（先比对两边 `package-lock.json` 一致）。脚本开跑前先排起始年 1 月 1 日子时一格，
+失败就打印错误码并以 2 退出，什么都不写；某一年全部失败也以 3 退出，不写这一年。年文件已存在就跳过，所以空文件会把坏结果「锁」进去，
+必须在写之前拦住。
+
+**守卫**：`tests/test_gen_chart_dataset.py::test_a_broken_setup_stops_before_writing_anything`（`cast_day` 一律失败时 `main` 返回 2、
+输出目录为空）。负向对照：把探路判断改成 `if False`，这条红。
 
 ### v0.56.0-dev / 2026-12-11 — 报告里的紫微盘中宫一律印「匿名」：adapter 没给 app 组件读的 `fields.name`
 
