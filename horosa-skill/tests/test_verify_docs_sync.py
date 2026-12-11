@@ -443,3 +443,53 @@ def test_benchmark_case_count_is_locked_to_the_runner() -> None:
     assert any("只认领" in p for p in docs.benchmark_count_problems(extra, expected))
     reworded = {**texts, "README_EN.md": texts["README_EN.md"].replace("HorosaBench: ", "HorosaBench — ")}
     assert any("措辞没找到" in p for p in docs.benchmark_count_problems(reworded, expected))
+
+
+# --- multilingual READMEs + llms.txt (v0.56.0-dev) -----------------------------------------------
+
+
+def _lang_tree(tmp_path: Path, *, drop_link: tuple[str, str] | None = None, extra: dict[str, str] | None = None) -> None:
+    for name in docs.README_LANGS:
+        others = [o for o in docs.README_LANGS if o != name and (name, o) != drop_link]
+        (tmp_path / name).write_text(" · ".join(f"[x](./{o})" for o in others) + "\n\nbody\n", encoding="utf-8")
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    (tmp_path / "docs" / "GLOSSARY.md").write_text("g\n", encoding="utf-8")
+    (tmp_path / "llms.txt").write_text(
+        "# H\n- [g](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/GLOSSARY.md)\n", encoding="utf-8"
+    )
+    for rel, text in (extra or {}).items():
+        (tmp_path / rel).write_text(text, encoding="utf-8")
+
+
+def _languages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    errors: list[str] = []
+    monkeypatch.setattr(docs, "ROOT", tmp_path)
+    monkeypatch.setattr(docs, "err", errors.append)
+    docs.check_readme_languages()
+    return errors
+
+
+def test_readme_language_switcher_clean_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _lang_tree(tmp_path)
+    assert _languages(tmp_path, monkeypatch) == []
+
+
+def test_readme_language_switcher_missing_link(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _lang_tree(tmp_path, drop_link=("README_KO.md", "README_VI.md"))
+    assert _languages(tmp_path, monkeypatch) == ["README_KO.md: language switcher does not link ./README_VI.md"]
+
+
+def test_condensed_readme_must_not_pin_a_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _lang_tree(tmp_path)
+    (tmp_path / "README_JA.md").write_text((tmp_path / "README_JA.md").read_text() + "uvx horosa-skill@0.55.0\n")
+    assert any("pins a version (0.55.0)" in e for e in _languages(tmp_path, monkeypatch))
+
+
+def test_llms_txt_repo_links_must_exist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _lang_tree(tmp_path, extra={"llms.txt": "- [x](https://github.com/Horace-Maxwell/horosa-skill/blob/main/docs/NOPE.md)\n"})
+    assert _languages(tmp_path, monkeypatch) == ["llms.txt: links a repo file that does not exist -> docs/NOPE.md"]
+
+
+def test_translated_readmes_carry_the_registry_tool_count() -> None:
+    for name in (*docs.TRANSLATED_READMES, "llms.txt"):
+        assert name in docs.TOOL_COUNT_CLAIMS, f"{name}'s technique count is not guarded"

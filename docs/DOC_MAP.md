@@ -10,6 +10,8 @@
 | `AGENTS.md` | 全部 agent / 维护者的现行规则（§0–§12） | 每条教训（LESSONS → 蒸馏）、每次发布的 compaction gate | `check_lessons_distilled`、`check_links`、`check_conflict_markers` |
 | `README.md` | 中文用户首页：能力、安装、客户端矩阵、平台表、状态 | 版本 / 工具数 / 测试数 / 客户端或平台事实变化 | `check_versions`、`check_tool_coverage`、`check_test_count_*`、`check_platform_table`、`check_client_matrix_connectors`、`check_docker_claims`、`check_knowledge_counts`、`check_group_headers`、`check_export_contract_versions`、`check_gate_counts`（v0.40.0 三把新锁）、`check_readme_diagrams_generated` |
 | `README_EN.md` | 英文首页（与中文覆盖同一组事实，章节组织不同） | 同上 | 同上 + `check_readme_diagrams_generated`（五张图明暗两版都要挂上） |
+| `README_ZH_HANT.md` · `README_JA.md` · `README_KO.md` · `README_VI.md` | 繁中 / 日 / 韩 / 越 精简首页：是什么、怎么装、AI 入口、授权；完整内容指回中英两份 | 技法数变化；安装命令 / 客户端名单 / 托管插件变化；新增语言 | `check_counted_claims`（技法数）、`check_readme_languages`（六份互链、精简版不钉版本号）、`check_links` |
+| `llms.txt` | 给大模型读的索引（llmstxt.org 格式）：调用铁律、安装、契约文档链接 | 铁律 / 安装方式 / 契约文档路径变化 | `check_counted_claims`（技法数）、`check_readme_languages`（链到的仓内文件必须存在） |
 | `docs/assets/readme/*.svg` | README 的五张图（封面 / 架构 / 一次调用 / 技法图谱 / 仓库结构）× 中英 × 明暗（**生成件**；封面与每张图抬头内嵌官方图标） | 技法 / 客户端 / 知识库数变化、架构或目录变化：改 `scripts/gen_readme_diagrams.py` 后重跑 | `check_readme_diagrams_generated`（按渲染逐字节比对） |
 | `docs/assets/brand/horosa-icon-{256,96}.png` | 星阙官方 app 图标（取自星阙开源仓 `Horosa_Desktop_Installer/web/horosa-icon.png`，只缩放未改动） | 上游换图标时重新缩放并重渲 README 图 | `tests/test_readme_diagrams.py`（封面与 README 页脚必须用它） |
 | `README.zh-CN.md` | 简短中文指针 | 极少 | `check_links` |

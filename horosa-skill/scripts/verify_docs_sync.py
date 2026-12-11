@@ -173,7 +173,45 @@ TOOL_COUNT_CLAIMS = {
         r"call <strong>(\d+)</strong> real techniques",
         r"Capability map \((\d+) tools\)",
     ),
+    # 多语言首页（v0.56.0-dev）：精简版只写一处技法数，照样要跟 registry 走
+    "README_ZH_HANT.md": (r"\*\*(\d+) 個真技法\*\*", r"星闕（Horosa）的 (\d+) 個"),
+    "README_JA.md": (r"\*\*(\d+) 種の本物の占術\*\*", r"東洋占術 (\d+) 種"),
+    "README_KO.md": (r"\*\*진짜 기법 (\d+)가지\*\*", r"동양 술수 (\d+)가지"),
+    "README_VI.md": (r"\*\*(\d+) phương pháp thật\*\*", r"đưa (\d+) phương pháp"),
+    "llms.txt": (r"gives any AI client (\d+) real",),
 }
+
+# 首页语言切换行：六份首页互相链接，任何一份漏掉别的语言就会让读者走进死胡同。
+# 精简版不写版本号（发版不必改四份译文），写了就报错，防止译文悄悄过期。
+README_LANGS = ("README.md", "README_EN.md", "README_ZH_HANT.md", "README_JA.md", "README_KO.md", "README_VI.md")
+TRANSLATED_READMES = README_LANGS[2:]
+_PINNED_VERSION = re.compile(r"\bv?0\.\d+\.\d+\b")
+_LLMS_REPO_LINK = re.compile(
+    r"https://(?:raw\.githubusercontent\.com/Horace-Maxwell/horosa-skill/main|github\.com/Horace-Maxwell/horosa-skill/blob/main)/([^)#\s]+)"
+)
+
+
+def check_readme_languages() -> None:
+    for name in README_LANGS:
+        path = ROOT / name
+        if not path.exists():
+            err(f"{name}: missing (the language switcher links to it)")
+            continue
+        head = "\n".join(read(path).splitlines()[:6])
+        for other in README_LANGS:
+            if other != name and f"(./{other})" not in head:
+                err(f"{name}: language switcher does not link ./{other}")
+    for name in TRANSLATED_READMES:
+        path = ROOT / name
+        if path.exists() and (hit := _PINNED_VERSION.search(read(path))):
+            err(f"{name}: pins a version ({hit.group(0)}); the condensed READMEs stay version-free")
+    llms = ROOT / "llms.txt"
+    if not llms.exists():
+        err("llms.txt: missing")
+        return
+    for rel in _LLMS_REPO_LINK.findall(read(llms)):
+        if not (ROOT / rel).exists():
+            err(f"llms.txt: links a repo file that does not exist -> {rel}")
 
 EXPORT_COUNT_CLAIMS = {
     "README.md": (r"已建模 (\d+) 个导出 technique",),
@@ -766,6 +804,7 @@ def check_links() -> None:
         ROOT / "AGENTS.md",
         ROOT / "README.md",
         ROOT / "README_EN.md",
+        *[ROOT / name for name in TRANSLATED_READMES],
         # local-only (gitignored) — checked when present, skipped on public/CI checkouts
         ROOT / ".claude/skills/horosa-dev/SKILL.md",
         *sorted((ROOT / "docs").glob("*.md")),
@@ -1314,6 +1353,7 @@ ONLY_CHECKS = {
     "group-headers": lambda strict: check_group_headers(),
     "export-contract": lambda strict: check_export_contract_versions(),
     "gate-counts": lambda strict: check_gate_counts(),
+    "readme-languages": lambda strict: check_readme_languages(),
 }
 
 
@@ -1347,6 +1387,7 @@ def main() -> None:
     check_client_matrix_connectors()
     check_client_example_configs()
     check_links()
+    check_readme_languages()
     check_conflict_markers()
     check_frontmatter()
     check_envelope_schema_version()

@@ -1,6 +1,6 @@
 <a name="readme-top"></a>
 
-**简体中文** · [English](./README_EN.md)
+**简体中文** · [English](./README_EN.md) · [繁體中文](./README_ZH_HANT.md) · [日本語](./README_JA.md) · [한국어](./README_KO.md) · [Tiếng Việt](./README_VI.md)
 
 <div align="center">
 
@@ -37,6 +37,10 @@
 /plugin marketplace add Horace-Maxwell/horosa-skill
 /plugin install horosa@horosa-skill
 ```
+
+**只装技能 / Skill only**（Codex、Cursor、Gemini CLI 等读 skills 的 agent 通用）：`npx skills add Horace-Maxwell/horosa-skill`。技能只教 AI 怎么调；技法本身还要装下面的 MCP。
+
+**让 AI 替你装**：把这句话贴给你正在用的 AI——「请按 https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt 帮我安装 Horosa Skill」。
 
 **其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 

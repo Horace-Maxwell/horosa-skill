@@ -1,0 +1,45 @@
+# Horosa Skill
+
+> Local-first MCP server and JSON-first CLI that gives any AI client 119 real astrology and Chinese metaphysics techniques from the Horosa (星阙) desktop app: Western natal / predictive / horary / electional astrology, 八字 BaZi, 紫微斗数 Zi Wei Dou Shu, 大六壬 Da Liu Ren, 奇门遁甲 Qi Men Dun Jia, 太乙 Tai Yi, 金口诀, 六爻, all 14 神数 systems, tarot and more. Results are computed by the real engine on the user's machine and match the desktop app value for value; nothing is sent to a remote service.
+
+Rules an AI must follow when it uses Horosa:
+
+- Never calculate a chart yourself. Every pillar, palace, star, house or degree comes from a Horosa tool result; explain only from `data.export_snapshot.export_text`.
+- Ask before you call when a result-sensitive setting is missing (birth time, place, gender, school / option choices). The tool response `agent_guidance.required` lists what to ask; never confirm settings on the user's behalf.
+- Cast techniques (奇门 / 六壬 / 六爻 / 塔罗 / 卜卦) use the moment the question is asked, not the birth time. Pass that moment's date, time and place.
+- Quote `data.technique_card` after the answer. When several techniques disagree, say so; never average them.
+
+## Install
+
+- [Quick start (English)](https://github.com/Horace-Maxwell/horosa-skill/blob/main/README_EN.md#quick-start): `uvx horosa-skill install` (offline runtime, about 730 MB, macOS arm64 / Windows x64), then `uvx horosa-skill serve --transport stdio`
+- [快速开始（简体中文）](https://github.com/Horace-Maxwell/horosa-skill/blob/main/README.md): same commands
+- Claude Code plugin: `/plugin marketplace add Horace-Maxwell/horosa-skill` then `/plugin install horosa@horosa-skill`
+- Agent skill only: `npx skills add Horace-Maxwell/horosa-skill`
+- One-command client setup: `uvx horosa-skill setup --client <claude-desktop|claude-code|codex|cursor|...>`
+- [PyPI package](https://pypi.org/project/horosa-skill/) · [MCP Registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=horosa) · [Releases](https://github.com/Horace-Maxwell/horosa-skill/releases/latest)
+
+## Install it for the user (steps for an AI agent)
+
+If the user pasted this file and asked you to install Horosa, do this:
+
+1. Tell the user the install downloads an offline runtime of about 730 MB (macOS arm64 or Windows x64) and needs about 5 GB of free disk; go on only after they agree.
+2. Check `uv --version`. If uv is missing, install it: macOS / Linux `curl -LsSf https://astral.sh/uv/install.sh | sh`; Windows PowerShell `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`. Open a new shell afterwards so `uv` is on PATH.
+3. Run `uvx horosa-skill setup --client <client>`, where `<client>` is the client you are running in: claude-code, claude-desktop, cursor, vscode, codex, gemini, windsurf, cline, zed, opencode, goose, kiro, and others listed by `uvx horosa-skill setup --help`. It installs the runtime, writes only the horosa entry into that client's config (backing up the original first), installs the horosa-agent skill, and starts the server once to count the tools.
+4. Ask the user to restart the client. `uvx horosa-skill doctor` should report `issues: []`; if not, `uvx horosa-skill doctor --explain` says what to fix.
+5. On Linux or an Intel Mac there is no offline runtime: `uvx horosa-skill install` installs the JavaScript engine only (needs Node.js 20.10 or newer), so only the JavaScript techniques work locally. See the restricted-network guide below for mirrors and offline installs.
+
+## How to call it
+
+- [Agent policy (SKILL.md)](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/skills/horosa-agent/SKILL.md): the single source of truth for how an AI should pick techniques, ask questions and write readings
+- [Input contracts](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/INPUT_CONTRACTS.md): required fields per tool
+- [Data contracts](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/DATA_CONTRACTS.md): the response envelope and export snapshot
+- Not sure which tool? Call `horosa_agent_guidance(intent=<the user's words>)` or `horosa_dispatch`. `horosa_hecan` runs two or more techniques on one question for cross-checking.
+- Context-limited clients: set `HOROSA_MCP_COMPACT=1` for 16 facade tools (`horosa_tool_run` runs any technique by name)
+
+## Optional
+
+- [Architecture](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/ARCHITECTURE.md)
+- [Glossary of terms](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/GLOSSARY.md)
+- [Evaluation and faithfulness checking](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/EVALUATION.md)
+- [Restricted-network install](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/INSTALL_RESTRICTED_NETWORK.md)
+- [Hosted plugin in ChatGPT (23 common tools, no install)](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)

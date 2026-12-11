@@ -1,6 +1,6 @@
 <a name="readme-top"></a>
 
-[简体中文](./README.md) · **English**
+[简体中文](./README.md) · **English** · [繁體中文](./README_ZH_HANT.md) · [日本語](./README_JA.md) · [한국어](./README_KO.md) · [Tiếng Việt](./README_VI.md)
 
 <div align="center">
 
@@ -37,6 +37,10 @@
 /plugin marketplace add Horace-Maxwell/horosa-skill
 /plugin install horosa@horosa-skill
 ```
+
+**Skill only / 只装技能** (any agent that reads skills: Codex, Cursor, Gemini CLI …): `npx skills add Horace-Maxwell/horosa-skill`. The skill teaches the AI how to call the tools; the techniques themselves still need the MCP install below.
+
+**Let your AI install it**: paste this to the AI you are using: "Install Horosa Skill for me by following https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt".
 
 **Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
 
