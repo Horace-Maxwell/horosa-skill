@@ -294,7 +294,8 @@ def test_pytest_budget_is_host_aware() -> None:
     tests; Windows runners are 4–5× slower on this suite). The ceiling is per host, and BUDGET reads it for the current one."""
     assert live.PYTEST_BUDGET_SECONDS["posix"] >= 3000          # v0.51.0: 1500 killed darwin at 74% of the v3.14.0 suite
     assert live.PYTEST_BUDGET_SECONDS["nt"] >= 2 * live.PYTEST_BUDGET_SECONDS["posix"]
-    assert live.BUDGET["pytest"] == live.PYTEST_BUDGET_SECONDS["nt" if os.name == "nt" else "posix"]
+    assert live.PYTEST_BUDGET_SECONDS["posix"] < live.PYTEST_BUDGET_SECONDS["linux"] < live.PYTEST_BUDGET_SECONDS["nt"]
+    assert live.BUDGET["pytest"] == live.PYTEST_BUDGET_SECONDS[live.pytest_budget_key()]
 
 
 class _FakePytestProc:

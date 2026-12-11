@@ -10,8 +10,8 @@ algorithm change moves values by orders of magnitude more — the negative contr
 from __future__ import annotations
 
 import math
-import os
 import re
+import sys
 from typing import Any
 
 # Default: well above last-bit noise across compilers (~1e-13), well below any printed precision (the exports print 2–6 dp).
@@ -68,7 +68,13 @@ def float_tree_diff(actual: Any, expected: Any, *, abs_tol: float = ABS_TOL, rel
 # So the value-level golden holds on POSIX (the darwin release lane and every maintainer run use the same engine code), and on
 # Windows the same call must produce the same SHAPE: identical keys, list lengths and value types; texts the same lines once
 # every digit run is masked, in any order. That is a deliberately weaker check, stated here instead of hidden in a tolerance.
-VALUE_GOLDEN_HOST = os.name != "nt"
+#
+# v0.54.x linux-x64 lane (first run of the derived Linux payload): "POSIX = the same engine" was really "macOS = the engine that
+# recorded the goldens". Linux runs the same Python, but numpy / pyswisseph / sxtwl compiled for manylinux (pyswisseph and sxtwl
+# with zig against glibc 2.28) and its own libm: speed percentages off by ~1e-7, a time-lord boundary truncated to whole seconds
+# one second apart — the Windows drift again. Only the recording platform keeps the value-level check; every other host,
+# Linux included, gets the shape / masked-text check. (Only live tests use these helpers, so Linux CI's offline suite is untouched.)
+VALUE_GOLDEN_HOST = sys.platform == "darwin"
 _DIGITS = re.compile(r"\d+")
 
 
@@ -106,7 +112,7 @@ def shape_diff(actual: Any, expected: Any, *, path: str = "$", limit: int = 20) 
 
 
 def golden_diff(actual: Any, expected: Any, **tolerance: float) -> list[str]:
-    """Value-level comparison against a macOS-recorded golden on POSIX; the shape only on Windows (see above)."""
+    """Value-level comparison against a macOS-recorded golden on macOS; the shape only on other hosts (see above)."""
     return float_tree_diff(actual, expected, **tolerance) if VALUE_GOLDEN_HOST else shape_diff(actual, expected)
 
 

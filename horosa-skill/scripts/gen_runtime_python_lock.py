@@ -53,6 +53,9 @@ EXCLUDED = {
 PLATFORM_TAGS = {
     "win32-x64": ["win_amd64"],
     "darwin-x64": ["macosx_12_0_x86_64", "macosx_11_0_x86_64", "macosx_10_13_x86_64", "macosx_10_9_x86_64"],
+    # glibc floor 2.28 = the bundled Node 22's own floor (nodejs.org linux-x64 builds need glibc >= 2.28).
+    "linux-x64": ["manylinux_2_28_x86_64", "manylinux_2_27_x86_64", "manylinux_2_24_x86_64", "manylinux_2_17_x86_64",
+                  "manylinux2014_x86_64", "manylinux_2_5_x86_64", "manylinux1_x86_64"],
 }
 
 
@@ -120,7 +123,7 @@ def build_lock(archive: Path) -> dict[str, object]:
         "platform_tags": PLATFORM_TAGS,
         # name -> version to fetch instead of the seed's, only when the seed's version ships no wheel for
         # that platform; every entry must be explained in docs/LESSONS.md (verify_runtime_python_lock.py).
-        "platform_overrides": {"win32-x64": {}},
+        "platform_overrides": {"win32-x64": {}, "linux-x64": {}},
         # filled by --check-index: per platform, name -> PyPI wheel filename or "sdist" (build on the runner)
         "wheel_sources": {},
     }

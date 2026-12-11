@@ -310,9 +310,10 @@ def test_install_on_a_platform_without_a_payload_installs_the_engine(tmp_path: P
     manifest_uri, _ = _publish(www, base)
     settings = _settings(tmp_path)
 
-    result = HorosaRuntimeManager(settings).install(manifest_url=manifest_uri, platform_key="linux-x64")
+    # linux-arm64: a host with no payload of its own (linux-x64 ships one since v0.56.0)
+    result = HorosaRuntimeManager(settings).install(manifest_url=manifest_uri, platform_key="linux-arm64")
 
-    assert (result["mode"], result["reason"], result["platform"]) == ("engine_only", "no_payload_for_platform", "linux-x64")
+    assert (result["mode"], result["reason"], result["platform"]) == ("engine_only", "no_payload_for_platform", "linux-arm64")
     codes = [warning["code"] for warning in result["warnings"]]
     assert "runtime.engine_only_installed" in codes, "say that only the engine was installed, and why"
     notice = next(w for w in result["warnings"] if w["code"] == "runtime.engine_only_installed")
@@ -337,7 +338,7 @@ def test_without_the_asset_a_payloadless_platform_still_gets_the_old_dead_end(tm
     manifest.write_text(json.dumps({"version": "0.49.0", "platforms": {"darwin-arm64": {"url": "x", "sha256": "0" * 64}}}),
                         encoding="utf-8")
     with pytest.raises(HorosaRuntimeError) as excinfo:
-        HorosaRuntimeManager(_settings(tmp_path)).install(manifest_url=manifest.as_uri(), platform_key="linux-x64")
+        HorosaRuntimeManager(_settings(tmp_path)).install(manifest_url=manifest.as_uri(), platform_key="linux-arm64")
     assert excinfo.value.code == "runtime.install_missing_platform"
 
 

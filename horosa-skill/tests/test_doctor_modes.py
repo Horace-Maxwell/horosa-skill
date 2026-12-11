@@ -52,7 +52,7 @@ def _ready_js(monkeypatch: pytest.MonkeyPatch, *, ok: bool = True) -> None:
 
 # 🔴 本机平台也要钉住（v0.50.0-dev，LESSONS「macOS 绿 ≠ CI 绿」）：下面的「新机器」用例此前只在有载荷的平台（维护机 macOS arm64）
 # 上写过断言；CI 的 ubuntu 是没有载荷的平台，doctor 按设计走另一支，两条用例在 CI 红、本机绿。现在每台机器两支都跑。
-SUPPORTED_HOST, PAYLOADLESS_HOST = "darwin-arm64", "linux-x64"
+SUPPORTED_HOST, PAYLOADLESS_HOST = "darwin-arm64", "linux-arm64"  # linux-x64 ships a payload since v0.56.0
 
 
 @pytest.fixture(params=[SUPPORTED_HOST, PAYLOADLESS_HOST])

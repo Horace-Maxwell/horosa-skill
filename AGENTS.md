@@ -889,6 +889,18 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
   `verify_builder_parity` 逐依赖要求两个 builder 都 `require_path`、三平台 `REQUIRED_ENTRIES` 都列出；JS 工具在 `tools/index.js` 一律按需加载，
   旧 runtime 缺依赖只坏用到它的工具（地名：`place.runtime_outdated`，带升级命令），其余照常加载。
 
+### 6.1 linux-x64 载荷（v0.56.0 起正式发布）
+
+从 darwin 种子派生（同 Windows），三件事不能省：① 启动器用自己的
+`runtime_templates/linux/{start,stop}_horosa_local.sh`（`ss -Hltn`，无 ss 时读 `/proc/net/tcp{,6}`；只杀 `/proc/<pid>/exe` 指向自带
+runtime 的 pid）——mac 启动器的 BSD `netstat -anv` / `stat -f%z` 在 GNU 上静默读错，端口永远「没在听」；② 没有 Linux wheel 的
+sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编（宿主 gcc 会带上构建机的 `GLIBC_2.38`+），`audit_glibc`
+扫全部 ELF（GLIBC ≤ `min_glibc` 2.28 = Node 22 自己的下限、GLIBCXX ≤ 3.4.25）不过就不打包；③ 派生拷贝也要过 180 字符路径闸门
+（`streamlit/.agents` 裁掉）。契约 `release_platforms.json` 的 `min_glibc` 与 builder 的 `GLIBC_FLOOR` 由
+`tests/test_linux_runtime_templates.py` 锁步；Linux 没有 `min_os`（安装器的 min_os 只读 macOS / Windows 版本）。
+本机建：`uv run python scripts/build_runtime_release_linux.py --seed <darwin seed>`（只在 x86_64 Linux 上跑）；新 clone 跑 live 套件前
+先 `cd horosa-core-js && npm ci --omit=dev`，否则一千多条 `ERR_MODULE_NOT_FOUND lunar-javascript` 跟载荷无关。
+
 ## 7. 发布协议（release law）
 
 ### 7.1 版本、README 数字与构建锁步
@@ -942,10 +954,11 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 - **发布 = draft → 托管派生 → 真机矩阵 → [OK] 才转公开（v0.38.0 A5）。** 维护机只做 seed：`scripts/publish_release.sh`
   （payload → **JS 引擎资产** → darwin manifest（本地校验用）→ **SBOM** → MCPB → **wheel** → SHA256SUMS → verify；`--draft` 把 seed / JS 引擎资产 /
   .mcpb / wheel / SBOM 放上 **draft** release，**永不上清单、永不建公开 release**；`--dispatch` 触发 `release-runtime.yml`）。
-  流水线：`resolve`（draft 上有 seed）→ `build-windows`（windows-latest `build_runtime_release_windows.py --seed`）→
+  流水线：`resolve`（draft 上有 seed；按契约 `since` 推出 `expect_platforms` / `expect_lanes`）→ `build-windows`（windows-latest `build_runtime_release_windows.py --seed`）
+  ‖ `build-linux`（v0.56.0 起：ubuntu-latest `build_runtime_release_linux.py --seed`；早于 linux-x64 `since` 的版本跳过）→
   `assemble`（`verify_runtime_python_lock --seed`、双平台清单钉 tag + size + 从 draft 取回的 JS 引擎资产写 `core_js`、`verify_runtime_release --expect-platforms`、
-  SHA256SUMS、SBOM、上 draft、`attest-build-provenance`）→ `matrix`（`runtime-matrix.yml` 三台真机装→起→四引擎→
-  ——三 lane **都阻断**，含 windows-11-arm（dry run #4 全绿后转阻断；`arm_nonblocking=true` 只是单次逃生口）→
+  SHA256SUMS、SBOM、上 draft、`attest-build-provenance`）→ `matrix`（`runtime-matrix.yml` 真机装→起→四引擎→
+  ——darwin / windows-latest / windows-11-arm，v0.56.0 起再加 ubuntu-latest（清单里没有 linux-x64 的老版本该 lane 自跳过）；各 lane **都阻断**，含 windows-11-arm（dry run #4 全绿后转阻断；`arm_nonblocking=true` 只是单次逃生口）→
   `setup` 全部客户端（v0.41.0 起 25 家）+ Claude Code user scope + HTTP 握手 + 挂着客户端不停 + restart/auto 端口→live pytest→停）→ `publish`（`sync_windows_release.py --check --tag vX --draft` 必 `[OK]` →
   `gh release edit --draft=false --latest` → `gh workflow run release-completeness.yml`（GITHUB_TOKEN 产生的 release 事件不触发任何
   workflow，publish job 因此显式 dispatch `release-completeness.yml` 与 release 模式 `runtime-matrix.yml`，PyPI 同理显式 dispatch `publish-pypi.yml --ref <tag>`）→ 再 `--check` 公开 latest）。**清单只在两平台齐了才上到 release**——「缺半」
@@ -1040,7 +1053,8 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
   `--junitxml` 跑一次，交给 `scripts/estimate_lane_budget.py`（v0.51.1-dev）：逐条耗时 × 各 lane 实测倍率（`LANE_SLOWDOWN_VS_MAINTAINER_MAC`，本机 →
   darwin 1.8× / windows-latest 4.1× / windows-11-arm 6.9×，按 v0.51.0 过的那次实测标定）对照预算与 job 超时，超 85% 退出 1，不够先加；
   极圈盘（纬度 ≥66°）引擎每起一次盘 3–10 s，live 用例里别成批起。lane 跑的是从 macOS 录的金标：一律经 `tests/float_tree.py` 的
-  `golden_diff` / `golden_text_diff` / `golden_text_contains` 比——POSIX 逐值（容差 1e-7）、Windows 只比形状（键 / 长度 / 类型；正文去数字后同一组行、
+  `golden_diff` / `golden_text_diff` / `golden_text_contains` 比——只有 macOS 逐值（容差 1e-7；`VALUE_GOLDEN_HOST = sys.platform == "darwin"`），
+  Windows 与 Linux 只比形状（v0.56.0：Linux 载荷 gcc/zig 编的同一份引擎同样差 ~1e-7、时刻差一秒，`os.name != "nt"` 曾把它当成录制主机）（键 / 长度 / 类型；正文去数字后同一组行、
   行序与行内列表项的次序都不论）。Windows 载荷是 MSVC 编的同一份引擎：速度百分比差到 ~4e-6、截到秒的时刻差一秒、近乎并列的行换序，没有哪个容差兜得住；
   值级真相由 darwin lane + 维护者本机守，别在用例里 `==` 全精度、也别为 Windows 调大容差。用例里「vendored 树缺席时退回」的写死值（如 `PD_SYNC_REV_FALLBACK`）lane 上就是真用的值，
   re-vendor 时一并推进（有守卫）。

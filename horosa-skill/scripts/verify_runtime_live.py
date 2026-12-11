@@ -50,7 +50,10 @@ for _stream in (sys.stdout, sys.stderr):
 # was killed on all three lanes (darwin at 74% of 1500 s, windows-latest 80% of 3600, windows-11-arm 78% of 5400). Local per-test
 # timings × each lane's measured slowdown (1.8× / 3.7× / 6.2× this Mac) project 2350 / 4840 / 8130 s after trimming the polar
 # sweep → posix 3000, nt 6000, emulated extra 4200 (each lane ~80% of its ceiling; job timeout 200 min).
-PYTEST_BUDGET_SECONDS = {"nt": 6000, "posix": 3000}
+# linux (v0.56.0, ubuntu-latest lane): no release run has timed it yet. This Ubuntu x86_64 workstation (16 threads) ran the lane's
+# pytest in ~1260 s, about the maintainer Mac's speed; hosted runners are slower, so the provisional factor below is 2.6× and the
+# budget sits between posix and nt. Recalibrate both from the first release run's lane-report (pytest seconds) and drop this note.
+PYTEST_BUDGET_SECONDS = {"nt": 6000, "posix": 3000, "linux": 4500}
 # windows-11-arm runs the x64 payload under emulation and is the slowest, noisiest lane: v0.45.0 needed 2580 s of 2700, v0.45.1's
 # draft hit the ceiling at ~98% with zero failures while windows-latest took 1389 s → +900 s (3600). v0.47.x then ran at 3466 /
 # 3496 s of 3600 (96–97%, unnoticed) and v0.48.0's draft (+176 tests) was killed at 86% with zero failures → +2700 s (5400).
@@ -66,11 +69,20 @@ PYTEST_BUDGET_WARN_FRACTION = 0.85
 # 8182 s) against the same suite locally (1185 s, junit): 1.75 / 4.05 / 6.9. A first estimate from the killed lanes' stop points
 # (1.8 / 3.7 / 6.2) was ~10% optimistic on both Windows lanes. scripts/estimate_lane_budget.py turns a local `--junitxml` run
 # into per-lane projections against the budgets above — run it before tagging after any large upstream sync.
-LANE_SLOWDOWN_VS_MAINTAINER_MAC = {"darwin-arm64": 1.8, "win32-x64": 4.1, "win32-arm64": 6.9}
+LANE_SLOWDOWN_VS_MAINTAINER_MAC = {"darwin-arm64": 1.8, "win32-x64": 4.1, "win32-arm64": 6.9, "linux-x64": 2.6}
+
+
+def pytest_budget_key() -> str:
+    """Which PYTEST_BUDGET_SECONDS entry this host's lane uses."""
+    if os.name == "nt":
+        return "nt"
+    return "linux" if sys.platform.startswith("linux") else "posix"
+
+
 # The slowest tests go into pytest.log, so the next slow lane says WHICH tests grew instead of only that the suite did.
 PYTEST_DURATIONS_SHOWN = 25
 BUDGET = {"install": 600, "doctor": 120, "start": 900, "engine": 300, "setup": 600,
-          "pytest": PYTEST_BUDGET_SECONDS["nt" if os.name == "nt" else "posix"], "stop": 180}
+          "pytest": PYTEST_BUDGET_SECONDS[pytest_budget_key()], "stop": 180}
 DOCTOR_POLL_SECONDS = 10.0
 
 CONFIRM = {
