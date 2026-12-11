@@ -191,8 +191,26 @@ export function getHourGanZhi(dayGanZhi, hour){
 	return `${GAN[(ganIdx + zhiIdx) % 10]}${branch}`;
 }
 
-function getCurrentJieqi(nongli){
+// 此刻(时:分:秒)是否已过当日交气时刻 jieqiTime('YYYY-MM-DD HH:mm:ss',与农历同一时区的当地钟表)。比不出 → null
+function passedDayJieqi(dateParts, jieqiTime){
+	const m = /(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$/.exec(`${jieqiTime || ''}`.trim());
+	if(!m || !dateParts || !Number.isFinite(Number(dateParts.hour))){ return null; }
+	const now = Number(dateParts.hour) * 3600 + normalizeNum(dateParts.minute, 0) * 60 + normalizeNum(dateParts.second, 0);
+	return now >= Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3] || 0);
+}
+
+// 种子不可得时的兜底(本地节气表只覆盖公元 1–9999 年,域外且没有后端种子时走这里)。
+// 计算服务的农历带「当日 0 点当令节气」jieqiAtDayStart(节与中气都算);当日有交气的,钟表时刻过了交气时刻才换成它
+// (此前当日一律算已交,交气前那几个小时错一气;没有当日 0 点当令节气时只剩 jiedelta 节令,中气后半个月错一气)。
+function getCurrentJieqi(nongli, dateParts){
 	const jq = normalizeJieqi(nongli && nongli.jieqi ? nongli.jieqi : '');
+	const atStart = normalizeJieqi(nongli && nongli.jieqiAtDayStart ? nongli.jieqiAtDayStart : '');
+	if(atStart){
+		if(jq && passedDayJieqi(dateParts, nongli.jieqiTime) === false){
+			return atStart;
+		}
+		return jq || atStart;
+	}
 	if(jq){
 		return jq;
 	}
@@ -251,7 +269,7 @@ export function latestSeedTermAt(dateParts, yearSeeds){
 // byDate),其余日子为 null;jiedelta「立夏后第19天」只给节令(节),不含中气 → 旧 getCurrentJieqi 在每个节的后半(过中气后)
 // 把节当节气用,拆补/报数/无种子回退的局与阴阳遁整段错(如 2026-05-24 出「立夏上元」实为「小满上元」)。此前转盘恒走后端
 // 被遮蔽,飞盘/混合/刻家与三式本地路由一直受影响。解析序:上下文种子(后端精算)→ 本地种子(lunar-javascript,确定性)→
-// nongli.jieqi(当日交节)→ jiedelta 节令(最末兜底,仅在种子不可得时)。
+// 计算服务农历的当日 0 点当令节气 + 当日交气(按钟表时刻比)→ nongli.jieqi(当日交节)→ jiedelta 节令(最末兜底,仅在种子不可得时)。
 export function resolveCurrentJieqi(nongli, dateParts, context, zone){
 	const seeds = context && context.jieqiYearSeeds ? context.jieqiYearSeeds : null;
 	let hit = latestSeedTermAt(dateParts, seeds);
@@ -268,7 +286,7 @@ export function resolveCurrentJieqi(nongli, dateParts, context, zone){
 		const term = normalizeJieqi(hit.term);
 		if(JIEQI_CODE[term]){ return term; }
 	}
-	return getCurrentJieqi(nongli || {});
+	return getCurrentJieqi(nongli || {}, dateParts);
 }
 
 export function resolveFuTouByBacktrack(dayGanZhi){

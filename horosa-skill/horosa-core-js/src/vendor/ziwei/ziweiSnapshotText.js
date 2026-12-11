@@ -166,6 +166,8 @@ function buildZiWeiSnapshotText(params, result){
 	}else if(tmNl.birth){
 		lines.push(`${params.timeAlg === 1 ? '直接时间：' : '真太阳时：'}${tmNl.birth}`);
 	}
+	// 晚子时照《全书》且本盘生于 23 点段:安星时辰按亥,四柱时柱仍写子 —— 写明,免得照四柱复核命宫对不上
+	if(chart.quanshuHai){ lines.push('安星时辰：亥时（晚子时照《全书》：23 点段作亥时，不换日；上面四柱的时柱仍按子时）'); }
 	const schoolLabel = ZWConst.zwSihuaSchoolLabel(ZWConst.ZWSchool.school);
 	lines.push(`四化流派：${schoolLabel}`);
 	// 晚子时双盘:写明本快照是哪一张(页面切到次日盘时快照随之换成次日盘及其格局)
@@ -185,7 +187,7 @@ function buildZiWeiSnapshotText(params, result){
 	if(ZWEngineOptions.shangShi === 'yinyang'){ engNote('天伤天使=阴阳互换(中州)'); }
 	const leapLabel = { next: '整月归下月', prev: '整月归上月', split_days: '前后半分割(按实际天数取中点)', split_star_month: '命身下月·月系上月(存疑)', solar_term: '按节气分界(过节归下月)' };
 	if(ZWEngineOptions.leapMonth && ZWEngineOptions.leapMonth !== 'mid_split'){ engNote(`闰月=${leapLabel[ZWEngineOptions.leapMonth] || ZWEngineOptions.leapMonth}`); }
-	const lateZiLabel = { zi_chu: '子初换日(强制)', midnight_split: '夜子折中', zi_zheng: '子正换日', dual: '双盘(当日/次日)' };
+	const lateZiLabel = { zi_chu: '子初换日(强制)', midnight_split: '夜子折中', zi_zheng: '子正换日', dual: '双盘(当日/次日)', quanshu_hai: '照《全书》23 点安星作亥时(柱随全局)' };
 	if(ZWEngineOptions.lateZi && ZWEngineOptions.lateZi !== 'global'){ engNote(`晚子时=${lateZiLabel[ZWEngineOptions.lateZi] || ZWEngineOptions.lateZi}`); }
 	if(ZWEngineOptions.yearBoundary === 'lichun'){ engNote('定年界线=立春(八字口径)'); }
 	if(ZWEngineOptions.huoling === 'nanpai'){ engNote('火铃=南派(忽略生时)'); }
@@ -240,7 +242,8 @@ function buildZiWeiSnapshotText(params, result){
 	if(infoJu){ lines.push(`命局：${infoJu}`); }
 	const infoNl = chart.nongli || {};
 	if(infoNl.year){
-		lines.push(`农历：${`${infoNl.year}年 ${leapPrefix(infoNl)}${infoNl.month || ''}${infoNl.day || ''}${infoNl.time ? ` ${`${infoNl.time}`.charAt(1)}时` : ''}`.trim()}`);
+		const infoHz = ZiWeiHelper.zwLunarHourZhi(chart);
+		lines.push(`农历：${`${infoNl.year}年 ${leapPrefix(infoNl)}${infoNl.month || ''}${infoNl.day || ''}${infoHz ? ` ${infoHz}时` : ''}`.trim()}`);
 	}
 	// 正月初一口径年柱 ≠ 立春口径年柱时,中宫会多画一行「初一口径年柱」,而快照两处
 	// (「农历」行是数字年、「四柱」行是立春口径)都看不出这一年的分歧 —— 与页面同判据补一行。

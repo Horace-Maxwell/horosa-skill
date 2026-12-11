@@ -144,11 +144,17 @@ function resolveJieqiForYueJiang(liureng, zone){
 		try{
 			const jq = normalizeJieqiName(resolveCurrentJieqi(nongli, parts, null, zone || nongli.zone || '+08:00'));
 			if(jq){ return jq; }
-		}catch(e){ /* 本地节气表域外 → 退回下面的旧兜底 */ }
+		}catch(e){ /* 解析失败 → 退回下面的旧兜底 */ }
 	}
+	// 本地节气表域外(公元前 / 万年以后)由 resolveCurrentJieqi 读计算服务给的「当日 0 点当令节气」按钟表时刻比;
+	// 这里只剩取不到钟表时刻的情形:当日交气照旧算已交,否则取当日 0 点当令节气(节与中气都算),最后才是只认节的 jiedelta
 	const direct = normalizeJieqiName(nongli.jieqi);
 	if(direct){
 		return direct;
+	}
+	const atStart = normalizeJieqiName(nongli.jieqiAtDayStart);
+	if(atStart){
+		return atStart;
 	}
 	const deltaTxt = `${nongli.jiedelta || ''}`.trim();
 	if(deltaTxt){

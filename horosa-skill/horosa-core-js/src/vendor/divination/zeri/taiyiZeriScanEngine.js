@@ -10,7 +10,6 @@
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
 import { buildLocalNongliLite } from '../../bazi/baziLunarLocal.js';
 import { calcTaiyi } from '../../taiyi/TaiYiCalc.js';
-import { buildPalaceMarks } from '../../taiyi/core/TaiYiCore.js';
 import { applyTaiyiSchool } from '../../taiyi/core/taiyiSchool.js';
 import { TAIYI_CONDITION_TYPES, makeTaiyiZeriEvalCtx } from './taiyiZeriConditionTypes.js';
 import { makeHourlyScanEngine } from './hourlyScanEngine.js';
@@ -42,7 +41,7 @@ export function liteToTaiyiNongli(lite){
 	};
 }
 
-// 单时刻起盘:pan=calcTaiyi 产物(applyTaiyiSchool 过流派六轴——与太乙页同链)。
+// 单时刻起盘:pan=calcTaiyi 产物(applyTaiyiSchool 过流派五轴——与太乙页同链)。
 export function computeTaiyiScanPan(geoParams, options, dateStr, timeStr){
 	const o = options || {};
 	const lite = buildLocalNongliLite({
@@ -84,30 +83,8 @@ export function computeTaiyiScanPan(geoParams, options, dateStr, timeStr){
 	}catch(e){
 		out = pan;
 	}
-	// 🔴 阴遁太乙落宫「后端对齐补丁」(parity 三锚实抓):本地 TaiYiCore num2gong 为「秘书归正」
-	// 版(阴阳同映射),后端 kentang 沿旧表(阴遁=归正版**对宫**,三阴遁锚 2↔午/子、8↔子/午 全证)。
-	// 用户 pick 后太乙页显示走后端 → 扫描判定必须与用户所见一致,故此处按后端口径覆写;
-	// 「归正是否同步后端」待用户拍板,拍板归正后删本补丁(taiyiLocalParity 锚会咬住)。
-	try{
-		const yy = out.kook && (out.kook.yinYang || ((out.kook.text || '').indexOf('阴') >= 0 || (out.kook.text || '').indexOf('陰') >= 0 ? '阴' : '阳'));
-		if(yy === '阴' && out.taiyiPalace){
-			const GONG16_RING = ['子', '丑', '艮', '寅', '卯', '辰', '巽', '巳', '午', '未', '坤', '申', '酉', '戌', '乾', '亥'];
-			const i = GONG16_RING.indexOf(out.taiyiPalace);
-			if(i >= 0){
-				const flipped = GONG16_RING[(i + 8) % 16];
-				// 只翻 taiyiPalace、**不动 taiyiNum**:后端(用户 pick 后所见)阴遁本就是
-				// 「数 8 ↔ 午 / 数 2 ↔ 子」(taiyiLocalParity 三阴遁锚实采),数是后端口径的数;条件面「同太乙 / 囚象」只拿数与
-				// 主 / 客将数相比,「落宫 / 门户 / 文昌始击关系 / 宫内布神」只看翻后宫与重建的布神表——全仓无「数→宫」二次换算,
-				// 不存在「两个太乙位置」。曾按本地正宫表把数反查成 2 → 与后端数分叉(主将 8 同太乙被误判),parity 锚咬住,已撤。
-				out = { ...out, taiyiPalace: flipped };
-				// 🔴 翻宫后必须重建布神三表(buildPalaceMarks 同源重跑,键名照 TaiYiCore 挂法):
-				// 曾只翻 taiyiPalace 一键,布神表仍标旧宫 → gong16_has「午含太乙」与
-				// taiyi_gong「太乙落午」同引擎互斥,且与 pick 后太乙页所见相反(审查实抓)。
-				const mk = buildPalaceMarks(out);
-				out = { ...out, palaceMarks: mk.marks, palace16: mk.palace16, branch12: mk.branch12 };
-			}
-		}
-	}catch(e){ /* 补丁失败保原盘 */ }
+	// 太乙落宫:本地引擎与后端都由太乙数派生(阴阳遁同一映射),扫描判定与用户点开后所见同一盘,
+	// 不再翻宫(旧「阴遁翻到对宫」补丁是为对齐当时沿旧表的后端;后端归正后它反而把阴遁落宫判成对宫)。
 	return out;
 }
 

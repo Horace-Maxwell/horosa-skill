@@ -47,6 +47,16 @@ export function ziweiNominalAgeAt(chart, flowYear){
 // 本地引擎盘补齐 Java 顶层兼容字段:生辰 / 性别 / 时区 / 农历文本等取 Java 盘,排盘核心取本地盘;
 // 年干阴阳随本地盘年干(残留 Java 的会致命局「阴男」而大限按阳男顺排);
 // 四柱取本地引擎(晚子时强制档 / 次日盘的日、时柱与全局日界不同时,左栏四柱卡、中宫、快照与紫微盘同一口径)。
+// 「农历 … X时」那一位:后端盘的 nongli.time 是时干支;本地历算盘的 nongli 不带时,取四柱时柱的支(与盘上四柱同一份)。
+// 都没有 = 空串(调用方不写「时」字)。照《全书》作亥的盘这里仍是子 —— 它写的是生时,安星作亥另有提示
+export function zwLunarHourZhi(chart){
+	const nl = (chart && chart.nongli) || {};
+	if(nl.time){ return `${nl.time}`.charAt(1); }
+	const fc = chart && chart.fourColumns && chart.fourColumns.time;
+	const gz = fc ? (fc.ganzi || fc.ganZhi || '') : '';
+	return gz ? `${gz}`.charAt(1) : '';
+}
+
 export function ziweiCompleteLocalChart(javaTop, local){
 	const out = { ...(javaTop || {}), ...(local || {}) };
 	if(local && local.yearGan){ out.yearPolar = coreIsYangGan(local.yearGan) ? 'Positive' : 'Negative'; }

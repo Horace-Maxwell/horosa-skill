@@ -1,7 +1,7 @@
 import { computeTaiyiShuli } from './taiyiShuli.js';
 import { leapPrefix } from '../../utils/lunarText.js';
 import { computeGeju } from './taiyiGeju.js';
-import { computeVictory, computeFenye, computeShenSuan, computeTaisuiAlias, activeDoorJixiong, computeEhui, computeSanyuan, computeLimitYun, computeShiJing, computeWuziyuan, computeHeShen } from './taiyiDuanfa.js';
+import { computeVictory, computeFenye, computeShenSuan, computeTaisuiAlias, activeDoorJixiong, computeEhui, computeSanyuan, computeLimitYun, computeShiJing, computeWuziyuan, computeHeShen, suanFrom } from './taiyiDuanfa.js';
 import { computeTaiyiNayin } from './taiyiNayin.js';
 import { parseDateParts, addDisplayYears } from '../../bazi/dateStrSafe.js';
 import { civilWallMs } from '../../utils/civilCalendar.js';
@@ -35,7 +35,8 @@ const JIEQI_ORDER = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分',
 
 // 🔴 模式第 30 位曾作「丑」:立成表客算反解+太乙秘书「武德(申)」三路收敛应为「申」
 //   (命中阳/阴遁局 30、66 共 4 局;《古今圖書集成·太乙局》阴阳遁三十局原文「始擊在申」)。
-// 立成表 YANG_CAL/YIN_CAL 与 vendor find_cal 逐格相同;2026-12 依同书逐局原文与顺数复算订正四格(阳44 主 33、阴34 主 26、阴61 客 12、阴10 客 34)。
+// 立成表 YANG_CAL/YIN_CAL 与 vendor find_cal 逐格相同;2026-12 依同书逐局原文与顺数复算订正四格(阳44 主 33、阴34 主 26、阴61 客 12、阴10 客 34);
+//   另订正定算八格(阳6 / 27 / 57 / 58 → 32 / 24 / 1 / 37,阴6 / 13 / 27 / 60 → 30 / 13 / 16 / 23)。盘上定算从定目起数(countSuanFromMu),表的定算一格只作回落。
 const SF_LIST = '坤戌亥丑寅辰巳坤酉乾丑寅辰午坤酉亥子艮辰巳未申戌亥艮卯巽未申戌子艮卯巳午坤戌亥丑寅辰巳坤酉乾丑寅辰午坤酉亥子艮辰巳未申戌亥艮卯巽未申戌子艮卯巳午'.split('');
 const SKYEYES_YANG = '申酉戌乾乾亥子丑艮寅卯辰巽巳午未坤坤申酉戌乾乾亥子丑艮寅卯辰巽巳午未坤坤申酉戌乾乾亥子丑艮寅卯辰巽巳午未坤坤申酉戌乾乾亥子丑艮寅卯辰巽巳午未坤坤'.split('');
 const SKYEYES_YIN = '寅卯辰巽巽巳午未坤申酉戌乾亥子丑艮艮寅卯辰巽巽巳午未坤申酉戌乾亥子丑艮艮寅卯辰巽巽巳午未坤申酉戌乾亥子丑艮艮寅卯辰巽巽巳午未坤申酉戌乾亥子丑艮艮'.split('');
@@ -45,8 +46,8 @@ const EARTH_YI = '巽巽巽巳巳巳申申申寅寅寅乾乾乾午午午艮艮�
 const ZHI_FU = '中中中酉酉酉坤坤坤子子子巽巽巽巳巳巳申申申寅寅寅乾乾乾午午午艮艮艮卯卯卯'.split('');
 const OFFICER_BASE = '巳巳午午午未未未申申申酉酉酉戌戌戌亥亥亥子子子丑丑丑寅寅寅卯卯卯辰辰辰巳'.split('');
 
-const YANG_CAL = [[7,13,13],[6,1,1],[1,40,32],[25,17,10],[25,14,1],[25,10,12],[8,25,9],[1,22,3],[3,15,33],[1,12,25],[4,4,13],[37,1,4],[18,19,19],[10,9,9],[9,7,6],[1,33,26],[7,27,16],[7,26,11],[8,32,14],[7,26,2],[2,17,33],[16,30,1],[16,23,32],[16,17,23],[39,40,40],[32,31,31],[31,28,31],[14,9,38],[13,39,26],[10,32,17],[33,10,34],[25,8,24],[24,3,15],[26,4,11],[25,28,1],[25,27,36],[1,7,7],[6,35,35],[35,34,26],[27,19,12],[27,16,3],[27,12,34],[8,17,1],[33,14,32],[32,7,25],[5,16,29],[4,8,17],[1,5,8],[24,25,25],[16,15,15],[15,13,6],[39,31,24],[38,25,14],[38,24,9],[16,3,22],[15,34,10],[10,25,10],[12,26,27],[12,19,28],[12,13,19],[33,34,34],[26,25,25],[25,22,18],[16,11,7],[15,1,28],[12,34,19],[25,2,26],[17,8,16],[16,32,7],[30,4,15],[29,32,5],[29,31,9]];
-const YIN_CAL = [[5,29,7],[4,17,1],[1,16,30],[25,33,2],[25,30,1],[17,26,10],[2,3,3],[1,7,7],[7,33,27],[1,34,25],[6,26,19],[35,23,8],[12,37,12],[12,27,11],[11,25,4],[1,15,24],[3,9,16],[3,8,9],[14,16,16],[13,10,10],[10,1,39],[24,14,1],[24,7,40],[16,1,29],[31,16,32],[30,7,29],[29,4,26],[8,25,32],[7,15,26],[2,8,15],[27,28,28],[27,26,26],[26,18,15],[26,22,9],[25,10,1],[25,9,34],[1,25,3],[4,13,37],[37,12,26],[33,1,10],[33,38,9],[25,34,38],[2,1,1],[39,38,38],[38,31,25],[7,1,31],[6,32,25],[1,29,14],[16,1,17],[16,31,15],[15,29,4],[33,7,16],[32,1,8],[32,8,1],[16,18,18],[15,12,12],[12,3,1],[18,8,35],[18,1,34],[10,35,25],[27,12,28],[26,3,25],[25,4,12],[16,33,3],[15,23,34],[10,16,23],[25,26,26],[25,24,24],[24,16,13],[32,28,15],[31,16,7],[31,15,1]];
+const YANG_CAL = [[7,13,13],[6,1,1],[1,40,32],[25,17,10],[25,14,1],[25,10,32],[8,25,9],[1,22,3],[3,15,33],[1,12,25],[4,4,13],[37,1,4],[18,19,19],[10,9,9],[9,7,6],[1,33,26],[7,27,16],[7,26,11],[8,32,14],[7,26,2],[2,17,33],[16,30,1],[16,23,32],[16,17,23],[39,40,40],[32,31,31],[31,28,24],[14,9,38],[13,39,26],[10,32,17],[33,10,34],[25,8,24],[24,3,15],[26,4,11],[25,28,1],[25,27,36],[1,7,7],[6,35,35],[35,34,26],[27,19,12],[27,16,3],[27,12,34],[8,17,1],[33,14,32],[32,7,25],[5,16,29],[4,8,17],[1,5,8],[24,25,25],[16,15,15],[15,13,6],[39,31,24],[38,25,14],[38,24,9],[16,3,22],[15,34,10],[10,25,1],[12,26,37],[12,19,28],[12,13,19],[33,34,34],[26,25,25],[25,22,18],[16,11,7],[15,1,28],[12,34,19],[25,2,26],[17,8,16],[16,32,7],[30,4,15],[29,32,5],[29,31,9]];
+const YIN_CAL = [[5,29,7],[4,17,1],[1,16,30],[25,33,2],[25,30,1],[17,26,30],[2,3,3],[1,7,7],[7,33,27],[1,34,25],[6,26,19],[35,23,8],[12,37,13],[12,27,11],[11,25,4],[1,15,24],[3,9,16],[3,8,9],[14,16,16],[13,10,10],[10,1,39],[24,14,1],[24,7,40],[16,1,29],[31,16,32],[30,7,29],[29,4,16],[8,25,32],[7,15,26],[2,8,15],[27,28,28],[27,26,26],[26,18,15],[26,22,9],[25,10,1],[25,9,34],[1,25,3],[4,13,37],[37,12,26],[33,1,10],[33,38,9],[25,34,38],[2,1,1],[39,38,38],[38,31,25],[7,1,31],[6,32,25],[1,29,14],[16,1,17],[16,31,15],[15,29,4],[33,7,16],[32,1,8],[32,8,1],[16,18,18],[15,12,12],[12,3,1],[18,8,35],[18,1,34],[10,35,23],[27,12,28],[26,3,25],[25,4,12],[16,33,3],[15,23,34],[10,16,23],[25,26,26],[25,24,24],[24,16,13],[32,28,15],[31,16,7],[31,15,1]];
 
 const BRANCH_ALIAS = { 巽: '辰', 坤: '申', 艮: '丑', 乾: '亥' };
 
@@ -170,26 +171,64 @@ function divideFactor(num, division){
 	return n;
 }
 
+function lunarMonthOf(dateParts, nongli){
+	return nongli && nongli.monthInt ? normalizeNum(nongli.monthInt, dateParts.month) : dateParts.month;
+}
+
+// 积数对齐历上之柱(年 / 日计;月计直接由月柱推,见 getAccNum)的修正量,与后端 _pillar_shift 同口径。
+// 诸书积数都与历上干支同步:《统宗》积年「以纪法六十去之,命起甲子,即得太岁」、积月取「天正十一月气应积月」
+// (按节气月)、积日「即得天正冬至积日之辰」;《金镜》月计「若有闰月,只以逐月节气时刻为正」;计神「岁月日时四计皆同」
+// 由入局积数除十二、命起寅逆行。故积数须与年柱(立春换年)、月柱(节气换月)、日柱(随子时换日设置)同一交界。
+// 以未修正的农历 / 民用历积数为底,在 ±2 内找使「积数 - 1」与柱的地支同序的修正量;柱不可得时不修正。
+function pillarShift(style, dateParts, nongli){
+	if(!dateParts || (style !== 0 && style !== 2)){
+		return 0;
+	}
+	const gz = buildGanZhi(nongli || {});
+	const zhi = DI_ZHI.indexOf(safeSecondChar(style === 0 ? gz.year : gz.day));
+	if(zhi < 0){
+		return 0;
+	}
+	const lunarYear = guessLunarYear(dateParts, nongli);
+	let base;
+	if(style === 0){
+		base = 10153917 + lunarYear + (lunarYear < 0 ? 1 : 0);
+	}else{
+		base = 708010920 + dayDiffUTC(dateParts, 1900, 6, 19);
+	}
+	const found = [0, -1, 1, -2, 2].find((d)=>mod(base + d - 1 - zhi, 12) === 0);
+	return found === undefined ? 0 : found;
+}
+
+// 年神虚星(五福 / 大游 / 小游)所用的「年」:与年计积年同一年口径(随年柱,立春换年);与后端 _taiyi_year 同口径
+function taiyiYearOf(dateParts, nongli){
+	return addDisplayYears(guessLunarYear(dateParts, nongli), pillarShift(0, dateParts, nongli));
+}
+
 function getAccNum(style, tn, dateParts, nongli){
 	const lunarYear = guessLunarYear(dateParts, nongli);
-	const lunarMonth = nongli && nongli.monthInt ? normalizeNum(nongli.monthInt, dateParts.month) : dateParts.month;
+	const lunarMonth = lunarMonthOf(dateParts, nongli);
 	const lunarDay = nongli && nongli.dayInt ? normalizeNum(nongli.dayInt, dateParts.day) : dateParts.day;
 	const tndict = { 0: 10153917, 1: 1936557, 2: 10154193, 3: 10153917 };
 	const tnc = tndict[tn] !== undefined ? tndict[tn] : tndict[0];
 	if(style === 0){
-		return tnc + lunarYear + (lunarYear < 0 ? 1 : 0);
+		return tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli);
 	}
 	if(style === 1){
-		const accyear = tnc + lunarYear - 1 + (lunarYear < 0 ? 2 : 0);
-		return accyear * 12 + 2 + lunarMonth;
+		// 统宗「置所求积年减一,以十二乘之,为所求岁前天正十一月之积月」、太乙局「一年减一,以月法十二乘之……另加
+		// 十一月、十二月、正月三数」:积月 = (年计积年 − 1) × 12 + 2 + 月柱自寅起的月序(寅 1 … 丑 12);月柱不可得才退回农历月
+		const accyear = tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli);
+		const mz = DI_ZHI.indexOf(safeSecondChar(buildGanZhi(nongli || {}).month));
+		const m = mz >= 0 ? mod(mz - 2, 12) + 1 : lunarMonth;
+		return (accyear - 1) * 12 + 2 + m;
 	}
 	if(style === 2){
+		// 诸书积日都与日辰同步(同后端 accnum 注):金镜积日与日辰同步、与书中天监三年一例只差一天;统宗所给常数照字面推
+		// 与日辰不同步、淘金歌无日计法,两档取金镜之数;太乙局取以书中「天启三年十一月初八甲子日 积日 438301、阳遁三十七局」
+		// 为锚的连续日数。四家日计逐日同局;太乙局与另三家八门等另按积数推的项目仍有别。
 		const diff = dayDiffUTC(dateParts, 1900, 6, 19);
-		const configNum = 708011105 - ({ 0: 0, 1: 185, 2: 10153917, 3: 0 }[tn] || 0);
-		if(tn === 3){
-			return Math.round(((lunarYear - 423) * (235 / 19) * 29.5306) + lunarDay);
-		}
-		return configNum + diff;
+		const configNum = tn === 3 ? 539280 : 708010920;
+		return configNum + diff + pillarShift(2, dateParts, nongli);
 	}
 	if(style === 3){
 		const diff = dayDiffUTC(dateParts, 1900, 12, 21);
@@ -297,8 +336,29 @@ function getSe(skyeyes, hegod, taishui){
 	return rotateFrom(GONG16_ORDER, skyeyes)[idx] || '';
 }
 
+// 主客定算同一数法(《太乙淘金歌·主客定计》「依数筭来太乙前,亦如主客推之法」,《太乙秘书》「计算与主客算同」):
+// 从目所在起,顺十六神数到太乙宫前一宫止;途经正宫加宫数,间神不计;目本身落在间神记一;目落在太乙宫取该宫数。
+// 这套数法把立成表的主算、客算 144 局逐局复现。实现单源 = taiyiDuanfa.suanFrom(间辰加一)。
+// 始击(客目):计神加和德(艮),顺行十六神,视天目所临之下(《太乙局·求客目》;阴遁同法),落间神照用。
+// 计神随太岁(年 / 月 / 日 / 时 / 分支)变,始击随之;立成始击表 SF_LIST 按局数排(所设太岁 = 积数之支),
+// 年 / 月 / 日 / 时计积数与历上之柱同步(pillarShift),逐局相同;分计常不合 —— 以此推为准,取不到才回落表
+// (与后端 shiji_from_jigod 同一口径)。
+export function deriveShiji(skyeyes, jigod){
+	const w = GONG16_ORDER.indexOf(skyeyes), j = GONG16_ORDER.indexOf(jigod);
+	if(w < 0 || j < 0){ return ''; }
+	return GONG16_ORDER[(w + GONG16_ORDER.indexOf('艮') - j + 16) % 16];
+}
 
+// 客大将:客算尾数,零作五(与后端 away_general 同)
+export function awayGeneralOf(awayCal){
+	const v = mod(Number(awayCal) || 0, 10);
+	return v === 0 ? 5 : v;
+}
 
+export function countSuanFromMu(mu, taiyiPalace){
+	const v = suanFrom(mu, taiyiPalace, true);
+	return v == null ? 0 : v;
+}
 
 export function findCal(yinYang, kookNum){
 	return (yinYang === '阳' ? YANG_CAL : YIN_CAL)[kookNum - 1] || [0, 0, 0];
@@ -318,16 +378,6 @@ function getHomeGeneral(yinYang, kookNum){
 	return 1;
 }
 
-function getAwayGeneral(yinYang, kookNum){
-	const c = findCal(yinYang, kookNum)[1] || 0;
-	if(c === 1){ return 1; }
-	if(c < 10){ return c; }
-	if(c % 10 === 0){ return 5; }
-	if(c < 20){ return c - 10; }
-	if(c < 30){ return c - 20; }
-	if(c < 40){ return c - 30; }
-	return 5;
-}
 
 function getSetGeneral(setCal){
 	const v = mod(setCal, 10);
@@ -450,8 +500,8 @@ function calcJiyuan(style, accNum){
 	return `第${cnum[jiNum - 1] || '一'}纪第${cnum[yuanNum - 1] || '一'}元`;
 }
 
-// [择日宿主] 加性导出:taiyiZeriScanEngine 阴遁对齐补丁翻 taiyiPalace 后须重建
-// marks/palace16/branch12(曾只翻 taiyiPalace 一键,gong16_has 与 taiyi_gong 互斥——审查实抓)。
+// [择日宿主] 加性导出:改了 taiyiPalace 的调用方须同源重建 marks/palace16/branch12
+// (只改 taiyiPalace 一键会让 gong16_has 与 taiyi_gong 互斥——审查实抓)。
 export function buildPalaceMarks(pan){
 	const marks = [
 		{ label: '太乙', palace: pan.taiyiPalace },
@@ -473,6 +523,8 @@ export function buildPalaceMarks(pan){
 		{ label: '主参', palace: pan.homeVGenPalace },
 		{ label: '客大', palace: pan.awayGeneralPalace },
 		{ label: '客参', palace: pan.awayVGenPalace },
+		{ label: '定大', palace: pan.setGeneralPalace },	// 与后端 _build_palace_marks 同一张表(曾缺这两项,本地布神表与用户所见不一)
+		{ label: '定参', palace: pan.setVGenPalace },
 		{ label: '五福', palace: pan.wufuPalace },
 		{ label: '帝符', palace: pan.kingfu },
 		{ label: '太尊', palace: pan.taijun },
@@ -527,8 +579,8 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	const taishui = getTaiSui(styleForPan, gz);
 	const hegod = getHeGod(taishui);
 	const jigod = getJiGod(yinYang, taishui);
-	const sf = SF_LIST[kook.num - 1] || '';
 	const skyeyes = (yinYang === '阳' ? SKYEYES_YANG : SKYEYES_YIN)[kook.num - 1] || '';
+	const sf = deriveShiji(skyeyes, jigod) || SF_LIST[kook.num - 1] || '';
 	const taiyiNum = getTaiyiNum(yinYang, kook.num);
 	// 🔴 落宫恒由太乙数派生:旧阳遁落宫表阴遁曾照抄 → 72/72 局「太乙数」与
 	// 盘面「太乙」指向不同宫(掩迫挟提对/诸神之算/大限/数理全被污染)。阳遁下
@@ -536,12 +588,16 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	const taiyiPalace = num2gong(taiyiNum) || '';
 	const se = getSe(skyeyes, hegod, taishui);
 
-	// 主客定算与主/客大将同源立成表(对齐后端 find_cal[0/1/2],修正几何法自相矛盾)
+	// 主算与主大将同源立成表(文昌只随局数,表与从文昌起数逐局相同;对齐后端 find_cal[0])。
+	// 定算从盘上的定目起数(与后端 set_cal 同一口径):定目随太岁(年 / 月 / 日 / 时 / 分支)变,
+	// 立成表只按局数、默认太岁 = 该局对应的地支。年 / 月 / 日 / 时计积数与历上之柱同步,两者逐局相同;
+	// 分计太岁取分钟干支、不随积数,查表会与盘上定目对不上。
 	const homeCal = findCal(yinYang, kook.num)[0];
-	const awayCal = findCal(yinYang, kook.num)[1];
-	const setCal = findCal(yinYang, kook.num)[2];
+	// 客算从盘上的始击起数(《太乙局》「求客筭者,视始击所在,亦如主筭法」),与后端 away_cal 同口径
+	const awayCal = (sf && countSuanFromMu(sf, taiyiPalace)) || findCal(yinYang, kook.num)[1];
+	const setCal = (se && countSuanFromMu(se, taiyiPalace)) || findCal(yinYang, kook.num)[2];
 	const homeGeneral = getHomeGeneral(yinYang, kook.num);
-	const awayGeneral = getAwayGeneral(yinYang, kook.num);
+	const awayGeneral = awayGeneralOf(awayCal);
 	const setGeneral = getSetGeneral(setCal);
 	const homeVGen = getVGen(homeGeneral);
 	const awayVGen = getVGen(awayGeneral);
@@ -557,7 +613,7 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	const flyfu = getFlyFu(accNum);
 
 	// 五福/大游/小游按「年」算(与后端 _taiyi_year 同口径);三/五/八风仍随当前位积数。
-	const taiyiYear = guessLunarYear(dateParts, nongli || {});
+	const taiyiYear = taiyiYearOf(dateParts, nongli || {});
 	const wufuNum = getWufu(taiyiYear);
 	const threewindNum = getThreeWind(accNum);
 	const fivewindNum = getFiveWind(accNum);

@@ -256,6 +256,10 @@ class SanshiRunners:
             solar = _parse_taiyi_datetime_text((nongli or {}).get("birth"))
             if solar:
                 ken_parts = {**ken_parts, **solar}
+        # 上游 v3.16.1 fetchTaiyiPan：盘上显示的四柱 + 钟面时刻 + 出生地时区随请求下发，计算服务以这份四柱算局（此前按东八区自己取柱，
+        # 出生地不在东八区 / 真太阳时跨交节时年计、月计差一柱）。四柱取法跑 vendored displayPillars（JS taiyi_context），不在 Python 重写。
+        taiyi_ctx = self.js_client.run("taiyi_context", {**payload, "options": options, "nongli": nongli})
+        ctx_body = {k: taiyi_ctx[k] for k in ("pillars", "clock") if isinstance(taiyi_ctx, dict) and taiyi_ctx.get(k)}
         ken_response = self._call_remote(
             "/taiyi/pan",
             {
@@ -271,14 +275,28 @@ class SanshiRunners:
                 "realSunTime": (nongli or {}).get("birth", ""),
                 "jiedelta": (nongli or {}).get("jiedelta", ""),
                 **day_switches,
+                **ctx_body,
             },
         )
+        if isinstance(ken_response, dict) and ken_response.get("reason") == "accum_before_epoch":
+            # 上游 v3.16.1：所选计式在这一天没有积数（如太乙局日计以「天启三年」一例为锚，起点是公元 423 年 12 月 19 日）——
+            # 不是参数错也不是引擎故障，后端回了人读得懂的原因（页面 / AI 工具原样显示）。三式合一据此只把太乙这一块标「未排」。
+            reason = f"{ken_response.get('Result') or ''}".strip()
+            raise ToolValidationError(
+                bilingual(f"太乙这一天排不出：{reason}", f"taiyi cannot be cast for this date with the chosen accumulation method: {reason}"),
+                code="tool.taiyi_accum_before_epoch",
+                details={"reason": "accum_before_epoch", "backend_reason": reason, "tn": options.get("tn", 0)},
+            )
         self._require_ken_pan(ken_response, engine="kintaiyi", endpoint="/taiyi/pan")
         js_result = self.js_client.run(
             "taiyi", {**payload, "options": options, "nongli": nongli, "ken_response": ken_response}
         )
         # 流派六轴（options.school / 平铺键 / 顶层 school）由 JS 按上游 TAIYI_SCHOOL_OPTIONS 校验。
         _raise_js_option_error("taiyi", js_result)
+        if js_result.get("school_ignored"):
+            _degrade("taiyi retired school axis ignored: %s", js_result.get("school_ignored"),
+                     note=bilingual("太乙流派「始击坐标」(shijiCoord) 上游 v3.16.1 已撤去（始击随计神、文昌重推），这一项已忽略。",
+                                    "taiyi school axis shijiCoord was retired upstream in v3.16.1 and is ignored."))
         snapshot_text = js_result.get("snapshot_text")
         return {
             "pan": js_result.get("data", {}),
@@ -630,8 +648,12 @@ class SanshiRunners:
             )
         sub_warnings: list[str] = []
         taiyi_pan = taiyi_result.data.get("pan") if taiyi_result.ok and isinstance(taiyi_result.data, dict) else None
+        taiyi_unavailable = ""
         if not taiyi_result.ok:
             _err = taiyi_result.error
+            if _err is not None and getattr(_err, "code", "") == "tool.taiyi_accum_before_epoch":
+                # 上游 v3.16.1 recalc：太乙所选计式在这一天没有积数 → 只是太乙这一块不排、写明原因，奇门 / 六壬照出（【太乙】段写「未排：原因」）
+                taiyi_unavailable = f"{(getattr(_err, 'details', None) or {}).get('backend_reason') or ''}".strip() or "太乙这一天排不出"
             sub_warnings.append(
                 f"三式合一子技法「太乙」计算失败，【太乙】【太乙十六宫】及太乙派生段缺席：{(_err.message if _err else '') or '未知错误'}"
             )
@@ -675,6 +697,7 @@ class SanshiRunners:
                 "displaySolarTime": display_solar,
                 "dunjia": qimen_result.data.get("pan", {}),
                 "taiyi": taiyi_pan,
+                "taiyiUnavailable": taiyi_unavailable,
                 "chart": chart,
                 "ziweiSihua": ziwei_sihua,
                 "liurengYue": payload.get("liureng_yue"),

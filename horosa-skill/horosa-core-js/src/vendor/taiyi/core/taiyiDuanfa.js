@@ -1,6 +1,7 @@
 // 太乙断法纯派生集:主客胜负(§11.4/§15.2)/九州分野(§6.3/§27.2)/太岁古名(§26.1)/诸神之算(§28)。
 // 全部前端纯函数,据 kintaiyi pan 现成字段派生,零触碰后端立成表 golden。算法/表移植自文档「古法复原」引擎。
 import { shuliLabel, palaceYinYang } from './taiyiShuli.js';
+import { generalsFa } from './taiyiGeju.js';
 
 // —— 太乙九宫:门/九州/绝气/阴阳(§6.3,文档 TAIYI_GONG_INFO,键=太乙宫数) ——
 export const TAIYI_GONG_INFO = {
@@ -65,6 +66,8 @@ export function suanFrom(startPos, taiyiZhengPos, jianChen){
 	let base = 0, si;
 	if(ZHENG_POS.indexOf(startPos) >= 0){
 		si = ZHENG_POS.indexOf(startPos);
+		// 目落太乙本宫:取该宫数(立成表主算如阳遁十七局「主算单七」即此,《淘金歌》实例同)
+		if(si === ti){ return ZHENG_VAL[ZHENG_POS[si]]; }
 	}else{
 		let i = RING16.indexOf(startPos);
 		if(i < 0){ return null; }
@@ -72,12 +75,14 @@ export function suanFrom(startPos, taiyiZhengPos, jianChen){
 		si = ZHENG_POS.indexOf(RING16[i]);
 		base = useJianChen ? 1 : 0;
 	}
+	// 间神起点后一正宫就是太乙:只得间辰之数,不绕环 —— 加一档得一(立成表阳遁二局客算、定算皆一);
+	// 不加档照该档字面(恰比加一档少一)得零
+	if(si === ti){ return base; }
+	// 顺行累加,到太乙前一宫止
 	let total = base, k = si;
-	for(let n = 0; n < 8; n++){
+	for(let n = 0; n < 8 && k !== ti; n++){
 		total += ZHENG_VAL[ZHENG_POS[k]];
-		const nxt = (k + 1) % 8;
-		if(nxt === ti){ break; }
-		k = nxt;
+		k = (k + 1) % 8;
 	}
 	return total;
 }
@@ -210,9 +215,8 @@ export function computeVictory(pan, geju){
 	// 太乙宫气(旺衰底色)
 	const tNum = Number(pan.taiyiNum);
 	if(tNum && TAIYI_GONG_INFO[tNum]){ const g = TAIYI_GONG_INFO[tNum]; reasons.push(`太乙临${g.gua}·${g.qi}(${g.men}),${QI_OMEN[g.qi] || ''}。`); }
-	// 格局压制
-	const gj = geju || [];
-	const yanQiu = gj.filter((x) => x.kind === 'yan' || x.kind === 'qiu' || x.kind === 'ge');
-	if(yanQiu.length){ reasons.push(`格局压制:${yanQiu.map((x) => x.name).join('、')} — 主势受掩/囚/格之制,胜负打折。`); }
-	return { side, verdict, reasons };
+	// 五将发不发(《太乙局·门发将具》:主将发利为主,客将发利为客;不发宜屯兵固守)
+	const fa = generalsFa(pan, geju);
+	if(fa && !(fa.zhu && fa.ke)){ reasons.push(`五将发不发:${fa.text.replace(/。$/, '')} —— 不发之方宜屯兵固守、待隙而动。`); }
+	return { side, verdict, reasons, fa };
 }
