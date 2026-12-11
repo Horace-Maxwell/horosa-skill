@@ -14,10 +14,17 @@ That local folder is allowed to exist on disk without being committed to the rep
 |---|---|---|---|
 | macOS (Apple Silicon) | `darwin-arm64` | tar.gz | `package_runtime_payload.sh` |
 | Windows (x64) | `win32-x64` | zip | `build_runtime_release_windows.py` |
+| Linux (x64, glibc 2.28+) | `linux-x64` | tar.gz | `build_runtime_release_linux.py` (from v0.56.0) |
 
-> 🧪 **Linux**: no `linux-x64` payload has ever been published (the experimental builder was removed in v0.41.1; it is in git
-> history) and `contracts/release_platforms.json` lists it (with Intel Mac) under
-> `unsupported` → gateway mode (`HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` pointing at a machine that has the runtime).
+> 🐧 **Linux** ships from v0.56.0 (`contracts/release_platforms.json` `since`; releases up to v0.55.0 have no Linux asset and
+> Linux hosts there get the JS engine + gateway mode). Like Windows, the payload is **derived from the darwin seed** on a hosted
+> runner (`build-linux` on `ubuntu-latest` in `release-runtime.yml`): pinned python-build-standalone CPython 3.12, Temurin 17
+> (jlinked), Node 22, manylinux wheels; `pyswisseph` / `sxtwl` have no Linux wheels and are built with `zig cc -target
+> x86_64-linux-gnu.2.28`, and every ELF in the payload is audited against glibc 2.28 (Node 22's own floor) before it is packed.
+> The launchers are `runtime_templates/linux/{start,stop}_horosa_local.sh` (`ss` / `/proc` based; the macOS launcher's
+> `netstat -anv` / `stat -f%z` do not work on Linux). An `ubuntu-latest` lane in `runtime-matrix.yml` installs and runs it.
+> Local build on any x86_64 Linux box: `uv run python scripts/build_runtime_release_linux.py --seed <darwin seed tar.gz>`.
+> Intel Mac stays under `unsupported` → gateway mode (`HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT`).
 > Windows ARM is an **alias**: it installs the `win32-x64` payload under emulation (matrix lane `windows-11-arm`).
 
 ## Runtime Placement Policy

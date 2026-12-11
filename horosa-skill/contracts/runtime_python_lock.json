@@ -132,10 +132,20 @@
       "macosx_11_0_x86_64",
       "macosx_10_13_x86_64",
       "macosx_10_9_x86_64"
+    ],
+    "linux-x64": [
+      "manylinux_2_28_x86_64",
+      "manylinux_2_27_x86_64",
+      "manylinux_2_24_x86_64",
+      "manylinux_2_17_x86_64",
+      "manylinux2014_x86_64",
+      "manylinux_2_5_x86_64",
+      "manylinux1_x86_64"
     ]
   },
   "platform_overrides": {
-    "win32-x64": {}
+    "win32-x64": {},
+    "linux-x64": {}
   },
   "wheel_sources": {
     "win32-x64": {
@@ -158,6 +168,27 @@
       "rpds-py": "rpds_py-0.30.0-cp312-cp312-win_amd64.whl",
       "sxtwl": "sdist",
       "websockets": "websockets-16.0-cp312-cp312-win_amd64.whl"
+    },
+    "linux-x64": {
+      "markupsafe": "markupsafe-3.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "pyyaml": "pyyaml-6.0.3-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "astropy": "astropy-7.2.0-cp311-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "charset-normalizer": "charset_normalizer-3.4.7-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "ephem": "ephem-4.1.5-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "fonttools": "fonttools-4.63.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "httptools": "httptools-0.7.1-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+      "numpy": "numpy-2.4.6-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "pandas": "pandas-2.3.3-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+      "pendulum": "pendulum-3.2.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "pillow": "pillow-12.2.0-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "protobuf": "protobuf-7.35.0-cp310-abi3-manylinux2014_x86_64.whl",
+      "pyarrow": "pyarrow-24.0.0-cp312-cp312-manylinux_2_28_x86_64.whl",
+      "pydantic-core": "pydantic_core-2.46.4-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "pyerfa": "pyerfa-2.0.1.5-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "pyswisseph": "sdist",
+      "rpds-py": "rpds_py-0.30.0-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sxtwl": "sdist",
+      "websockets": "websockets-16.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl"
     }
   }
 }

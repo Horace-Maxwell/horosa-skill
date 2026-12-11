@@ -47,7 +47,8 @@ def junit_seconds(path: Path) -> tuple[float, int]:
 
 def lane_budgets(live) -> dict[str, int]:
     nt, posix = live.PYTEST_BUDGET_SECONDS["nt"], live.PYTEST_BUDGET_SECONDS["posix"]
-    return {"darwin-arm64": posix, "win32-x64": nt, "win32-arm64": nt + live.EMULATED_PYTEST_EXTRA_SECONDS}
+    return {"darwin-arm64": posix, "win32-x64": nt, "win32-arm64": nt + live.EMULATED_PYTEST_EXTRA_SECONDS,
+            "linux-x64": live.PYTEST_BUDGET_SECONDS.get("linux", posix)}
 
 
 def matrix_job_minutes(workflow: Path = MATRIX_WORKFLOW) -> int:

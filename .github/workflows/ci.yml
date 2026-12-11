@@ -81,6 +81,13 @@ jobs:
       - name: Verify server.json
         working-directory: ./horosa-skill
         run: uv run python scripts/verify_server_json.py
+      # v0.56.0-dev：#59 把 linux-x64 写成 since 0.55.0 时 v0.55.0 已经切出、草稿里没有 Linux 包，PR 的 CI 全绿（测试只看契约本身）。
+      # 这一步拿本 checkout 的契约去比公开 latest：since ≤ latest 的平台 latest 都得真的带着，缺即 exit 2。要网络与 gh，故不走 `uv run`
+      # （run_ci_gates 不镜像它）；草稿期的窗口靠 AGENTS §6.1「since 只写还没切版的版本」。
+      - name: Contract platforms vs the published latest (a new platform's `since` must not be a version already out)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 horosa-skill/scripts/sync_windows_release.py --check
       - name: Verify docs sync (version lockstep / tool coverage / links / frontmatter)
         working-directory: ./horosa-skill
         run: uv run python scripts/verify_docs_sync.py

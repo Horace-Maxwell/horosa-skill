@@ -224,7 +224,13 @@ def main() -> int:
         for platform, entries in sorted(required.items()):
             if entry not in entries:
                 errors.append(f"verify_runtime_release.py REQUIRED_ENTRIES[{platform!r}] is missing `{entry}` (npm dep `{dep}`)")
-    for platform in ("darwin-arm64", "win32-x64"):
+    # every SHIPPED platform (contracts/release_platforms.json), so linux-x64 (v0.56.0, seed-derived like win32-x64) is held to
+    # the same platform-agnostic contents; its builder copies the seed's tree, so the SHARED_STEPS above do not apply to it.
+    shipped = sorted(_json_deps.loads((SCRIPTS.parent / "contracts" / "release_platforms.json").read_text(encoding="utf-8"))["platforms"])
+    for platform in shipped:
+        if platform not in required:
+            errors.append(f"verify_runtime_release.py REQUIRED_ENTRIES has no {platform!r} list but the platform ships")
+            continue
         joined = "\n".join(required.get(platform, []))
         for needle in REQUIRED_ON_BOTH:
             if needle not in joined:

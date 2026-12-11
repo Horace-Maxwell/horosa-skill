@@ -16,7 +16,12 @@ def test_every_shipped_platform_declares_a_parseable_min_os() -> None:
     from horosa_skill.runtime.manager import _version_tuple
 
     for key, entry in CONTRACT["platforms"].items():
+        if key.startswith("linux"):
+            # Linux states a glibc floor instead: the installer's min_os check reads only macOS / Windows versions
+            assert "min_os" not in entry and _version_tuple(entry["min_glibc"]), (key, entry)
+            continue
         assert _version_tuple(entry.get("min_os", "")), (key, entry.get("min_os"))
+    assert CONTRACT["platforms"]["linux-x64"]["min_glibc"] == "2.28"
     assert CONTRACT["platforms"]["win32-x64"]["min_os"] == "10.0.17763"
     assert CONTRACT["platforms"]["darwin-arm64"]["min_os"] == "11.0"
 

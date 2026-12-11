@@ -136,7 +136,7 @@ def test_verifier_rejects_an_archive_the_installer_could_not_use(tmp_path: Path,
 
 
 def _release(sha: str, size: int = 100) -> tuple[list[str], dict, dict[str, dict], str]:
-    assets = [f"horosa-runtime-darwin-arm64-{TAG}.tar.gz", f"horosa-runtime-win32-x64-{TAG}.zip", "runtime-manifest.json",
+    assets = [*(entry["asset"].format(version=VERSION) for entry in CONTRACT["platforms"].values()), "runtime-manifest.json",
               "SHA256SUMS.txt", "horosa-skill-sbom.json", f"horosa-skill-{VERSION}.mcpb", f"horosa_skill-{VERSION}-py3-none-any.whl",
               ASSET]
     manifest = {"version": VERSION, "platforms": {

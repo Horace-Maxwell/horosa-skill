@@ -23,7 +23,7 @@ def _junit(tmp_path: Path, seconds: list[float]) -> Path:
 
 
 def test_the_factors_and_budgets_cover_the_same_lanes() -> None:
-    assert set(LIVE.LANE_SLOWDOWN_VS_MAINTAINER_MAC) == set(est.lane_budgets(LIVE)) == {"darwin-arm64", "win32-x64", "win32-arm64"}
+    assert set(LIVE.LANE_SLOWDOWN_VS_MAINTAINER_MAC) == set(est.lane_budgets(LIVE)) == {"darwin-arm64", "win32-x64", "win32-arm64", "linux-x64"}
 
 
 def test_junit_seconds_sums_every_case(tmp_path) -> None:
@@ -43,7 +43,7 @@ def test_the_suite_that_passed_the_v051_matrix_fits(tmp_path) -> None:
 def test_the_untrimmed_v051_suite_is_flagged_on_every_lane() -> None:
     """1558 s = the local run with the 261 s polar sweep still in it."""
     _, problems = est.project(1558.0, LIVE, est.matrix_job_minutes())
-    assert [p.split(":")[0] for p in problems] == ["darwin-arm64", "win32-x64", "win32-arm64"]
+    assert [p.split(":")[0] for p in problems] == ["darwin-arm64", "win32-x64", "win32-arm64", "linux-x64"]
 
 
 def test_the_old_budgets_would_have_been_flagged_before_the_tag() -> None:
@@ -52,7 +52,7 @@ def test_the_old_budgets_would_have_been_flagged_before_the_tag() -> None:
                           PYTEST_BUDGET_WARN_FRACTION=LIVE.PYTEST_BUDGET_WARN_FRACTION,
                           LANE_SLOWDOWN_VS_MAINTAINER_MAC=LIVE.LANE_SLOWDOWN_VS_MAINTAINER_MAC)
     _, problems = est.project(1185.0, old, 120)
-    assert len(problems) == 3 and all("raise it to" in p for p in problems)
+    assert len(problems) == 4 and all("raise it to" in p for p in problems)
 
 
 def test_an_emulated_budget_that_outgrows_the_job_timeout_is_flagged() -> None:
