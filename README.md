@@ -42,7 +42,7 @@
 
 **让 AI 替你装**：把这句话贴给你正在用的 AI——「请按 https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt 帮我安装 Horosa Skill」。
 
-**其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+**其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) · 远程 MCP `https://mcp.horosa.org/mcp`
 
 ---
 
@@ -72,7 +72,7 @@
 > 它不是又造一个简化占算器，而是把星阙已有的本地算法、星历与导出协议，整理成一层**适合 GitHub 分发、适合 AI 调用、适合长期本地管理**的接口。桌面端算出来是什么，这里就是什么——而且每个结论都能回答「这盘怎么来的」。
 
 > [!TIP]
-> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。完整 119 技法、本地记忆和报告导出仍需安装本仓。
+> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。其他支持远程 MCP（Streamable HTTP）的客户端也能直接连同一个服务：地址填 `https://mcp.horosa.org/mcp`，不用装任何东西。完整 119 技法、本地记忆和报告导出仍需安装本仓。
 
 ## 截图
 

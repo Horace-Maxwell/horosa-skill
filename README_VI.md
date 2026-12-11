@@ -49,7 +49,7 @@ Skill chỉ dạy AI cách gọi công cụ; bản thân các phương pháp v�
 uvx horosa-skill setup --client claude-desktop   # hoặc cursor / codex / vscode / gemini / windsurf / cline / zed …
 ```
 
-**Không muốn cài gì**: dùng bản lưu trữ sẵn trong ChatGPT, [plugin Horosa 星闕](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b), miễn phí, không cần đăng ký (23 công cụ thông dụng).
+**Không muốn cài gì**: dùng bản lưu trữ sẵn trong ChatGPT, [plugin Horosa 星闕](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b), miễn phí, không cần đăng ký (23 công cụ thông dụng). Client nào hỗ trợ MCP từ xa (Streamable HTTP) cũng dùng được cùng dịch vụ này: điền `https://mcp.horosa.org/mcp` làm địa chỉ máy chủ, không cần cài gì.
 
 ## Lối vào cho AI
 

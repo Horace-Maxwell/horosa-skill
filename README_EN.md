@@ -42,14 +42,14 @@
 
 **Let your AI install it**: paste this to the AI you are using: "Install Horosa Skill for me by following https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt".
 
-**Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+**Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) · remote MCP `https://mcp.horosa.org/mcp`
 
 ---
 
 Clone the repo, install the offline runtime once, and let Claude, Codex, Open WebUI, OpenClaw, etc. call <strong>119</strong> real techniques on your own machine — Western natal / predictive / horary / electional, BaZi / Zi Wei / Da Liu Ren / the Three Styles, and all <strong>14 Shen Shu</strong> systems — read the full Horosa AI-export protocol, return stable structured output, and persist every analysis as a retrievable local record. Every answer ships with a deterministic provenance card, a cited methodology knowledge base, a chart-fact faithfulness evaluator, and a multi-technique synthesis contract. Works offline, value-for-value identical to the Horosa desktop app.
 
 > [!TIP]
-> **Don't want to install anything?** Use the hosted version in ChatGPT: [Horosa 星阙 plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b). Free, no sign-up, anonymous; inputs and results are never written to disk. It carries 23 common calculation tools ([service source](https://github.com/Horace-Maxwell/horosa-public-service)). The full 119 techniques, local memory and report export still need this repo.
+> **Don't want to install anything?** Use the hosted version in ChatGPT: [Horosa 星阙 plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b). Free, no sign-up, anonymous; inputs and results are never written to disk. It carries 23 common calculation tools ([service source](https://github.com/Horace-Maxwell/horosa-public-service)). Any other client that speaks remote MCP (Streamable HTTP) can use the same service: add `https://mcp.horosa.org/mcp` as the server URL, nothing to install. The full 119 techniques, local memory and report export still need this repo.
 
 ---
 

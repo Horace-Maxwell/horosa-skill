@@ -49,7 +49,7 @@ npx skills add Horace-Maxwell/horosa-skill
 uvx horosa-skill setup --client claude-desktop   # 也可換成 cursor / codex / vscode / gemini / windsurf / cline / zed …
 ```
 
-**完全不想安裝**：ChatGPT 裡有託管版 [星闕外掛](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)，免費、免註冊，提供 23 個常用排盤工具。
+**完全不想安裝**：ChatGPT 裡有託管版 [星闕外掛](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)，免費、免註冊，提供 23 個常用排盤工具。其他支援遠端 MCP（Streamable HTTP）的客戶端，伺服器網址填 `https://mcp.horosa.org/mcp` 就能直接用同一個服務。
 
 ## 給 AI 的入口
 

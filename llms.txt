@@ -42,4 +42,5 @@ If the user pasted this file and asked you to install Horosa, do this:
 - [Glossary of terms](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/GLOSSARY.md)
 - [Evaluation and faithfulness checking](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/EVALUATION.md)
 - [Restricted-network install](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/INSTALL_RESTRICTED_NETWORK.md)
+- Remote MCP, no install: `https://mcp.horosa.org/mcp` (Streamable HTTP, anonymous, 23 common calculation tools plus `horosa_agent_guidance`)
 - [Hosted plugin in ChatGPT (23 common tools, no install)](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)

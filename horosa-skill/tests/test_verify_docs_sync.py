@@ -451,11 +451,11 @@ def test_benchmark_case_count_is_locked_to_the_runner() -> None:
 def _lang_tree(tmp_path: Path, *, drop_link: tuple[str, str] | None = None, extra: dict[str, str] | None = None) -> None:
     for name in docs.README_LANGS:
         others = [o for o in docs.README_LANGS if o != name and (name, o) != drop_link]
-        (tmp_path / name).write_text(" · ".join(f"[x](./{o})" for o in others) + "\n\nbody\n", encoding="utf-8")
+        (tmp_path / name).write_text(" · ".join(f"[x](./{o})" for o in others) + f"\n\nbody {docs.REMOTE_MCP_URL}\n", encoding="utf-8")
     (tmp_path / "docs").mkdir(exist_ok=True)
     (tmp_path / "docs" / "GLOSSARY.md").write_text("g\n", encoding="utf-8")
     (tmp_path / "llms.txt").write_text(
-        "# H\n- [g](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/GLOSSARY.md)\n", encoding="utf-8"
+        f"# H\n- [g](https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/GLOSSARY.md)\n{docs.REMOTE_MCP_URL}\n", encoding="utf-8"
     )
     for rel, text in (extra or {}).items():
         (tmp_path / rel).write_text(text, encoding="utf-8")
@@ -486,10 +486,16 @@ def test_condensed_readme_must_not_pin_a_version(tmp_path: Path, monkeypatch: py
 
 
 def test_llms_txt_repo_links_must_exist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    _lang_tree(tmp_path, extra={"llms.txt": "- [x](https://github.com/Horace-Maxwell/horosa-skill/blob/main/docs/NOPE.md)\n"})
+    _lang_tree(tmp_path, extra={"llms.txt": f"- [x](https://github.com/Horace-Maxwell/horosa-skill/blob/main/docs/NOPE.md)\n{docs.REMOTE_MCP_URL}\n"})
     assert _languages(tmp_path, monkeypatch) == ["llms.txt: links a repo file that does not exist -> docs/NOPE.md"]
 
 
 def test_translated_readmes_carry_the_registry_tool_count() -> None:
     for name in (*docs.TRANSLATED_READMES, "llms.txt"):
         assert name in docs.TOOL_COUNT_CLAIMS, f"{name}'s technique count is not guarded"
+
+
+def test_every_readme_and_llms_txt_gives_the_remote_mcp_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _lang_tree(tmp_path)
+    (tmp_path / "README_VI.md").write_text((tmp_path / "README_VI.md").read_text().replace(docs.REMOTE_MCP_URL, ""))
+    assert _languages(tmp_path, monkeypatch) == [f"README_VI.md: does not give the remote MCP address {docs.REMOTE_MCP_URL}"]

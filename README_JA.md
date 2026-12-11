@@ -49,7 +49,7 @@ npx skills add Horace-Maxwell/horosa-skill
 uvx horosa-skill setup --client claude-desktop   # cursor / codex / vscode / gemini / windsurf / cline / zed なども可
 ```
 
-**何もインストールしたくない場合**：ChatGPT 上のホスト版 [Horosa 星闕プラグイン](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) が無料・登録不要で使えます（よく使う 23 ツール）。
+**何もインストールしたくない場合**：ChatGPT 上のホスト版 [Horosa 星闕プラグイン](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) が無料・登録不要で使えます（よく使う 23 ツール）。リモート MCP（Streamable HTTP）に対応したクライアントなら、サーバー URL に `https://mcp.horosa.org/mcp` を入れるだけで同じサービスを使えます。
 
 ## AI 向けの入口
 

@@ -186,6 +186,8 @@ TOOL_COUNT_CLAIMS = {
 README_LANGS = ("README.md", "README_EN.md", "README_ZH_HANT.md", "README_JA.md", "README_KO.md", "README_VI.md")
 TRANSLATED_READMES = README_LANGS[2:]
 _PINNED_VERSION = re.compile(r"\bv?0\.\d+\.\d+\b")
+# 零安装入口：公共远程 MCP（插件背后的同一个服务）。每份首页和 llms.txt 都要写，换地址时一处漏改就会把人带到死链。
+REMOTE_MCP_URL = "https://mcp.horosa.org/mcp"
 _LLMS_REPO_LINK = re.compile(
     r"https://(?:raw\.githubusercontent\.com/Horace-Maxwell/horosa-skill/main|github\.com/Horace-Maxwell/horosa-skill/blob/main)/([^)#\s]+)"
 )
@@ -197,6 +199,8 @@ def check_readme_languages() -> None:
         if not path.exists():
             err(f"{name}: missing (the language switcher links to it)")
             continue
+        if REMOTE_MCP_URL not in read(path):
+            err(f"{name}: does not give the remote MCP address {REMOTE_MCP_URL}")
         head = "\n".join(read(path).splitlines()[:6])
         for other in README_LANGS:
             if other != name and f"(./{other})" not in head:
@@ -209,6 +213,8 @@ def check_readme_languages() -> None:
     if not llms.exists():
         err("llms.txt: missing")
         return
+    if REMOTE_MCP_URL not in read(llms):
+        err(f"llms.txt: does not give the remote MCP address {REMOTE_MCP_URL}")
     for rel in _LLMS_REPO_LINK.findall(read(llms)):
         if not (ROOT / rel).exists():
             err(f"llms.txt: links a repo file that does not exist -> {rel}")
