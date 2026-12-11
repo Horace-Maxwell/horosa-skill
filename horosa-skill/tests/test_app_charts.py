@@ -518,3 +518,29 @@ def test_jinkou_without_a_run_year_drops_the_apps_on_screen_hint_and_says_why() 
     assert "起盘后显示" not in spec["app_svg"] and "贵神" in spec["app_svg"]
     assert any("右下格" in line and "没有行年" in line for line in spec.get("lines") or [])
     assert any("没有行年" in note for note in figure_notes(spec, str))
+
+
+def test_ziwei_request_carries_the_subject_name_only_when_given() -> None:
+    """紫微中宫照 app 印「姓名：…」：app 页面从 fields.name 取，adapter 以前写死 `fields = {}`，于是每张报告的紫微盘都印「匿名」，
+    哪怕入参给了姓名（v0.56.0-dev，名人示例盘上发现）。没给姓名时不加键 = app 照旧印「匿名」。"""
+    data = FIXTURE["ziwei_birth"]
+    spec = [{"kind": "grid12"}]
+    named = app_charts.plan("ziwei_birth", data, spec, subject_name="Albert Einstein")
+    assert named and named[0][1]["kind"] == "ziwei" and named[0][1]["data"]["name"] == "Albert Einstein"
+    assert "name" not in app_charts.plan("ziwei_birth", data, spec)[0][1]["data"]
+
+
+@needs_node
+def test_ziwei_center_prints_the_given_name() -> None:
+    data = FIXTURE["ziwei_birth"]
+    named = app_charts.attach_app_svgs(extract_figures("ziwei_birth", data, "ziwei_birth"), "ziwei_birth", data, _Client(),
+                                       subject_name="Albert Einstein")[0]
+    assert named["renderer"] == "app" and "姓名：Albert Einstein" in named["app_svg"] and "匿名" not in named["app_svg"]
+    assert "姓名：匿名" in _figures("ziwei_birth")[0]["app_svg"], "no name given → the app's own placeholder"
+
+
+def test_report_passes_the_payload_name_to_the_figures() -> None:
+    from horosa_skill.service.api.reports import _subject_name
+
+    assert _subject_name({"name": "  Albert Einstein "}) == "Albert Einstein"
+    assert _subject_name({"name": ""}) is None and _subject_name({}) is None and _subject_name(None) is None

@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.56.0-dev (2026-12-11) | 报告里的紫微盘中宫一律印「姓名：匿名」：app 的 ZWCenterHouse 从 `fields.name` 取姓名，adapter 写死 `fields = {}`；虚构样例命主恰好叫「匿名」，截图里看不出 | 报告把入参 `name` 传进紫微请求、adapter 填 `fields.name`；喂 app 组件时把它读的 `this.fields.*` 逐个列出来对照，不只看 `chart` |
 | v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红；`since` 写成 0.55.0 时 v0.55.0 已切出（草稿无 Linux），PR CI 全绿 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py`；since 挪 0.56.0 + ci.yml「契约 vs 公开 latest」一步 |
 | v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
 | v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
@@ -285,6 +286,22 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.56.0-dev / 2026-12-11 — 报告里的紫微盘中宫一律印「匿名」：adapter 没给 app 组件读的 `fields.name`
+
+**症状**：给首页做名人示例盘（爱因斯坦，入参 `name: "Albert Einstein"`），报告正文「基本信息」印着姓名，紫微盘中宫却是「姓名：匿名」。
+README 原有的紫微截图用的是项目自带虚构样例，命主恰好就叫「匿名」，所以几个月里谁都没看出来。
+
+**根因**：`horosa-core-js/app-charts/adapters/ziwei.js` 照 app 喂 `chart`，但 `zw.fields = {}` 写死空对象；app 的
+`ZWCenterHouse.js` 印姓名读的是 `this.fields.name.value`，没有就退成「匿名」。报告侧 `app_charts.plan` 也只拿结果 `data`，
+入参姓名根本没传到出图这一步。同批 adapter（八字 / 六壬 / 金口诀 / 六爻 / 金紫微）也传空 `fields`，逐个核过：它们画的组件只读
+`zone` / `date` / `time` / `params` / `timeAlg` / `phaseType`，不读姓名；七政与宿盘的 adapter 本来就传了 `name`。
+
+**修法**：`_report_figures` 从入参取 `name`（`_subject_name`），经 `attach_app_svgs(subject_name=…)` → `plan` 放进紫微请求的
+`data.name`；adapter 有名字才填 `fields.name`，没给照旧让 app 印它自己的「匿名」。
+
+**守卫**：`tests/test_app_charts.py` 三条——`plan` 带名才加键、真 bundle 出图中宫印「姓名：Albert Einstein」且无名时仍是「姓名：匿名」、
+报告取名去空白。负向对照：换回旧 bundle，出图那条红。
 
 ### v0.56.0-dev / 2026-12-10 — linux-x64 转正：mac 启动器、宿主 glibc、浮点金标、路径闸门在 Linux 上各咬一口
 

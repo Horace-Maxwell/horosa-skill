@@ -124,6 +124,12 @@ def _note_language(result: dict[str, Any], language: Any) -> dict[str, Any]:
     ))
     return result
 
+
+def _subject_name(normalized: Any) -> str | None:
+    """入参里的命主姓名（盘图照 app 印在图上；没给就让 app 印它自己的「匿名」）。"""
+    name = normalized.get("name") if isinstance(normalized, dict) else None
+    return name.strip() if isinstance(name, str) and name.strip() else None
+
 class ReportsAPI:
     # 记忆三门面：入参归一、错误成形、结果瘦身都在 service/api/memory.py。
     def record_ai_answer(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -844,7 +850,9 @@ class ReportsAPI:
         if not figures:
             return figures, notes
         undrawn: list[dict[str, Any]] = []
-        figures, settle_notes = aux_charts.settle(attach_app_svgs(figures, tool_name, data, self.js_client, undrawn=undrawn))
+        figures, settle_notes = aux_charts.settle(attach_app_svgs(
+            figures, tool_name, data, self.js_client, undrawn=undrawn, subject_name=_subject_name(chart["input_normalized"])
+        ))
         return figures, notes + settle_notes + [aux_charts.app_only_note(spec) for spec in undrawn]
 
     def _aux_figure(self, tool_name: str, data: dict[str, Any], payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:

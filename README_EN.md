@@ -64,6 +64,20 @@ Clone the repo, install the offline runtime once, and let Claude, Codex, Open We
 
 <sub>Both figures come straight from engine results via `horosa_report_render {style: "chart"}`, with no AI in the loop; the input is the project's own fictional sample (subject "匿名", anonymous).</sub>
 
+### A famous chart: Albert Einstein, one birth record, three systems
+
+From one moment (1879-03-14 11:30 local mean time, Ulm, Germany), the local engine casts a Western natal chart, a BaZi chart and a Zi Wei Dou Shu chart:
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-chart.png" alt="Albert Einstein's Western natal chart" width="100%" /><br/><sub>Western natal chart: Sun 23°30′ Pisces in the 10th house, Moon 14°31′ Sagittarius, Ascendant 11°38′ Cancer</sub></td>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-bazi.png" alt="Albert Einstein's BaZi chart" width="100%" /><br/><sub>BaZi: 己卯 丁卯 丙申 甲午, Day Master 丙 Fire, strong</sub></td>
+    <td width="34%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-ziwei.png" alt="Albert Einstein's Zi Wei Dou Shu chart" width="100%" /><br/><sub>Zi Wei Dou Shu: Life Palace 癸酉 holding 紫微 and 贪狼, Metal-4 bureau</sub></td>
+  </tr>
+</table>
+
+<sub>Birth data: [Astro-Databank](https://www.astro.com/astro-databank/Einstein,_Albert) (Rodden rating AA), also in the bundled celebrity library `horosa_astro_astrodata`. All three figures are unedited `horosa_report_render {style: "chart"}` output with no AI in the loop; the captions come from the engine results. A charting demonstration only, not a judgement about anyone.</sub>
+
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
 ## In one sentence

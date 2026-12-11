@@ -85,6 +85,20 @@
 
 <sub>两张图都由 `horosa_report_render {style: "chart"}` 直接从引擎结果生成，没有 AI 参与；输入是项目自带的虚构样例（命主「匿名」）。</sub>
 
+### 名人示例：爱因斯坦，一份出生资料，三种体系
+
+同一个时刻（1879-03-14 11:30 地方时，德国乌尔姆），本地引擎一次排出西洋星盘、八字、紫微斗数三张盘：
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-chart.png" alt="爱因斯坦的西洋本命盘" width="100%" /><br/><sub>西洋本命盘：太阳双鱼 23°30′ 在十宫，月亮射手 14°31′，上升巨蟹 11°38′</sub></td>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-bazi.png" alt="爱因斯坦的八字命盘" width="100%" /><br/><sub>八字：己卯 丁卯 丙申 甲午，日主丙火，身强</sub></td>
+    <td width="34%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-ziwei.png" alt="爱因斯坦的紫微斗数命盘" width="100%" /><br/><sub>紫微斗数：命宫癸酉，紫微、贪狼同宫，金四局</sub></td>
+  </tr>
+</table>
+
+<sub>出生资料：[Astro-Databank](https://www.astro.com/astro-databank/Einstein,_Albert)（Rodden 评级 AA），随包名人库 `horosa_astro_astrodata` 可直接查到。三张盘都是 `horosa_report_render {style: "chart"}` 的原样输出，没有 AI 参与；图下文字取自引擎结果。仅作排盘演示，不构成对任何人的论断。</sub>
+
 <details>
 <summary><b>完整特性清单</b></summary>
 
