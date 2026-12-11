@@ -86,6 +86,11 @@ How the server read each value is written in `summary` / `warnings` (e.g. "地�
   charts refuse it (`tool.time_is_shichen`, the error gives its clock span): the user picks the clock time. If the
   user chooses a time ("use noon"), send it, write that choice in `clarification_notes`, and say in your answer
   that hour-dependent parts are uncertain.
+- **Narrowing an unknown hour.** If the user wants to find their hour, offer it; do not pick one yourself. For
+  八字 / 紫微 cast once per candidate 时辰 (`time: "子时"` … `"亥时"`; skip hours the user rules out), list only
+  what changes (时柱 / 命宫 and its stars), then ask two or three questions whose answers differ between the
+  candidates (dated events, siblings, build) and drop the ones that do not fit. With dated events, `india_rectify`
+  ranks clock times and `germany` with `rectifyEvents` previews them. The user decides; say which hour you used.
 - **Zone vs daylight saving.** With `place` and no `zone`, the zone comes from the place and the date (China
   used +09:00 in summers 1986–1991; the USA / Europe shift every year). An explicit `zone` offset is used **as
   given**, even if it contradicts the place and date. So: pass `place` and leave `zone` out. An IANA name
