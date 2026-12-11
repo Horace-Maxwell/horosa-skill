@@ -36,3 +36,13 @@ def test_unsupported_platforms_carry_a_reason_and_are_not_also_shipped() -> None
     for key, reason in CONTRACT["unsupported"].items():
         assert key not in CONTRACT["platforms"] and key not in CONTRACT["aliases"]
         assert "gateway" in reason.lower()
+
+
+def test_ci_checks_the_contract_against_the_published_latest() -> None:
+    # v0.56.0-dev（docs/LESSONS.md linux-x64 补记）：#59 的 since 指向已切出的 v0.55.0，契约自洽的测试全绿；只有拿契约比公开 latest 才红。
+    ci = (PKG_ROOT.parent / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    test_job = ci.split("\n  test:", 1)[1].split("\n  windows-smoke:", 1)[0]
+    step = re.search(r"- name: Contract platforms vs the published latest.*?\n(?=      - name:)", test_job, re.S)
+    assert step, "ci.yml test job lost the contract-vs-published-latest step"
+    assert "GH_TOKEN" in step.group(0)
+    assert re.search(r"run: python3 horosa-skill/scripts/sync_windows_release\.py --check\s*$", step.group(0)), step.group(0)

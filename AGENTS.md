@@ -900,6 +900,8 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
 `tests/test_linux_runtime_templates.py` 锁步；Linux 没有 `min_os`（安装器的 min_os 只读 macOS / Windows 版本）。
 本机建：`uv run python scripts/build_runtime_release_linux.py --seed <darwin seed>`（只在 x86_64 Linux 上跑）；新 clone 跑 live 套件前
 先 `cd horosa-core-js && npm ci --omit=dev`，否则一千多条 `ERR_MODULE_NOT_FOUND lunar-javascript` 跟载荷无关。
+新平台的 `since` 只写**还没切版**的版本（合并前 `gh release list`：那一版已有草稿或正式版就往后挪）——#59 写 0.55.0 时 v0.55.0 已在发、
+草稿里没有 Linux，照合会让 release-completeness 红到下一版；ci.yml 的「契约 vs 公开 latest」一步（`sync_windows_release.py --check`）在 PR 上兜公开后的那半。
 
 ## 7. 发布协议（release law）
 

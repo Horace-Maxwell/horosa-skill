@@ -16,7 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
-| v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py` |
+| v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红；`since` 写成 0.55.0 时 v0.55.0 已切出（草稿无 Linux），PR CI 全绿 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py`；since 挪 0.56.0 + ci.yml「契约 vs 公开 latest」一步 |
 | v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
 | v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
 | v0.54.0-dev (2026-12-03) | 星阙 v3.16.0 同步逐条审计时抓到：奇门阴盘·时间起局 23 点那一小时差一局（后端农历没有随日界进位的那一份，上游的桥会补）、地占传本注记表只镜像了 9 张里的 6 张、七政择日后端缺省翻成北计南罗而 skill 不发 nodeMode、择日扫描被一票否决的时刻照样排第一 | 连入参准备一起核；镜像表整表对拍；后端 diff 看请求键与缺省；`tests/test_sync316.py` 15 条全对旧代码红 |
@@ -320,6 +320,19 @@ Linux builder 在 v0.41.1 删掉。这一轮在一台真 Ubuntu 26.04（glibc 2.
   `--expect-platforms` 与 `--expect-lanes` 由 resolve 从契约推出；`runtime-matrix.yml` 加 ubuntu-latest lane，清单里没有本平台载荷
   就跳过（老版本的周跑不红）。`verify_builder_parity.py` 的 REQUIRED_ON_BOTH 改为对每个已发布平台检查。
   `tests/test_release_pipeline_shape.py::test_linux_half_is_derived_from_the_seed_on_ubuntu_from_its_since_on`。
+
+**补记（2026-12-11，Windows 复验机）：`since` 写成了一个已经在发的版本**。PR 写 `since` 0.55.0 时 main 还是 0.54.x；
+等它要合的时候，v0.55.0 已从 e1302606 切出、草稿里只有 darwin + win32 两半（release-runtime 按切版那一刻的契约开关
+`build-linux`）。用 PR 的契约跑 `sync_windows_release.py --check --tag v0.55.0 --draft` 当场
+`[GAP: linux-x64 archive …, linux-x64 in manifest]`——照原样合进去，v0.55.0 一公开，每 6 小时的 release-completeness
+（读 main 的契约）就红到下一版，README 也会说 0.55.0 有 Linux 包。PR 自己的 CI 全绿：所有测试都只看契约本身，没有一处拿契约去比
+已经切出 / 公开的版本。
+- **修法**：`since` 与文案统一挪到 0.56.0（「0.54.0 及更早」随之变「0.55.0 及更早」）。
+- **守卫**：ci.yml `test` job 加一步「契约 vs 公开 latest」——`sync_windows_release.py --check`（读当前 checkout 的契约；
+  `since` ≤ latest 的平台 latest 都必须带着，缺即 exit 2）。PR 把 `since` 写成已公开的版本，在 PR 上就红；
+  `tests/test_release_platforms_contract.py::test_ci_checks_the_contract_against_the_published_latest` 锁住这一步不被删。
+  草稿期（版本已切、还没公开）它看不到，这个窗口靠下面这条规则。
+- **以后**：新平台的 `since` 只能写**还没切版**的版本；合并前看一眼 `gh release list`，有那个版本的草稿或正式版就往后挪一版。
 
 ### v0.55.0-dev / 2026-12-10 — 星阙 v3.16.1 同步：fetch 请求体的新键不随 vendor 走；上游撤掉的选项轴会被 vendored 词表反咬
 
