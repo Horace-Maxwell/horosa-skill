@@ -1,4 +1,4 @@
-# source: Horosa-Public scripts/requirements/mac-python.txt @ 93813927c396e48c6b09acf4a41c762fdf3767cc
+# source: Horosa-Public scripts/requirements/mac-python.txt @ 6fd9f43014bc82d2ea3fc35f2af4fd4578155a4e
 # verbatim copy for provenance only — the derived payload's dep set is contracts/runtime_python_lock.json (seed-derived);
 # refreshed by scripts/sync_vendored_runtime_sources.sh; verify_runtime_python_lock.py checks every name here is classified.
 cherrypy>=18.10,<19

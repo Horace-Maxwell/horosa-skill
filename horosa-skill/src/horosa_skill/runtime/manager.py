@@ -170,7 +170,7 @@ def _platform_key() -> str:
 
 # Which payloads a release ships and what other hosts do. Locked to contracts/release_platforms.json by
 # tests/test_runtime_platform_fallback.py (the wheel does not ship contracts/, hence the duplication).
-SUPPORTED_PAYLOAD_PLATFORMS = ("darwin-arm64", "win32-x64")
+SUPPORTED_PAYLOAD_PLATFORMS = ("darwin-arm64", "win32-x64", "linux-x64")
 # host platform -> (payload to install, mode). Windows on ARM runs the x64 payload under Windows 11's
 # x64 emulation (A0 runner-probe on windows-11-arm: x64 Temurin 17 / Node 22 / embedded CPython 3.12 run).
 # NEVER darwin-x64 -> darwin-arm64: Rosetta runs x86_64 on arm64, not the reverse.
@@ -468,13 +468,13 @@ def _platform_dead_end_advice(platform_name: str) -> dict[str, Any]:
 
     🔴 之前这条错误只说「manifest 里没有这个平台」。Intel Mac 与 Linux 用户由此以为是发布疏漏，
     于是反复重试、或去下载 arm64 包（在 Rosetta 下起不来：嵌入式 JDK/Python 是原生二进制）。
-    离线载荷确实只发 darwin-arm64 与 win32-x64 —— 但**网关模式**在任何平台上都可用：Python 包
+    离线载荷只发 darwin-arm64 / win32-x64 / linux-x64（自 v0.56.0）—— 但**网关模式**在任何平台上都可用：Python 包
     本身跨平台，把 HOROSA_SERVER_ROOT / HOROSA_CHART_SERVER_ROOT 指向一台装了 runtime 的机器即可。
     """
     gateway = bilingual(
-        "网关模式：在一台受支持的机器（darwin-arm64 / win32-x64）上跑 runtime，本机只装 Python 包，"
+        "网关模式：在一台受支持的机器（darwin-arm64 / win32-x64 / linux-x64）上跑 runtime，本机只装 Python 包，"
         "设 HOROSA_SERVER_ROOT 与 HOROSA_CHART_SERVER_ROOT 指过去即可（外部模式，本机不启动任何服务）。",
-        "Gateway mode: run the runtime on a supported machine (darwin-arm64 / win32-x64), install only the "
+        "Gateway mode: run the runtime on a supported machine (darwin-arm64 / win32-x64 / linux-x64), install only the "
         "Python package here, and point HOROSA_SERVER_ROOT / HOROSA_CHART_SERVER_ROOT at it "
         "(external mode: nothing is started locally).",
     )
@@ -486,9 +486,10 @@ def _platform_dead_end_advice(platform_name: str) -> dict[str, Any]:
             "cannot run under Rosetta (its embedded JDK and Python are native arm64 binaries).",
         )
     elif platform_name.startswith("linux"):
+        # linux-x64 itself ships a payload since v0.56.0 (platform_has_payload), so only other Linux CPUs land here.
         reason = bilingual(
-            "Linux 没有发布载荷（实验性）；可自建载荷，或走网关模式。",
-            "No Linux payload is published (experimental); build your own payload or use gateway mode.",
+            "Linux 只发布 x64 载荷（glibc 2.28+，自 v0.56.0）；本机的 CPU 架构没有离线载荷，请走网关模式。",
+            "Linux ships an x64 payload only (glibc 2.28+, since v0.56.0); this CPU architecture has no offline payload — use gateway mode.",
         )
     elif platform_name.startswith("win32-arm64"):
         reason = bilingual(
@@ -2819,9 +2820,9 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "reason": reason,
                 **({"url": source} if source else {}),
                 "next_action": bilingual(
-                    "重新下载本平台的归档（macOS arm64 是 .tar.gz，Windows x64 是 .zip，约 0.7–0.95 GB），"
+                    "重新下载本平台的归档（macOS arm64 与 Linux x64 是 .tar.gz，Windows x64 是 .zip，约 0.6–0.95 GB），"
                     "用 `--sha256 <发布清单里的 sha256>` 核对后再装；已装的 runtime 没有被动过。",
-                    "Download the archive for this platform again (macOS arm64: .tar.gz, Windows x64: .zip, ~0.7-0.95 GB) "
+                    "Download the archive for this platform again (macOS arm64 / Linux x64: .tar.gz, Windows x64: .zip, ~0.6-0.95 GB) "
                     "and pass `--sha256 <digest from the release manifest>` to check it; the installed runtime was not touched.",
                 ),
             },

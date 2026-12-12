@@ -961,6 +961,11 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
     },
     "report.from_tool.unsaved_result": {"kind": "input", "next_action": "rerun_with_save_result_true"},
     # 审计 PF-09：不认识的参数 / 没指明哪一次运行——以前静默对「最近一条」出报告。
+    # 上游 v3.16.1：太乙所选计式在这一天没有积数（太乙局日计起于公元 423 年 12 月 19 日）——不是引擎故障，换计式 / 积年法即可。
+    "tool.taiyi_accum_before_epoch": {"kind": "input", "prompt_to_user": bilingual(
+        "太乙这一天在所选计式的积数起点之前，排不出（原因见 details.backend_reason）：问用户要不要改用金镜 / 统宗 / 淘金歌的日计，或换年计 / 月计 / 时计。",
+        "This date falls before the chosen 太乙 accumulation epoch (details.backend_reason): ask the user whether to switch to another 积年 school or to year / month / hour accumulation."),
+        "next_action": "ask_user_to_change_option"},
     "report.technique.unknown_argument": {"kind": "input", "prompt_to_user": bilingual(
         "有不认识的参数（details.unknown，did_you_mean 给最接近的）：改正后重试；按技法挑记录先用 horosa_memory_query 拿 run_id。",
         "Unknown argument(s) (details.unknown; did_you_mean has the closest): fix and retry; to pick a run by technique, get its run_id from horosa_memory_query."),

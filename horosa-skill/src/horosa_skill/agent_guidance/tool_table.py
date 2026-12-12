@@ -103,8 +103,8 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
     "taiyi": (
         "options：style 3 时计(缺省，0 年计/1 月计/2 日计/4 分计/5 命法)；tn 0 统宗(缺省)/1 金镜/2 淘金歌/3 太乙局；"
         "timeBasis direct 直接时间=钟表时(缺省)/trueSolar 真太阳时（ken 按 nongli.birth 真太阳时起局，四柱随之）；"
-        "gameTheory 0/1；school 流派六轴对象 {jishen 逆/顺, wenchang 重留/无重留, keJianChen 加一/无加一, "
-        "sanji 淘金歌/金镜, youshen 顺/逆, shijiCoord 九宫/十六神}（缺省各轴 default=从盘；也认 options 里平铺六轴键）。"
+        "gameTheory 0/1；school 流派五轴对象 {jishen 逆/顺, wenchang 重留/无重留, keJianChen 加一/无加一, "
+        "sanji 淘金歌/金镜, youshen 顺/逆}（缺省各轴 default=从盘；也认 options 里平铺的轴键；上游 v3.16.1 撤去 shijiCoord 始击坐标，给了也忽略）。"
         "顶层 timeAlg 只影响农历前置显示，不改太乙起局。"
     ),
     "taiyizeri": "school：顶层流派六轴对象（同 taiyi options.school），扫描与展示盘同用；认不出的轴/值报错。",
@@ -1520,7 +1520,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "sanPan": "tian（缺省）| di 地盘(身宫起) | ren 人盘(福德起)",
         "shangShi": "fixed（缺省）| yinyang 中州阴阳互换",
         "leapMonth": "mid_split（缺省）| next | prev | split_days | solar_term | split_star_month",
-        "lateZi": "global（缺省=跟随 after23NewDay/lateZiHourUseNextDay）| zi_chu | midnight_split | zi_zheng | dual",
+        "lateZi": "global（缺省=跟随 after23NewDay/lateZiHourUseNextDay；柱随全局、安星按当日）| zi_chu | midnight_split | zi_zheng | dual | quanshu_hai（上游 v3.16.1 照《全书》卷三：23 点段不换日、安星按亥时，四柱时柱仍随全局）",
         "yearBoundary": "lunar_1_1 正月初一（缺省）| lichun 立春",
         "huoling": "sanhe（缺省）| nanpai",
         "kongNaming": "modern 地空地劫（缺省）| book 天空地劫",

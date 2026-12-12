@@ -196,11 +196,12 @@ debt ratchets `export_section_debt.json` / `error_recovery_debt.json` / `schema_
   `run_full_self_check.py`, `run_openclaw_full_self_check.py`, `run_benchmark.py`.
 - **Release** — `publish_release.sh` (`--draft --dispatch`: seed → manifest → SBOM → MCPB → wheel → SHA256SUMS → verify → draft →
   dispatch `release-runtime.yml`), `package_runtime_payload.sh` (darwin seed), `build_runtime_release_windows.py` (derives the
-  Windows zip from the seed; runs on `windows-latest`), `generate_release_manifest.py`, `generate_sbom.py`, `build_mcpb.sh`,
+  Windows zip from the seed; runs on `windows-latest`), `build_runtime_release_linux.py` (derives the linux-x64 tar.gz from the
+  seed, sdists via zig cc against glibc 2.28 + ELF glibc audit; runs on `ubuntu-latest`, v0.56.0), `generate_release_manifest.py`, `generate_sbom.py`, `build_mcpb.sh`,
   `verify_runtime_release.py`, `verify_matrix_digests.py` (lane-installed sha == draft assets before publish),
   `sync_windows_release.py` (`--check` = completeness / pin-forward verdict; `--upload` = Windows-box fallback),
-  `runtime_seed.py`, `scaffold_windows_runtime.py`. (The historical local builders and the Linux experimental builder were
-  removed in v0.41.1; they are in git history.)
+  `runtime_seed.py`, `scaffold_windows_runtime.py`. (The historical local builders and the old Linux experimental builder were
+  removed in v0.41.1; they are in git history. The v0.56.0 Linux builder is seed-only, like the Windows one.)
 - **Docs institution** — `verify_docs_sync.py` (versions, counts, links, DOC_MAP, lessons distillation, generated mirrors,
   third-party facts ledger), `gen_agent_mirrors.py`, `bump_version.py` (the `SITES` version checklist, `--check`; `--tool-counts` rewrites every prose tool count), `verify_readme_links.py`.
 - **Other verifiers** — `verify_vendor_runtime_sources.py`, `verify_server_json.py`, `verify_builder_parity.py`,
@@ -210,6 +211,7 @@ debt ratchets `export_section_debt.json` / `error_recovery_debt.json` / `schema_
   `verify_wheel_contents.py`, `verify_runtime_scripts.py`, `verify_runtime_python_lock.py`, `verify_no_stray_runtime_dirs.py`,
   `verify_js_boundary_contracts.py`.
 - `runtime_templates/windows/` — PowerShell start/stop templates (force-included into the wheel).
+- `runtime_templates/linux/` — bash start/stop launchers baked into the linux-x64 payload by its builder (not in the wheel).
 
 ### tests/ and examples/
 

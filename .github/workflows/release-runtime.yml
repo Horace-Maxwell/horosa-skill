@@ -4,13 +4,16 @@ name: release-runtime
 # .mcpb / SBOM) and puts it on a DRAFT release (`publish_release.sh --draft`). This workflow then:
 #   resolve        — the draft (or, for dry runs, the public release) carries the seed
 #   build-windows  — windows-latest derives the win32-x64 payload from the seed (build_runtime_release_windows.py --seed)
+#   build-linux    — ubuntu-latest derives the linux-x64 payload from the seed (build_runtime_release_linux.py), from the
+#                    contract's linux-x64 `since` on (v0.56.0); a dry run of an older release skips it
 #   assemble       — dual-platform manifest (tag-pinned URLs + size) + the `core_js` entry for the platform-independent JS
 #                    engine asset publish_release.sh put on the draft (v0.50.0-dev E-02), SHA256SUMS, SBOM, release verifier,
 #                    provenance attestation; uploads to the draft — the manifest reaches the release only with BOTH halves
-#   matrix         — runtime-matrix.yml installs the assembled assets on three real machines and runs the runtime
+#   matrix         — runtime-matrix.yml installs the assembled assets on real machines (darwin-arm64, win32-x64, Windows on ARM,
+#                    and linux-x64 when the release ships it) and runs the runtime
 #   publish        — sync_windows_release.py --check on the draft must say [OK]; only then `gh release edit --draft=false --latest`
 #   mcp-registry   — publish-mcp-registry.yml lists the now-public release on the official MCP Registry (v0.41.0)
-# This closes the "half a release" window for good: nothing public ever lacks its Windows half or its manifest.
+# This closes the "half a release" window for good: nothing public ever lacks its Windows / Linux half or its manifest.
 #
 # Dispatch-only. `dry_run=true` seeds from the PUBLIC assets of <version> and never uploads or publishes — the
 # acceptance run for this pipeline itself (AGENTS.md §7).
@@ -60,6 +63,10 @@ jobs:
       tag: ${{ steps.info.outputs.tag }}
       seed: ${{ steps.info.outputs.seed }}
       windows_zip: ${{ steps.info.outputs.windows_zip }}
+      linux_tar: ${{ steps.info.outputs.linux_tar }}
+      linux_required: ${{ steps.info.outputs.linux_required }}
+      expect_platforms: ${{ steps.info.outputs.expect_platforms }}
+      expect_lanes: ${{ steps.info.outputs.expect_lanes }}
       core_js: ${{ steps.info.outputs.core_js }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -102,6 +109,15 @@ jobs:
           echo "seed=${SEED}" >> "${GITHUB_OUTPUT}"
           echo "windows_zip=horosa-runtime-win32-x64-${TAG}.zip" >> "${GITHUB_OUTPUT}"
           echo "core_js=${CORE_JS}" >> "${GITHUB_OUTPUT}"
+          # The platform set this version must ship comes from the contract's `since` gates (same rule as sync_windows_release /
+          # verify_published_release): linux-x64 from v0.56.0, so a dry run of an older release builds and verifies two halves.
+          EXPECT="$(python3 -c 'import json,re,sys; c=json.load(open("horosa-skill/contracts/release_platforms.json")); v=lambda x: tuple(int(p) for p in re.findall(r"\d+", x)[:3]); print(",".join(k for k, e in c["platforms"].items() if v(e["since"]) <= v(sys.argv[1])))' "${VERSION}")"
+          case ",${EXPECT}," in *",linux-x64,"*) LINUX_REQUIRED=true; LANES=4 ;; *) LINUX_REQUIRED=false; LANES=3 ;; esac
+          echo "expect_platforms=${EXPECT} linux_required=${LINUX_REQUIRED} lanes=${LANES}"
+          echo "linux_tar=horosa-runtime-linux-x64-${TAG}.tar.gz" >> "${GITHUB_OUTPUT}"
+          echo "linux_required=${LINUX_REQUIRED}" >> "${GITHUB_OUTPUT}"
+          echo "expect_platforms=${EXPECT}" >> "${GITHUB_OUTPUT}"
+          echo "expect_lanes=${LANES}" >> "${GITHUB_OUTPUT}"
 
   build-windows:
     needs: resolve
@@ -148,8 +164,52 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  build-linux:
+    needs: resolve
+    if: ${{ needs.resolve.outputs.linux_required == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Cache pinned toolchain downloads (Temurin JDK / Node / python-build-standalone)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: horosa-skill/build/runtime/linux/downloads
+          key: runtime-toolchain-linux-${{ hashFiles('horosa-skill/contracts/runtime_toolchain.json') }}
+      - name: Install dependencies
+        working-directory: ./horosa-skill
+        run: uv sync --dev
+      - name: Download the darwin seed from the release
+        working-directory: ./horosa-skill
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/runtime
+          gh release download "${{ needs.resolve.outputs.tag }}" --repo "${GITHUB_REPOSITORY}" -p "${{ needs.resolve.outputs.seed }}" -D dist/runtime --clobber
+          ls -l dist/runtime
+      # No setup-python / --python here: the builder downloads the pinned python-build-standalone CPython and uses that copy
+      # (with pip and ziglang) to fetch the manylinux wheels and build pyswisseph / sxtwl against glibc 2.28; it then audits every
+      # ELF against the glibc floor and smoke-runs the payload's python / java / node on this runner.
+      - name: Derive the linux-x64 payload from the seed (pinned JDK jlink / Node / standalone CPython 3.12; sdists via zig cc)
+        working-directory: ./horosa-skill
+        shell: bash
+        run: |
+          set -euo pipefail
+          uv run python scripts/build_runtime_release_linux.py --seed "dist/runtime/${{ needs.resolve.outputs.seed }}" --out-dir dist/runtime
+          test -f "dist/runtime/${{ needs.resolve.outputs.linux_tar }}"
+      - name: Upload the derived Linux payload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: linux-payload
+          path: horosa-skill/dist/runtime/${{ needs.resolve.outputs.linux_tar }}
+          if-no-files-found: error
+          compression-level: 0
+
   assemble:
-    needs: [resolve, build-windows]
+    needs: [resolve, build-windows, build-linux]
+    # build-linux is skipped for releases before the contract's linux-x64 `since`; any other outcome of it stops the release
+    if: ${{ !cancelled() && needs.build-windows.result == 'success' && (needs.build-linux.result == 'success' || (needs.build-linux.result == 'skipped' && needs.resolve.outputs.linux_required != 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -174,6 +234,11 @@ jobs:
         with:
           name: windows-payload
           path: horosa-skill/dist/runtime
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: ${{ needs.resolve.outputs.linux_required == 'true' }}
+        with:
+          name: linux-payload
+          path: horosa-skill/dist/runtime
       - name: Verify the seed-derived Python lock against the seed
         working-directory: ./horosa-skill
         run: uv run python scripts/verify_runtime_python_lock.py --seed "dist/runtime/${{ needs.resolve.outputs.seed }}"
@@ -189,14 +254,18 @@ jobs:
           # release older than core_js.since has none — verify_runtime_release.py decides from the contract whether that is allowed.
           CORE_JS_ARGS=()
           if [ -f "dist/runtime/${CORE_JS}" ]; then CORE_JS_ARGS=(--core-js-archive "dist/runtime/${CORE_JS}"); fi
+          LINUX_TAR="${{ needs.resolve.outputs.linux_tar }}"
+          LINUX_ARGS=()
+          if [ "${{ needs.resolve.outputs.linux_required }}" = "true" ]; then LINUX_ARGS=(--linux-archive "dist/runtime/${LINUX_TAR}"); fi
           uv run python scripts/generate_release_manifest.py \
             --version "${VERSION}" \
             --darwin-archive "dist/runtime/${{ needs.resolve.outputs.seed }}" \
             --windows-archive "dist/runtime/${{ needs.resolve.outputs.windows_zip }}" \
+            "${LINUX_ARGS[@]}" \
             "${CORE_JS_ARGS[@]}" \
             --url-base "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}" \
             --output dist/runtime/runtime-manifest.json
-          # 审计 PF-01 第 3 层：两个平台的归档都齐了，才生成包内钉值并用 tag 的源码重建 wheel（这个 job 的检出是触发时的 main，
+          # 审计 PF-01 第 3 层：各平台的归档都齐了，才生成包内钉值并用 tag 的源码重建 wheel（这个 job 的检出是触发时的 main，
           # 不是 tag），换掉草稿里维护机先建的那份。SHA256SUMS 在下一行按重建后的 wheel 算。
           git fetch --depth 1 origin "refs/tags/${TAG}:refs/tags/${TAG}"
           rm -rf "${RUNNER_TEMP}/tagtree" && git worktree add --detach "${RUNNER_TEMP}/tagtree" "${TAG}"
@@ -207,7 +276,7 @@ jobs:
           test "$(basename "${PINNED_WHEEL}")" = "horosa_skill-${VERSION}-py3-none-any.whl"
           uv run python scripts/verify_wheel_contents.py --pinned-wheel "${PINNED_WHEEL}" --version "${VERSION}"
           mv -f "${PINNED_WHEEL}" "dist/runtime/horosa_skill-${VERSION}-py3-none-any.whl"
-          ( cd dist/runtime && sha256sum "${{ needs.resolve.outputs.seed }}" "${{ needs.resolve.outputs.windows_zip }}" $(ls horosa-core-js-*.tar.gz *.mcpb *.whl 2>/dev/null || true) > SHA256SUMS.txt && cat SHA256SUMS.txt )
+          ( cd dist/runtime && sha256sum "${{ needs.resolve.outputs.seed }}" "${{ needs.resolve.outputs.windows_zip }}" $(ls horosa-runtime-linux-x64-*.tar.gz horosa-core-js-*.tar.gz *.mcpb *.whl 2>/dev/null || true) > SHA256SUMS.txt && cat SHA256SUMS.txt )
           uv run python scripts/generate_sbom.py --project-root . --runtime-manifest dist/runtime/runtime-manifest.json --output dist/runtime/horosa-skill-sbom.json
       - name: Verify the release set (entries, embedded manifests, native arch, size, exact platform set, JS engine asset)
         working-directory: ./horosa-skill
@@ -217,12 +286,15 @@ jobs:
           CORE_JS="dist/runtime/${{ needs.resolve.outputs.core_js }}"
           CORE_JS_ARGS=()
           if [ -f "${CORE_JS}" ]; then CORE_JS_ARGS=(--core-js-archive "${CORE_JS}"); fi
+          LINUX_ARGS=()
+          if [ "${{ needs.resolve.outputs.linux_required }}" = "true" ]; then LINUX_ARGS=(--linux-archive "dist/runtime/${{ needs.resolve.outputs.linux_tar }}"); fi
           uv run python scripts/verify_runtime_release.py \
             --darwin-archive "dist/runtime/${{ needs.resolve.outputs.seed }}" \
             --windows-archive "dist/runtime/${{ needs.resolve.outputs.windows_zip }}" \
+            "${LINUX_ARGS[@]}" \
             "${CORE_JS_ARGS[@]}" \
             --manifest dist/runtime/runtime-manifest.json \
-            --expect-platforms darwin-arm64,win32-x64
+            --expect-platforms "${{ needs.resolve.outputs.expect_platforms }}"
       - name: Upload the assembled release set (the matrix installs from this)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -232,19 +304,23 @@ jobs:
           path: |
             horosa-skill/dist/runtime/${{ needs.resolve.outputs.seed }}
             horosa-skill/dist/runtime/${{ needs.resolve.outputs.windows_zip }}
+            horosa-skill/dist/runtime/horosa-runtime-linux-x64-*.tar.gz
             horosa-skill/dist/runtime/${{ needs.resolve.outputs.core_js }}
             horosa-skill/dist/runtime/runtime-manifest.json
             horosa-skill/dist/runtime/SHA256SUMS.txt
             horosa-skill/dist/runtime/horosa-skill-sbom.json
-      - name: Upload the Windows half, manifest, SHA256SUMS and SBOM to the draft (not on dry runs)
+      - name: Upload the Windows (+ Linux) half, manifest, SHA256SUMS and SBOM to the draft (not on dry runs)
         if: ${{ !inputs.dry_run }}
         working-directory: ./horosa-skill
         shell: bash
         run: |
           set -euo pipefail
           TAG="${{ needs.resolve.outputs.tag }}"
+          LINUX=()
+          if [ "${{ needs.resolve.outputs.linux_required }}" = "true" ]; then LINUX=("dist/runtime/${{ needs.resolve.outputs.linux_tar }}"); fi
           gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" --clobber \
             "dist/runtime/${{ needs.resolve.outputs.windows_zip }}" \
+            "${LINUX[@]}" \
             dist/runtime/runtime-manifest.json dist/runtime/SHA256SUMS.txt dist/runtime/horosa-skill-sbom.json \
             "dist/runtime/horosa_skill-${TAG#v}-py3-none-any.whl"
       - name: Attest build provenance (archives + manifest; the step release.yml never got to run)
@@ -252,8 +328,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
-            horosa-skill/dist/runtime/${{ needs.resolve.outputs.seed }}
-            horosa-skill/dist/runtime/${{ needs.resolve.outputs.windows_zip }}
+            horosa-skill/dist/runtime/horosa-runtime-*-${{ needs.resolve.outputs.tag }}.*
             horosa-skill/dist/runtime/${{ needs.resolve.outputs.core_js }}
             horosa-skill/dist/runtime/runtime-manifest.json
             horosa-skill/dist/runtime/SHA256SUMS.txt
@@ -309,7 +384,7 @@ jobs:
             --jq ".[] | select(.tag_name == \"${TAG}\") | .assets[] | \"\(.name) \(.digest // \"\")\"" > "${RUNNER_TEMP}/digests.txt"
           test -s "${RUNNER_TEMP}/digests.txt" || { echo "::error::no assets found for draft ${TAG}"; exit 1; }
           gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" -p SHA256SUMS.txt -D "${RUNNER_TEMP}" --clobber || : > "${RUNNER_TEMP}/SHA256SUMS.txt"
-          python3 horosa-skill/scripts/verify_matrix_digests.py --lanes "${LANES}" --digests "${RUNNER_TEMP}/digests.txt" --sums "${RUNNER_TEMP}/SHA256SUMS.txt" --expect-lanes 3
+          python3 horosa-skill/scripts/verify_matrix_digests.py --lanes "${LANES}" --digests "${RUNNER_TEMP}/digests.txt" --sums "${RUNNER_TEMP}/SHA256SUMS.txt" --expect-lanes "${{ needs.resolve.outputs.expect_lanes }}"
       - name: The draft must be complete before it goes public (the [GAP]/[OK] verdict is authoritative)
         working-directory: ./horosa-skill
         run: uv run python scripts/sync_windows_release.py --check --tag "${{ needs.resolve.outputs.tag }}" --draft

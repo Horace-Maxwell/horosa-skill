@@ -370,7 +370,8 @@ def test_taiyi_school_axes_override_the_ken_pan(tmp_path) -> None:
     plain_board = _section(plain["snapshot_text"], "太乙盘").splitlines()
     school_board = _section(school["snapshot_text"], "太乙盘").splitlines()
     assert "主算：3 客算：8 定算：9" in plain_board and not any(line.startswith("流派覆盖") for line in plain_board)
-    assert "主算：18 客算：26 定算：9" in school_board
+    # 上游 v3.16.1 taiyiSchool：覆盖层连定目（合神加太岁看文昌）与定算一起重算（SECTION_CALS 含 setCal）→ 定算 9→27。
+    assert "主算：18 客算：26 定算：27" in school_board
     assert "君臣民基：酉/辰/丑" in school_board
     assert any(line.startswith("流派覆盖：计神=逆、三基起宫=金镜") for line in school_board)
     # 旧 schema 描述的平铺写法（options.jishen）照认；认不出的轴值报错而不静默当缺省。

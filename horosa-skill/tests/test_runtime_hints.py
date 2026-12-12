@@ -80,30 +80,32 @@ def test_not_installed_error_carries_context_specific_commands(tmp_path: Path, m
     assert "uv run --directory" in details["next_action"] and "Run `" in details["next_action"]
 
 
-@pytest.mark.parametrize("platform_name", ["darwin-x64", "linux-x64", "linux-arm64", "freebsd-x86_64"])
+@pytest.mark.parametrize("platform_name", ["darwin-x64", "linux-arm64", "freebsd-x86_64"])
 def test_a_platform_without_a_payload_is_a_dead_end_on_the_first_call(tmp_path: Path, platform_name: str) -> None:
     """此前第一跳报 not_installed → 用户去 install → 第二跳才说 install_missing_platform。"""
     with pytest.raises(RuntimeValidationError) as excinfo:
         _empty_manager(tmp_path, platform_name)._require_runtime()
     details = excinfo.value.details
     assert excinfo.value.code == "runtime.platform_unsupported"
-    assert details["platform"] == platform_name and details["supported"] == ["darwin-arm64", "win32-x64"]
+    assert details["platform"] == platform_name and details["supported"] == ["darwin-arm64", "win32-x64", "linux-x64"]
     assert "HOROSA_SERVER_ROOT" in details["next_action"] and "Gateway mode" in details["next_action"]
     assert details["agent_recovery"]["must_ask_user"] is False
     if platform_name == "darwin-x64":
         assert "Rosetta" in details["reason"]
 
 
-def test_windows_on_arm_is_not_a_dead_end(tmp_path: Path) -> None:
+@pytest.mark.parametrize("platform_name", ["win32-arm64", "linux-x64"])
+def test_windows_on_arm_and_linux_x64_are_not_a_dead_end(tmp_path: Path, platform_name: str) -> None:
+    # win32-arm64 installs the x64 payload under emulation; linux-x64 has its own payload since v0.56.0
     with pytest.raises(RuntimeValidationError) as excinfo:
-        _empty_manager(tmp_path, "win32-arm64")._require_runtime()
+        _empty_manager(tmp_path, platform_name)._require_runtime()
     assert excinfo.value.code == "runtime.not_installed"
 
 
 def test_platform_advice_is_bilingual() -> None:
     from horosa_skill.runtime.manager import _platform_dead_end_advice
 
-    for key in ("darwin-x64", "linux-x64", "win32-arm64", "sunos-sparc"):
+    for key in ("darwin-x64", "linux-arm64", "win32-arm64", "sunos-sparc"):
         advice = _platform_dead_end_advice(key)
         assert " / " in advice["reason"] and " / " in advice["next_action"], key
         assert "Gateway mode" in advice["next_action"]

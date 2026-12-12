@@ -31,7 +31,7 @@ def test_table_is_the_one_the_build_wrote_from_the_pinned_upstream() -> None:
     body = rare_chars.DATA.read_bytes()
     assert hashlib.sha256(body).hexdigest() == MANIFEST["rare_chars"]["sha256"]
     table = rare_chars.table()
-    assert len(table) == MANIFEST["rare_chars"]["count"] == 34, "太玄 19 + 灵棋 13 + 类推简化 2（上游 v3.14.0）"
+    assert len(table) == MANIFEST["rare_chars"]["count"] == 40, "太玄 19 + 灵棋 13 + 类推简化 2（上游 v3.14.0）+ 典籍书库异体 6（上游 v3.16.1：𠞰𡻕𤨏𦍑𦵏𨽻）"
     assert all(rare_chars.is_rare(ord(ch)) and len(ch) == 1 for ch in table), "only CJK Ext-B+ characters are registered"
     assert all(set(entry) <= {"same", "parts"} and entry for entry in table.values())
     # 上游表里的三种形状各取一条（utils/rareChars.js）：只有通行写法 / 只有拆字 / 两样都有

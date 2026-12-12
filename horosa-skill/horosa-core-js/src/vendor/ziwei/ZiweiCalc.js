@@ -13,7 +13,7 @@ import {
 	HOUSES as HOUSE_NAMES, monthCnOf, XIAOXIAN_START, starLightOf,
 } from './data/ziweiTables.js';
 import { getActiveSiHuaGan } from '../bazi/ZWConst.js';
-import { collectEngineOpts } from './ziweiOptions.js';
+import { collectEngineOpts, lateZiFollowsGlobalPillars } from './ziweiOptions.js';
 import { buildLocalBaziResult, buildLocalNongliLite } from '../bazi/baziLunarLocal.js';
 import { placeShangShi, placeKuiYue } from './ziweiSchools.js';
 
@@ -385,8 +385,8 @@ export function calcZiwei(birth, options = {}){
 		}
 		return dayChart;
 	}
-	// 晚子时:若给了具体方案则映射;'global'(默认档)/缺省=沿用显式 after23NewDay/lateZiHourUseNextDay(即全局设置)。
-	const lz = (options.lateZi && options.lateZi !== 'global') ? lateZiParams(options.lateZi) : { after23NewDay: options.after23NewDay, lateZiHourUseNextDay: options.lateZiHourUseNextDay };
+	// 晚子时:若给了具体方案则映射;'global'(默认档)/'quanshu_hai'/缺省=沿用显式 after23NewDay/lateZiHourUseNextDay(即全局设置)。
+	const lz = !lateZiFollowsGlobalPillars(options.lateZi) ? lateZiParams(options.lateZi) : { after23NewDay: options.after23NewDay, lateZiHourUseNextDay: options.lateZiHourUseNextDay };
 	const params = {
 		date: birth.date, time: birth.time, zone: birth.zone, lon: birth.lon, lat: birth.lat,
 		gpsLon: birth.gpsLon, gpsLat: birth.gpsLat, ad: birth.ad != null ? birth.ad : 1,
@@ -405,7 +405,7 @@ export function calcZiwei(birth, options = {}){
 // 差异仅农历供数层,产出 chart 无 r.yun 大运依赖(assembleNatalChart 不读)。
 // 🔴 不支持 lateZi='dual'(双盘人工比对是本命场景;择日候选时刻用单方案,调用方 validate)。
 export function calcZiweiFromLite(birth, options = {}){
-	const lz = (options.lateZi && options.lateZi !== 'global' && options.lateZi !== 'dual') ? lateZiParams(options.lateZi) : { after23NewDay: options.after23NewDay, lateZiHourUseNextDay: options.lateZiHourUseNextDay };
+	const lz = (!lateZiFollowsGlobalPillars(options.lateZi) && options.lateZi !== 'dual') ? lateZiParams(options.lateZi) : { after23NewDay: options.after23NewDay, lateZiHourUseNextDay: options.lateZiHourUseNextDay };
 	const params = {
 		date: birth.date, time: birth.time, zone: birth.zone, lon: birth.lon, lat: birth.lat,
 		gpsLon: birth.gpsLon, gpsLat: birth.gpsLat, ad: birth.ad != null ? birth.ad : 1,
@@ -426,6 +426,10 @@ function buildChartFromBazi(r, birth, options){
 	const ygLichun = (fc.year && (fc.year.ganzi || fc.year.ganZhi)) || '甲子';
 	const yg = (options.yearBoundary === 'lunar_1_1' && nl.yearGZByLunar) ? nl.yearGZByLunar : ygLichun;
 	const tg = (fc.time && (fc.time.ganzi || fc.time.ganZhi)) || '甲子';
+	// 照《全书》(quanshu_hai):《紫微斗数全书》卷三「如子时有十刻,上午刻属昨夜亥时,下午刻属今日子时」——
+	// 23 点那一段(与日柱进位同一把尺:nongli.birth 即排柱所用时刻的时)安星时支作亥;四柱照全局不动(原书没说柱)。
+	const zhuoHai = options.lateZi === 'quanshu_hai' && Number(String(nl.birth || '').slice(11, 13)) === 23;
+	const timeZi = zhuoHai ? '亥' : tg.charAt(1);
 	// 晚子时·紫微所用农历(月/日/闰):after23NewDay=1 且本命落 23 点子时段时,日柱已进位次日,
 	// 紫微落宫/命宫/农历日须随之进位——否则 zi_chu/midnight_split/zi_zheng 三方案紫微全同(死)。
 	// ziweiMonthNum/ziweiDayNum/ziweiLeap 由 baziLunarLocal 按日柱口径派生,默认==monthNum/dayNum/leap(零回归)。
@@ -434,14 +438,16 @@ function buildChartFromBazi(r, birth, options){
 	// 缺省「跟随全局」= 缺省 Java 盘口径「柱进盘不进」(日柱随全局日界进位,安命/安紫微取日历农历日);
 	// 此前 global 档按日柱进位取次日 → 23 点生辰拨任一无关引擎键紫微整体移宫,且与「子初换日(强制)」(柱与安星皆进)同盘。
 	// 显式选「随日柱进位」(ziweiLunarBasis='ziwei',择日工作台)时,跟随全局也按日柱进位取农历日;未显式给出的照旧取日历日。
-	const calBasis = options.ziweiLunarBasis === 'calendar'
-		|| ((!options.lateZi || options.lateZi === 'global') && options.ziweiLunarBasis !== 'ziwei');
+	// 照《全书》恒取日历日(「属昨夜」):显式给了「随日柱进位」也不改 —— 否则 23 点段安星日进到次日、时支却作亥,
+	// 排出的是次日 22 点多的盘(原书没有这种盘)
+	const calBasis = options.ziweiLunarBasis === 'calendar' || options.lateZi === 'quanshu_hai'
+		|| (lateZiFollowsGlobalPillars(options.lateZi) && options.ziweiLunarBasis !== 'ziwei');
 	const zwMonth = (!calBasis && nl.ziweiMonthNum != null) ? nl.ziweiMonthNum : nl.monthNum;
 	const zwDay = (!calBasis && nl.ziweiDayNum != null) ? nl.ziweiDayNum : nl.dayNum;
 	const zwLeap = (!calBasis && nl.ziweiLeap != null) ? nl.ziweiLeap : nl.leap;
 	const chart = assembleNatalChart({
 		yearGan: yg.charAt(0), yearZi: yg.charAt(1),
-		monthInt: zwMonth, leap: zwLeap, dayInt: zwDay, timeZi: tg.charAt(1),
+		monthInt: zwMonth, leap: zwLeap, dayInt: zwDay, timeZi,
 		male: Number(birth.gender) !== 0,                  // 0=女、其余=男(对齐 BaZiGender)
 		// 🔴 引擎键经单一真值表转发(手抄清单曾漏 changshengStart/kuiYue=真机死开关,复查实锤)
 		...collectEngineOpts(options),
@@ -450,6 +456,8 @@ function buildChartFromBazi(r, birth, options){
 	});
 	chart.nongli = nl;
 	chart.fourColumns = fc;
+	// 本盘真的按《全书》把 23 点段作了亥时(四柱时柱仍是子):盘面提示条与 AI 快照读这一项照实写
+	if(zhuoHai){ chart.quanshuHai = true; }
 	// 安星实际锚(择日 plateKey 消费):calendar/ziwei 两基准下安星真正用的月/闰/日——
 	// plateKey 若绕过此锚直读 nl.ziweiDayNum,在 calendar 基准+晚子时进位窗(23 点段)与
 	// 判定面(日历日)不同构 → 23 点段被折进次日行(行内同盘探针实抓)。

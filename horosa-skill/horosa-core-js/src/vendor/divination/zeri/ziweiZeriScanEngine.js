@@ -8,6 +8,7 @@
 // plateKey=输入元组(年干支|紫微月|闰|紫微日|时支|三盘锚):安星 13 步由此完全决定
 // (Z0 裁定;「同 key⇒chart deep-equal」不变量由金标钉)。
 import { calcZiweiFromLite, deriveSanPan } from '../../ziwei/ZiweiCalc.js';
+import { lateZiFollowsGlobalPillars, lunarBasisFromLateZi } from '../../ziwei/ziweiOptions.js';
 import { ZIWEI_PAGE_SCAN_KEYS } from './zeriPageCalibre.js';
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
 import { ZIWEI_CONDITION_TYPES, makeZiweiZeriEvalCtx } from './ziweiZeriConditionTypes.js';
@@ -48,7 +49,7 @@ export function ziweiScanCalcArgs(geoParams, options, dateStr, timeStr){
 	};
 	delete opts.gender;
 	if(opts.lateZi === 'dual'){ opts.lateZi = 'global'; }	// 双盘=本命人工比对场景,扫描恒单方案
-	if(opts.lateZi === 'global'){
+	if(lateZiFollowsGlobalPillars(opts.lateZi)){
 		if(opts.after23NewDay === undefined){ opts.after23NewDay = defaultAfter23NewDay(); }
 		if(opts.lateZiHourUseNextDay === undefined){ opts.lateZiHourUseNextDay = defaultLateZiHourUseNextDay(); }
 	}
@@ -60,7 +61,7 @@ export function ziweiPageScanOptions(engine){
 	const g = engine && typeof engine === 'object' ? engine : {};
 	const out = {};
 	ZIWEI_PAGE_SCAN_KEYS.forEach((k)=>{ if(g[k] !== undefined && g[k] !== null && `${g[k]}` !== ''){ out[k] = Array.isArray(g[k]) ? [...g[k]] : g[k]; } });
-	out.ziweiLunarBasis = (!out.lateZi || out.lateZi === 'global') ? 'calendar' : 'ziwei';
+	out.ziweiLunarBasis = lunarBasisFromLateZi(out.lateZi);
 	return out;
 }
 

@@ -960,8 +960,8 @@
    },
    {
     "type": "ty_wenchang_taiyi_rel",
-    "zh": "ty_wenchang_taiyi_rel「太乙·文昌/始击与太乙位置关系」（太乙·格局）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「文昌同太乙」；谁 who：skyeyes=文昌（缺省） / sf=始击；关系 rel：same=同宫（缺省） / opposite=对宫(环对冲) / adjacent=邻宫(迫象)。negate:true = 取反。",
-    "en": "ty_wenchang_taiyi_rel '太乙·文昌/始击与太乙位置关系' (太乙·格局): passes when the day / moment meets it as set by params; the default params read '文昌同太乙'; who (谁): skyeyes=文昌 (default) / sf=始击; rel (关系): same=同宫 (default) / opposite=对宫(环对冲) / adjacent=邻宫(迫象). negate:true inverts it."
+    "zh": "ty_wenchang_taiyi_rel「太乙·文昌/始击与太乙位置关系」（太乙·格局）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「文昌同太乙」；谁 who：skyeyes=文昌（缺省） / sf=始击；关系 rel：same=同宫（缺省） / opposite=对宫(环对冲) / adjacent=前后一宫(迫 / 击)。negate:true = 取反。",
+    "en": "ty_wenchang_taiyi_rel '太乙·文昌/始击与太乙位置关系' (太乙·格局): passes when the day / moment meets it as set by params; the default params read '文昌同太乙'; who (谁): skyeyes=文昌 (default) / sf=始击; rel (关系): same=同宫 (default) / opposite=对宫(环对冲) / adjacent=前后一宫(迫 / 击). negate:true inverts it."
    },
    {
     "type": "ty_shuli_kind",
@@ -1082,8 +1082,8 @@
    },
    {
     "type": "wenchang_taiyi_rel",
-    "zh": "wenchang_taiyi_rel「文昌/始击与太乙位置关系」（格局）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「文昌同太乙」；谁 who：skyeyes=文昌（缺省） / sf=始击；关系 rel：same=同宫（缺省） / opposite=对宫(环对冲) / adjacent=邻宫(迫象)。negate:true = 取反。",
-    "en": "wenchang_taiyi_rel '文昌/始击与太乙位置关系' (格局): passes when the day / moment meets it as set by params; the default params read '文昌同太乙'; who (谁): skyeyes=文昌 (default) / sf=始击; rel (关系): same=同宫 (default) / opposite=对宫(环对冲) / adjacent=邻宫(迫象). negate:true inverts it."
+    "zh": "wenchang_taiyi_rel「文昌/始击与太乙位置关系」（格局）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「文昌同太乙」；谁 who：skyeyes=文昌（缺省） / sf=始击；关系 rel：same=同宫（缺省） / opposite=对宫(环对冲) / adjacent=前后一宫(迫 / 击)。negate:true = 取反。",
+    "en": "wenchang_taiyi_rel '文昌/始击与太乙位置关系' (格局): passes when the day / moment meets it as set by params; the default params read '文昌同太乙'; who (谁): skyeyes=文昌 (default) / sf=始击; rel (关系): same=同宫 (default) / opposite=对宫(环对冲) / adjacent=前后一宫(迫 / 击). negate:true inverts it."
    },
    {
     "type": "shuli_kind",

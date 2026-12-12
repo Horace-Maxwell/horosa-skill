@@ -177,7 +177,8 @@ def test_sanshiunited_snapshot_is_the_upstream_builder_byte_for_byte(tmp_path) -
     权威：tests/fixtures/golden_sanshiunited_default.txt = 同一 live 盘经**独立装配**的上游 builder 产出
     （scratchpad harness 按上游 genParams/fieldsToParams/fetchQimenPan/fetchTaiyiPan 另发请求、按 performRecalcByNongli
     另行装配；33927 B / 701 行 / 41 段，与 skill 输出逐字节相同；v3.13.0 重同步：上游 TaiYiCore 盘式/古法公式标签改简体
-    「时计太乙」「太乙统宗」，golden 仅这两行随之更新，sha256 a0fa150c…）。
+    「时计太乙」「太乙统宗」，golden 仅这两行随之更新；v3.16.1 重同步：上游 taiyiGeju 格局改按主客大将 / 参将宫位
+    （situationPositions）判，golden 仅【太乙】「格局：」一行随之更新，sha256 a3ef7243…）。
     负向对照：旧代码在 service.py 里用子工具导出段自拼 —— 段头 [起盘信息]（非【】）、[大六壬] 只有
     「一课：地盘=辛，天盘=申，贵神=天空」四课体、段序/正文全不同 → 逐字节比较当场红。"""
     service, _client = _replay_service(tmp_path)

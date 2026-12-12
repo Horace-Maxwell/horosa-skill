@@ -324,6 +324,13 @@ _NATIVE_ARCH = {
         "runtime-payload/runtime/mac/java/bin/java",
         "runtime-payload/runtime/mac/node/bin/node",
     ), "runtime-payload/runtime/mac/python/lib/"),
+    # linux-x64 is derived from the darwin-arm64 seed too: same failure mode as win32-x64. python3 is a symlink in the
+    # standalone CPython layout, so the gate reads the interpreter it points at.
+    "linux-x64": ("x86_64", (
+        "runtime-payload/runtime/linux/python/bin/python3.12",
+        "runtime-payload/runtime/linux/java/bin/java",
+        "runtime-payload/runtime/linux/node/bin/node",
+    ), "runtime-payload/runtime/linux/python/lib/"),
 }
 
 
@@ -542,6 +549,7 @@ def main() -> None:
         _assert_entries(linux_archive, "linux-x64")
         measured_lengths["linux-x64"] = longest_entry(_archive_entries(linux_archive))
         _assert_payload_manifest(linux_archive, "linux-x64", expected_version)
+        _assert_native_arch(linux_archive, "linux-x64")
         _assert_manifest_size(manifest, "linux-x64", linux_archive)
         verified_archives["linux"] = str(linux_archive)
 

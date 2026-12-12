@@ -23,6 +23,7 @@ export function buildSanShiUnitedSnapshotText(data){
 		liureng,
 		dunjia,
 		taiyi,
+		taiyiUnavailable,
 		keData,
 		sanChuan,
 		lrLayout,
@@ -108,6 +109,8 @@ export function buildSanShiUnitedSnapshotText(data){
 			const txt = item.items && item.items.length ? item.items.join('、') : '—';
 			return `${item.palace}：${txt}`;
 		}));
+	} else if(taiyiUnavailable){
+		appendSection(lines, '太乙', [`未排：${taiyiUnavailable}`]);
 	}
 	const keRaw = keData && Array.isArray(keData.raw) ? keData.raw : [];
 	const formatKe = (idx)=>{ 

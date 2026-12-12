@@ -19,7 +19,7 @@
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
 <img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-<img src="https://img.shields.io/badge/测试-8236_passed-3e7c6f?style=flat-square" alt="8236 passed" />
+<img src="https://img.shields.io/badge/测试-8253_passed-3e7c6f?style=flat-square" alt="8253 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -163,7 +163,7 @@ uvx horosa-skill serve --transport stdio  # 给客户端直连；`client config 
 `HOROSA_RUNTIME_MIRROR` 对 wheel 与 runtime 一并生效：
 
 ```bash
-WHL="https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.54.0/horosa_skill-0.54.0-py3-none-any.whl"
+WHL="https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.55.0/horosa_skill-0.55.0-py3-none-any.whl"
 uvx --from "$WHL" horosa-skill install                    # 装离线 runtime（同上）
 uvx --from "$WHL" horosa-skill doctor                     # 体检
 uvx --from "$WHL" horosa-skill setup --client cursor       # 零安装一条命令接入（自动选 `--launcher uvx-wheel`，配置里写 wheel URL）
@@ -173,10 +173,11 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > github.com 直连不通（镜像 / API 直链 / U 盘离线搬运 / 代理与企业证书）见 [docs/INSTALL_RESTRICTED_NETWORK.md](./docs/INSTALL_RESTRICTED_NETWORK.md)。
 
 <details>
-<summary><b>Linux / Intel Mac / Docker（实验）</b></summary>
+<summary><b>Linux / Intel Mac / Docker</b></summary>
 
 > [!NOTE]
-> **Linux / Intel Mac / Docker（实验）**：离线 runtime 只发布 macOS(arm64) / Windows(x64) 两个 payload。其它平台上
+> **Linux x64** 自 0.56.0 起有官方离线载荷（glibc 2.28+，`install` 照常装完整 runtime）；0.55.0 及更早的发布没有 Linux 载荷，按下面的 JS 引擎 + 网关走。
+> **Intel Mac / Docker / 其它 Linux 架构（实验）**：离线 runtime 只发布 macOS(arm64) / Windows(x64) / Linux(x64) 三个 payload。其它平台上
 > `horosa-skill install` 自 0.50.0 起改装**平台无关的 JS 引擎资产**（`horosa-core-js-v<版本>.tar.gz`，约 7 MB，装到 runtime 根下的 `core-js/`；
 > 需要系统里有 Node.js ≥ 20.10，没有时引擎照装、结果里说明装什么）：八字、六爻、大六壬、河洛、参评、一掌经、塔罗、黄历等本地 JS 技法因此可用；
 > 任何平台都可以用 `install --engine-only` 只装它，`uninstall --engine-only` 只删它。要 Java / chart 服务算的技法（紫微、西占、三式、神数等）
@@ -184,7 +185,7 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > 仓库附带**实验性**的 `horosa-skill/Dockerfile` + `docker-compose.yml`（网关镜像：自带钉版本的 Node 与 JS 引擎，容器内没有离线 runtime，
 > 必须设上面两个变量；绑 0.0.0.0 必须给 `HOROSA_MCP_TOKEN`；以非 root 的 10001 运行，数据在卷 `horosa_skill_data_v2:/data`，
 > compose 只在宿主回环上发布端口。从旧卷迁移：`docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`）；
-> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.54.0/horosa_skill-0.54.0-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
+> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.55.0/horosa_skill-0.55.0-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
 
 </details>
 
@@ -288,7 +289,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | macOS arm64 | ✅ 官方载荷 | 主力平台 |
 | Windows x64 | ✅ 官方载荷 | 见 [Windows 说明](./docs/OFFLINE_RUNTIME_RELEASES.md) |
 | Windows ARM（骁龙本 / Surface 等） | ✅ 自动装 x64 载荷走仿真（自 0.38.0） | Windows 11 的 x64 仿真下 Java / Python / Node 都能起（GitHub `windows-11-arm` 真机 lane 验证）；`install` 报 `runtime.platform_emulated`、`doctor` 报 `emulated: true`（`payload_platform: win32-x64`） |
-| Linux | ⚠️ 无载荷（实验）；JS 引擎可装（自 0.50.0） | `install` 自动只装平台无关的 JS 引擎（需 Node.js ≥ 20.10），本地 JS 技法可用；其余技法走**网关模式**：把 `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` 指向一台受支持的机器 |
+| Linux x64 | ✅ 官方载荷（自 0.56.0；glibc 2.28+） | 从 darwin 种子在 `ubuntu-latest` 派生、`ubuntu-latest` 真机 lane 装起跑过；Ubuntu 20.04+ / Debian 10+ / RHEL 8+ 等。0.55.0 及更早：只装 JS 引擎（需 Node.js ≥ 20.10），其余走网关模式；其它 Linux 架构（arm64 等）同样走网关 |
 | Intel Mac | ❌ 不支持载荷；JS 引擎可装（自 0.50.0） | arm64 载荷**不能**在 Rosetta 下跑（内含 JDK/Python 是原生 arm64）；本轮明确不做 x86_64 载荷。`install` 自动只装 JS 引擎（需 Node.js ≥ 20.10），其余技法走网关模式 |
 
 > [!TIP]
@@ -509,7 +510,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 ```json
 {
-  "ok": true, "tool": "qimen", "version": "0.54.0",
+  "ok": true, "tool": "qimen", "version": "0.55.0",
   "input_normalized": {}, "data": {}, "summary": [],
   "warnings": [], "memory_ref": {}, "error": null
 }
@@ -650,7 +651,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 检查项 | 结果 |
 | --- | --- |
 | 可调用工具 | 119 / 119 `ok=true` |
-| 工程测试 | **8236 / 8236 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 工程测试 | **8253 / 8253 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
 | 未确认参数时强制追问 | 108 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
 | 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
@@ -659,14 +660,14 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | HorosaBench | 125 条基准用例与工具注册表锁步 + 盘面事实忠实性评测（喂错盘 / 诱导复述判红的对抗用例全过） |
 | 本地 memory / report | 每次技法调用写 1 条本地 run 记录 + 1 份 JSON artifact |
 | GitHub CI | Linux 单测 + JS golden 自检 + Windows OpenClaw smoke（**不覆盖跨树上游校验**——那两闸需要上游 checkout，只能在维护机跑 `preflight_release.py`） |
-| Release runtime | macOS (arm64) + Windows (x64) 随每个 release 打包并校验（本仓版本 `v0.54.0`；公开 latest 以 Releases 页为准）——Windows 半从 darwin 种子在托管流水线派生、清单只在两半齐了才上线、三台真机（macOS / Windows x64 / Windows ARM）装起跑过；Windows ARM 自动走 x64 仿真；Intel Mac / Linux 安装时只装平台无关的 JS 引擎资产（自 0.50.0，本地 JS 技法可用），其余技法指向网关模式 |
+| Release runtime | macOS (arm64) + Windows (x64) 随每个 release 打包并校验（本仓版本 `v0.55.0`；公开 latest 以 Releases 页为准）——Windows 半从 darwin 种子在托管流水线派生、清单只在两半齐了才上线、三台真机（macOS / Windows x64 / Windows ARM）装起跑过；Windows ARM 自动走 x64 仿真；Linux（x64，glibc 2.28+）自 0.56.0 起有从种子派生的载荷；Intel Mac / 其它 Linux 架构安装时只装平台无关的 JS 引擎资产（自 0.50.0，本地 JS 技法可用），其余技法指向网关模式 |
 
 第一次 clone 后确认非空壳的最小验证：
 
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8236 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8253 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 
@@ -692,7 +693,7 @@ uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导�
 <details>
 <summary><b>支持哪些系统？</b></summary>
 
-macOS（Apple 芯片）和 Windows（x64）有完整离线 runtime。Linux、Intel Mac 和 Docker 上只装约 7 MB 的 JS 引擎，八字、六爻、大六壬、塔罗、黄历等可用；紫微、西占、三式、神数等要通过 MCP 网关连到一台装了完整 runtime 的机器，见 [快速开始](#快速开始)。
+macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64，glibc 2.28+）有完整离线 runtime。Intel Mac、Docker 和其它 Linux 架构上只装约 7 MB 的 JS 引擎，八字、六爻、大六壬、塔罗、黄历等可用；紫微、西占、三式、神数等要通过 MCP 网关连到一台装了完整 runtime 的机器，见 [快速开始](#快速开始)。
 </details>
 
 <details>
@@ -775,7 +776,7 @@ macOS（Apple 芯片）和 Windows（x64）有完整离线 runtime。Linux、Int
 ## 作者的其他项目
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**：自托管每日新闻助手，每晚读约 400 个信源，早上发带链接的简报到聊天。
-- **星阙 Horosa 工作站**：[Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
+- **星阙 Horosa 工作站**：[Windows](https://github.com/Horace-Maxwell/Horosa-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-MacOS) · [Linux（测试版）](https://github.com/Horace-Maxwell/Horosa-Linux)
 - **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**：从调研到交付的完整界面设计流程
 
 <div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>

@@ -190,14 +190,14 @@ def _manifest_without(tmp_path: Path, platform: str) -> str:
     return manifest.resolve().as_uri()
 
 
-@pytest.mark.parametrize("platform", ["linux-x64", "win32-x64"])
+@pytest.mark.parametrize("platform", ["linux-arm64", "win32-x64"])
 def test_setup_on_a_platform_without_a_payload_writes_the_config_instead_of_dying(
     platform: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """E-12：没有离线载荷可装（Linux 根本没有 / 清单里缺本平台）不是「安装失败」。
+    """E-12：没有离线载荷可装（本平台根本没有 / 清单里缺本平台）不是「安装失败」。
 
     旧实现死在 install，retry_command 原样重复同一次失败，配置一个字没写——用户连网关模式都接不上。
-    linux-x64：平台本就没有载荷，不去下载；win32-x64：平台有载荷但这份清单里没有（发布不全）。
+    linux-arm64：平台本就没有载荷，不去下载（linux-x64 自 v0.56.0 有载荷）；win32-x64：平台有载荷但这份清单里没有（发布不全）。
     """
     monkeypatch.setenv("HOROSA_RUNTIME_PLATFORM", platform)
     config = tmp_path / "mcp.json"
@@ -250,7 +250,7 @@ def test_setup_without_a_local_runtime_still_installs_the_js_engine(
     js_engine.cli_missing 而 setup 报成功。现在装平台无关的 JS 引擎资产（runtime 根下 core-js/），网关配置照写。"""
     monkeypatch.setattr("horosa_skill.surfaces.setup_flow._engine_available", lambda settings: False)
     if mode == "no_payload":
-        monkeypatch.setenv("HOROSA_RUNTIME_PLATFORM", "linux-x64")
+        monkeypatch.setenv("HOROSA_RUNTIME_PLATFORM", "linux-arm64")
     else:
         monkeypatch.setenv("HOROSA_SERVER_ROOT", "http://127.0.0.1:18861")
         monkeypatch.setenv("HOROSA_CHART_SERVER_ROOT", "http://127.0.0.1:18862")
@@ -271,7 +271,7 @@ def test_setup_without_a_local_runtime_still_installs_the_js_engine(
 
 def test_setup_records_an_engine_install_failure_without_failing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("horosa_skill.surfaces.setup_flow._engine_available", lambda settings: False)
-    monkeypatch.setenv("HOROSA_RUNTIME_PLATFORM", "linux-x64")
+    monkeypatch.setenv("HOROSA_RUNTIME_PLATFORM", "linux-arm64")
     config = tmp_path / "mcp.json"
 
     report = _stdout_json(_run("--client", "cursor", "--config", str(config), "--manifest-url", _manifest_without(tmp_path, "linux"),

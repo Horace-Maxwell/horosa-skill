@@ -59,7 +59,8 @@ def test_windows_half_is_derived_from_the_seed_and_verified_before_upload() -> N
         "generate_release_manifest.py",
         "--url-base",
         "verify_runtime_release.py",
-        "--expect-platforms darwin-arm64,win32-x64",
+        # the exact platform set comes from the contract's `since` gates (resolve), not a literal list
+        '--expect-platforms "${{ needs.resolve.outputs.expect_platforms }}"',
         "SHA256SUMS.txt",
         "generate_sbom.py",
         "attest-build-provenance",
@@ -69,6 +70,30 @@ def test_windows_half_is_derived_from_the_seed_and_verified_before_upload() -> N
     assert "runtime-manifest.json" in upload, "the dual manifest reaches the draft only from assemble"
     assert assemble.index("verify_runtime_release.py") < assemble.index("gh release upload"), "verify before upload"
     assert "if: ${{ !inputs.dry_run }}" in assemble, "dry runs never upload"
+
+
+def test_linux_half_is_derived_from_the_seed_on_ubuntu_from_its_since_on() -> None:
+    """v0.56.0: linux-x64 ships like win32-x64 — derived from the seed on a hosted runner, verified, uploaded, attested, and
+    proven by its own matrix lane. A release before the contract's `since` (dry runs of v0.55.0) skips the whole half.
+    Negative controls: drop the `if:` gate → dry runs of old releases fail; drop --linux-archive → the manifest lacks Linux."""
+    resolve = _job(RELEASE, "resolve")
+    assert "release_platforms.json" in resolve and "linux_required=" in resolve and "expect_lanes=" in resolve
+    build = _job(RELEASE, "build-linux")
+    assert "runs-on: ubuntu-latest" in build
+    assert "build_runtime_release_linux.py --seed" in build
+    assert "if: ${{ needs.resolve.outputs.linux_required == 'true' }}" in build
+    assemble = _job(RELEASE, "assemble")
+    assert "needs: [resolve, build-windows, build-linux]" in assemble
+    assert "needs.build-linux.result == 'skipped' && needs.resolve.outputs.linux_required != 'true'" in assemble
+    assert assemble.count("--linux-archive") == 2, "both the manifest and the release verifier see the Linux archive"
+    assert "horosa-runtime-linux-x64-*.tar.gz" in assemble, "SHA256SUMS / the matrix artifact carry the Linux archive"
+    upload = assemble[assemble.index("gh release upload"):]
+    assert '"${LINUX[@]}"' in upload
+    publish = _job(RELEASE, "publish")
+    assert '--expect-lanes "${{ needs.resolve.outputs.expect_lanes }}"' in publish
+    matrix = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "runtime-matrix.yml").read_text(encoding="utf-8")
+    assert "platform: linux-x64" in matrix and "runner: ubuntu-latest" in matrix
+    assert "steps.ships.outputs.ships == 'true'" in matrix, "a release without the payload skips the lane, not fails it"
 
 
 def test_matrix_is_called_between_assemble_and_publish() -> None:
@@ -237,5 +262,5 @@ def test_assemble_rebuilds_the_wheel_from_the_tag_with_runtime_pins() -> None:
     assert assemble.index("generate_release_manifest.py") < pins_at < assemble.index("sha256sum")
     assert 'git worktree add --detach "${RUNNER_TEMP}/tagtree" "${TAG}"' in assemble
     assert "verify_wheel_contents.py --pinned-wheel" in assemble
-    upload = assemble[assemble.index("Upload the Windows half"):]
+    upload = assemble[assemble.index("Upload the Windows (+ Linux) half"):]
     assert 'horosa_skill-${TAG#v}-py3-none-any.whl' in upload

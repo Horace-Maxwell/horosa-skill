@@ -39,7 +39,7 @@
 - 金口诀 routes the same way: all five 流派/盘法 keys default → ken; any non-default → local `buildJinKouData`
   (`compute_sources.jinkou = local_route_buildJinKouData`; `timeBasis` then has no effect and a warning says so).
   地分 defaults to **auto = 占时支**; 贵人 default 0; 十二长生五行 default = day-stem element.
-- 太乙: six 流派 axes via `options.school` (`jishen`/`wenchang`/`keJianChen`/`sanji`/`youshen`/`shijiCoord`), `timeBasis`
+- 太乙: five 流派 axes via `options.school` (`jishen`/`wenchang`/`keJianChen`/`sanji`/`youshen`; `shijiCoord` was retired upstream in v3.16.1 and is ignored with a warning), `timeBasis`
   `direct` (default) / `trueSolar` — the 四柱 follow the chosen basis, like upstream.
 
 ## 奇门遁甲 — 法奇门 overlay sections

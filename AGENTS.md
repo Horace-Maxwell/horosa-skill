@@ -332,6 +332,10 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 `src/vendor/constants/`（32 行 Uranian 子集，没有）。上游的 `'../constants/AstroConst'` 在 vendor 树里
 恰好解析到后者 → 静默 `undefined`。一律 `import_redirect` 钉死。
 ⚠️ 「已 vendored」≠「是当前的」——查依赖要查新模块 import 的**具体符号**，不是查文件在不在。
+🔴 **re-vendor 管不到 skill 自己写的那一层（v0.55.0-dev）。** `fetch*` 在 revendor 时整个剥掉，请求体在 Python 里组：上游给后端请求加键
+（v3.16.1 `fetchTaiyiPan` 的 `pillars` / `clock` / `zone`）不会随 vendor 进来，离线回放也不红（回放键只取选定字段）——每次同步把后端 diff 里
+新读的请求键列一遍，逐个在 skill 的请求组装里找到出处。词表校验锚在 vendored 表上，上游**删掉**的选项值 / 轴会让同一个入参从合法变成报错：
+先查上游读回语义（`shijiCoord` 是「读回忽略」），照做并回报 warning，不让 vendored 词表替调用方做决定。
 🔴 **移植上游函数，连它的入参怎么准备的一起核（v0.54.0-dev）。** 上游取数桥 / 缓存层会给后端回包补键（`preciseCalcBridge.ensureYearGZByLunar`
 补 `yearGZByLunar` 与随日界进位的 `dayBoundaryLunar`），skill 直接把后端回包交给 vendored 引擎就跳过了这一层——奇门阴盘·时间起局在 23 点那一小时
 因此差一局（`tools/qimen.js completeNongliLocalFields` 补齐）。碰到一张镜像表（`_GEO_GNAME` 这类）就**整表**对拍，不只核这次变了的那一项：
@@ -692,7 +696,7 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
    （CI `verify_docs_sync.py` 因缺行而红）；「段补到既有工具 ≠ 新工具」——工具数徽章不动，测试数照更。
    README 的五张图（`docs/assets/readme/*.svg`，明暗两版；架构 / 一次调用是 `readme_dd.py` 画的中英同图，其余分中英）是**生成件**：技法 / 客户端 / 知识库数一变就跑
    `uv run python scripts/gen_readme_diagrams.py`（门类数取自 README.md 的技法分组表，加行进对的组）；不重跑则 `check_readme_diagrams_generated` 红。
-   （v0.54.1）架构 / 一次调用两张按 diagram-design 版式画（`readme_dd.py`：≤ 9 节点、直角连线、标签遮罩离线 8 px、中文 ≥ 12 px）；改图时把它自带的
+   （v0.56.0）架构 / 一次调用两张按 diagram-design 版式画（`readme_dd.py`：≤ 9 节点、直角连线、标签遮罩离线 8 px、中文 ≥ 12 px）；改图时把它自带的
    两个检查脚本（self_check.py / verify_geometry.py，第三方、不进仓）拉到 scratch 跑，但后者不认 16 px 高的中文遮罩——这一条靠 `bilingual_problems` 测试兜。
    社交预览图 `docs/assets/social-preview.png` 与真实盘图 `docs/assets/shot-*.png` 是位图：源在 `docs/assets/src/`（`social.html` 在 COUNT_DOCS 里，数一变改源再跑
    `sh docs/assets/src/render.sh` 重渲，并提醒维护者重新上传社交预览）。用 `gh api markdown` 核 README 渲染时用 `mode: markdown`——`gfm` 是评论模式，软换行变 `<br>`。
@@ -887,6 +891,20 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
   `verify_builder_parity` 逐依赖要求两个 builder 都 `require_path`、三平台 `REQUIRED_ENTRIES` 都列出；JS 工具在 `tools/index.js` 一律按需加载，
   旧 runtime 缺依赖只坏用到它的工具（地名：`place.runtime_outdated`，带升级命令），其余照常加载。
 
+### 6.1 linux-x64 载荷（v0.56.0 起正式发布）
+
+从 darwin 种子派生（同 Windows），三件事不能省：① 启动器用自己的
+`runtime_templates/linux/{start,stop}_horosa_local.sh`（`ss -Hltn`，无 ss 时读 `/proc/net/tcp{,6}`；只杀 `/proc/<pid>/exe` 指向自带
+runtime 的 pid）——mac 启动器的 BSD `netstat -anv` / `stat -f%z` 在 GNU 上静默读错，端口永远「没在听」；② 没有 Linux wheel 的
+sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编（宿主 gcc 会带上构建机的 `GLIBC_2.38`+），`audit_glibc`
+扫全部 ELF（GLIBC ≤ `min_glibc` 2.28 = Node 22 自己的下限、GLIBCXX ≤ 3.4.25）不过就不打包；③ 派生拷贝也要过 180 字符路径闸门
+（`streamlit/.agents` 裁掉）。契约 `release_platforms.json` 的 `min_glibc` 与 builder 的 `GLIBC_FLOOR` 由
+`tests/test_linux_runtime_templates.py` 锁步；Linux 没有 `min_os`（安装器的 min_os 只读 macOS / Windows 版本）。
+本机建：`uv run python scripts/build_runtime_release_linux.py --seed <darwin seed>`（只在 x86_64 Linux 上跑）；新 clone 跑 live 套件前
+先 `cd horosa-core-js && npm ci --omit=dev`，否则一千多条 `ERR_MODULE_NOT_FOUND lunar-javascript` 跟载荷无关。
+新平台的 `since` 只写**还没切版**的版本（合并前 `gh release list`：那一版已有草稿或正式版就往后挪）——#59 写 0.55.0 时 v0.55.0 已在发、
+草稿里没有 Linux，照合会让 release-completeness 红到下一版；ci.yml 的「契约 vs 公开 latest」一步（`sync_windows_release.py --check`）在 PR 上兜公开后的那半。
+
 ## 7. 发布协议（release law）
 
 ### 7.1 版本、README 数字与构建锁步
@@ -940,10 +958,11 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 - **发布 = draft → 托管派生 → 真机矩阵 → [OK] 才转公开（v0.38.0 A5）。** 维护机只做 seed：`scripts/publish_release.sh`
   （payload → **JS 引擎资产** → darwin manifest（本地校验用）→ **SBOM** → MCPB → **wheel** → SHA256SUMS → verify；`--draft` 把 seed / JS 引擎资产 /
   .mcpb / wheel / SBOM 放上 **draft** release，**永不上清单、永不建公开 release**；`--dispatch` 触发 `release-runtime.yml`）。
-  流水线：`resolve`（draft 上有 seed）→ `build-windows`（windows-latest `build_runtime_release_windows.py --seed`）→
+  流水线：`resolve`（draft 上有 seed；按契约 `since` 推出 `expect_platforms` / `expect_lanes`）→ `build-windows`（windows-latest `build_runtime_release_windows.py --seed`）
+  ‖ `build-linux`（v0.56.0 起：ubuntu-latest `build_runtime_release_linux.py --seed`；早于 linux-x64 `since` 的版本跳过）→
   `assemble`（`verify_runtime_python_lock --seed`、双平台清单钉 tag + size + 从 draft 取回的 JS 引擎资产写 `core_js`、`verify_runtime_release --expect-platforms`、
-  SHA256SUMS、SBOM、上 draft、`attest-build-provenance`）→ `matrix`（`runtime-matrix.yml` 三台真机装→起→四引擎→
-  ——三 lane **都阻断**，含 windows-11-arm（dry run #4 全绿后转阻断；`arm_nonblocking=true` 只是单次逃生口）→
+  SHA256SUMS、SBOM、上 draft、`attest-build-provenance`）→ `matrix`（`runtime-matrix.yml` 真机装→起→四引擎→
+  ——darwin / windows-latest / windows-11-arm，v0.56.0 起再加 ubuntu-latest（清单里没有 linux-x64 的老版本该 lane 自跳过）；各 lane **都阻断**，含 windows-11-arm（dry run #4 全绿后转阻断；`arm_nonblocking=true` 只是单次逃生口）→
   `setup` 全部客户端（v0.41.0 起 25 家）+ Claude Code user scope + HTTP 握手 + 挂着客户端不停 + restart/auto 端口→live pytest→停）→ `publish`（`sync_windows_release.py --check --tag vX --draft` 必 `[OK]` →
   `gh release edit --draft=false --latest` → `gh workflow run release-completeness.yml`（GITHUB_TOKEN 产生的 release 事件不触发任何
   workflow，publish job 因此显式 dispatch `release-completeness.yml` 与 release 模式 `runtime-matrix.yml`，PyPI 同理显式 dispatch `publish-pypi.yml --ref <tag>`）→ 再 `--check` 公开 latest）。**清单只在两平台齐了才上到 release**——「缺半」
@@ -1038,7 +1057,8 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
   `--junitxml` 跑一次，交给 `scripts/estimate_lane_budget.py`（v0.51.1-dev）：逐条耗时 × 各 lane 实测倍率（`LANE_SLOWDOWN_VS_MAINTAINER_MAC`，本机 →
   darwin 1.8× / windows-latest 4.1× / windows-11-arm 6.9×，按 v0.51.0 过的那次实测标定）对照预算与 job 超时，超 85% 退出 1，不够先加；
   极圈盘（纬度 ≥66°）引擎每起一次盘 3–10 s，live 用例里别成批起。lane 跑的是从 macOS 录的金标：一律经 `tests/float_tree.py` 的
-  `golden_diff` / `golden_text_diff` / `golden_text_contains` 比——POSIX 逐值（容差 1e-7）、Windows 只比形状（键 / 长度 / 类型；正文去数字后同一组行、
+  `golden_diff` / `golden_text_diff` / `golden_text_contains` 比——只有 macOS 逐值（容差 1e-7；`VALUE_GOLDEN_HOST = sys.platform == "darwin"`），
+  Windows 与 Linux 只比形状（v0.56.0：Linux 载荷 gcc/zig 编的同一份引擎同样差 ~1e-7、时刻差一秒，`os.name != "nt"` 曾把它当成录制主机）（键 / 长度 / 类型；正文去数字后同一组行、
   行序与行内列表项的次序都不论）。Windows 载荷是 MSVC 编的同一份引擎：速度百分比差到 ~4e-6、截到秒的时刻差一秒、近乎并列的行换序，没有哪个容差兜得住；
   值级真相由 darwin lane + 维护者本机守，别在用例里 `==` 全精度、也别为 Windows 调大容差。用例里「vendored 树缺席时退回」的写死值（如 `PD_SYNC_REV_FALLBACK`）lane 上就是真用的值，
   re-vendor 时一并推进（有守卫）。
