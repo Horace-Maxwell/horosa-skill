@@ -1114,7 +1114,7 @@ def check_agent_mirrors_generated() -> None:
 
 
 def check_readme_diagrams_generated() -> None:
-    """README 的五张图（docs/assets/readme/*.svg）是生成件：技法数、MCP 面、客户端数、知识库域数、各门类数都画在图里。
+    """README 的五张图（docs/assets/readme/*.svg；架构 / 一次调用两张中英同图，两份 README 共用）是生成件：技法数、MCP 面、客户端数、知识库域数、各门类数都画在图里。
     加了技法 / 客户端却没重跑生成器，首页图就会和正文对不上——这里按渲染逐字节比对。"""
     spec = _ilu.spec_from_file_location("gen_readme_diagrams", PKG / "scripts" / "gen_readme_diagrams.py")
     module = _ilu.module_from_spec(spec)
@@ -1129,7 +1129,7 @@ def check_readme_diagrams_generated() -> None:
         text = read(ROOT / readme)
         for fig in module.FIGURES:
             for theme in module.THEME_NAMES:
-                name = f"{fig}-{lang}-{theme}.svg"
+                name = module.svg_name(fig, lang, theme)
                 if f"./{module.OUT_REL}/{name}" not in text and f"{raw_prefix}{name}" not in text:
                     err(f"{readme}: does not show {name} (each figure goes in a <picture> with its light and dark file)")
         for line in text.splitlines():

@@ -19,7 +19,7 @@
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
 <img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-<img src="https://img.shields.io/badge/测试-8251_passed-3e7c6f?style=flat-square" alt="8251 passed" />
+<img src="https://img.shields.io/badge/测试-8253_passed-3e7c6f?style=flat-square" alt="8253 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -106,8 +106,8 @@
 ## 架构
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-zh-dark.svg" />
-  <img src="./docs/assets/readme/architecture-zh-light.svg" alt="Horosa Skill 架构图：AI 客户端 → Horosa Skill 本地进程 → 离线 runtime → 本地存储" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-dark.svg" />
+  <img src="./docs/assets/readme/architecture-light.svg" alt="Horosa Skill 架构图（中英对照）：AI 客户端经 MCP 服务或命令行进入本地进程，过澄清闸与调度，由各技法调用离线 runtime（Java 后端、Python 起盘服务、horosa-core-js），每次调用归档到本地存储" width="100%" />
 </picture>
 
 AI 客户端经 MCP（stdio / streamable-http）或 JSON-first CLI 接入 **Horosa Skill（本地进程 · 119 工具 · 澄清闸 · 统一 envelope）**；
@@ -118,8 +118,8 @@ headless JS 层 horosa-core-js（把结果重排成 `aiExport.js` 段结构）�
 ### 一次调用
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-zh-dark.svg" />
-  <img src="./docs/assets/readme/flow-zh-light.svg" alt="一次调用：提问 → 澄清闸 → 本机起盘 → 读盘 → 溯源 → 归档出报告" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-dark.svg" />
+  <img src="./docs/assets/readme/flow-light.svg" alt="一次调用的进程内流程（中英对照）：字段读不懂即结构化拒绝；并入档案、解析地名；设置或事实缺项先问用户、补齐后重调；齐了才本机起盘，产出快照与依据卡并归档，以阅读视图返回" width="100%" />
 </picture>
 
 以「查今年事业，1995-06-03 05:30 上海出生」为例，agent 端的实际序列：
@@ -651,7 +651,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 检查项 | 结果 |
 | --- | --- |
 | 可调用工具 | 119 / 119 `ok=true` |
-| 工程测试 | **8251 / 8251 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 工程测试 | **8253 / 8253 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
 | 未确认参数时强制追问 | 108 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
 | 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
@@ -667,7 +667,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8251 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8253 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 

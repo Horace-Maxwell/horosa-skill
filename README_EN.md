@@ -82,8 +82,8 @@ License: the repo is published under `GNU AGPL-3.0-only` (root [LICENSE](./LICEN
 ## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-en-dark.svg" />
-  <img src="./docs/assets/readme/architecture-en-light.svg" alt="Horosa Skill architecture: AI clients → the local Horosa Skill process → the offline runtime → local storage" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/architecture-dark.svg" />
+  <img src="./docs/assets/readme/architecture-light.svg" alt="Horosa Skill architecture (English and Chinese): AI clients reach the local process through the MCP server or the CLI, pass the clarification gate and dispatch, and the techniques compute on the offline runtime (Java backend, Python chart service, horosa-core-js); every run is archived to local storage" width="100%" />
 </picture>
 
 AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to the **local Horosa Skill process**, which gates every call, dispatches it, attaches a provenance card and renders reports. It computes on the offline runtime — the Java backend (lunar calendar / BaZi / Zi Wei / Da Liu Ren), the Python chart service (Western charts, the `ken` Three Styles engines, the kentang Shen Shu engines) and the headless JS layer `horosa-core-js` (re-laid into `aiExport.js` sections) — and writes each run to local SQLite + JSON. Upstream Horosa syncs into this repo one way; the runtime ships through GitHub Releases.
@@ -91,8 +91,8 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 ### The life of one call
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-en-dark.svg" />
-  <img src="./docs/assets/readme/flow-en-light.svg" alt="One call: ask → clarification gate → local compute → read the snapshot → provenance → archive and report" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/flow-dark.svg" />
+  <img src="./docs/assets/readme/flow-light.svg" alt="One call inside the process (English and Chinese): unreadable fields get a structured refusal; the profile and place are merged; a missing setting or fact goes back to the user and the call is retried; only then does it compute locally, produce the snapshot and provenance card, archive the run and return a reading view" width="100%" />
 </picture>
 
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
@@ -136,7 +136,7 @@ Local end-to-end signals:
 | Check | Result |
 | --- | --- |
 | Callable tools | `119 / 119 ok=true` |
-| Engineering tests | `8251 / 8251 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
+| Engineering tests | `8253 / 8253 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
 | Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
@@ -670,7 +670,7 @@ cd horosa-skill
 uv sync
 uv run horosa-skill install
 uv run horosa-skill doctor                              # expect issues: []
-uv run pytest -q                                        # 8251 passed; live integration tests auto-skip when services are down
+uv run pytest -q                                        # 8253 passed; live integration tests auto-skip when services are down
 uv run python scripts/run_benchmark.py                  # HorosaBench: registry-locked cases + dispatch / export parity / knowledge
 uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export / persist / retrieve / dispatch
 ```
