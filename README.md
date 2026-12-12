@@ -776,7 +776,7 @@ macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64
 ## 作者的其他项目
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**：自托管每日新闻助手，每晚读约 400 个信源，早上发带链接的简报到聊天。
-- **星阙 Horosa 工作站**：[Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
+- **星阙 Horosa 工作站**：[Windows](https://github.com/Horace-Maxwell/Horosa-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-MacOS) · [Linux（测试版）](https://github.com/Horace-Maxwell/Horosa-Linux)
 - **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**：从调研到交付的完整界面设计流程
 
 <div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>

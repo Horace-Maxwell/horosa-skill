@@ -747,7 +747,7 @@ Issues, ideas in [Discussions](https://github.com/Horace-Maxwell/horosa-skill/di
 ## More from the author
 
 - **[FactPack](https://github.com/Horace-Maxwell/factpack)**: a self-hosted daily briefing agent that reads ~400 sources overnight and messages you one short, checked brief with links each morning.
-- **Horosa 星阙 desktop workstation**: [Windows](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS)
+- **Horosa 星阙 desktop workstation**: [Windows](https://github.com/Horace-Maxwell/Horosa-Windows) · [Mac](https://github.com/Horace-Maxwell/Horosa-MacOS) · [Linux (beta)](https://github.com/Horace-Maxwell/Horosa-Linux)
 - **[UI-Studio](https://github.com/Horace-Maxwell/UI-Studio)**: the whole UI and UX process for coding agents, with checks you can verify
 
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
