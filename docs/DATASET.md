@@ -45,6 +45,12 @@ Files are `year=<YYYY>.jsonl.gz`, one JSON record per line.
 
 It holds no people. No birth data of any real person is in these files.
 
+## License
+
+The dataset is released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): use it for anything,
+commercial use included, and credit "Horosa (星阙) / horosa-skill". The generator and the engine stay under the
+repository's AGPL-3.0.
+
 ## Rebuild it
 
 ```bash
@@ -56,6 +62,12 @@ uv run python scripts/gen_chart_dataset.py ziwei_birth --start 1900 --end 2099 -
 ```
 
 A rerun skips the years already written, so an interrupted run picks up where it stopped.
+Slots that failed are listed in `<technique>/failures.jsonl`; `--repair` re-casts just those into their year files and leaves
+only what still fails (connection errors are retried three times on the way; an engine refusal is not).
+
+```bash
+uv run python scripts/gen_chart_dataset.py ziwei_birth --out ../dataset --repair
+```
 
 ## 中文说明
 
@@ -66,3 +78,5 @@ A rerun skips the years already written, so an interrupted run picks up where it
   取中点是为了离时辰边界一小时，均时差（最多约 16 分钟）不会把盘推进邻近时辰。设置用星阙缺省：真太阳时、晚子时归次日。
 - **用途**：逐盘对照别家排盘；全历统计（格局出现频率、五行局分布）；训练或评测「读盘」的模型——模型只负责读，不负责算。
 - **不含任何真人**：没有任何人的出生资料。
+- **补跑**：失败的盘记在 `<技法>/failures.jsonl`；`--repair` 只重排这些、并回对应年份文件，仍失败的留在清单里（连接错误途中自动重试三次，引擎拒算不重试）。
+- **许可证**：数据集用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)——随便用、可商用，注明出自「星阙 / horosa-skill」即可；生成脚本与引擎仍是本仓的 AGPL-3.0。
