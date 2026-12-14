@@ -190,8 +190,11 @@ def enabled() -> bool:
     return os.environ.get("HOROSA_APP_CHARTS", "1").strip().lower() not in {"0", "false", "off", "no"}
 
 
-def plan(tool_name: str, data: Any, figures: list[dict[str, Any]]) -> list[tuple[int, dict[str, Any]]]:
-    """(规格序号, Node 请求) 列表：哪几张图可以换成 app 的画法、喂什么数据。"""
+def plan(
+    tool_name: str, data: Any, figures: list[dict[str, Any]], *, subject_name: str | None = None
+) -> list[tuple[int, dict[str, Any]]]:
+    """(规格序号, Node 请求) 列表：哪几张图可以换成 app 的画法、喂什么数据。
+    `subject_name`：命主姓名（入参 name）。紫微中宫照 app 印「姓名：…」，app 页面从 fields.name 取，没给才印「匿名」。"""
     if not isinstance(data, dict):
         return []
     source = data["base"] if data.get("pan_moment") and isinstance(data.get("base"), dict) else data
@@ -237,7 +240,10 @@ def plan(tool_name: str, data: Any, figures: list[dict[str, Any]]) -> list[tuple
             requests.append((index, {"kind": "india_south", "data": {"chartObj": {"chart": source["chart"]}, "chartnum": chartnum,
                                                                     "lagnaRef": params.get("indiaLagnaRef") or "asc"}, "options": {}}))
         elif kind == "grid12" and tool_name in _ZIWEI_TOOLS and isinstance(source.get("chart"), dict):
-            requests.append((index, {"kind": "ziwei", "data": {"chart": source["chart"]}, "options": {"size": 780}}))
+            ziwei_data: dict[str, Any] = {"chart": source["chart"]}
+            if subject_name:
+                ziwei_data["name"] = subject_name
+            requests.append((index, {"kind": "ziwei", "data": ziwei_data, "options": {"size": 780}}))
         elif kind == "app" and spec.get("app_kind") in _APP_ONLY_PAYLOADS:
             payload = _APP_ONLY_PAYLOADS[spec["app_kind"]](source)
             if payload is not None:
@@ -276,12 +282,13 @@ def plan(tool_name: str, data: Any, figures: list[dict[str, Any]]) -> list[tuple
 
 
 def attach_app_svgs(
-    figures: list[dict[str, Any]], tool_name: str, data: Any, client: Any, *, undrawn: list[dict[str, Any]] | None = None
+    figures: list[dict[str, Any]], tool_name: str, data: Any, client: Any, *, undrawn: list[dict[str, Any]] | None = None,
+    subject_name: str | None = None,
 ) -> list[dict[str, Any]]:
     """给能换的规格配上 app 原版 SVG（`app_svg`），其余标 `renderer: builtin` + 原因。返回新列表，不改入参。
     `undrawn`：调用方给一个列表，这里把「只有 app 画得出、这次没画成而整张不出」的规格放进去（报告据此写明少了哪张）。"""
     out = [dict(spec) for spec in figures]
-    requests = plan(tool_name, data, out) if enabled() else []
+    requests = plan(tool_name, data, out, subject_name=subject_name) if enabled() else []
     for spec in out:
         spec.setdefault("renderer", "builtin")
     if not requests:
