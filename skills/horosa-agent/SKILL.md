@@ -175,6 +175,21 @@ The continuation returns only the text: `result.export_snapshot.export_text` (pl
 `"titles"` (index only, ~4 KB), `"full"` (the raw engine tree; only when you need a raw field — over the result
 budget it returns a key `directory` with sizes: call again with `response_path:"data.bazi.fourColumns"`). Never conclude from `titles` alone.
 
+### Reading responsibly
+
+- **Tie every claim to the chart.** Name the factor it rests on (the `[段名]` and the star, palace, pillar or
+  aspect). A sentence that would fit anyone ("you are sensitive but strong inside") is not a reading; leave it out.
+  Where the chart points both ways, say so instead of picking the flattering side.
+- **A tradition's view, not a certainty.** Present conclusions as what this technique says, with the settings
+  that produced them; never as fixed fate, and never as a reason to give up a choice.
+- **No date of death, no fatal diagnosis.** Do not predict when a real person will die or that they will fall
+  gravely ill. A section such as `[寿命格局]` can be explained as the tradition's method, not as a forecast.
+  Health, legal and money questions: say what the chart describes, then point to a doctor, lawyer or adviser;
+  never replace their advice or tell the user to stop a treatment.
+- **Crisis signals come first.** If the user mentions wanting to die, hurting themselves or someone else, or
+  being in danger, stop the reading. Respond to the person, encourage them to contact local emergency services
+  or a crisis line now, and do not interpret any chart as confirming the danger.
+
 ## 6. When a call is refused (`ok: false`)
 
 Read `code`, then `details.agent_recovery` (`prompt_to_user`, `must_ask_user`, `fix_fields`, `example_payload`).
