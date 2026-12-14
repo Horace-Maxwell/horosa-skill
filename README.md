@@ -1,6 +1,6 @@
 <a name="readme-top"></a>
 
-**简体中文** · [English](./README_EN.md)
+**简体中文** · [English](./README_EN.md) · [繁體中文](./README_ZH_HANT.md) · [日本語](./README_JA.md) · [한국어](./README_KO.md) · [Tiếng Việt](./README_VI.md)
 
 <div align="center">
 
@@ -19,7 +19,7 @@
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
 <img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-<img src="https://img.shields.io/badge/测试-8257_passed-3e7c6f?style=flat-square" alt="8257 passed" />
+<img src="https://img.shields.io/badge/测试-8276_passed-3e7c6f?style=flat-square" alt="8276 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -38,7 +38,11 @@
 /plugin install horosa@horosa-skill
 ```
 
-**其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+**只装技能 / Skill only**（Codex、Cursor、Gemini CLI 等读 skills 的 agent 通用）：`npx skills add Horace-Maxwell/horosa-skill`。技能只教 AI 怎么调；技法本身还要装下面的 MCP。
+
+**让 AI 替你装**：把这句话贴给你正在用的 AI——「请按 https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt 帮我安装 Horosa Skill」。
+
+**其他客户端 / Other clients**：Codex、Cursor、Claude Desktop、Open WebUI 等见 [快速开始](#快速开始) · 不想安装： [ChatGPT 托管版](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) · 远程 MCP `https://mcp.horosa.org/mcp`
 
 ---
 
@@ -68,7 +72,7 @@
 > 它不是又造一个简化占算器，而是把星阙已有的本地算法、星历与导出协议，整理成一层**适合 GitHub 分发、适合 AI 调用、适合长期本地管理**的接口。桌面端算出来是什么，这里就是什么——而且每个结论都能回答「这盘怎么来的」。
 
 > [!TIP]
-> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。完整 119 技法、本地记忆和报告导出仍需安装本仓。
+> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。其他支持远程 MCP（Streamable HTTP）的客户端也能直接连同一个服务：地址填 `https://mcp.horosa.org/mcp`，不用装任何东西。完整 119 技法、本地记忆和报告导出仍需安装本仓。
 
 ## 截图
 
@@ -80,6 +84,20 @@
 </table>
 
 <sub>两张图都由 `horosa_report_render {style: "chart"}` 直接从引擎结果生成，没有 AI 参与；输入是项目自带的虚构样例（命主「匿名」）。</sub>
+
+### 名人示例：爱因斯坦，一份出生资料，三种体系
+
+同一个时刻（1879-03-14 11:30 地方时，德国乌尔姆），本地引擎一次排出西洋星盘、八字、紫微斗数三张盘：
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-chart.png" alt="爱因斯坦的西洋本命盘" width="100%" /><br/><sub>西洋本命盘：太阳双鱼 23°30′ 在十宫，月亮射手 14°31′，上升巨蟹 11°38′</sub></td>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-bazi.png" alt="爱因斯坦的八字命盘" width="100%" /><br/><sub>八字：己卯 丁卯 丙申 甲午，日主丙火，身强</sub></td>
+    <td width="34%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-ziwei.png" alt="爱因斯坦的紫微斗数命盘" width="100%" /><br/><sub>紫微斗数：命宫癸酉，紫微、贪狼同宫，金四局</sub></td>
+  </tr>
+</table>
+
+<sub>出生资料：[Astro-Databank](https://www.astro.com/astro-databank/Einstein,_Albert)（Rodden 评级 AA），随包名人库 `horosa_astro_astrodata` 可直接查到。三张盘都是 `horosa_report_render {style: "chart"}` 的原样输出，没有 AI 参与；图下文字取自引擎结果。仅作排盘演示，不构成对任何人的论断。</sub>
 
 <details>
 <summary><b>完整特性清单</b></summary>
@@ -651,7 +669,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 检查项 | 结果 |
 | --- | --- |
 | 可调用工具 | 119 / 119 `ok=true` |
-| 工程测试 | **8257 / 8257 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 工程测试 | **8276 / 8276 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
 | 未确认参数时强制追问 | 108 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
 | 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
@@ -667,7 +685,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8257 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8276 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 
@@ -737,6 +755,7 @@ macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64
 | [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md) | 推运类导出的逐段审计方法 |
 | [`docs/OPERATIONS.md`](./docs/OPERATIONS.md) · [`docs/EVALUATION.md`](./docs/EVALUATION.md) | 运维 · 评测体系（HorosaBench / 忠实性） |
 | [`docs/OFFLINE_RUNTIME_RELEASES.md`](./docs/OFFLINE_RUNTIME_RELEASES.md) | 离线 runtime 打包与发布 |
+| [`docs/DATASET.md`](./docs/DATASET.md) | 公开盘面数据集：1900–2099 每个时辰的八字、紫微盘，全部引擎算出；[Hugging Face 下载](https://huggingface.co/datasets/Horace-Maxwell/horosa-chart-dataset) |
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | 逐版本经验台账 · 领域名词表 |
 | [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | AI 客户端行为策略源 · Agent 总规则与路由 |
 

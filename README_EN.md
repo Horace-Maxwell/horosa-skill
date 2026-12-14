@@ -1,6 +1,6 @@
 <a name="readme-top"></a>
 
-[简体中文](./README.md) · **English**
+[简体中文](./README.md) · **English** · [繁體中文](./README_ZH_HANT.md) · [日本語](./README_JA.md) · [한국어](./README_KO.md) · [Tiếng Việt](./README_VI.md)
 
 <div align="center">
 
@@ -38,14 +38,18 @@
 /plugin install horosa@horosa-skill
 ```
 
-**Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)
+**Skill only / 只装技能** (any agent that reads skills: Codex, Cursor, Gemini CLI …): `npx skills add Horace-Maxwell/horosa-skill`. The skill teaches the AI how to call the tools; the techniques themselves still need the MCP install below.
+
+**Let your AI install it**: paste this to the AI you are using: "Install Horosa Skill for me by following https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/llms.txt".
+
+**Other clients / 其他客户端**: Codex, Cursor, Claude Desktop, Open WebUI and more: see [Quick start](#quick-start) · No install: [ChatGPT hosted plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b) · remote MCP `https://mcp.horosa.org/mcp`
 
 ---
 
 Clone the repo, install the offline runtime once, and let Claude, Codex, Open WebUI, OpenClaw, etc. call <strong>119</strong> real techniques on your own machine — Western natal / predictive / horary / electional, BaZi / Zi Wei / Da Liu Ren / the Three Styles, and all <strong>14 Shen Shu</strong> systems — read the full Horosa AI-export protocol, return stable structured output, and persist every analysis as a retrievable local record. Every answer ships with a deterministic provenance card, a cited methodology knowledge base, a chart-fact faithfulness evaluator, and a multi-technique synthesis contract. Works offline, value-for-value identical to the Horosa desktop app.
 
 > [!TIP]
-> **Don't want to install anything?** Use the hosted version in ChatGPT: [Horosa 星阙 plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b). Free, no sign-up, anonymous; inputs and results are never written to disk. It carries 23 common calculation tools ([service source](https://github.com/Horace-Maxwell/horosa-public-service)). The full 119 techniques, local memory and report export still need this repo.
+> **Don't want to install anything?** Use the hosted version in ChatGPT: [Horosa 星阙 plugin](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b). Free, no sign-up, anonymous; inputs and results are never written to disk. It carries 23 common calculation tools ([service source](https://github.com/Horace-Maxwell/horosa-public-service)). Any other client that speaks remote MCP (Streamable HTTP) can use the same service: add `https://mcp.horosa.org/mcp` as the server URL, nothing to install. The full 119 techniques, local memory and report export still need this repo.
 
 ---
 
@@ -59,6 +63,20 @@ Clone the repo, install the offline runtime once, and let Claude, Codex, Open We
 </table>
 
 <sub>Both figures come straight from engine results via `horosa_report_render {style: "chart"}`, with no AI in the loop; the input is the project's own fictional sample (subject "匿名", anonymous).</sub>
+
+### A famous chart: Albert Einstein, one birth record, three systems
+
+From one moment (1879-03-14 11:30 local mean time, Ulm, Germany), the local engine casts a Western natal chart, a BaZi chart and a Zi Wei Dou Shu chart:
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-chart.png" alt="Albert Einstein's Western natal chart" width="100%" /><br/><sub>Western natal chart: Sun 23°30′ Pisces in the 10th house, Moon 14°31′ Sagittarius, Ascendant 11°38′ Cancer</sub></td>
+    <td width="33%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-bazi.png" alt="Albert Einstein's BaZi chart" width="100%" /><br/><sub>BaZi: 己卯 丁卯 丙申 甲午, Day Master 丙 Fire, strong</sub></td>
+    <td width="34%" align="center" valign="top"><img src="./docs/assets/showcase-einstein-ziwei.png" alt="Albert Einstein's Zi Wei Dou Shu chart" width="100%" /><br/><sub>Zi Wei Dou Shu: Life Palace 癸酉 holding 紫微 and 贪狼, Metal-4 bureau</sub></td>
+  </tr>
+</table>
+
+<sub>Birth data: [Astro-Databank](https://www.astro.com/astro-databank/Einstein,_Albert) (Rodden rating AA), also in the bundled celebrity library `horosa_astro_astrodata`. All three figures are unedited `horosa_report_render {style: "chart"}` output with no AI in the loop; the captions come from the engine results. A charting demonstration only, not a judgement about anyone.</sub>
 
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
 
@@ -107,6 +125,7 @@ AI clients connect over MCP (stdio / streamable-http) or the JSON-first CLI to t
 | [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md) | Section-by-section audit method for predictive exports |
 | [`docs/OPERATIONS.md`](./docs/OPERATIONS.md) · [`docs/EVALUATION.md`](./docs/EVALUATION.md) | Operations · evaluation (HorosaBench / faithfulness) |
 | [`docs/OFFLINE_RUNTIME_RELEASES.md`](./docs/OFFLINE_RUNTIME_RELEASES.md) | Offline runtime packaging & release |
+| [`docs/DATASET.md`](./docs/DATASET.md) | Open chart dataset: every 时辰 from 1900 to 2099, 八字 and 紫微, all cast by the engine; [download on Hugging Face](https://huggingface.co/datasets/Horace-Maxwell/horosa-chart-dataset) |
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | Append-only lessons ledger · domain glossary |
 | [`server.json`](./server.json) · [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | MCP metadata · the single policy source for AI clients (with references/ sheets) · agent rules-of-record (iron laws / compute model / packaging & release law / symptom table) |
 
@@ -136,7 +155,7 @@ Local end-to-end signals:
 | Check | Result |
 | --- | --- |
 | Callable tools | `119 / 119 ok=true` |
-| Engineering tests | `8257 / 8257 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
+| Engineering tests | `8276 / 8276 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
 | Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
@@ -670,7 +689,7 @@ cd horosa-skill
 uv sync
 uv run horosa-skill install
 uv run horosa-skill doctor                              # expect issues: []
-uv run pytest -q                                        # 8257 passed; live integration tests auto-skip when services are down
+uv run pytest -q                                        # 8276 passed; live integration tests auto-skip when services are down
 uv run python scripts/run_benchmark.py                  # HorosaBench: registry-locked cases + dispatch / export parity / knowledge
 uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export / persist / retrieve / dispatch
 ```

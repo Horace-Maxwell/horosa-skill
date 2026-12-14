@@ -25,7 +25,9 @@ export function renderZiwei(data, options = {}) {
     // 中宫档位是 app 的用户偏好（ZiWeiHelper.zwCenterContent 读 localStorage）：报告要把中宫信息直接印出来 = full。
     localStorage.setItem('ziweiCenterContent', options.center || 'full');
     const zw = new ZWChart(id, null, {}, tipId, () => {}, () => {});
-    zw.fields = {};
+    // 中宫「姓名：」读 fields.name.value（app 的 ZWCenterHouse），没给 = app 自己印「匿名」
+    const name = data && typeof data.name === 'string' && data.name.trim();
+    zw.fields = name ? { name: { value: name } } : {};
     zw.rules = { ZWRules: { RuleHouses: {}, RuleStars: {}, RuleSihua: {} } };
     const value = JSON.parse(JSON.stringify(chart));
     value.lon = compassToDecimal(value.lon, 'e', 'w');

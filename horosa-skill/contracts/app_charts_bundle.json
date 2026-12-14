@@ -2,8 +2,8 @@
   "_comment": "Provenance of horosa-core-js/dist/app-charts.cjs. Rebuild: node horosa-core-js/app-charts/build.mjs --source-root <Horosa-Public>; --check verifies.",
   "upstream_commit": "6fd9f43014bc82d2ea3fc35f2af4fd4578155a4e",
   "esbuild": "0.25.0",
-  "bundle_sha256": "6927352f191eeffaae298f43633952201dd0c0e4419c0a5788a1da2d9c29da21",
-  "bundle_bytes": 5646892,
+  "bundle_sha256": "5dcff904267b005b8d94d96063fd45bfe913e3e612ebeeb74c80615108717447",
+  "bundle_bytes": 5646955,
   "kinds": [
     "natal_wheel",
     "bi_wheel",

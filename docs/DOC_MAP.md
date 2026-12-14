@@ -10,6 +10,8 @@
 | `AGENTS.md` | 全部 agent / 维护者的现行规则（§0–§12） | 每条教训（LESSONS → 蒸馏）、每次发布的 compaction gate | `check_lessons_distilled`、`check_links`、`check_conflict_markers` |
 | `README.md` | 中文用户首页：能力、安装、客户端矩阵、平台表、状态 | 版本 / 工具数 / 测试数 / 客户端或平台事实变化 | `check_versions`、`check_tool_coverage`、`check_test_count_*`、`check_platform_table`、`check_client_matrix_connectors`、`check_docker_claims`、`check_knowledge_counts`、`check_group_headers`、`check_export_contract_versions`、`check_gate_counts`（v0.40.0 三把新锁）、`check_readme_diagrams_generated` |
 | `README_EN.md` | 英文首页（与中文覆盖同一组事实，章节组织不同） | 同上 | 同上 + `check_readme_diagrams_generated`（五张图明暗两版都要挂上） |
+| `README_ZH_HANT.md` · `README_JA.md` · `README_KO.md` · `README_VI.md` | 繁中 / 日 / 韩 / 越 精简首页：是什么、怎么装、AI 入口、授权；完整内容指回中英两份 | 技法数变化；安装命令 / 客户端名单 / 托管插件变化；新增语言 | `check_counted_claims`（技法数）、`check_readme_languages`（六份互链、精简版不钉版本号）、`check_links` |
+| `llms.txt` | 给大模型读的索引（llmstxt.org 格式）：调用铁律、安装、契约文档链接 | 铁律 / 安装方式 / 契约文档路径变化 | `check_counted_claims`（技法数）、`check_readme_languages`（链到的仓内文件必须存在） |
 | `docs/assets/readme/*.svg` | README 的五张图（封面 / 架构 / 一次调用 / 技法图谱 / 仓库结构）× 明暗（**生成件**）：封面、技法图谱、仓库结构分中英两版，抬头内嵌官方图标；架构与一次调用是 diagram-design 版式的中英同图（`readme_dd.py`），两份 README 与 `docs/ARCHITECTURE.md` 共用 | 技法 / 客户端 / 知识库数变化、架构或目录变化：改 `scripts/gen_readme_diagrams.py` 后重跑 | `check_readme_diagrams_generated`（按渲染逐字节比对） |
 | `docs/assets/brand/horosa-icon-{256,96}.png` | 星阙官方 app 图标（取自星阙开源仓 `Horosa_Desktop_Installer/web/horosa-icon.png`，只缩放未改动） | 上游换图标时重新缩放并重渲 README 图 | `tests/test_readme_diagrams.py`（封面与 README 页脚必须用它） |
 | `README.zh-CN.md` | 简短中文指针 | 极少 | `check_links` |
@@ -17,6 +19,7 @@
 | `docs/DOC_MAP.md` | 本表 | 新增 / 删除任何指导性文档 | `check_doc_map` |
 | `docs/GLOSSARY.md` | 领域名词 | 新名词进入规则 | `check_links`、人工 |
 | `docs/OPERATIONS.md` | 维护者 runbook：验证、live、发布、事故、会话交接 | 脚本 / 流水线 / 流程变化 | `check_links`、`check_stale_claims`；命令真值靠 `run_ci_gates.py` |
+| `docs/DATASET.md` | 公开盘面数据集的说明卡（中英）：网格、排法、字段、重建命令；发到 Hugging Face 时当数据集首页 | 生成脚本 `scripts/gen_chart_dataset.py` 的网格 / 字段 / 设置变化 | `check_links`、`tests/test_gen_chart_dataset.py`（字段只抄引擎、网格取时辰中点） |
 | `docs/OFFLINE_RUNTIME_RELEASES.md` | 离线 runtime 发布形态与契约 | 载荷平台 / 清单字段 / 发布流变化 | `check_platform_table`（间接）、`check_links` |
 | `docs/INSTALL_RESTRICTED_NETWORK.md` | 受限网络安装 | 版本 / 资产名变化 | `check_pinned_install_commands`、`bump_version.py` |
 | `docs/ENV_VARS.md` | 全部 `HOROSA_*` 环境变量（档位 + 一句话说明）；**生成件** | 注册表（`config.ENV_FLAG_REGISTRY`）或说明（`env_docs.ENV_FLAG_DOCS`）变化：改源后跑 `scripts/gen_env_reference.py` | `tests/test_env_reference.py`（按渲染逐字节比对；注册表每个变量必须有说明；用户文档里只许出现登记过的变量名） |

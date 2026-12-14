@@ -86,6 +86,11 @@ How the server read each value is written in `summary` / `warnings` (e.g. "地�
   charts refuse it (`tool.time_is_shichen`, the error gives its clock span): the user picks the clock time. If the
   user chooses a time ("use noon"), send it, write that choice in `clarification_notes`, and say in your answer
   that hour-dependent parts are uncertain.
+- **Narrowing an unknown hour.** If the user wants to find their hour, offer it; do not pick one yourself. For
+  八字 / 紫微 cast once per candidate 时辰 (`time: "子时"` … `"亥时"`; skip hours the user rules out), list only
+  what changes (时柱 / 命宫 and its stars), then ask two or three questions whose answers differ between the
+  candidates (dated events, siblings, build) and drop the ones that do not fit. With dated events, `india_rectify`
+  ranks clock times and `germany` with `rectifyEvents` previews them. The user decides; say which hour you used.
 - **Zone vs daylight saving.** With `place` and no `zone`, the zone comes from the place and the date (China
   used +09:00 in summers 1986–1991; the USA / Europe shift every year). An explicit `zone` offset is used **as
   given**, even if it contradicts the place and date. So: pass `place` and leave `zone` out. An IANA name
@@ -169,6 +174,21 @@ The continuation returns only the text: `result.export_snapshot.export_text` (pl
 `response_sections` takes section titles or index numbers (`["9"]`). `response_view` changes the shape (same call or `horosa_memory_show`): `"sections"` (text per section),
 `"titles"` (index only, ~4 KB), `"full"` (the raw engine tree; only when you need a raw field — over the result
 budget it returns a key `directory` with sizes: call again with `response_path:"data.bazi.fourColumns"`). Never conclude from `titles` alone.
+
+### Reading responsibly
+
+- **Tie every claim to the chart.** Name the factor it rests on (the `[段名]` and the star, palace, pillar or
+  aspect). A sentence that would fit anyone ("you are sensitive but strong inside") is not a reading; leave it out.
+  Where the chart points both ways, say so instead of picking the flattering side.
+- **A tradition's view, not a certainty.** Present conclusions as what this technique says, with the settings
+  that produced them; never as fixed fate, and never as a reason to give up a choice.
+- **No date of death, no fatal diagnosis.** Do not predict when a real person will die or that they will fall
+  gravely ill. A section such as `[寿命格局]` can be explained as the tradition's method, not as a forecast.
+  Health, legal and money questions: say what the chart describes, then point to a doctor, lawyer or adviser;
+  never replace their advice or tell the user to stop a treatment.
+- **Crisis signals come first.** If the user mentions wanting to die, hurting themselves or someone else, or
+  being in danger, stop the reading. Respond to the person, encourage them to contact local emergency services
+  or a crisis line now, and do not interpret any chart as confirming the danger.
 
 ## 6. When a call is refused (`ok: false`)
 
