@@ -108,11 +108,12 @@ py_pid="$(cd "${ROOT}" && launch_detached "${PY_LOG}" env \
 printf '%s\n' "${py_pid}" >"${PY_PID_FILE}"
 
 # JVM flags mirror the seed's macOS launcher (UTF-8 pinned: Temurin 17 is pre-JEP-400; loopback bind; no Redis).
+# Both Redis caches off (paramhash + cachehelper comm cache): with a Redis on 6379 the backend would otherwise cache every result.
 java_pid="$(cd "${ROOT}" && launch_detached "${JAVA_LOG}" "${JAVA_BIN}" \
   -XX:-UsePerfData -Dlog4j2.disableJmx=true -Dorg.springframework.boot.logging.LoggingSystem=none \
   -Djava.net.useSystemProxies=true "-Dhttp.nonProxyHosts=localhost|127.*|[::1]" "-DsocksNonProxyHosts=localhost|127.*|[::1]" \
   "-Dhorosa.runtime.root=${ROOT}" -Duser.language=zh -Duser.country=CN -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 \
-  -Dparamhash.cache.redis.enable=false -Dhorosa.cache.lazyinit=true \
+  -Dparamhash.cache.redis.enable=false -Dcachehelper.needcache=false -Dhorosa.cache.lazyinit=true \
   -jar "${JAR_PATH}" \
   --server.port="${BACKEND_PORT}" --server.address=127.0.0.1 \
   --astrosrv="http://127.0.0.1:${CHART_PORT}" --mongodb.ip=127.0.0.1 --redis.ip=127.0.0.1 \
