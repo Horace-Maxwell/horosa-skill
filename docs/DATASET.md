@@ -2,6 +2,8 @@
 
 [中文说明在下面](#中文说明)
 
+**Download**: [Hugging Face — Horace-Maxwell/horosa-chart-dataset](https://huggingface.co/datasets/Horace-Maxwell/horosa-chart-dataset) (two subsets, `bazi_birth` and `ziwei_birth`; about 1.8 GB).
+
 Two tables of charts cast by the Horosa engine (the same code the MCP server and CLI run), one row per
 date × 时辰 × gender:
 
@@ -70,6 +72,8 @@ uv run python scripts/gen_chart_dataset.py ziwei_birth --out ../dataset --repair
 ```
 
 ## 中文说明
+
+**下载**：[Hugging Face — Horace-Maxwell/horosa-chart-dataset](https://huggingface.co/datasets/Horace-Maxwell/horosa-chart-dataset)（`bazi_birth`、`ziwei_birth` 两个子集，约 1.8 GB）。
 
 两张表：每一天（1900-01-01 至 2099-12-31）× 十二时辰 × 男女，用星阙引擎排出的八字盘和紫微盘，每张表 73,049 天 × 12 时辰 × 2 = 1,753,176 行。
 

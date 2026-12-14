@@ -755,7 +755,7 @@ macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64
 | [`docs/EXPORT_AUDIT_GUIDE.md`](./docs/EXPORT_AUDIT_GUIDE.md) | 推运类导出的逐段审计方法 |
 | [`docs/OPERATIONS.md`](./docs/OPERATIONS.md) · [`docs/EVALUATION.md`](./docs/EVALUATION.md) | 运维 · 评测体系（HorosaBench / 忠实性） |
 | [`docs/OFFLINE_RUNTIME_RELEASES.md`](./docs/OFFLINE_RUNTIME_RELEASES.md) | 离线 runtime 打包与发布 |
-| [`docs/DATASET.md`](./docs/DATASET.md) | 公开盘面数据集：1900–2099 每个时辰的八字、紫微盘，全部引擎算出 |
+| [`docs/DATASET.md`](./docs/DATASET.md) | 公开盘面数据集：1900–2099 每个时辰的八字、紫微盘，全部引擎算出；[Hugging Face 下载](https://huggingface.co/datasets/Horace-Maxwell/horosa-chart-dataset) |
 | [`docs/LESSONS.md`](./docs/LESSONS.md) · [`docs/GLOSSARY.md`](./docs/GLOSSARY.md) | 逐版本经验台账 · 领域名词表 |
 | [`skills/horosa-agent/SKILL.md`](./skills/horosa-agent/SKILL.md) · [`AGENTS.md`](./AGENTS.md) | AI 客户端行为策略源 · Agent 总规则与路由 |
 
