@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.56.0-dev (2026-12-11) | 批量排盘把维护者本机 Redis 撑到 50 GB、Mac 交换区几乎写满：起 jar 只关了 paramhash 缓存，漏了 `cachehelper.needcache`（jar 缺省开、存 1 天），每张盘都写进本机 Redis；三个起 jar 的地方补上开关 + 守卫 |
 | v0.56.0-dev (2026-12-10) | README 架构 / 一次调用两张改用 diagram-design 版式（中英同图）：它自带的 `verify_geometry.py` 只把 8–14 px 高的矩形当标签遮罩，中文 16 px 遮罩压到节点上它看不见；旧「每张图都嵌官方图标」测试对新版式不成立 | 本仓 `bilingual_problems` 自查任意高度遮罩 × 节点、中文 ≥ 12 px（各带负向对照）；图标测试限定在玻璃风格三张 |
 | v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红；`since` 写成 0.55.0 时 v0.55.0 已切出（草稿无 Linux），PR CI 全绿 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py`；since 挪 0.56.0 + ci.yml「契约 vs 公开 latest」一步 |
 | v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
@@ -286,6 +287,25 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.56.0-dev / 2026-12-11 — 批量排盘把本机 Redis 撑到 50 GB：起 jar 漏关 `cachehelper.needcache`
+
+**症状**：公开盘面数据集批量排盘（八字 + 紫微两路各 6 进程，跑了十几个小时）期间，维护者的 Mac 先重启了一次，
+续跑后又内存告急、交换区几乎写满。一开始误判成 CPU / 进程数过多；另一个会话查到本机 Redis（127.0.0.1:6379，
+Homebrew 服务，没设 maxmemory）涨到 50 GB，里面约 41 万条 `astrostudy_*` / `ziwei` 键。
+
+**根因**：jar 内 `conf/properties/param/params.properties` 写着 `cachehelper.needcache=true`、`cachehelper.expireinsecond=86400`、
+`cachehelper.prjprefix=astrostudy_`——后端把每个计算结果存进 Redis 一天。上游桌面启动器（`Horosa-Web/start_horosa_local.sh`、
+`scripts/linux/backends.sh`）自 v3.11.2 起缺省传 `-Dcachehelper.needcache=false`；本仓 `start_vendored_instance.sh` 当年只抄了
+`-Dparamhash.cache.redis.enable=false`，又显式 `--redis.ip=127.0.0.1`，于是只要本机有 Redis 就全量缓存。同样的漏洞还在
+新加的 linux runtime 模板（未发布）和已发布的 windows runtime 模板（两个开关都没传）里。
+
+**修法**：三个起 jar 的地方都补上 `-Dcachehelper.needcache=false`（windows 模板两个都补）。实测：临时起一个封顶 100 MB、
+不落盘的 Redis，24 张紫微盘——旧脚本留下 24 个键，新脚本 0 个；4 进程跑紫微时本仓全部进程峰值约 1.5 GB。
+数据集续跑改为每路 4 进程，外加看门狗（本仓进程超 6 GB 或系统空闲内存低于 25% 即全部停掉）。
+
+**守卫**：`tests/test_backend_cache_flags.py`——三个启动器起 jar 那条命令里 `-jar` 之前必须同时有两个开关（先剔注释，
+注释里写到开关不算数）。负向对照：拿 main 上的旧版三个启动器喂进去，分别报出缺的开关（windows 缺两个）。
 
 ### v0.56.0-dev / 2026-12-10 — README 架构图改 diagram-design 版式：第三方 `verify_geometry` 看不见中文标签遮罩
 

@@ -104,6 +104,9 @@ if [ "${WITH_JAVA}" = "1" ]; then
   #   v0.36.0 收尾实测：裸起 = nongli/bazi/inversebazi 全 9999；照桌面方式起 = Mongo 端口指向空端口
   #   也全部真数据返回（fallback 目录出现 nongli.json/bazi.json）。「live 需 Mongo」从来只是本脚本的锅。
   #   app 注册（ClientApp=1 + SHA-256 签名）读的是 jar 内 data/rsakey.json，与 Mongo 无关。
+  # 🔴 两个 Redis 缓存开关都要关（上游桌面启动器自 v3.11.2 缺省即如此）：`paramhash.cache.redis.enable` 管参数哈希缓存，
+  #   `cachehelper.needcache` 管 comm 缓存（jar 内缺省 true、过期 86400 秒、键前缀 astrostudy_）。漏关后者 + `--redis.ip=127.0.0.1`
+  #   ⇒ 本机若有 Redis，每张盘的结果都写进去：2026-12-11 数据集批量排盘把用户 Redis 撑到 50 GB、Mac 交换区几乎写满（LESSONS v0.56.0-dev）。
   MONGO_FALLBACK_DIR="${RUNDIR}/mongo-fallback"
   mkdir -p "${MONGO_FALLBACK_DIR}"
 
@@ -129,7 +132,7 @@ if [ "${WITH_JAVA}" = "1" ]; then
       JAVA_TOOL_OPTIONS="-Dlog4j2.statusLevel=WARN -Djava.awt.headless=true -Dspring.main.banner-mode=off" \
       nohup "${JAVA_BIN}" -Dhorosa.runtime.owner=horosa-skill-vendored ${LOG4J_OPT} \
       -Duser.language=zh -Duser.country=CN -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 \
-      -Dparamhash.cache.redis.enable=false -Dhorosa.cache.lazyinit=true \
+      -Dparamhash.cache.redis.enable=false -Dcachehelper.needcache=false -Dhorosa.cache.lazyinit=true \
       -jar "${JAR}" --server.port="${JAVA_PORT}" --server.address=127.0.0.1 \
       --astrosrv="http://127.0.0.1:${CHART_PORT}" \
       --mongodb.ip="${MONGO_IP:-127.0.0.1}" --mongodb.port="${MONGO_PORT:-27017}" \

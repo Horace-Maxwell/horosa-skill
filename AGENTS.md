@@ -1155,6 +1155,11 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
    `start_vendored_instance.sh --with-java` 已内置）后无 Mongo/Redis 也全 Java 族真数据（v0.36.0 收尾实锤，
    本 Mac 首次 0-skip 全量 live 全绿）。`_java_result_code_hint` 已按此三分判别，
    认不出的 9999 只给中性提示（v0.26.1+ 台账）。
+   🔴 **起 jar 必须把两个 Redis 缓存都关掉（v0.56.0-dev）**：`-Dparamhash.cache.redis.enable=false` **和**
+   `-Dcachehelper.needcache=false`（jar 缺省 needcache=true、过期 86400 秒、键前缀 `astrostudy_`；上游桌面启动器自 v3.11.2
+   缺省就传）。只关前者 + `--redis.ip=127.0.0.1` ⇒ 机器上若有 Redis，每张盘都缓存进去——2026-12-11 批量排盘把维护者的 Redis
+   撑到 50 GB、Mac 交换区几乎写满。三个起 jar 的地方（vendored 实例脚本、linux / windows runtime 模板）由
+   `tests/test_backend_cache_flags.py` 锁；新加任何起 jar 的入口都要进这张表。批量排盘前先确认这一点，并给任务设内存看门狗。
    **缺 lat 的失败会「时好时坏」**：Java 农历结果按**年**缓存，任何一次带 lat 的请求会焐热该年，
    此后同年无 lat 请求全部成功——复现必须换**冷年份**（五个占时工具入口按 `place_fields_required`
    逐字段报缺 date / time / zone / lat / lon，`tool.missing_field`）。
