@@ -147,7 +147,9 @@ $PyProc = Start-Process -FilePath $PythonBin -ArgumentList ('"{0}"' -f $PyBootst
 # healthy run; eliminates the whole JDK-17 codepage class of bug.
 # --server.address=127.0.0.1: Spring Boot binds 0.0.0.0 by default, which on Windows means a Firewall
 # prompt on first start and a backend reachable from the LAN; the macOS launcher already pins loopback.
-$JavaProc = Start-Process -FilePath $JavaBin -ArgumentList "-Dfile.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8", "-jar", ('"{0}"' -f $JarArg), "--server.port=$BackendPort", "--server.address=127.0.0.1", "--astrosrv=http://127.0.0.1:$ChartPort", "--mongodb.ip=127.0.0.1", "--redis.ip=127.0.0.1" -WorkingDirectory $Root -RedirectStandardOutput $JavaOutLog -RedirectStandardError $JavaErrLog -PassThru -WindowStyle Hidden
+# -Dparamhash.cache.redis.enable=false / -Dcachehelper.needcache=false: both Redis caches off, as the macOS launcher does;
+# on a machine that runs its own Redis on 6379 the backend would otherwise cache every chart result there.
+$JavaProc = Start-Process -FilePath $JavaBin -ArgumentList "-Dfile.encoding=UTF-8", "-Dsun.jnu.encoding=UTF-8", "-Dparamhash.cache.redis.enable=false", "-Dcachehelper.needcache=false", "-jar", ('"{0}"' -f $JarArg), "--server.port=$BackendPort", "--server.address=127.0.0.1", "--astrosrv=http://127.0.0.1:$ChartPort", "--mongodb.ip=127.0.0.1", "--redis.ip=127.0.0.1" -WorkingDirectory $Root -RedirectStandardOutput $JavaOutLog -RedirectStandardError $JavaErrLog -PassThru -WindowStyle Hidden
 
 $PyProc.Id | Set-Content -Encoding utf8 $PyPidPath
 $JavaProc.Id | Set-Content -Encoding utf8 $JavaPidPath
