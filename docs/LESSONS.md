@@ -307,6 +307,9 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 
 **守卫**：`tests/test_linux_runtime_templates.py::test_sdist_builds_cannot_see_the_build_box_libraries`，造一个看得见的 `sqlite3.pc`，断言构建环境里查不到。负向对照：撤掉修法 → 红。
 
+**补记**：这条用例第一版在两条 Windows 机器上红（`WinError 2`）：`shutil.which` 按 PATHEXT 认得 `pkg-config.BAT`，`subprocess` 用裸名却起不来。
+测试里先 `which` 再起进程，要么用 `which` 返回的完整路径，要么在 Windows 上跳过；这里构建脚本只在 Linux 跑，选跳过。
+
 ### v0.56.0 / 2026-12-15 — 改版本号的脚本改坏历史说明，又漏改当前版本
 
 **症状**：`bump_version.py 0.56.0` 之后，README 写「Linux x64 自 0.56.0 起有载荷；0.56.0 及更早的发布没有」；英文两处同样。另一行的「本仓版本」停在 v0.55.0。

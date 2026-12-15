@@ -103,7 +103,8 @@ def test_sdist_builds_cannot_see_the_build_box_libraries(tmp_path: Path, monkeyp
     env = builder.sdist_build_env(prefix / "bin" / "python3")
     assert "PKG_CONFIG_PATH" not in env
     assert not Path(env["PKG_CONFIG_LIBDIR"]).exists()
-    if shutil.which("pkg-config"):
+    # Windows: `which` finds a pkg-config.BAT that CreateProcess cannot start by bare name; the builder only runs on Linux.
+    if os.name != "nt" and shutil.which("pkg-config"):
         query = ["pkg-config", "--libs-only-l", "sqlite3"]
         assert subprocess.run(query, env=dict(os.environ), capture_output=True).returncode == 0, "the fixture .pc is visible"
         assert subprocess.run(query, env=env, capture_output=True).returncode != 0, "the build env must hide it"
