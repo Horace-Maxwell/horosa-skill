@@ -174,12 +174,28 @@ export const JinKouGuiRuleLiuReng = {
 	},
 };
 
-// 大六壬古法贵人表（A2）：严格按大六壬昼夜贵人歌取——
-//   甲戊庚牛羊（昼丑·夜未）、乙己鼠猴乡（昼子·夜申）、丙丁猪鸡位（昼亥·夜酉）、
-//   六辛逢马虎（昼午·夜寅）、壬癸兔蛇藏（昼卯·夜巳）。
-// 与「实务派」的差异面只在壬癸两干（实务派此二干昼夜与歌诀相反）。
+// 六壬古法贵人表（A2，手册表）：与大六壬模块的「遁甲」昼夜贵人表逐干一致——
+//   昼：甲未 乙申 丙酉 丁亥 戊丑 己子 庚丑 辛寅 壬卯 癸巳；夜：甲丑 乙子 丙亥 丁酉 戊未 己申 庚未 辛午 壬巳 癸卯。
+// 与「实务派」相比，甲乙丙辛壬五干昼夜互换。
 // 顺逆一律按贵人落支重判（巳午未申酉戌逆、亥子丑寅卯辰顺），故只存 start。
 export const JinKouGuiRuleLiuRenClassic = {
+	'甲': { day: { start: '未' }, night: { start: '丑' } },
+	'乙': { day: { start: '申' }, night: { start: '子' } },
+	'丙': { day: { start: '酉' }, night: { start: '亥' } },
+	'丁': { day: { start: '亥' }, night: { start: '酉' } },
+	'戊': { day: { start: '丑' }, night: { start: '未' } },
+	'己': { day: { start: '子' }, night: { start: '申' } },
+	'庚': { day: { start: '丑' }, night: { start: '未' } },
+	'辛': { day: { start: '寅' }, night: { start: '午' } },
+	'壬': { day: { start: '卯' }, night: { start: '巳' } },
+	'癸': { day: { start: '巳' }, night: { start: '卯' } },
+};
+
+// 贵人歌读法表：昼夜贵人歌每句两支，前一支作昼贵、后一支作夜贵——
+//   甲戊庚牛羊（昼丑·夜未）、乙己鼠猴乡（昼子·夜申）、丙丁猪鸡位（昼亥·夜酉）、
+//   六辛逢马虎（昼午·夜寅）、壬癸兔蛇藏（昼卯·夜巳）。
+// 与「实务派」只差壬癸两干（实务派此二干昼巳夜卯）。顺逆同上按落支重判。
+export const JinKouGuiRuleGeJue = {
 	'甲': { day: { start: '丑' }, night: { start: '未' } },
 	'乙': { day: { start: '子' }, night: { start: '申' } },
 	'丙': { day: { start: '亥' }, night: { start: '酉' } },

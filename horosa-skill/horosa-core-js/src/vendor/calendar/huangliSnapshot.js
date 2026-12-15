@@ -45,7 +45,9 @@ export function buildHuangliSnapshotText(day, opts) {
 	// AI 拿不到这一日是吉建还是凶建。与卡片同源 day.jianchu.jx。
 	lines.push(`建除十二神：${day.jianchu.name}日${day.jianchu.jx ? `（${day.jianchu.jx}）` : ''}`);
 	lines.push(`黄黑道值神：${day.tianshen.name}（${day.tianshen.type}·${day.tianshen.luck}）`);
-	lines.push(`二十八宿：${day.xiu.name}${day.xiu.zheng || ''}${day.xiu.animal || ''}（${day.xiu.xiang}·${day.xiu.luck}）`);
+	// 宿吉凶取正统古法三档(与卡片着色、吉日榜同一个值);两分法说法不同时附一句,两说都给、标明出处。
+	const xiuAlt = day.xiu.luckTwoGrade && day.xiu.luckTwoGrade !== day.xiu.luck ? `；只分吉凶的两分法作「${day.xiu.luckTwoGrade}」` : '';
+	lines.push(`二十八宿：${day.xiu.name}${day.xiu.zheng || ''}${day.xiu.animal || ''}（${day.xiu.xiang}·${day.xiu.luck}${xiuAlt}）`);
 	if (day.nineStar) { lines.push(`九星值日：${day.nineStar.name}`); }
 	// 乌兔九星值日:月历每格早已叠画(太阳/太阴另加标记、吉凶着色),而快照里的「九星值日」
 	// 是 lunar 口径的另一套体系 —— 两者不可互推,此前 AI 只看到后者。与网格同源 wutuForDate。

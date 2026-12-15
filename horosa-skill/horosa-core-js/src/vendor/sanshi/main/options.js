@@ -3,7 +3,7 @@
 import * as AstroConst from '../sanshiAstroConst.js';
 import { migrateLegacyQimenSchool, TUIYAN_VIEW_OPTIONS, TUIYAN_GONG_OPTIONS, PAIPAN_OPTIONS, ZHISHI_OPTIONS, YUEJIA_QIJU_OPTIONS, QIJU_METHOD_SHIJIA_OPTIONS, SCHOOL_OPTIONS, KONG_MODE_OPTIONS, MA_MODE_OPTIONS, ZHIRUN_LEAP_OPTIONS, GODS_PRESET_OPTIONS, JIGONG_MODE_OPTIONS, ANGAN_MODE_OPTIONS, SHIFT_ZHIFU_OPTIONS, YEARJIA_JU_OPTIONS, DAYJIA_JU_OPTIONS, KEJIA_FENDUN_OPTIONS, JINHAN_MENPAI_OPTIONS } from '../../dunjia/DunJiaCalc.js';
 import { definePageSettings } from '../../utils/pageSettingsStore.js';
-import { TAIYI_STYLE_OPTIONS, TAIYI_ACCUM_OPTIONS } from '../../taiyi/core/TaiYiCore.js';
+import { TAIYI_STYLE_OPTIONS, TAIYI_ACCUM_OPTIONS, TAIYI_YEAR_BOUND_OPTIONS, TAIYI_DAY_CONST_OPTIONS } from '../../taiyi/core/TaiYiCore.js';
 import { TIME_BASIS_OPTIONS as TAIYI_TIME_BASIS_OPTIONS } from '../../taiyi/TaiYiCalc.js';
 import { DEFAULT_TAIYI_SCHOOL, TAIYI_SCHOOL_OPTIONS } from '../../taiyi/core/taiyiSchool.js';
 import { ASC_RA_MODE_DEFAULT, ASC_RA_MODE_OPTIONS } from '../../utils/ascRaMode.js';
@@ -326,6 +326,9 @@ export const SANSHI_PAGE_SETTINGS = definePageSettings('horosa.sanshi.settings.v
 	taiyiStyle: { def: 3, oneOf: optVals(TAIYI_STYLE_OPTIONS) },
 	taiyiAccum: { def: 0, oneOf: optVals(TAIYI_ACCUM_OPTIONS) },
 	taiyiTimeBasis: { def: 'direct', oneOf: optVals(TAIYI_TIME_BASIS_OPTIONS) },
+	// 年月计交界 / 日计积日(与独立太乙页同源选项、同缺省)
+	taiyiYearBound: { def: 'pillar', oneOf: optVals(TAIYI_YEAR_BOUND_OPTIONS) },
+	taiyiDayConst: { def: 'sync', oneOf: optVals(TAIYI_DAY_CONST_OPTIONS) },
 	gameTheory: { def: 0, oneOf: [0, 1] },
 	taiyiSchool: { type: 'map', keys: Object.keys(DEFAULT_TAIYI_SCHOOL).reduce((acc, k)=>{
 		acc[k] = { def: DEFAULT_TAIYI_SCHOOL[k], oneOf: (TAIYI_SCHOOL_OPTIONS[k] || []).map((o)=>o.value) };
@@ -364,6 +367,7 @@ export const SANSHI_RECALC_OPTION_KEYS = new Set([
 	'yearJiaJu',
 	// 太乙(经 getKintaiyiPan + applyTaiyiSchool)
 	'taiyiStyle', 'taiyiAccum', 'taiyiSchool', 'gameTheory', 'taiyiTimeBasis',   // 太乙时间基准(与独立太乙页同源选项)
+	'taiyiYearBound', 'taiyiDayConst',   // 年月计交界 / 日计积日
 	// 大六壬(经 guirengType + buildSanshiLiuRengCastOverride)
 	'guireng', 'yueJiangMethod', 'fenZhouYe', 'seHaiMethod', 'seHaiBoundary', 'shiRuKe',
 	'yearShenShaSort', 'yinyangSystem', 'tuWangShuai',

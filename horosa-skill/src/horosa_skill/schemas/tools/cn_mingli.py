@@ -61,6 +61,7 @@ class ZiWeiBirthInput(FlexibleModel):
     tianmaBasis: Any | None = _unadvertised()
     starSet: Any | None = _unadvertised()
     sanPan: Any | None = _unadvertised()
+    sanPanLifeMaster: Any | None = _unadvertised()
     shangShi: Any | None = _unadvertised()
     leapMonth: Any | None = _unadvertised()
     lateZi: Any | None = _unadvertised()
@@ -113,8 +114,14 @@ class BaZiBirthInput(FlexibleModel):
     )
     timeAlg: int | None = 0
     # 本地引擎（上游页面主路径）不实现 byLon：给了真值即整盘走 Java /bazi/*（唯一实现它的引擎）并进 warnings。
-    # adjustJieqi：v3.13.0 起上游恒发 0（BAZI_ADJUST_JIEQI_SENT），给了真值也按不调整起盘并进 warnings（保留字段=旧调用不报错）。
     byLon: bool | None = False
+    # 节气按纬度调整（上游 359773e4 起本地引擎也实现，与 Java 同式）：以南北纬 35° 为准每度 2 天平移节气，年柱 / 月柱 / 起运随之。
+    adjustJieqi: bool | None = _unadvertised()
+    # 上游 359773e4 盘法三项（词表 runners/mingli._BAZI_OPTION_VOCAB，说明在 guidance options_keys）：
+    # jieqiFrame 交节比较 apparent(缺省)|absolute · luRenGe 禄刃定格 luren(缺省)|benqi · guaScheme 卦释配卦 najia(缺省)|fangwei。
+    jieqiFrame: Any | None = _unadvertised()
+    luRenGe: Any | None = _unadvertised()
+    guaScheme: Any | None = _unadvertised()
     # 日界（F2）：None=按上游出厂缺省 1（23 点换日；BaZi.js genParams 恒带 fields.after23NewDay=defaultAfter23NewDay()）。
     after23NewDay: bool | None = None
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
@@ -122,7 +129,7 @@ class BaZiBirthInput(FlexibleModel):
     phaseType: int | None = 0
     ad: int | None = 1
     # 盘法/流派（F9，上游 techniqueMountSettings.js:1705-1740 + BaZi.js:1058-1087 genParams 缺省）：
-    # minggongMethod tongxing(缺省)|shufa · dayunPrecision precise(缺省)|integer ·
+    # minggongMethod tongxing(缺省)|shufa|fengyou · dayunPrecision precise(缺省)|integer ·
     # school zonghe(缺省)|fuyi|geju|tiaohou|bingyao|tongguan|mangpai|nayin · ageStyle nominal(虚岁,缺省)|real(周岁)。
     minggongMethod: Any | None = _unadvertised()
     dayunPrecision: Any | None = _unadvertised()

@@ -74,7 +74,7 @@ def test_pd_vocabulary_sizes_and_relabels_follow_v313() -> None:
     assert len(Z._PD_SUPPORTED_PROJECTIONS) == 14 and set(Z._PD_SUPPORTED_PROJECTIONS) == set(Z._PD_PROJECTION_LABELS)
     assert len(Z._PD_METHOD_LABELS) == 13 and len(Z._PD_SUPPORTED_FRAMES) == 12
     # 新增 12 键与改名 4 键（primaryDirectionSync.js:335-374）
-    assert Z._primary_direction_time_key_text("KeplerClassic") == "Kepler（经典 · 出生后一日）"
+    assert Z._primary_direction_time_key_text("KeplerClassic") == "Kepler（经典 · 出生后一日黄经）"
     assert Z._primary_direction_time_key_text("SymbolicWeek") == "Symbolic Week（1° = 7 年）"
     assert Z._primary_direction_time_key_text("VerticalArc") == "Vertical-arc（垂直弧计时）"
     assert Z._primary_direction_time_key_text("Simmonite") == "Simmonite（生日赤经日行）"
@@ -126,7 +126,7 @@ def test_pd_settings_lines_explicit_projection_field_plane_geometry_and_registry
         save_result=False,
     ).data["snapshot_text"]
     assert _section(text, "主限法设置") == [
-        "度数换算：Kepler（经典 · 出生后一日）",
+        "度数换算：Kepler（经典 · 出生后一日黄经）",
         "方向类型：场平面（Field Plane）",
         "向运方向：顺向 Direct",
         "映点迫星：否",

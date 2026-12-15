@@ -37,9 +37,9 @@ export function buildJinKouData(liureng, options){
 	const timeZi = (opt.zhanShi && opt.zhanShi !== 'auto' && containsVal(LRConst.ZiList, opt.zhanShi)) ? opt.zhanShi : autoTimeZi;
 	const diFen = normalizeDiFen(opt.diFen, timeZi);
 	const renYuanGan = getStemByWuZiDun(dayGan, diFen);
-	// 排盘流派(P0-1)：月将换将(中气/交节)、贵人昼夜表(实务/古法)、起贵神盘(地盘/天盘)、盘式(阳/阴占位)。
+	// 排盘流派(P0-1)：月将换将(中气/交节)、贵人昼夜表(实务/六壬古法/贵人歌)、起贵神盘(地盘/天盘)、盘式(阳/阴占位)。
 	const schoolYueJiang = opt.schoolYueJiang === 'jiaojie' ? 'jiaojie' : 'zhongqi';
-	const schoolGuiTable = opt.schoolGuiTable === 'liuren' ? 'liuren' : 'shiwu';
+	const schoolGuiTable = opt.schoolGuiTable === 'liuren' || opt.schoolGuiTable === 'gejue' ? opt.schoolGuiTable : 'shiwu';
 	const schoolGuiPan = opt.schoolGuiPan === 'tian' ? 'tian' : 'di';
 	const panShi = opt.panShi === 'yin' ? 'yin' : 'yang';
 	// 土之十二长生：默认「水土同宫」(申)，少数派「火土同宫」(寅)；默认值即现状，零回归。

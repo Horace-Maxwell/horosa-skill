@@ -49,6 +49,26 @@ _LIURENG_NO_CHART = bilingual(
 
 
 
+# 太乙积数两项（上游 359773e4 TaiYiCore TAIYI_YEAR_BOUND_OPTIONS / TAIYI_DAY_CONST_OPTIONS，首项 = 缺省；tests/test_sync20261211.py 对 vendored 表锚定）。
+_TAIYI_ACCUM_VOCAB: dict[str, dict[str, str]] = {
+    "yearBound": {"pillar": "随四柱（立春换年、交节换月）", "lunar": "按农历（正月初一换年、农历月）"},
+    "dayConst": {"sync": "与日辰同步", "literal": "各派原常数"},
+}
+_TAIYI_ACCUM_SYNONYMS = {"随四柱": "pillar", "立春": "pillar", "按农历": "lunar", "农历": "lunar", "正月初一": "lunar",
+                         "与日辰同步": "sync", "各派原常数": "literal", "原常数": "literal"}
+
+
+def _taiyi_accum_request(options: dict[str, Any]) -> dict[str, str]:
+    """上游 fetchTaiyiPan 同一条件：只在选了非缺省档、且这一档对这种盘式起作用时下发——命法盘（5）两项都不涉，日计积日只管日计（2）。"""
+    style = _js_parse_int(options.get("style", 3))
+    out: dict[str, str] = {}
+    if options.get("yearBound") == "lunar" and style != 5:
+        out["yearBound"] = "lunar"
+    if options.get("dayConst") == "literal" and style == 2:
+        out["dayConst"] = "literal"
+    return out
+
+
 def _stamp_lesson_zone(liureng: Any, zone: Any) -> None:
     """上游 v3.16.0 jinkou/calc/basics.stampLessonZone（regenDivination / JinKou requests 同用）：/liureng/gods 回的农历不带时区，
     把起课时区记到一课的农历上（已经带了的不改）——月将 / 十二建星按起课所在时区比交节、交中气（东八区以外起课不再错一天）。"""
@@ -228,6 +248,23 @@ class SanshiRunners:
                 details={"field": "timeBasis", "value": time_basis, "allowed": ["direct", "trueSolar"]},
             )
         options["timeBasis"] = time_basis
+        # 年月计交界 / 日计积日（上游 359773e4 TaiYiCore）：缺省 = 随四柱 / 与日辰同步；认不出报错（上游引擎静默归缺省）。
+        for key, allowed in _TAIYI_ACCUM_VOCAB.items():
+            value = options.get(key)
+            if value in (None, ""):
+                options.pop(key, None)
+                continue
+            value = _TAIYI_ACCUM_SYNONYMS.get(f"{value}".strip(), value)
+            if value not in allowed:
+                raise ToolValidationError(
+                    bilingual(
+                        f"太乙 {key} 取值无效：{value!r}（可选：{' / '.join(f'{k}={label}' for k, label in allowed.items())}）。",
+                        f"taiyi {key} is invalid: {value!r} (allowed: {' / '.join(allowed)}).",
+                    ),
+                    code="tool.taiyi_invalid_option",
+                    details={"field": key, "value": value, "allowed": list(allowed)},
+                )
+            options[key] = value
         nongli = payload.get("nongli")
         if not isinstance(nongli, dict):
             nongli = self._call_remote(
@@ -275,6 +312,7 @@ class SanshiRunners:
                 "realSunTime": (nongli or {}).get("birth", ""),
                 "jiedelta": (nongli or {}).get("jiedelta", ""),
                 **day_switches,
+                **_taiyi_accum_request(options),
                 **ctx_body,
             },
         )
@@ -556,6 +594,10 @@ class SanshiRunners:
         # 不随盘 timeAlg 串改）；skill 的 taiyi_options 用 taiyi 工具原名 timeBasis —— 两种写法都认，taiyi_options 优先。
         if payload.get("taiyiTimeBasis") not in (None, "") and taiyi_options.get("timeBasis") in (None, ""):
             taiyi_options["timeBasis"] = payload["taiyiTimeBasis"]
+        # 同一改名规则（上游 SANSHI_TAIYI_RENAME）：年月计交界 / 日计积日。
+        for page_key, own_key in (("taiyiYearBound", "yearBound"), ("taiyiDayConst", "dayConst")):
+            if payload.get(page_key) not in (None, "") and taiyi_options.get(own_key) in (None, ""):
+                taiyi_options[own_key] = payload[page_key]
         if gender is not None and taiyi_options.get("sex") in (None, ""):
             taiyi_options["sex"] = "女" if sex == 0 else "男"   # getKintaiyiPan：sex = options.sex === 0 ? '女' : '男'
         qimen_options = dict(payload.get("qimen_options") or {})

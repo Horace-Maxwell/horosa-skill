@@ -46,6 +46,17 @@ INDIA_TRANSIT_VOCABULARIES: dict[str, Vocabulary] = {
     ),
 }
 
+# 右栏取盘（上游 359773e4 AstroConst/indiaOptions.INDIA_PANEL_BASIS_OPTIONS；后端 JyotishEngine.panel_basis 对认不出的值静默归 display）。
+# 只在画分盘（chartnum≠1）时有区别：看 D1 时三档结果相同。
+PANEL_BASIS = Vocabulary(
+    "panelBasis",
+    {
+        "display": ("跟显示盘", "显示盘", "分盘"), "time_d1": ("出生时刻量取本命D1", "出生时刻量取本命 D1"),
+        "d1": ("全取本命D1", "全取本命 D1", "本命", "D1"),
+    },
+    labels={"display": "跟显示盘（缺省）", "time_d1": "出生时刻量取本命 D1", "d1": "全取本命 D1"},
+)
+
 # 八重合男方：上游 AstroAshtakoota.MALE_SIDES（inner = 星盘 A / outer = 星盘 B）。不给 = 按两人的 gender（上游 maleSideOf）。
 ASHTAKOOTA_MALE_SIDE = Vocabulary(
     "ashtakootaMaleSide",

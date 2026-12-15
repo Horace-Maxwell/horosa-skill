@@ -62,10 +62,25 @@ function calcKeJiaMeta(opts, ganzhi, jieqi, dateParts, context){
 	};
 }
 
+// 年家按「年柱那一年」定局:年柱以立春换年,立春前(1 月 / 2 月初)的日子仍属上一年 —— 照公历年号取会提前一年换局
+//   (2026-01-20 年柱乙巳,局应同 2025)。年柱给不出 / 与公历年号对不上 ±1 时退回公历年号。
+function pillarYear(year, yearGz){
+	const y = Number(year);
+	if(!Number.isFinite(y) || !yearGz){ return year; }
+	const key = normalizeGanZhi(yearGz);
+	if(!key || GAN.indexOf(key[0]) < 0 || ZHI.indexOf(key[1]) < 0){ return year; }
+	const idx = getGanzhiIndex(key);
+	const n = (((y - 4) % 60) + 60) % 60;
+	if(idx === n){ return y; }
+	if(idx === (n + 59) % 60){ return y - 1; }
+	if(idx === (n + 1) % 60){ return y + 1; }
+	return y;
+}
+
 export function resolvePaiPanMeta(opts, ganzhi, jieqi, dateParts, context){
 	const paiPanType = normalizeNum(opts && opts.paiPanType, 3);
 	if(paiPanType === 0){
-		return calcYearJiaMeta(dateParts.year, opts && opts.yearJiaJu);
+		return calcYearJiaMeta(pillarYear(dateParts.year, ganzhi && ganzhi.year), opts && opts.yearJiaJu);
 	}
 	if(paiPanType === 1){
 		return calcYueJiaMeta(ganzhi, opts && opts.yueJiaQiJuType);

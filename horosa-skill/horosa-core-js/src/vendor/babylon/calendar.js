@@ -186,8 +186,10 @@ export function urukSchemeOf(seYear){
 	const ssJd = solsticeEquinoxJd(astYearOfCycleStart, 90);
 	const bd = jdnToBabylonian(Math.round(ssJd));
 	let ss = { m: Math.floor(bd.month.n), t: bd.day };
-	// 逐年步进 +12 月 + 11;3,10 tithi(12 月在 mod 12 下不动月号)
-	for(let y = 1; y < cy; y++){ ss = addSchematic(ss, 0, SS_STEP_TITHI); }
+	// 逐年步进 一个太阳年 = 12 月 + 11;3,10 tithi(12 月在 mod 12 下不动月号);
+	// 上一年是闰年(13 个月,闰 XII₂ 或 VI₂ 都落在两次夏至之间)时同一个太阳年只覆盖 12 个月 + 余数 − 1 个月,月号退一。
+	// 此前不分闰年一律 +0 月,周期里每过一个闰年图式夏至就比历上实际夏至晚一个月(第 8 年已晚两个月)。
+	for(let y = 1; y < cy; y++){ ss = addSchematic(ss, isLeapSeYear(cycleStartSe + y - 1) ? -1 : 0, SS_STEP_TITHI); }
 	const ae = addSchematic(ss, 3, SEASON_STEP_TITHI);   // 秋分
 	const ws = addSchematic(ae, 3, SEASON_STEP_TITHI);   // 冬至
 	const ve = addSchematic(ws, 3, SEASON_STEP_TITHI);   // 次年春分(方案环)

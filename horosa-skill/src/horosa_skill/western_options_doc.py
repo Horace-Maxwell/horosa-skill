@@ -97,7 +97,7 @@ HORARY_PARAM_KEYS: tuple[str, ...] = (
     "ascEarlyDeg", "ascLateDeg", "hourAgreementVariant", "perfectionStrict", "perfectionCandidates",
     "receptionForHardAspects", "receptionPerfection", "rescueAfterDestruction", "timingStationAware",
     "backendConditionNotes", "personScope", "querentGender", "moonPromotion", "naturalSignifEnhanced", "verdictProfile",
-    "timingVariant", "timingModifiers", "timingSecondLaw", "onePlanetBoth", "parentHousesVariant", "includeOuter",
+    "timingVariant", "timingUnitTable", "timingModifiers", "timingSecondLaw", "onePlanetBoth", "parentHousesVariant", "includeOuter",
 )
 # 卜卦 / 择日判读全局层吃的顶层古典键（上游 judgeLayerOverrides.js JUDGE_KEYS_FROM_CLASSICAL + divinationJudgeGlobals）。
 JUDGE_GLOBAL_KEYS = (
@@ -173,6 +173,8 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "dashaSystem": "大运体系 15 档（缺省 vimshottari；决定 [大运Dasha] 段）："
             + " ".join(f"{k}={label}" for k, label in INDIA_DASHA_SYSTEMS)
             + "；taraDasha/akkg 为展示体系，不下发后端。",
+            "panelBasis": "右栏取盘（只在画分盘 chartnum≠1 时有区别）：display 跟显示盘（缺省）| time_d1 出生时刻量（月相 / 年月主 / 至点赤纬 / Panchaka 上升）取本命 D1、其余跟显示盘 | "
+            "d1 再加 KP / 卡拉卡 / 星战 / 补救 / 敌友 / 燃烧也取本命 D1；快照相应段写「取盘：…」",
             "indiaSchool": "流派 6 档（进 [起盘信息] 流派行；未给 indiaAyanamsa/indiaHsys 时补该派预设）："
             + "；".join(f"{k}={label}（{ayan}/hsys {hsys}）" for k, label, ayan, hsys in INDIA_SCHOOLS),
         }

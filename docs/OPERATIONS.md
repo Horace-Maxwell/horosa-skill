@@ -69,6 +69,8 @@ uv run python scripts/gen_knowledge_packs.py && uv run python scripts/gen_bazi_p
 #   devDependencies（npm ci）——它把上游手册模块打包运行（scripts/harvest_help_books.mjs），逐章与上游自己的纯文本对账；FAIL 就照报错
 #   处理（新手册 → HELPDOC_DOMAINS，新标签 → 教收割器怎么排），别手改包。跑完 `--check` 应为 up to date；知识库计数变了同步 README×2 / SKILL / AGENTS
 node scripts/build_hover_knowledge_bundle.mjs && uv run python scripts/build_knowledge_index.py
+uv run python scripts/gen_zeri_condition_meanings.py                              # 择日条件说明：取自上游条件注册表
+uv run python scripts/verify_runtime_scripts.py && uv run python scripts/verify_runtime_scripts.py --self-test   # 上游启动脚本变了，macOS 补丁的锚点可能失效
 uv run python scripts/gen_technique_provenance.py && uv run python scripts/gen_technique_provenance.py --check
 uv run python scripts/audit_upstream_ports.py --scan --from "$PIN" --to <新上游 sha>   # 手抄移植审计：每个 UNREVIEWED 逐条核对，
 #   结论写进 contracts/upstream_port_audit.json（no_port / port_unchanged / ported / reviewed），再把 from/to 改成本次区间

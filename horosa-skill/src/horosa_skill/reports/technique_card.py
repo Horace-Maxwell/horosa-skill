@@ -48,6 +48,12 @@ _RESULT_SENSITIVE_FIELDS: tuple[tuple[str, str, frozenset[str] | None], ...] = (
     ("guirengType", "贵人法", _CN_DOMAINS),
     ("southMonth", "南半球月令", _CN_DOMAINS),
     ("tianyiSchool", "天医口径", _CN_DOMAINS),   # v3.13.1 八字（BaZi.js:437 快照行同名）
+    # 上游 359773e4：八字三项 + 印度盘右栏取盘。给了才回显（缺省时结果与不给相同）。
+    ("jieqiFrame", "交节比较", _CN_DOMAINS),
+    ("adjustJieqi", "节气按纬度调整", _CN_DOMAINS),
+    ("luRenGe", "禄刃定格", _CN_DOMAINS),
+    ("guaScheme", "卦释配卦", _CN_DOMAINS),
+    ("panelBasis", "右栏取盘", _ASTRO_DOMAINS),
     ("timeAlg", "时间算法", None),
     ("pdMethod", "主限法", _ASTRO_DOMAINS),
     ("tradition", "古典口径", _ASTRO_DOMAINS),

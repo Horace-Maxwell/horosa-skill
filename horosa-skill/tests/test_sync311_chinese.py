@@ -131,11 +131,12 @@ def test_bazi_info_gains_time_basis_and_shengxiao_lines(tmp_path) -> None:
 @requires_node
 def test_bazi_adjust_jieqi_bool_is_labelled_not_printed_raw(tmp_path) -> None:
     """schema 里 adjustJieqi 是 bool：旧版 str(False)='False' 查表落空 →「节气修正：False」原样进快照。
-    v3.13.0 起上游恒发 BAZI_ADJUST_JIEQI_SENT=0（baziLunarLocal.js:1238）：给了 true 也按「不调整节气」起盘、标注。"""
+    上游 359773e4 起本地引擎真的平移节气：上海 31.22°N → (31.2167−35)×2 = −7.57 天，2028-01-30 落到立春后 → 生肖由羊换猴。"""
     info = _section(_bazi_local_text(tmp_path, _bazi_payload()), "起盘信息")
     assert "节气修正：不调整节气" in info and "节气修正：False" not in info
     on = _section(_bazi_local_text(tmp_path, _bazi_payload(adjustJieqi=True)), "起盘信息")
-    assert "节气修正：不调整节气" in on and "节气按纬度调整" not in on
+    assert "本盘节气整体提前 7.57 天" in on and "节气修正：True" not in on
+    assert "生肖：羊" in info and "生肖：猴" in on
 
 
 # ────────────────────────────── 紫微 ──────────────────────────────

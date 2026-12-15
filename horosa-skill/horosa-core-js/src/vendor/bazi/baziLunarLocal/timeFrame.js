@@ -129,6 +129,7 @@ const ABS_TIME_LUNAR_GETTERS = [
 	'getMonthInGanZhiExact', 'getMonthGanExact', 'getMonthZhiExact', 'getMonthGanIndexExact', 'getMonthZhiIndexExact', 'getMonthXunExact', 'getMonthXunKongExact',
 	'getJieQiTable',
 	'getYearInGanZhiByLiChun', 'getYearGanByLiChun', 'getYearZhiByLiChun', 'getYearGanIndexByLiChun', 'getYearZhiIndexByLiChun', 'getYearShengXiaoByLiChun',
+	'getYearShengXiaoExact',
 ];
 const ABS_TIME_JIEQI_GETTERS = ['getPrevJie', 'getNextJie', 'getPrevJieQi', 'getNextJieQi', 'getPrevQi', 'getNextQi'];
 // 南纬判定:纬度串带 s(33s52)/ 负的十进制纬度;缺纬度串时看数值 gpsLat。
@@ -154,21 +155,27 @@ function flipMonthPillar(hybrid, base){
 	hybrid.getMonthXunExact = ()=>LunarUtil.getXun(gz);
 	hybrid.getMonthXunKongExact = ()=>LunarUtil.getXunKong(gz);
 }
-// 交节是天文瞬间(太阳视黄经到 15° 整数倍的那一刻;国标 GB/T 33661—2017《农历的编算和颁行》以北京时间表示),与出生地无关。
-// 真太阳时 / 平太阳时只改日柱、时柱;年柱、月柱、交节距离按出生的**绝对时刻**(当地钟表折到北京时间)比 ——
-// 此前拿视太阳时去比北京时间的节气表:远离东经 120° 的地方(乌鲁木齐差两个多小时)交节前后月柱、年柱、大运顺逆都会跟着错。
-// rawSolar = 当地钟表那一刻;localSolar = 视时那一刻(直接时间档两者同一个)。
+// 交节比较口径(八字左栏「交节比较」,值进 params.jieqiFrame;其余技法不传 = 缺省档):
+//   apparent(缺省)= 选了真太阳时 / 平太阳时,就拿换算后的出生时刻去比节气表 —— 年柱、月柱、起运、节后天数都按视时,
+//     这是传统排法(先把出生时间校成真太阳时,再整盘照排);
+//   absolute = 拿出生的**绝对时刻**(当地钟表折到北京时间)比交节,视时只定日柱、时柱 —— 把交节看作与出生地无关的天文瞬间
+//     (太阳视黄经到 15° 整数倍那一刻;国标 GB/T 33661—2017 以北京时间表示)。两档只在离时区中央经线远、又恰在交节前后出生时不同
+//     (如乌鲁木齐 2024-02-04 17:30:真太阳时档 癸卯 乙丑、大运逆行;绝对时刻档 甲辰 丙寅、顺行)。直接时间档两档相同。
+// rawSolar = 当地钟表那一刻;localSolar = 视时那一刻。不传 rawSolar = 真太阳时档(交节在视时坐标里比)。
 function solarSecondsBetween(a, b){
 	return a.subtract(b) * 86400 + (a.getHour() * 3600 + a.getMinute() * 60 + a.getSecond()) - (b.getHour() * 3600 + b.getMinute() * 60 + b.getSecond());
 }
-export function absoluteTimeLunar(localLunar, localSolar, zone, southFlip, rawSolar){
+// jieShiftSecs = 节气按纬度平移的秒数(见 latitudeJieqiShiftDays;0 = 不平移)。节气整体推后 D,等价于拿「出生 − D」去比原节气表:
+// 年 / 月读法取「出生 − D」那一刻,上一节 / 下一节取回来再加 D 折回出生所在的坐标 —— 起运时长、节后天数照常是「出生 − 交节」。
+export function absoluteTimeLunar(localLunar, localSolar, zone, southFlip, rawSolar, jieShiftSecs){
 	const shift = bjShiftMinutes(zone);
 	const appSecs = rawSolar && rawSolar !== localSolar ? solarSecondsBetween(localSolar, rawSolar) : 0;   // 视时 − 钟表(秒)
-	if(!shift && !appSecs && !southFlip){
+	const latSecs = jieShiftSecs || 0;
+	if(!shift && !appSecs && !southFlip && !latSecs){
 		return localLunar;
 	}
-	const absMoved = shift || appSecs;
-	const bjLunar = absMoved ? shiftSolarSeconds(rawSolar || localSolar, shift * 60).getLunar() : localLunar;
+	const absMoved = shift || appSecs || latSecs;
+	const bjLunar = absMoved ? shiftSolarSeconds(rawSolar || localSolar, shift * 60 - latSecs).getLunar() : localLunar;
 	const hybrid = Object.create(localLunar);
 	if(absMoved){
 		ABS_TIME_LUNAR_GETTERS.forEach((name)=>{
@@ -176,7 +183,7 @@ export function absoluteTimeLunar(localLunar, localSolar, zone, southFlip, rawSo
 		});
 		// 上一节 / 下一节:按绝对时刻取,交节时刻折回出生时刻所在的坐标(当地钟表再加视时差)——
 		// 起运的时长与节后天数都是「出生 − 交节」,两头同一坐标,差值即绝对间隔
-		const foldSecs = appSecs - shift * 60;
+		const foldSecs = appSecs - shift * 60 + latSecs;
 		const toLocalFrame = (jq)=>{
 			if(!jq || !jq.getSolar){ return jq; }
 			const local = shiftSolarSeconds(jq.getSolar(), foldSecs);
@@ -205,19 +212,21 @@ export function absoluteTimeLunar(localLunar, localSolar, zone, southFlip, rawSo
 // 起运(三日一岁、一时辰十日 —— 两头各取时辰序号再相减)、「某节后第 N 天」、月律分野的节后天数都在这里算:
 // 两头同一个钟,结果不随时间算法变(视时只定日柱、时柱)。若放在视时坐标里比,时辰的切分随算法移动,起运会差一个时辰(±10 日)。
 // southFlip:南半球月令对冲同样作用在这里(大运从月柱推,月柱对冲后首运随之换)。
-export function clockFrameLunar(rawSolar, zone, southFlip){
+export function clockFrameLunar(rawSolar, zone, southFlip, jieShiftSecs){
 	const shift = bjShiftMinutes(zone);
+	const latSecs = jieShiftSecs || 0;
 	const rawLunar = rawSolar.getLunar();
-	if(!shift && !southFlip){ return rawLunar; }
-	const bjLunar = shift ? shiftSolarSeconds(rawSolar, shift * 60).getLunar() : rawLunar;
+	if(!shift && !southFlip && !latSecs){ return rawLunar; }
+	const moved = shift || latSecs;
+	const bjLunar = moved ? shiftSolarSeconds(rawSolar, shift * 60 - latSecs).getLunar() : rawLunar;
 	const view = Object.create(rawLunar);
-	if(shift){
+	if(moved){
 		ABS_TIME_LUNAR_GETTERS.forEach((name)=>{
 			view[name] = function(){ return bjLunar[name].apply(bjLunar, arguments); };
 		});
 		const toClock = (jq)=>{
 			if(!jq || !jq.getSolar){ return jq; }
-			const local = shiftSolarSeconds(jq.getSolar(), -shift * 60);
+			const local = shiftSolarSeconds(jq.getSolar(), -shift * 60 + latSecs);
 			const v = Object.create(jq);
 			v.getSolar = function(){ return local; };
 			return v;
@@ -232,4 +241,39 @@ export function clockFrameLunar(rawSolar, zone, southFlip){
 		flipMonthPillar(view, bjLunar);   // 年干已按绝对时刻取,再改写月柱读法
 	}
 	return view;
+}
+
+export function resolveJieqiFrame(params){
+	return params && params.jieqiFrame === 'absolute' ? 'absolute' : 'apparent';
+}
+
+// 「节气按纬度调整」(八字左栏「节气」,记录字段 adjustJieqi = 1 才生效)平移的天数,与计算服务 BaZi.jieqiShiftDays 同式:
+//   北纬 (纬度 − 35) × 2 天、南纬 (纬度 + 35) × 2 天(北纬 40° → 节气整体推后 10 天;北纬 30° → 提前 10 天;
+//   南纬 40° → 提前 10 天);纬度在南北回归线(±23.5°)以内或极圈(±66.5°)以外不调。正数 = 节气推后。
+//   以北纬 35° 为不动点(与早先版本计算服务的实现同式;未查到古书出处)。缺纬度 = 不调。
+export function latitudeJieqiShiftDays(params){
+	if(!params || Number(params.adjustJieqi) !== 1){ return 0; }
+	let lat = parseGeoDegrees(params.lat, 90);
+	if(!Number.isFinite(lat)){ lat = parseGeoDegrees(params.gpsLat, 90); }
+	if(!Number.isFinite(lat)){ return 0; }
+	if((lat < 23.5 && lat > -23.5) || lat > 66.5 || lat < -66.5){ return 0; }
+	return lat < 0 ? (lat + 35) * 2 : (lat - 35) * 2;
+}
+
+// 按交节比较口径取三样:baziLunar(年 / 月柱读法)、frameLunar + frameSolar(起运、「某节后第 N 天」、月律分野节后天数
+// 所在的坐标:两头必须同一个钟)。
+//   absolute:年 / 月按绝对时刻;交节距离在当地钟表坐标里比(clockFrameLunar)—— 不随时间算法变。
+//   apparent:年 / 月与交节距离都在视时坐标里比(出生取视时、交节折回当地钟表),与 11-30 之前的排法逐项相同。
+// shiftDays:节气按纬度平移的天数(latitudeJieqiShiftDays;两档都作用在年 / 月读法与上一节 / 下一节上)。
+export function jieqiFrameViews(lunar, solar, rawSolar, zone, southFlip, frame, shiftDays){
+	const latSecs = Math.round((shiftDays || 0) * 86400);
+	if(frame === 'absolute'){
+		return {
+			baziLunar: absoluteTimeLunar(lunar, solar, zone, southFlip, rawSolar, latSecs),
+			frameLunar: clockFrameLunar(rawSolar, zone, southFlip, latSecs),
+			frameSolar: rawSolar,
+		};
+	}
+	const baziLunar = absoluteTimeLunar(lunar, solar, zone, southFlip, undefined, latSecs);
+	return { baziLunar, frameLunar: baziLunar, frameSolar: solar };
 }

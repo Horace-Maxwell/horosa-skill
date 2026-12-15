@@ -280,8 +280,12 @@ function deriveDoryphory(chart){
 	return { has: guards.length > 0, count: guards.length, guards };
 }
 
-// 盘主(almuten)派生:复用现成 almuten(若已挂载),否则取上升星座庙主为近似盘主。
+// 盘主(almuten)派生:排盘结果自带的五要点盘主 chart.almutenFiguris(日 / 月 / 上升 / 福点 / 前次朔望
+// 尊贵分 + 宫位分,后端与古典分析同一函数、随本盘界系 / 三分集;择日扫描显赫计分同取法)优先;
+// 旧存档 / 其它来源的盘没有这份数据时,才退回上升星座庙主近似(显示上标「上升主」)。
 function deriveAlmuten(chart){
+	const fig = chart && chart.almutenFiguris;
+	if(fig && fig.winner){ return { id: fig.winner, source: 'figuris' }; }
 	const fromAnalysis = chart && chart.analysis && chart.analysis.almutem;
 	if(fromAnalysis && fromAnalysis.winner){ return { id: fromAnalysis.winner, source: 'analysis' }; }
 	const asc = findObj(chart, AstroConst.ASC);
@@ -517,7 +521,7 @@ export function computePredominator(chartObj, opts){
 		if(ofSect){ score += 1 * w; factors.push('区分得体'); }
 		const lon = lonOf(obj);
 		const nearAxis = Number.isFinite(lon) && angleLons.some((al) => {
-			const d = Math.abs(((lon - al + 180) % 360) - 180);
+			const d = Math.abs(((((lon - al + 180) % 360) + 360) % 360) - 180);   // JS 的 % 对负数取负余:不先归正,跨 0° 的(日 2°、上升 355°)算成 353°
 			return d < 10;
 		});
 		if(nearAxis){ score += 1 * w; factors.push('近轴角'); }

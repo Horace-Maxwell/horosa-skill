@@ -14,6 +14,21 @@ const zi = (z)=>DIZHI.indexOf(z);
 function flyStar(center) { const pan = {}; const f = (n)=>(n - 5 + 9) % 9; for (let g = 1; g <= 9; g++) { pan[g] = (center - 1 + f(g)) % 9 + 1; } return pan; }
 
 // ── 年家凶煞方位（9.1）：太岁/岁破/三煞/年五黄/十二岁君神 → 忌动方。──
+// 这一天所在的「立春年」(公历年号):立春前仍属上一年。lunar 是当天的农历对象(lunar-javascript)。
+export function liChunYearOf(y, lunar) {
+	const yr = Math.trunc(Number(y));
+	try {
+		const gz = lunar.getYearInGanZhiByLiChun();
+		if (gz && yearGanZhi(yr) !== gz && yearGanZhi(yr - 1) === gz) { return yr - 1; }
+	} catch (e) { /* 取不到立春年柱时按公历年号 */ }
+	return yr;
+}
+
+// 同上,按公历年月日给:月日不成日期(未填完 / 越界)时退回公历年号
+export function liChunYearOfDate(y, m, d) {
+	try { return liChunYearOf(y, Solar.fromYmd(Number(y), Number(m), Number(d)).getLunar()); } catch (e) { return Math.trunc(Number(y)); }
+}
+
 export function yearGods(year) {
 	const yz = yearZhiOf(year);
 	const taisuiGong = ZHI_TO_GONG[yz];
@@ -101,11 +116,13 @@ export function zaoMing({ zuoShan = '子', y, m, d, laiLong, zhuMing,
 	chongFuStar = 0, chongFuGong = 0, dongCombo = '', yun = 9 } = {}) {
 	if (y == null) { return { available: false }; }
 	const lunar = Solar.fromYmd(y, m, d).getLunar();
-	const pillars = [lunar.getYearInGanZhi(), lunar.getMonthInGanZhi(), lunar.getDayInGanZhi()];
+	// 择日年柱、年神(太岁 / 岁破 / 三煞 / 年五黄)都以立春换年:此前年柱按正月初一、年神按公历年号,
+	// 元旦→立春之间年神已换成下一年(岁破支错)、立春→正月初一之间年柱还是上一年,两边对不上
+	const pillars = [lunar.getYearInGanZhiByLiChun(), lunar.getMonthInGanZhi(), lunar.getDayInGanZhi()];
 	const zhis = pillars.map((p)=>p.slice(-1));
 	const labs = ['年', '月', '日'];
 	const zss = zuoShanZhiSet(zuoShan);
-	const year = lunar.getSolar().getYear();
+	const year = liChunYearOf(y, lunar);
 	const yg = yearGods(year);
 	const items = [];
 	let score = 0;

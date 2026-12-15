@@ -105,7 +105,10 @@ export function profectionMD(birthStr, onStr){
 	// 最近一次生日(年限起点)
 	let by = o.y;
 	if(o.m < b.m || (o.m === b.m && o.d < b.d)) by -= 1;
-	const days = jdnOfYmd(onStr) - gregorianJdn(by, b.m, Math.min(b.d, 28));
+	// 年限起点 = 当年生日;当年没有这一天(2-29 生人逢平年)才落到当月末日。此前一律截到 28 日:29-31 日生人的月限 / 日限提前 1~3 天换宫
+	const leap = (by % 4 === 0 && by % 100 !== 0) || by % 400 === 0;
+	const monthDays = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][b.m - 1] || 28;
+	const days = jdnOfYmd(onStr) - gregorianJdn(by, b.m, Math.min(b.d, monthDays));
 	if(days === null || days < 0) return null;
 	const months = Math.max(0, Math.min(11, Math.floor(days / 30.4375)));
 	const monthly = ((annual - 1 + months) % 12) + 1;

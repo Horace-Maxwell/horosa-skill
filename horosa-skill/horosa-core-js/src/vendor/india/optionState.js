@@ -89,6 +89,7 @@ export const INDIA_OPTION_FIELD_STATE_MAP = [
 	} },
 	{ field: 'indiaKarakaScheme', state: 'indiaKarakaScheme', norm: (v)=>AstroConst.normalizeIndiaKarakaScheme(v) },
 	{ field: 'indiaYuddhaCriterion', state: 'indiaYuddhaCriterion', norm: (v)=>AstroConst.normalizeIndiaYuddhaCriterion(v) },
+	{ field: 'indiaPanelBasis', state: 'indiaPanelBasis', norm: (v)=>AstroConst.normalizeIndiaPanelBasis(v) },
 	{ field: 'indiaDashaVariants', state: 'indiaDashaVariants', norm: (v)=>{
 		const m = AstroConst.normalizeIndiaDashaVariants(v);
 		return Object.keys(m).length ? m : null;

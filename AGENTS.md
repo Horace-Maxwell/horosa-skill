@@ -337,6 +337,11 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 （v3.16.1 `fetchTaiyiPan` 的 `pillars` / `clock` / `zone`）不会随 vendor 进来，离线回放也不红（回放键只取选定字段）——每次同步把后端 diff 里
 新读的请求键列一遍，逐个在 skill 的请求组装里找到出处。词表校验锚在 vendored 表上，上游**删掉**的选项值 / 轴会让同一个入参从合法变成报错：
 先查上游读回语义（`shijiCoord` 是「读回忽略」），照做并回报 warning，不让 vendored 词表替调用方做决定。
+🔴 **上游的启动脚本也是 re-vendor 的一部分（v0.56.0-dev）。** `start_horosa_local.sh` 变了就跑 `scripts/verify_runtime_scripts.py` 与
+`tests/test_runtime_launcher_patch.py`：macOS 安装时 `mac_launcher_patch.py` 靠文字锚点插守卫，锚点匹配不上 = 装不上。锚点只认语句、不认排版；
+插进去的代码不引用对方函数的局部变量（脚本开着 `set -u`）；旧写法要继续认，已装出去的 runtime 还是它。
+🔴 **择日的展示盘必须与扫描同口径（v0.56.0-dev）。** 页面口径键由 `tools/zeriScan.js` 按 vendored `*_PAGE_SCAN_KEYS` 回传 `page_options`（三式是 `option_split`），
+Python 原样转给展示盘，不手抄键表。**缺省翻转**：金标 / selfcheck 的期望值红了，先在上游 diff 里找到对应改动再改值，并把新旧两档的值都写进用例。
 🔴 **移植上游函数，连它的入参怎么准备的一起核（v0.54.0-dev）。** 上游取数桥 / 缓存层会给后端回包补键（`preciseCalcBridge.ensureYearGZByLunar`
 补 `yearGZByLunar` 与随日界进位的 `dayBoundaryLunar`），skill 直接把后端回包交给 vendored 引擎就跳过了这一层——奇门阴盘·时间起局在 23 点那一小时
 因此差一局（`tools/qimen.js completeNongliLocalFields` 补齐）。碰到一张镜像表（`_GEO_GNAME` 这类）就**整表**对拍，不只核这次变了的那一项：

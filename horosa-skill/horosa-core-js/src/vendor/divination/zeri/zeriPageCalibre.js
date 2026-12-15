@@ -26,8 +26,9 @@ export function liurengWorkbenchToPage(o){
 }
 
 // ── 太乙(太乙择日;三式择日的太乙家同口径,键名按三式页改名) ──
-// 流派五轴:扫描照用页面当前值(applyTaiyiSchool)
-export const TAIYI_PAGE_SCAN_KEYS = ['school'];
+// 流派五轴:扫描照用页面当前值(applyTaiyiSchool);年月计交界:时计盘的五福 / 大游 / 小游 / 阳九 / 百六 / 太岁禽星随它取年,扫描照用页面当前值
+// (日计积日只改日计积数,扫描恒时计,不涉)
+export const TAIYI_PAGE_SCAN_KEYS = ['school', 'yearBound'];
 // 太乙已剔除的两个死键(十精 / 转盘:后端全仓零读取、前端零消费者)。此前登记在页面口径键里,旧方案 / 历史 / 存案里带着它们 ——
 // 载入时一律剔除(withoutKeys),不再写进内嵌太乙页、随存案落盘
 export const TAIYI_RETIRED_OPTION_KEYS = Object.freeze(['tenching', 'rotation']);
@@ -41,7 +42,7 @@ export const TAIYI_ZERI_LOCKED = {
 // ── 三式合一(三式择日) ──
 // 六壬家:同独立六壬择日;太乙家:流派表(三式页键名 taiyiSchool);奇门家:见 sanshiOptionSplit.QM_SEED_KEYS(由页面播种)
 export const SANSHI_LR_PAGE_SCAN_KEYS = LIURENG_PAGE_SCAN_KEYS;
-export const SANSHI_TY_PAGE_SCAN_KEYS = ['taiyiSchool'];
+export const SANSHI_TY_PAGE_SCAN_KEYS = ['taiyiSchool', 'taiyiYearBound'];
 export const SANSHI_ZERI_LOCKED = {
 	taiyiStyle: { value: 3, label: '时计', hint: '择日按时计太乙扫描' },
 	taiyiTimeBasis: { value: 'direct', label: '钟表时', hint: '择日按钟表时扫描' },
@@ -53,12 +54,12 @@ export const SANSHI_ZERI_LOCKED = {
 // 工作台只留性别 / 时间算法。扫描引擎消费的引擎键(定年界线 / 晚子时 / 三盘 / 引擎转发键);安星农历由晚子时推得
 // (与页面同一规则:跟随全局 = 日历日,否则随日柱进位)。页面全缺省时 = Java 兼容口径,与旧扫描逐盘相同。
 // 点结果行不回写(回写 = 改你的紫微全局设置);扫描之后在紫微页改了口径,「结果已过期」照亮(指纹含这些键)。
-export const ZIWEI_PAGE_SCAN_KEYS = ['yearBoundary', 'lateZi', 'sanPan', 'daxianSpan', 'tianmaBasis', 'starSet', 'shangShi', 'leapMonth',
+export const ZIWEI_PAGE_SCAN_KEYS = ['yearBoundary', 'lateZi', 'sanPan', 'sanPanLifeMaster', 'daxianSpan', 'tianmaBasis', 'starSet', 'shangShi', 'leapMonth',
 	'huoling', 'kongNaming', 'lifeMasterBy', 'changshengStart', 'changshengDirection', 'kuiYue', 'kongwangStyle', 'xiaoxianMode'];
 // 紫微页这些键的出厂值(= 紫微设置单例的出厂值;扫描引擎对缺键就按它起盘)。只用于「结果已过期」指纹把缺席的页面键补成出厂值:
 // 页面口径进扫描之前存的存案 / 方案不带这些键,当时就是按出厂口径扫的 —— 不补,设置是出厂值时也会误亮过期
 export const ZIWEI_PAGE_FACTORY = Object.freeze({
-	yearBoundary: 'lunar_1_1', lateZi: 'global', sanPan: 'tian', daxianSpan: 10, tianmaBasis: 'year', starSet: 'full', shangShi: 'fixed',
+	yearBoundary: 'lunar_1_1', lateZi: 'global', sanPan: 'tian', sanPanLifeMaster: 'tian', daxianSpan: 10, tianmaBasis: 'year', starSet: 'full', shangShi: 'fixed',
 	leapMonth: 'mid_split', huoling: 'sanhe', kongNaming: 'modern', lifeMasterBy: 'ming_branch', changshengStart: 'shui_tu',
 	changshengDirection: 'yinyang', kuiYue: 'jia_wu_geng', kongwangStyle: 'double', xiaoxianMode: '0',
 });
@@ -106,10 +107,10 @@ export function qizhengWorkbenchToRecord(o){
 }
 
 // ── 八字(八字择日) ──
-// 南半球月令 / 命宫起法 / 天医口径:扫描起盘照用内嵌八字页当前值(baziScanParams → buildLocalNongliLite;
-// 天医口径进神煞条件),开始择时那一刻冻结,点结果行时按冻结值回写;旧方案没带 → 出厂值(none / tongxing / xieji)
-export const BAZI_PAGE_SCAN_KEYS = ['southMonth', 'minggongMethod', 'tianyiSchool'];
-export const BAZI_PAGE_FACTORY = Object.freeze({ southMonth: 'none', minggongMethod: 'tongxing', tianyiSchool: 'xieji' });
+// 南半球月令 / 命宫起法 / 天医口径 / 交节比较:扫描起盘照用内嵌八字页当前值(baziScanParams → buildLocalNongliLite;
+// 天医口径进神煞条件),开始择时那一刻冻结,点结果行时按冻结值回写;旧方案没带 → 出厂值(none / tongxing / xieji / apparent)
+export const BAZI_PAGE_SCAN_KEYS = ['southMonth', 'minggongMethod', 'tianyiSchool', 'jieqiFrame'];
+export const BAZI_PAGE_FACTORY = Object.freeze({ southMonth: 'none', minggongMethod: 'tongxing', tianyiSchool: 'xieji', jieqiFrame: 'apparent' });
 // 八字择日工作台的出厂值(页面构造与 AI 择日搜索共用;日界两键 = 全局现值)
 export function baziZeriDefaultOptions(){
 	return { timeAlg: 0, after23NewDay: defaultAfter23NewDay(), lateZiHourUseNextDay: defaultLateZiHourUseNextDay(), godKeyPos: '年', phaseType: 0 };

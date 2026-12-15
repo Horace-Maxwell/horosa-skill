@@ -41,6 +41,11 @@
   地分 defaults to **auto = 占时支**; 贵人 default 0; 十二长生五行 default = day-stem element.
 - 太乙: five 流派 axes via `options.school` (`jishen`/`wenchang`/`keJianChen`/`sanji`/`youshen`; `shijiCoord` was retired upstream in v3.16.1 and is ignored with a warning), `timeBasis`
   `direct` (default) / `trueSolar` — the 四柱 follow the chosen basis, like upstream.
+  `yearBound` `pillar` (default) / `lunar` (年计 / 月计 count by the lunar year, no effect on 命法) and `dayConst` `sync` (default) /
+  `literal` (日计 only: each school's printed constant) are stated in the snapshot when non-default.
+- 金口诀 `schoolGuiTable`: `shiwu` (default) / `liuren` (same table as 大六壬 遁甲贵人) / `gejue` (the 贵人歌 reading, which was `liuren` up to v0.55.0).
+- 八字 near a solar term: `jieqiFrame` `apparent` (default: 年柱 / 月柱 / 起运 compare the true-solar birth time with the term) / `absolute` (compare the
+  clock time). When the birth is within about an hour of 立春 or another 节, say which one the chart used; the snapshot prints it as 「交节比较」.
 
 ## 奇门遁甲 — 法奇门 overlay sections
 
@@ -55,7 +60,7 @@ normalized `勾→虎 / 雀→玄`.
 ## 三式合一 / 统摄法
 
 - `sanshiunited` composes 奇门 + 太乙 with the 大六壬 leg — expect all three parts. Per-leg settings: `qimen_options` /
-  `taiyi_options` (or top-level `taiyiTimeBasis`) / `liureng_options` (castMethod locked to `zheng`, as upstream).
+  `taiyi_options` (or top-level `taiyiTimeBasis` / `taiyiYearBound` / `taiyiDayConst`) / `liureng_options` (castMethod locked to `zheng`, as upstream).
   Outer ring: `outerCoord` `ecliptic` (default) / `equatorial`; under `equatorial`, `ascRaMode` `improved` (default) /
   `classic` picks the ascendant RA that seats 第 1 宫 (the snapshot states it; otherwise `classic` is ignored with a warning).
 - `tongshefa` export contract is exactly 本卦/六爻/潜藏/亲和 (najia/六合/升降 UI detail is
