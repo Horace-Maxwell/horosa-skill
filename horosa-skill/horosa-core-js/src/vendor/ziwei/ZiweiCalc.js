@@ -300,7 +300,9 @@ export function assembleNatalChart(ctx){
 
 // 天地人三盘(中州派观察法·三盘起法):
 //   天盘=标准命盘;地盘=身宫作命宫(身宫干支定五行局→重排十四正曜);人盘=福德宫作命宫(福德宫干支定局→重排)。
-//   仅「命宫宫垣 + 十四正曜 + 十二宫名 + 五行局/命主」变,其余各星曜(辅杂煞小/长生/大限/身宫)宫位一律不变。
+//   仅「命宫宫垣 + 十四正曜 + 十二宫名 + 五行局」变,其余各星曜(辅杂煞小/长生/大限/身宫)宫位一律不变。
+//   命主缺省固定取天盘的(不随观察盘移);第三参 lm.lifeMaster === 'follow'(三盘命主 = 随观察盘命宫重取)且命主取法是命宫支时,
+//   按新命宫支重取(《全书》卷二「安命主」按命宫支查星);命主取法 = 生年支时两档相同。
 //   特例:命宫==身宫→天=地;身宫==福德宫→地=人(此时返回原盘)。
 // 命主取法后处理(Java 盘专用):ming_branch 时把 chart.lifeMaster 改按命宫支取。
 // 🔴 只许在 ziweiNeedsLocalEngine()===false 的 Java 盘路径调用 —— 本地引擎盘已按 ctx.lifeMasterBy
@@ -322,7 +324,7 @@ export function applyLifeMasterOption(chart, lifeMasterBy){
 	return chart;
 }
 
-export function deriveSanPan(tianChart, anchor){
+export function deriveSanPan(tianChart, anchor, lm){
 	if(!tianChart || anchor === 'tian' || !anchor){ return tianChart; }
 	const houses = tianChart.houses;
 	// 新命宫所在物理宫:地盘=身宫宫位;人盘=福德宫宫位。
@@ -354,9 +356,10 @@ export function deriveSanPan(tianChart, anchor){
 		...tianChart, houses: out,
 		lifeHouseIndex: newMingIdx,
 		wuxingJu: newJu, wuxingJuText: juInfo.juText, ziweiIndex: newZiwei,
-		// 命主保留天盘值:三盘只重排宫名 / 局 / 主星,命主按天盘命宫支(或生年支档)取好后不随观察盘的太极点移动;
-		// 若按新命宫支重算会致「切地盘 / 人盘 → 命主跳」(与亮度 / 切开关同类的误改坑)。
-		lifeMaster: tianChart.lifeMaster,
+		// 命主缺省保留天盘值(三盘命主 = 固定取天盘):按天盘命宫支(或生年支档)取好后不随观察盘的太极点移动;
+		// 选「随观察盘命宫重取」才按新命宫支重取(生年支档不涉)。
+		lifeMaster: (lm && lm.lifeMaster === 'follow' && lm.lifeMasterBy !== 'year_branch' && LIFE_MASTER[mg.charAt(1)])
+			? LIFE_MASTER[mg.charAt(1)] : tianChart.lifeMaster,
 		sanPan: anchor,
 	};
 }

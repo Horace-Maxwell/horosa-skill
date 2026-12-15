@@ -11,7 +11,7 @@ import { SANSHI_LR_PAGE_SCAN_KEYS } from './zeriPageCalibre.js';
 // 共享时间键(与 techniqueMountSettings.SANSHI_SHARED_TIME_KEYS 同值;jest 对拍锚)。
 export const SANSHI_SHARED_TIME_KEYS = ['timeAlg', 'after23NewDay', 'lateZiHourUseNextDay'];
 // 太乙改名(与 techniqueMountSettings.SANSHI_TAIYI_RENAME 同值;jest 对拍锚)。
-export const SANSHI_TAIYI_RENAME_BACK = { taiyiStyle: 'style', taiyiAccum: 'tn', taiyiSchool: 'school' };
+export const SANSHI_TAIYI_RENAME_BACK = { taiyiStyle: 'style', taiyiAccum: 'tn', taiyiSchool: 'school', taiyiYearBound: 'yearBound' };
 
 // 六壬家扫描消费键(liurengZeriScanEngine/buildLrChartLite 读)。timeAlg:三式合一页六壬层的日 / 时柱取自奇门、随本页时间算法,
 // 扫描六壬家同吃这一键才与点开的三式盘同一时柱(独立六壬择日不经本拆分器,仍恒真太阳时)
@@ -26,8 +26,8 @@ export const QM_SEED_KEYS = ['godsPreset', 'anGanMode', 'showAnZhi', 'jiGongMode
 	'yearJiaJu', 'dayJiaJu', 'keJiaFenDun', 'keZiZhengHuanShi', 'jinhanMenPai', 'chartCategory', 'fengJu'];
 // (置闰天数 / 月家起局 / 移星换斗是工作台参数,与奇门择日工作台同一份描述,不由页面播种)
 const QM_KEYS = ['paiPanType', 'qijuMethod', 'zhirunLeapDays', 'shuziReportNumber', 'school', 'zhiShiType', 'yueJiaQiJuType', 'kongMode', 'yimaMode', 'shiftPalace', 'timeAlg', 'after23NewDay', 'lateZiHourUseNextDay', ...QM_SEED_KEYS];
-// 太乙家扫描消费键:古法公式(工作台)+ 流派表(宿主从内嵌三式页播种,与太乙择日读页面流派同律);style 恒 3 引擎内钉:
-const TY_MERGED_KEYS = ['taiyiAccum', 'taiyiSchool'];
+// 太乙家扫描消费键:古法公式(工作台)+ 流派表、年月计交界(宿主从内嵌三式页播种,与太乙择日读页面同律);style 恒 3 引擎内钉:
+const TY_MERGED_KEYS = ['taiyiAccum', 'taiyiSchool', 'taiyiYearBound'];
 
 export function splitSanshiOptions(merged){
 	const m = merged || {};

@@ -410,7 +410,7 @@ def test_jinkou_difen_defaults_to_the_zhanshi_branch(tmp_path) -> None:
     brief = _section(text, "金口诀速览").splitlines()
     assert {"地分：亥", "占时：亥", "用爻：将神(+)", "将神：戌（河魁）；（土旺）"} <= set(brief)
     info = _section(text, "起盘信息").splitlines()
-    assert "十二长生五行：土" in info and "贵人体系：kinjinkou 贵人歌诀" in info
+    assert "十二长生五行：土" in info and "贵人体系：实务派（kinjinkou 贵人歌诀）" in info
     assert env.data["route"]["source"] == "kinjinkou"
     # 显式地分照旧直达 ken。
     zi = _run(service, "jinkou_difen_zi")

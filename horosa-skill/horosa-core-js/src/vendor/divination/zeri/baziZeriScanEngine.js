@@ -31,9 +31,10 @@ export function baziScanParams(geoParams, options, dateStr, timeStr){
 		timeAlg: options && options.timeAlg !== undefined ? options.timeAlg : 0,
 		after23NewDay: options && options.after23NewDay !== undefined ? options.after23NewDay : defaultAfter23NewDay(),
 		lateZiHourUseNextDay: options && options.lateZiHourUseNextDay !== undefined ? options.lateZiHourUseNextDay : defaultLateZiHourUseNextDay(),
-		// 内嵌八字页的南半球月令 / 命宫起法(zeriPageCalibre.BAZI_PAGE_SCAN_KEYS;没给 = 不对冲 / 通行版)
+		// 内嵌八字页的南半球月令 / 命宫起法 / 交节比较(zeriPageCalibre.BAZI_PAGE_SCAN_KEYS;没给 = 不对冲 / 通行版 / 按真太阳时)
 		...(options && options.southMonth ? { southMonth: options.southMonth } : {}),
 		...(options && options.minggongMethod ? { minggongMethod: options.minggongMethod } : {}),
+		...(options && options.jieqiFrame ? { jieqiFrame: options.jieqiFrame } : {}),   // 交节比较(没给 = 按真太阳时)
 	};
 }
 

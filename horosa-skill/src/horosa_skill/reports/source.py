@@ -30,6 +30,12 @@ def report_technique_name(tool_name: str, label: str) -> str:
 _SETTING_CODES: dict[str, dict[str, str]] = {
     "zodiacal": {"0": "回归黄道", "1": "恒星黄道"},
     "timeAlg": {"0": "真太阳时", "1": "直接时间（钟表时）"},
+    # 上游 359773e4 的新选项（标签与八字 / 印度盘左栏下拉同文）
+    "minggongMethod": {"tongxing": "通行版", "shufa": "子平数法", "fengyou": "星命式（逢酉安身）"},
+    "jieqiFrame": {"apparent": "按真太阳时", "absolute": "按绝对时刻"},
+    "luRenGe": {"luren": "按禄刃位", "benqi": "按月令本气比劫"},
+    "guaScheme": {"najia": "天干按纳甲", "fangwei": "天干按方位"},
+    "panelBasis": {"display": "跟显示盘", "time_d1": "出生时刻量取本命 D1", "d1": "全取本命 D1"},
 }
 
 # 人读附录不列的设置：宫制 / 黄道 / 岁差 / 性别——技法卡里是请求口径（缺省值），可能与盘面实际不同（巴比伦是恒星黄道无宫位、

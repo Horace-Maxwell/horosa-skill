@@ -14,11 +14,24 @@ const UNIT_TABLE = {
 };
 const HOPELESS_CELL = { cadent: { fixed: true } };   // 果×固=极久且难期(数目仅供参考)
 
+// Sibly 原表(Query V「何时」):角宫 动=日 / 变=周 / 固=月;续宫 动=月 / 变=年 / 固=「所有希望都过去之后才成,若能成的话」;
+// 果宫一律「几乎不成,或至少在所有希望过去之后、伴着忧虑烦恼才成」。null 格 = 原书不给时间单位(不折算数目)。
+const SIBLY_UNIT_TABLE = {
+	angular: { cardinal: '天', mutable: '周', fixed: '月' },
+	succedent: { cardinal: '月', mutable: '年', fixed: null },
+	cadent: { cardinal: null, mutable: null, fixed: null },
+};
+const SIBLY_NO_UNIT_TEXT = {
+	succedent: '续宫固定座:所有希望都过去之后才成,若能成的话',
+	cadent: '果宫:几乎不成,或至少在所有希望过去之后、伴着忧虑烦恼才成',
+};
+
 // 双体（变动）座主「变慢」注记的星座集合。
 const DOUBLE_BODIED = ['gemini', 'virgo', 'sagittarius', 'pisces'];
 
 // opts（可选;不传=既有输出字节不变）：
 //   timingVariant —— 'applier'(默认,看入相星=现行) | 'applied'(看被入相星,9c 口径) | 'byHouse'(皆果→天/皆续→周/皆角→月)
+//   timingUnitTable —— 'graded'(默认,九格单调递进=现行) | 'sibly'(Sibly 原表:续×固与果宫三格不给单位、不折算数目)
 //   appliedKey/otherKey —— 被入相星键（applied/byHouse 变体所需）
 //   timingModifiers —— true 时输出修正链（速度缩放只改数目不改单位/双体变慢/逆行互入相更早/角宫意志）
 //   timingSecondLaw —— true 时输出实时凌犯参考（t=Δ/|相对速度| 折算天数;仅供枝节参考）
@@ -31,7 +44,10 @@ export function timingFrom(facts, sigKey, orbDeg, opts){
 	if(!p) return null;
 	const sign = SIGNS[p.sign];
 	const mod = sign ? sign.modality : 'cardinal';
-	let unit = ((UNIT_TABLE[p.angularity] || {})[mod]) || '不定';
+	const sibly = opts.timingUnitTable === 'sibly';
+	const siblyCell = sibly ? (SIBLY_UNIT_TABLE[p.angularity] || {})[mod] : undefined;
+	let noUnit = sibly && siblyCell === null;
+	let unit = (sibly ? siblyCell : ((UNIT_TABLE[p.angularity] || {})[mod])) || '不定';
 	// byHouse 变体（Bonatti 口径）：两星宫类一致时以宫类直接定单位。
 	let byHouseOverride = false;
 	if(variant === 'byHouse'){
@@ -41,20 +57,25 @@ export function timingFrom(facts, sigKey, orbDeg, opts){
 		else if(both('succedent')){ unit = '周'; byHouseOverride = true; }
 		else if(both('angular')){ unit = '月'; byHouseOverride = true; }
 	}
+	if(byHouseOverride){ noUnit = false; }
 	const qty = (orbDeg !== null && orbDeg !== undefined) ? Math.round(orbDeg * 10) / 10 : null;
 	// byHouse 真覆盖单位时抑制 hopeless 附注——否则「约 2.0 天…应期极久难期」自相矛盾。
-	const hopeless = !byHouseOverride && !!((HOPELESS_CELL[p.angularity] || {})[mod]);
+	const hopeless = !byHouseOverride && (noUnit || (!sibly && !!((HOPELESS_CELL[p.angularity] || {})[mod])));
 	const out = {
 		unit, quantity: qty, hopeless,
-		text: qty !== null
+		text: noUnit
+			? `按 Sibly 表此格不给时间单位(${SIBLY_NO_UNIT_TEXT[p.angularity] || '难期'})${qty !== null ? `；征象星距准确相位 ${qty}°,不折算数目` : ''}`
+			: qty !== null
 			? (hopeless
 				? `约 ${qty} ${unit}，且征象星居果宫固定座 → 应期极久、事多迁延难期（数目仅供参考）`
 				: `约 ${qty} ${unit}（征象星距准确相位 ${qty}°；南纬延长、北纬缩短）`)
 			: `时间单位：${unit}（需有准确相位才能定数值）`,
 	};
 	if(variant !== 'applier'){ out.variant = variant; out.baseKey = baseKey; }
+	if(sibly){ out.unitTable = 'sibly'; }
+	if(noUnit){ out.noUnit = true; }
 	// —— 修正链（只出注记与修正后数目,单位种类不变;门控）——
-	if(opts.timingModifiers && qty !== null){
+	if(opts.timingModifiers && qty !== null && !noUnit){
 		const mods = [];
 		let adj = qty;
 		const mean = MEAN_DAILY_MOTION[baseKey];

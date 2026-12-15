@@ -202,6 +202,20 @@ export function normalizeIndiaYuddhaCriterion(value){
     return value === 'longitude' ? 'longitude' : 'latitude';
 }
 
+// ── 右栏取盘:切到分盘(D9 等)时右栏各项取哪张盘;D1 视图三档结果相同。
+//    display(默认)= 跟着所显示的分盘算;
+//    time_d1 = 读日月 / 上升的出生时刻类量(月相 Paksha、年月主、至点赤纬、Panchaka 上升)取本命 D1,其余跟显示盘;
+//    d1 = 再加 KP / Jaimini 卡拉卡 / 星战 / 补救 / 敌友临时关系 / 燃烧也取本命 D1。──
+export const INDIA_PANEL_BASIS_DEFAULT = 'display';
+export const INDIA_PANEL_BASIS_OPTIONS = [
+    { value: 'display', label: '跟显示盘（默认）' },
+    { value: 'time_d1', label: '出生时刻量取本命 D1' },
+    { value: 'd1', label: '全取本命 D1' },
+];
+export function normalizeIndiaPanelBasis(value){
+    return value === 'time_d1' || value === 'd1' ? value : 'display';
+}
+
 // ── 中栏盘面模式:single(既有三盘式,默认)/ sbc 全吉盘 / tripataki 三旗盘。
 //    纯前端渲染选择,不进请求参数(三旗数据 opt-in 由其面板按钮控制)。──
 export const INDIA_STAGE_MODE_OPTIONS = [

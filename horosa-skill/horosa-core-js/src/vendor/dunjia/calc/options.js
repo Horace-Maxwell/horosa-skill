@@ -156,10 +156,9 @@ export function applyQijuMethodPatch(prev, next, meta){
 	return { ...next, ...qijuMethodOptionPatch('qijuMethod', next.qijuMethod, { ...next, qijuMethod: p.qijuMethod }) };
 }
 
-// 阴盘时间起局:年支序 + 农历月(闰月按本月数)+ 农历日 + 时支序,除九取余(余 0 作 9)。
-// 年支取四柱年柱的地支(立春换年:书中先列四柱、再取「年支戌序数为 11」);农历月 / 日随日界口径
-// (lunarByDayBoundary 单源:「23 点算第二天」时 23 点后取次日的农历),与时支同一天。
-// 有的排盘在春节早于立春的那几天按农历年取年支,这里依书取年柱。
+// 阴盘时间起局:年支序(按农历年,即春节换年)+ 农历月(闰月按本月数)+ 农历日 + 时支序,除九取余(余 0 作 9)。
+// 农历年 / 月 / 日随日界口径(lunarByDayBoundary 单源:「23 点算第二天」时 23 点后取次日的农历,除夕即入新年),与时支同一天。
+// 立春与春节不在同一天的那几天,年支按农历年(与报数所用的农历月 / 日同一套历);有的排盘按四柱年柱(立春换年)取。
 // 返回 { ju, parts: [年, 月, 日, 时], sum };取不到农历数时 null(退回原起局,不崩)
 export function yinpanTimeJu(nongli, ganzhi){
 	const n = nongli || {};
@@ -169,7 +168,7 @@ export function yinpanTimeJu(nongli, ganzhi){
 	// 本地历法带 ziwei*(已随日界进位);后端农历没有,读桥按本地历法补的 dayBoundaryLunar —— 页面在线与择日扫描(本地历法)同一个局
 	const roll = (n.ziweiDayNum === undefined || n.ziweiDayNum === null) && n.dayBoundaryLunar ? n.dayBoundaryLunar : null;
 	const lb = roll ? { monthNum: Number(roll.monthNum) || 0, dayNum: Number(roll.dayNum) || 0 } : lunarByDayBoundary(n);
-	const yGz = (gzRe.test(String(g.year || '')) ? g.year : '') || n.yearGanZi || n.yearGZByLunar || (gzRe.test(String(n.year || '')) ? n.year : '') || '';
+	const yGz = (roll && roll.yearGZ) || n.ziweiYearGZByLunar || n.yearGZByLunar || (gzRe.test(String(n.year || '')) ? n.year : '') || g.year || '';
 	const y = ZHI.indexOf(String(yGz).charAt(1)) + 1;
 	const m = Number(lb.monthNum || n.monthInt || 0);
 	const d = Number(lb.dayNum || n.dayInt || 0);
@@ -217,6 +216,7 @@ export const ZHIRUN_LEAP_OPTIONS = [
 //   zhishi_zhuan=同起点同序,改八卦轮转布(中宫不入);
 //   manpan_fei=满盘旋转飞(自时柱旬首遁仪 —— 即值符 —— 在地盘的落宫起「甲」,十干自然序洛书飞满盘,阳顺阴逆;
 //     流传口诀「地甲为直符,逢癸满局转」,传为《奇门旨归》所载,今本未检得原句;甲子旬即地盘戊所在宫);
+//   manpan_fei_wu=满盘旋转飞的另一种起法:不论哪一旬,一律自地盘戊所在宫起「甲」(甲子戊;只在甲子旬与上一档相同),余同;
 //   tianpan_zhuan=时干加值使宫,按本局天盘干在八宫的实际排列整圈转(不按十干序重排;寄宫两干随宫一起走,甲时取旬首遁仪)。
 //   zhishi_fei_yiqi*=时干加值使宫,按六仪三奇序(戊己庚辛壬癸丁丙乙,九干正好飞满九宫)洛书飞布(阳顺阴逆;甲时取旬首遁仪)。
 //     近人排法,未见古籍出处;伏吟何时时干入中三说各一档:
@@ -228,7 +228,8 @@ export const ANGAN_MODE_OPTIONS = [
 	{ value: 'dipan', label: '八门对应地盘干' },
 	{ value: 'zhishi_fei', label: '时干加值使·飞布' },
 	{ value: 'zhishi_zhuan', label: '时干加值使·转布' },
-	{ value: 'manpan_fei', label: '满盘旋转飞' },
+	{ value: 'manpan_fei', label: '满盘旋转飞(值符地盘宫起甲)', short: '满盘旋转飞·值符宫' },
+	{ value: 'manpan_fei_wu', label: '满盘旋转飞(地盘戊宫起甲)', short: '满盘旋转飞·戊宫' },
 	{ value: 'tianpan_zhuan', label: '时干加值使·按天盘干序转' },
 	// 三说只差「何时时干入中」;short = 下拉收起时的短名(半宽格里全名会截成同样的前缀,分不出是哪一档)
 	{ value: 'zhishi_fei_yiqi', label: '时干加值使·六仪三奇序飞布(伏吟入中:值使宫地盘干为时干)', short: '六仪三奇序·地盘同干' },
@@ -306,10 +307,10 @@ export function panAnGan(mode, ctx){
 	// 起盘传来的是「阳遁 / 阴遁」,单元调用常写「阳 / 阴」:两种写法都只看首字(与 resolveJiGong 同判)
 	const isYang = String(c.yy || '').charAt(0) === '阳';
 	const step = isYang ? 1 : -1;
-	if(mode === 'manpan_fei'){
-		// 起宫 = 时柱旬首遁仪(值符)在地盘的落宫(「在值符的地盘落宫排甲」;此前固定地盘戊宫,只在甲子旬相同);
-		// 自「甲」起十干自然序,洛书飞满盘(含中),第十干与首宫重合成环。取不到遁仪时按戊
-		const dun = String(c.shiDun || '').charAt(0) || '戊';
+	if(mode === 'manpan_fei' || mode === 'manpan_fei_wu'){
+		// 起宫:manpan_fei = 时柱旬首遁仪(值符)在地盘的落宫(「在值符的地盘落宫排甲」);manpan_fei_wu = 一律地盘戊宫(甲子戊)
+		// —— 两档只在甲子旬相同。自「甲」起十干自然序,洛书飞满盘(含中),第十干与首宫重合成环。取不到遁仪时按戊
+		const dun = mode === 'manpan_fei_wu' ? '戊' : (String(c.shiDun || '').charAt(0) || '戊');
 		let startGong = null;
 		Object.keys(c.dipanGua || {}).forEach((g)=>{ if(String(c.dipanGua[g] || '').charAt(0) === dun){ startGong = g; } });
 		if(!startGong){ Object.keys(c.dipanGua || {}).forEach((g)=>{ if(String(c.dipanGua[g] || '').charAt(0) === '戊'){ startGong = g; } }); }

@@ -938,13 +938,13 @@ check('zhengchuan 大定男女分行，性别不再被 NaN 吃掉', async () => 
 // （aiAnalysisContext.buildChartShusuanBazi:1948-1979；无头 timeAlg = record.timeAlg ?? 0，buildFieldObject:603）。
 // 1998-02-20 11:05 +08:00 121e28：真太阳时 10:57 → 时柱丁巳（后端 /nongli/time 缺省同为丁巳），2030 小运庚寅；
 // 钟表时 → 戊午、小运辛卯。负向对照：旧缺省 timeAlg=1 → 四柱丁巳而小运按戊午推 = 辛卯。
-// 上游 v3.16.0（baziLunarLocal buildBaziCore）：起运 / 推运表在当地钟表坐标里算（clockFrameLunar），不随时间算法变；
-// 真太阳时只改日柱、时柱。此前（v3.15）真太阳时跨时辰的生辰小运起点随时柱变（庚寅），现两档同为辛卯。
-check('zhengchuan 大定推运表不随时间算法变（上游 v3.16 起运按钟表坐标）', async () => {
+// 上游 359773e4（jieqiFrame 缺省 apparent）：真太阳时档起运 / 推运表跟着换算后的出生时刻走，小运起点随时柱 = 庚寅（同 v3.15）。
+// v3.16.0–v3.16.1 曾固定按钟表坐标算，两档同为辛卯；那套算法现在是八字的 jieqiFrame=absolute 档。
+check('zhengchuan 大定推运表与四柱同一时间算法（上游 359773e4 交节比较缺省按真太阳时）', async () => {
   const base = { school: 'dading', pillars: ['戊寅', '甲寅', '戊戌', '丁巳'], date: '1998-02-20', time: '11:05:00',
     zone: '+08:00', lon: '121e28', gender: 1, lunarMonth: 1, lunarDay: 24, dadingYear: 2030 };
   const yun = async (extra) => ((await runZhengChuan({ ...base, ...extra })).snapshot_text || '').split('\n').find((l) => l.includes('大运／小运／岁君')) || '';
-  assert(await yun({}) === '| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |', `缺省: ${await yun({})}`);
+  assert(await yun({}) === '| 大运／小运／岁君 | 丁巳 ／ 庚寅 ／ 庚戌 |', `缺省: ${await yun({})}`);
   assert(await yun({ timeAlg: 1 }) === '| 大运／小运／岁君 | 丁巳 ／ 辛卯 ／ 庚戌 |', `钟表时: ${await yun({ timeAlg: 1 })}`);
 });
 

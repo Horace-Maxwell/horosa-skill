@@ -182,7 +182,8 @@ def _gua_year_ganzi(liureng: Any) -> str:
 # 上游本地引擎对认不出的值静默归缺省（buildJinKouData `=== 'jiaojie' ? … : 'zhongqi'`），headless 改为报错。
 _JINKOU_SCHOOL_VOCAB: dict[str, tuple[str, ...]] = {
     "schoolYueJiang": ("zhongqi", "jiaojie"),
-    "schoolGuiTable": ("shiwu", "liuren"),
+    # 上游 359773e4：liuren 改取大六壬同一张「六壬法贵人」表；原来那套歌诀读法（前支为昼）改名 gejue。
+    "schoolGuiTable": ("shiwu", "liuren", "gejue"),
     "schoolGuiPan": ("di", "tian"),
     "panShi": ("yang", "yin"),
     "soilChangSheng": ("shen", "yin"),
@@ -405,7 +406,9 @@ def _js_parse_int(value: Any) -> int | None:
 _QIMEN_JIGONG_MODES = ("kun", "yang_gen_yin_kun", "yang_kun_yin_gen", "gen", "siwei", "bajie")
 _QIMEN_ZHISHI_TYPES = (0, 1, 2, 3)
 _QIMEN_ANGAN_MODES = (
-    "off", "dipan", "zhishi_fei", "zhishi_zhuan", "manpan_fei", "tianpan_zhuan",
+    "off", "dipan", "zhishi_fei", "zhishi_zhuan", "manpan_fei",
+    "manpan_fei_wu",   # 上游 359773e4：满盘旋转飞·地盘戊宫起甲（manpan_fei = 值符地盘宫起甲）
+    "tianpan_zhuan",
     # 上游 v3.16.0 暗干新增四法：六仪三奇序飞布（伏吟入中三说）与阴盘隐干
     "zhishi_fei_yiqi", "zhishi_fei_yiqi_quan", "zhishi_fei_yiqi_tong", "yinpan_yingan",
 )

@@ -1,6 +1,6 @@
 // 年家 / 月家 / 日家起局(局数与阴阳遁;时家的局数在排盘里按起局法另算)
 // 从 DunJiaCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
-import { dateKeyOf, parseDateKey } from '../../bazi/dateStrSafe.js';
+import { dateKeyOf } from '../../bazi/dateStrSafe.js';
 import { normalizeNum, juNumberToCn, getGanzhiIndex, isYangDunJieqi, findYuan } from './basics.js';
 import { ZHI } from './tables.js';
 import { keyToUtcDay } from './yinyangdun.js';
@@ -82,24 +82,30 @@ export function dayJiaHalfYear(seeds, dateParts){
 	const dU = keyToUtcDay(dateKeyOf(y, dateParts.month, dateParts.day));
 	if(!Number.isFinite(dU)){ return null; }
 	// ⚠️ 种子约定有两种:后端「年内至 seeds[y].冬至=Dec(y)」vs 本地 buildLocalJieqiYearSeed「上年至 seeds[y].冬至=Dec(y-1)」。
-	//   故不按种子索引年取(会因约定不同错半年,曾致 12-22 退阴九),改按「至日实际年份」跨 y-1/y/y+1 三年定位——
-	//   两种约定都能取到 Dec(y-1)/Dec(y)/Jun(y),彻底兼容。
-	const pick = (term, yr)=>{
-		let found = null;
-		[y - 1, y, y + 1].forEach((yy)=>{
-			const s = seeds[yy] && seeds[yy][term];
-			if(s && s.dateKey && (parseDateKey(s.dateKey) || {}).year === yr){ found = s; }
+	//   故不按种子索引年取,也不按「至日所在民用年」认本年 / 上年 —— 远古公元前(约前 1450 年以前)冬至落到次年 1 月,
+	//   按年份标签认会把 1 月初那个当成「本年末冬至」,整年判成阳遁;公元 1 年夏至前上年冬至的键年是 -1(没有 0 年)也认不到。
+	//   改为:把相邻几年种子里的冬至 / 夏至按日期排好,取不晚于当日的最近一个「至」—— 冬至 → 阳遁,夏至 → 阴遁。
+	const solstices = [];
+	const seen = {};
+	for(let yy = y - 2; yy <= y + 2; yy++){
+		const row = seeds[yy];
+		if(!row){ continue; }
+		['冬至', '夏至'].forEach((term)=>{
+			const s = row[term];
+			if(!s || !s.dateKey || seen[s.dateKey]){ return; }
+			const u = keyToUtcDay(s.dateKey);
+			if(!Number.isFinite(u)){ return; }
+			seen[s.dateKey] = true;
+			solstices.push({ term, u, seed: s });
 		});
-		return found;
-	};
-	const xz = pick('夏至', y);            // 本年夏至(约 Jun y)
-	const dzStart = pick('冬至', y - 1);    // 本年初冬至(约 Dec y-1),启动本年阳半年
-	const dzEnd = pick('冬至', y);          // 本年末冬至(约 Dec y),阴→阳界
-	if(!xz || !xz.dateKey){ return null; }
-	const xzU = keyToUtcDay(xz.dateKey);
-	if(dzEnd && dzEnd.dateKey && dU >= keyToUtcDay(dzEnd.dateKey)){ return { yang: true, zhiSeed: dzEnd }; }  // 本年末冬至后 → 阳遁
-	if(dU >= xzU){ return { yang: false, zhiSeed: xz }; }                                                      // 本年夏至后 → 阴遁
-	return { yang: true, zhiSeed: dzStart || null };                                                           // 夏至前 → 阳遁(至=上年冬至)
+	}
+	solstices.sort((a, b)=>a.u - b.u);
+	let last = null;
+	solstices.forEach((it)=>{ if(it.u <= dU){ last = it; } });
+	if(last){ return { yang: last.term === '冬至', zhiSeed: last.seed }; }
+	// 种子里没有早于当日的至:当日之后有夏至 → 夏至前的阳半年(至日种子缺,局由调用方退回符头近似);否则无从判断
+	if(solstices.some((it)=>it.term === '夏至' && it.u > dU)){ return { yang: true, zhiSeed: null }; }
+	return null;
 }
 
 export function calcDayJiaMeta(dateParts, dayGanZhi, jieqi, context, dayJiaJu){

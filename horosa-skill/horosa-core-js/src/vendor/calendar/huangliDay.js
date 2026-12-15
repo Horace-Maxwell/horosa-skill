@@ -8,7 +8,7 @@
 //
 // 入参 (y,m,d,hour?) 皆公历；返回规范化 day 对象，供老黄历卡片 / 吉日榜 / 日子馆 / AI 快照复用。
 import { Solar, NineStar } from 'lunar-javascript';
-import { dayCourse, yearGods } from '../fengshui/zeri.js';
+import { dayCourse, yearGods, liChunYearOf } from '../fengshui/zeri.js';
 import { dayCenter } from '../fengshui/zibai.js';
 import { flagEnabled } from '../utils/perfFlags.js';
 
@@ -95,15 +95,17 @@ function computeHuangliDay(y, m, d, hour = 12) {
 	};
 	if (!lazyDetail) { readNineStar(); readTimes(); }
 	const course = dayCourse(y, m, d);   // 内部：建除/黄黑道/28宿
-	const yg = safe(()=> yearGods(y), null);   // 内部：年神方位
+	const yg = safe(()=> yearGods(liChunYearOf(y, lunar)), null);   // 内部：年神方位(立春换年,与本卡年柱 getYearInGanZhiByLiChun 同一年)
 
 	const shujiu = safe(()=> lunar.getShuJiu(), null);
 	const fu = safe(()=> lunar.getFu(), null);
 
-	// 值宿吉凶单一真值 = lunar getXiuLuck()（与 AI 快照/卡片/吉日榜同源）。旧 jx 取 zeri XIU_28 表，
-	// 与 lunar 有 1 硬反转（奎）+9 软差 → 曾致卡片标「吉」而 AI 标「凶」自相矛盾、吉日榜误加/漏扣分。
-	const xiuLuck = safe(()=> lunar.getXiuLuck(), '');       // 吉 / 凶
-	const xiuJx = xiuLuck === '吉' ? 'good' : (xiuLuck === '凶' ? 'bad' : 'neutral');
+	// 值宿吉凶 = 择日「正统古法」三档表(fengshuiData XIU_28,经 dayCourse 取出;与风水日课同一张表),
+	// 卡片着色 / 吉日榜加减分 / AI 快照三处都读这一个值。另一通行的两分法(lunar getXiuLuck,只分吉凶)
+	// 与它有一处相反(奎)、九处轻重不同,单列 luckTwoGrade:AI 快照附注 + 黄历择日「值宿」条件的两分法档,不参与着色与评分。
+	const xiuJx = course.xiu.jx || 'neutral';                 // good / bad / neutral
+	const xiuLuck = xiuJx === 'good' ? '吉' : (xiuJx === 'bad' ? '凶' : '平');
+	const xiuLuckTwoGrade = safe(()=> lunar.getXiuLuck(), '');   // 两分法:吉 / 凶
 	// 当日恰逢节气时取精确交节时刻（时分秒）：老黄历卡纯前端此前只取节气名、缺时刻（农历 tab 走后端已有）。
 	const jieqiName = safe(()=> lunar.getJieQi(), '');
 	const jieqiTime = jieqiName
@@ -144,8 +146,9 @@ function computeHuangliDay(y, m, d, hour = 12) {
 			xiang: course.xiu.xiang,                                // 四象（东青龙…）
 			zheng: safe(()=> lunar.getZheng(), ''),                 // 七政（日月火水木金土）
 			animal: safe(()=> lunar.getAnimal(), ''),               // 禽兽
-			luck: xiuLuck,                                          // 吉 / 凶（lunar 权威）
-			jx: xiuJx,                                              // good/bad/neutral，由 lunar luck 派生（单一真值）
+			luck: xiuLuck,                                          // 吉 / 平 / 凶（正统古法三档）
+			jx: xiuJx,                                              // good/bad/neutral，同上一个值
+			luckTwoGrade: xiuLuckTwoGrade,                          // 两分法(吉 / 凶):快照附注 + 择日条件两分法档
 		},
 		// —— 彭祖百忌 ——
 		pengzu: { gan: safe(()=> lunar.getPengZuGan(), ''), zhi: safe(()=> lunar.getPengZuZhi(), '') },

@@ -183,7 +183,10 @@ function buildZiWeiSnapshotText(params, result){
 	if(ZWEngineOptions.daxianSpan !== 10){ engNote('大限跨度=局数年(出处待考)'); }
 	if(ZWEngineOptions.tianmaBasis === 'month'){ engNote('天马=月马'); }
 	if(ZWEngineOptions.starSet !== 'full'){ engNote('星集=精简18星(河洛)'); }
-	if(ZWEngineOptions.sanPan && ZWEngineOptions.sanPan !== 'tian'){ engNote(`观察盘=${ZWEngineOptions.sanPan === 'di' ? '地盘(身宫起)' : '人盘(福德起)'}`); }
+	if(ZWEngineOptions.sanPan && ZWEngineOptions.sanPan !== 'tian'){
+		engNote(`观察盘=${ZWEngineOptions.sanPan === 'di' ? '地盘(身宫起)' : '人盘(福德起)'}`);
+		if(ZWEngineOptions.sanPanLifeMaster === 'follow' && ZWEngineOptions.lifeMasterBy !== 'year_branch'){ engNote('三盘命主=随观察盘命宫重取'); }
+	}
 	if(ZWEngineOptions.shangShi === 'yinyang'){ engNote('天伤天使=阴阳互换(中州)'); }
 	const leapLabel = { next: '整月归下月', prev: '整月归上月', split_days: '前后半分割(按实际天数取中点)', split_star_month: '命身下月·月系上月(存疑)', solar_term: '按节气分界(过节归下月)' };
 	if(ZWEngineOptions.leapMonth && ZWEngineOptions.leapMonth !== 'mid_split'){ engNote(`闰月=${leapLabel[ZWEngineOptions.leapMonth] || ZWEngineOptions.leapMonth}`); }

@@ -46,7 +46,18 @@ import {
 import { compileSanshiTree, SANSHI_CONDITION_TYPES } from '../vendor/divination/zeri/sanshiZeriConditionTypes.js';
 import { buildSanshiZeriSnapshotExtra } from '../vendor/divination/zeri/sanshiZeriSnapshot.js';
 import { splitSanshiOptions } from '../vendor/divination/zeri/sanshiOptionSplit.js';
-import { BAZI_PAGE_SCAN_KEYS, BAZI_PAGE_FACTORY } from '../vendor/divination/zeri/zeriPageCalibre.js';
+import {
+  BAZI_PAGE_SCAN_KEYS, BAZI_PAGE_FACTORY, ZIWEI_PAGE_SCAN_KEYS, LIURENG_PAGE_SCAN_KEYS, TAIYI_PAGE_SCAN_KEYS, pickKeys,
+} from '../vendor/divination/zeri/zeriPageCalibre.js';
+
+const PAGE_SCAN_KEYS = { ziweizeri: ZIWEI_PAGE_SCAN_KEYS, liurengzeri: LIURENG_PAGE_SCAN_KEYS, taiyizeri: TAIYI_PAGE_SCAN_KEYS };
+
+// 晚子时「双盘」是本命人工比对用的，紫微扫描按跟随全局起盘（ziweiZeriScanEngine ziweiScanCalcArgs）→ 展示盘也写成跟随全局。
+function pageOptionsOf(technique, options) {
+  const out = pickKeys(options, PAGE_SCAN_KEYS[technique]);
+  if (technique === 'ziweizeri' && out.lateZi === 'dual') { out.lateZi = 'global'; }
+  return out;
+}
 
 // 八字择时扫描实际吃的内嵌八字页键值：给了用给的、没给 = 出厂值（baziScanParams / computeBaziScanPan 同缺省）。
 function baziPageOptions(options) {
@@ -283,12 +294,14 @@ export async function runZeriScan(payload) {
         limits: spec.limits,
         // 三式择时：扫描实际吃的三家口径（vendored splitSanshiOptions 单源拆分，六壬 / 奇门 / 太乙各一份）。
         // Python 据此把展示盘写成扫描判定的那一盘（上游 SanshiZeriMain.applyWorkbenchCalibre「所见行=所判口径」），
-        // 不在 Python 侧手抄键表。
-        ...(technique === 'sanshizeri' ? { option_split: splitSanshiOptions(options) } : {}),
+        // 不在 Python 侧手抄键表。六壬那一家的页面键（分昼夜 / 涉害 / 始入课）不在拆分表里，另放 page_options。
+        ...(technique === 'sanshizeri' ? { option_split: splitSanshiOptions(options), page_options: pickKeys(options, LIURENG_PAGE_SCAN_KEYS) } : {}),
         // 八字择时：内嵌八字页键（vendored zeriPageCalibre.BAZI_PAGE_SCAN_KEYS = 南半球月令 / 命宫起法 / 天医口径）
         // 扫描实际所用之值（缺 = BAZI_PAGE_FACTORY 出厂值）。上游 BaziZeriMain 点结果行按冻结值回写内嵌八字页 →
         // Python 据此把展示盘写成同口径（「所见行=所判口径」），键表单源不在 Python 手抄。
         ...(technique === 'bazizeri' ? { page_options: baziPageOptions(options) } : {}),
+        // 紫微 / 六壬 / 太乙择时同理：只回传调用方给过的页面键（没给 = 出厂值，展示盘的基底技法缺省就是同一个值）。
+        ...(PAGE_SCAN_KEYS[technique] ? { page_options: pageOptionsOf(technique, options) } : {}),
       },
       snapshot_text: '',
     };

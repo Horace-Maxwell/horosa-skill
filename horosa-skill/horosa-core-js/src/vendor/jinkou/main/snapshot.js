@@ -58,7 +58,12 @@ export function buildJinKouSnapshotText(params, liureng, runyear, jinkouData, wu
 	// 性别「未知」(-1)时计算按男排(行年 / 旬法皆以 gender≠0 取男表),快照却写「女」——
 	//   同一份快照里「行年:男」与「性别:女」并存。与八字页口径统一:未知写「未知(按男排)」。
 	const xingbie = `${gender}` === '1' ? '男' : (`${gender}` === '0' ? '女' : '未知(按男排)');
-	const guirenType = jinkouData && jinkouData.source === 'kinjinkou' ? 'kinjinkou 贵人歌诀' : (guirengType === 0 ? '六壬法贵人' : (guirengType === 1 ? '遁甲法贵人' : '星占法贵人'));
+	// 贵人昼夜表选了「六壬古法」/「贵人歌」时贵神按所选表起(不看贵人体系回显值),这一行直接写所选的表;
+	// 缺省「实务派」走计算服务时照旧写其歌诀来源(实务派即该歌诀的读法,壬癸昼巳夜卯)
+	const guiTableSel = jinkouData && jinkouData.schools ? jinkouData.schools.guiTable : '';
+	const guirenType = guiTableSel === 'liuren' ? '六壬古法贵人表（与大六壬「遁甲法贵人」同表）'
+		: (guiTableSel === 'gejue' ? '贵人歌读法（前支为昼）'
+			: (jinkouData && jinkouData.source === 'kinjinkou' ? '实务派（kinjinkou 贵人歌诀）' : (guirengType === 0 ? '六壬法贵人' : (guirengType === 1 ? '遁甲法贵人' : '星占法贵人'))));
 	const briefKong = (txt)=>{
 		const val = `${txt || ''}`;
 		const hasEmpty = val.indexOf('空亡') >= 0;

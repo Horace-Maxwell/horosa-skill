@@ -17,6 +17,7 @@ class MacLauncherPatchMixin:
     # 只有出现这个构造才需要打补丁：v0.36.0 随包出货的那版（606 行）用 lsof 探测后直接拒绝，
     # 没有任何 kill 路径；误杀代码在更新的上游版本里，下次重建 runtime 载荷时才会随包出货。
     _MAC_LAUNCHER_DANGER = "reclaim_stale_port"
+    _MAC_LAUNCHER_KILL_SITE = re.compile(r'^([ ]+)kill -9 "\$\{pid\}" >/dev/null 2>&1 && killed=1(?: ;;)?\n', re.M)
 
     _MAC_OWNS_PID_HELPER = """
 %(mark)s
@@ -69,22 +70,23 @@ horosa_owns_pid() {
             )
         patched = text.replace(root_anchor, root_anchor + self._MAC_OWNS_PID_HELPER, 1)
 
-        kill_anchor = '        kill -9 "${pid}" >/dev/null 2>&1 && killed=1 ;;\n'
-        if patched.count(kill_anchor) != 1:
+        # 两种上游写法都认：≤ v3.16.1 在 case 分支里（`… killed=1 ;;`），359773e4 起是循环体里的一句（上游自己先比 ROOT 与角色特征，
+        # 形参也由 tag 改名 pattern）。守卫照插——标签用位置参数 $2：新写法里已没有 tag 这个变量，set -u 下引用它会让启动器当场退出。
+        kill_sites = self._MAC_LAUNCHER_KILL_SITE.findall(patched)
+        if len(kill_sites) != 1:
             raise RuntimeInstallError(
                 "macOS 启动器补丁失败：reclaim_stale_port 的 kill 锚点不唯一。",
                 code="runtime.launcher_patch_anchor_missing",
                 details={
                     "script": str(script_path), "anchor": "reclaim_stale_port kill -9",
-                    "found": patched.count(kill_anchor),
+                    "found": len(kill_sites),
                     "next_action": "升级 horosa-skill 后重试；临时跳过设 HOROSA_RUNTIME_LAUNCHER_PATCH=0。",
                 },
             )
-        patched = patched.replace(
-            kill_anchor,
-            '        horosa_owns_pid "${pid}" || { diag_log "port ${port}: ${tag} pid=${pid} '
-            'is NOT ours; refusing to kill"; continue; }\n' + kill_anchor,
-            1,
+        patched = self._MAC_LAUNCHER_KILL_SITE.sub(
+            lambda m: f'{m.group(1)}horosa_owns_pid "${{pid}}" || {{ diag_log "port ${{port}}: $2 pid=${{pid}} '
+                      f'is NOT ours; refusing to kill"; continue; }}\n{m.group(0)}',
+            patched,
         )
 
         owner_anchor = "-Dhorosa.runtime.owner="

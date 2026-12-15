@@ -160,8 +160,8 @@
    },
    {
     "type": "zhixiu",
-    "zh": "zhixiu「值宿(廿八宿)」（神煞）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「宿:任意」；吉凶 luck：=不限（缺省） / 吉=吉宿 / 凶=凶宿。negate:true = 取反。",
-    "en": "zhixiu '值宿(廿八宿)' (神煞): passes when the day / moment meets it as set by params; the default params read '宿:任意'; luck (吉凶): =不限 (default) / 吉=吉宿 / 凶=凶宿. negate:true inverts it."
+    "zh": "zhixiu「值宿(廿八宿)」（神煞）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「宿:任意」；吉凶 luck：=不限（缺省） / 三档吉=吉宿(三档) / 三档平=平宿(三档) / 三档凶=凶宿(三档) / 吉=吉宿(两分法) / 凶=凶宿(两分法)。negate:true = 取反。",
+    "en": "zhixiu '值宿(廿八宿)' (神煞): passes when the day / moment meets it as set by params; the default params read '宿:任意'; luck (吉凶): =不限 (default) / 三档吉=吉宿(三档) / 三档平=平宿(三档) / 三档凶=凶宿(三档) / 吉=吉宿(两分法) / 凶=凶宿(两分法). negate:true inverts it."
    },
    {
     "type": "jishen_has",
@@ -307,8 +307,8 @@
    },
    {
     "type": "retro",
-    "zh": "retro「曜顺逆」（曜位）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水顺」；态 state：direct=顺行（缺省） / retro=逆行。negate:true = 取反。",
-    "en": "retro '曜顺逆' (曜位): passes when the day / moment meets it as set by params; the default params read '水顺'; state (态): direct=顺行 (default) / retro=逆行. negate:true inverts it."
+    "zh": "retro「曜顺逆」（曜位）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水顺」；曜 body：Mercury=水（缺省） / Venus=金 / Mars=火 / Jupiter=木 / Saturn=土；态 state：direct=顺行（缺省） / retro=逆行。negate:true = 取反。",
+    "en": "retro '曜顺逆' (曜位): passes when the day / moment meets it as set by params; the default params read '水顺'; body (曜): Mercury=水 (default) / Venus=金 / Mars=火 / Jupiter=木 / Saturn=土; state (态): direct=顺行 (default) / retro=逆行. negate:true inverts it."
    },
    {
     "type": "day_kalam",
@@ -424,8 +424,8 @@
    },
    {
     "type": "ke_shang",
-    "zh": "ke_shang「四课上神」（四课）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「一课上见子」。negate:true = 取反。",
-    "en": "ke_shang '四课上神' (四课): passes when the day / moment meets it as set by params; the default params read '一课上见子'. negate:true inverts it."
+    "zh": "ke_shang「四课上神」（四课）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「一课上见子」；课 pos：0=一课(日阳)（缺省） / 1=二课(日阴) / 2=三课(辰阳) / 3=四课(辰阴) / any=任一课。negate:true = 取反。",
+    "en": "ke_shang '四课上神' (四课): passes when the day / moment meets it as set by params; the default params read '一课上见子'; pos (课): 0=一课(日阳) (default) / 1=二课(日阴) / 2=三课(辰阳) / 3=四课(辰阴) / any=任一课. negate:true inverts it."
    },
    {
     "type": "ke_zei",
@@ -566,8 +566,8 @@
    },
    {
     "type": "wang_shuai",
-    "zh": "wang_shuai「旺衰(星门干宫·旺相休囚死)」（盘面）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「门旺衰:旺/相」；要求 matchMode：any=任一在场（缺省） / all=全部在场。negate:true = 取反。",
-    "en": "wang_shuai '旺衰(星门干宫·旺相休囚死)' (盘面): passes when the day / moment meets it as set by params; the default params read '门旺衰:旺/相'; matchMode (要求): any=任一在场 (default) / all=全部在场. negate:true inverts it."
+    "zh": "wang_shuai「旺衰(星门干宫·旺相休囚死)」（盘面）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「门旺衰:旺/相」；判路 road：star=九星 / door=八门（缺省） / tianGan=天盘干 / diGan=地盘干 / gong=宫；要求 matchMode：any=任一在场（缺省） / all=全部在场。negate:true = 取反。",
+    "en": "wang_shuai '旺衰(星门干宫·旺相休囚死)' (盘面): passes when the day / moment meets it as set by params; the default params read '门旺衰:旺/相'; road (判路): star=九星 / door=八门 (default) / tianGan=天盘干 / diGan=地盘干 / gong=宫; matchMode (要求): any=任一在场 (default) / all=全部在场. negate:true inverts it."
    },
    {
     "type": "qm_shensha",
@@ -581,8 +581,8 @@
    },
    {
     "type": "kong_all",
-    "zh": "kong_all「空亡细判(日空/时空/柱空)」（纲要）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时空:子」。negate:true = 取反。",
-    "en": "kong_all '空亡细判(日空/时空/柱空)' (纲要): passes when the day / moment meets it as set by params; the default params read '时空:子'. negate:true inverts it."
+    "zh": "kong_all「空亡细判(日空/时空/柱空)」（纲要）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时空:子」；判面 dim：rikong=日空(旬空) / shikong=时空（缺省） / year=年柱空亡 / month=月柱空亡 / day=日柱空亡 / time=时柱空亡。negate:true = 取反。",
+    "en": "kong_all '空亡细判(日空/时空/柱空)' (纲要): passes when the day / moment meets it as set by params; the default params read '时空:子'; dim (判面): rikong=日空(旬空) / shikong=时空 (default) / year=年柱空亡 / month=月柱空亡 / day=日柱空亡 / time=时柱空亡. negate:true inverts it."
    },
    {
     "type": "xun_shou",
@@ -623,13 +623,13 @@
    },
    {
     "type": "speed_state",
-    "zh": "speed_state「曜行度态」（行度）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水逆」。negate:true = 取反。",
-    "en": "speed_state '曜行度态' (行度): passes when the day / moment meets it as set by params; the default params read '水逆'. negate:true inverts it."
+    "zh": "speed_state「曜行度态」（行度）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水逆」；态 state：retro=逆行（缺省） / direct=顺行 / stationary=留(逐曜留阈,同主七政页) / slow=迟(仅水金火;木土留阈≥迟阈恒不成立) / fast=速(仅五星)。negate:true = 取反。",
+    "en": "speed_state '曜行度态' (行度): passes when the day / moment meets it as set by params; the default params read '水逆'; state (态): retro=逆行 (default) / direct=顺行 / stationary=留(逐曜留阈,同主七政页) / slow=迟(仅水金火;木土留阈≥迟阈恒不成立) / fast=速(仅五星). negate:true inverts it."
    },
    {
     "type": "combust",
-    "zh": "combust「合日伏焦」（伏焦）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水离日」；判法 mode：free=不伏不焦(避)（缺省） / combust=焦(8°内) / fu=伏(3°内)。negate:true = 取反。",
-    "en": "combust '合日伏焦' (伏焦): passes when the day / moment meets it as set by params; the default params read '水离日'; mode (判法): free=不伏不焦(避) (default) / combust=焦(8°内) / fu=伏(3°内). negate:true inverts it."
+    "zh": "combust「合日伏焦」（伏焦）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水离日」；曜 body：月=月 / 水=水（缺省） / 金=金 / 火=火 / 木=木 / 土=土；判法 mode：free=不伏不焦(避)（缺省） / combust=焦(8°内) / fu=伏(3°内)。negate:true = 取反。",
+    "en": "combust '合日伏焦' (伏焦): passes when the day / moment meets it as set by params; the default params read '水离日'; body (曜): 月=月 / 水=水 (default) / 金=金 / 火=火 / 木=木 / 土=土; mode (判法): free=不伏不焦(避) (default) / combust=焦(8°内) / fu=伏(3°内). negate:true inverts it."
    },
    {
     "type": "day_night",
@@ -715,8 +715,8 @@
    },
    {
     "type": "lr_ke_shang",
-    "zh": "lr_ke_shang「六壬·四课上神」（六壬·四课）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「一课上见子」。negate:true = 取反。",
-    "en": "lr_ke_shang '六壬·四课上神' (六壬·四课): passes when the day / moment meets it as set by params; the default params read '一课上见子'. negate:true inverts it."
+    "zh": "lr_ke_shang「六壬·四课上神」（六壬·四课）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「一课上见子」；课 pos：0=一课(日阳)（缺省） / 1=二课(日阴) / 2=三课(辰阳) / 3=四课(辰阴) / any=任一课。negate:true = 取反。",
+    "en": "lr_ke_shang '六壬·四课上神' (六壬·四课): passes when the day / moment meets it as set by params; the default params read '一课上见子'; pos (课): 0=一课(日阳) (default) / 1=二课(日阴) / 2=三课(辰阳) / 3=四课(辰阴) / any=任一课. negate:true inverts it."
    },
    {
     "type": "lr_ke_zei",
@@ -855,8 +855,8 @@
    },
    {
     "type": "qm_wang_shuai",
-    "zh": "qm_wang_shuai「奇门·旺衰(星门干宫·旺相休囚死)」（奇门·盘面）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「门旺衰:旺/相」；要求 matchMode：any=任一在场（缺省） / all=全部在场。negate:true = 取反。",
-    "en": "qm_wang_shuai '奇门·旺衰(星门干宫·旺相休囚死)' (奇门·盘面): passes when the day / moment meets it as set by params; the default params read '门旺衰:旺/相'; matchMode (要求): any=任一在场 (default) / all=全部在场. negate:true inverts it."
+    "zh": "qm_wang_shuai「奇门·旺衰(星门干宫·旺相休囚死)」（奇门·盘面）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「门旺衰:旺/相」；判路 road：star=九星 / door=八门（缺省） / tianGan=天盘干 / diGan=地盘干 / gong=宫；要求 matchMode：any=任一在场（缺省） / all=全部在场。negate:true = 取反。",
+    "en": "qm_wang_shuai '奇门·旺衰(星门干宫·旺相休囚死)' (奇门·盘面): passes when the day / moment meets it as set by params; the default params read '门旺衰:旺/相'; road (判路): star=九星 / door=八门 (default) / tianGan=天盘干 / diGan=地盘干 / gong=宫; matchMode (要求): any=任一在场 (default) / all=全部在场. negate:true inverts it."
    },
    {
     "type": "qm_qm_shensha",
@@ -870,8 +870,8 @@
    },
    {
     "type": "qm_kong_all",
-    "zh": "qm_kong_all「奇门·空亡细判(日空/时空/柱空)」（奇门·纲要）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时空:子」。negate:true = 取反。",
-    "en": "qm_kong_all '奇门·空亡细判(日空/时空/柱空)' (奇门·纲要): passes when the day / moment meets it as set by params; the default params read '时空:子'. negate:true inverts it."
+    "zh": "qm_kong_all「奇门·空亡细判(日空/时空/柱空)」（奇门·纲要）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时空:子」；判面 dim：rikong=日空(旬空) / shikong=时空（缺省） / year=年柱空亡 / month=月柱空亡 / day=日柱空亡 / time=时柱空亡。negate:true = 取反。",
+    "en": "qm_kong_all '奇门·空亡细判(日空/时空/柱空)' (奇门·纲要): passes when the day / moment meets it as set by params; the default params read '时空:子'; dim (判面): rikong=日空(旬空) / shikong=时空 (default) / year=年柱空亡 / month=月柱空亡 / day=日柱空亡 / time=时柱空亡. negate:true inverts it."
    },
    {
     "type": "qm_xun_shou",
@@ -915,8 +915,8 @@
    },
    {
     "type": "ty_youshen_gong",
-    "zh": "ty_youshen_gong「太乙·游神落宫(五福/大游/小游)」（太乙·落宫）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「五福:1宫」。negate:true = 取反。",
-    "en": "ty_youshen_gong '太乙·游神落宫(五福/大游/小游)' (太乙·落宫): passes when the day / moment meets it as set by params; the default params read '五福:1宫'. negate:true inverts it."
+    "zh": "ty_youshen_gong「太乙·游神落宫(五福/大游/小游)」（太乙·落宫）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「五福:1宫」；游神 who：wufuNum=五福（缺省） / bigyoNum=大游 / smyoNum=小游 / threewindNum=三风 / fivewindNum=五风 / eightwindNum=八风。negate:true = 取反。",
+    "en": "ty_youshen_gong '太乙·游神落宫(五福/大游/小游)' (太乙·落宫): passes when the day / moment meets it as set by params; the default params read '五福:1宫'; who (游神): wufuNum=五福 (default) / bigyoNum=大游 / smyoNum=小游 / threewindNum=三风 / fivewindNum=五风 / eightwindNum=八风. negate:true inverts it."
    },
    {
     "type": "ty_geju_kind",
@@ -940,8 +940,8 @@
    },
    {
     "type": "ty_dajiang_gong",
-    "zh": "ty_dajiang_gong「太乙·主客大将宫」（太乙·大将）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「主将:1宫」。negate:true = 取反。",
-    "en": "ty_dajiang_gong '太乙·主客大将宫' (太乙·大将): passes when the day / moment meets it as set by params; the default params read '主将:1宫'. negate:true inverts it."
+    "zh": "ty_dajiang_gong「太乙·主客大将宫」（太乙·大将）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「主将:1宫」；将 who：homeGeneral=主大将（缺省） / awayGeneral=客大将 / setGeneral=定大将 / homeVGen=主参将 / awayVGen=客参将 / setVGen=定参将。negate:true = 取反。",
+    "en": "ty_dajiang_gong '太乙·主客大将宫' (太乙·大将): passes when the day / moment meets it as set by params; the default params read '主将:1宫'; who (将): homeGeneral=主大将 (default) / awayGeneral=客大将 / setGeneral=定大将 / homeVGen=主参将 / awayVGen=客参将 / setVGen=定参将. negate:true inverts it."
    },
    {
     "type": "ty_dajiang_same",
@@ -980,8 +980,8 @@
    },
    {
     "type": "ty_shensuan_kind",
-    "zh": "ty_shensuan_kind「太乙·诸神之算(君臣民基/五福/始击)」（太乙·算数）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「君基算:上和数」。negate:true = 取反。",
-    "en": "ty_shensuan_kind '太乙·诸神之算(君臣民基/五福/始击)' (太乙·算数): passes when the day / moment meets it as set by params; the default params read '君基算:上和数'. negate:true inverts it."
+    "zh": "ty_shensuan_kind「太乙·诸神之算(君臣民基/五福/始击)」（太乙·算数）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「君基算:上和数」；算 who：君基算=君基算（缺省） / 臣基算=臣基算 / 民基算=民基算 / 五福算=五福算 / 始击算=始击算。negate:true = 取反。",
+    "en": "ty_shensuan_kind '太乙·诸神之算(君臣民基/五福/始击)' (太乙·算数): passes when the day / moment meets it as set by params; the default params read '君基算:上和数'; who (算): 君基算=君基算 (default) / 臣基算=臣基算 / 民基算=民基算 / 五福算=五福算 / 始击算=始击算. negate:true inverts it."
    },
    {
     "type": "ty_fenye_info",
@@ -1037,8 +1037,8 @@
    },
    {
     "type": "youshen_gong",
-    "zh": "youshen_gong「游神落宫(五福/大游/小游)」（落宫）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「五福:1宫」。negate:true = 取反。",
-    "en": "youshen_gong '游神落宫(五福/大游/小游)' (落宫): passes when the day / moment meets it as set by params; the default params read '五福:1宫'. negate:true inverts it."
+    "zh": "youshen_gong「游神落宫(五福/大游/小游)」（落宫）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「五福:1宫」；游神 who：wufuNum=五福（缺省） / bigyoNum=大游 / smyoNum=小游 / threewindNum=三风 / fivewindNum=五风 / eightwindNum=八风。negate:true = 取反。",
+    "en": "youshen_gong '游神落宫(五福/大游/小游)' (落宫): passes when the day / moment meets it as set by params; the default params read '五福:1宫'; who (游神): wufuNum=五福 (default) / bigyoNum=大游 / smyoNum=小游 / threewindNum=三风 / fivewindNum=五风 / eightwindNum=八风. negate:true inverts it."
    },
    {
     "type": "geju_kind",
@@ -1062,8 +1062,8 @@
    },
    {
     "type": "dajiang_gong",
-    "zh": "dajiang_gong「主客大将宫」（大将）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「主将:1宫」。negate:true = 取反。",
-    "en": "dajiang_gong '主客大将宫' (大将): passes when the day / moment meets it as set by params; the default params read '主将:1宫'. negate:true inverts it."
+    "zh": "dajiang_gong「主客大将宫」（大将）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「主将:1宫」；将 who：homeGeneral=主大将（缺省） / awayGeneral=客大将 / setGeneral=定大将 / homeVGen=主参将 / awayVGen=客参将 / setVGen=定参将。negate:true = 取反。",
+    "en": "dajiang_gong '主客大将宫' (大将): passes when the day / moment meets it as set by params; the default params read '主将:1宫'; who (将): homeGeneral=主大将 (default) / awayGeneral=客大将 / setGeneral=定大将 / homeVGen=主参将 / awayVGen=客参将 / setVGen=定参将. negate:true inverts it."
    },
    {
     "type": "dajiang_same",
@@ -1102,8 +1102,8 @@
    },
    {
     "type": "shensuan_kind",
-    "zh": "shensuan_kind「诸神之算(君臣民基/五福/始击)」（算数）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「君基算:上和数」。negate:true = 取反。",
-    "en": "shensuan_kind '诸神之算(君臣民基/五福/始击)' (算数): passes when the day / moment meets it as set by params; the default params read '君基算:上和数'. negate:true inverts it."
+    "zh": "shensuan_kind「诸神之算(君臣民基/五福/始击)」（算数）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「君基算:上和数」；算 who：君基算=君基算（缺省） / 臣基算=臣基算 / 民基算=民基算 / 五福算=五福算 / 始击算=始击算。negate:true = 取反。",
+    "en": "shensuan_kind '诸神之算(君臣民基/五福/始击)' (算数): passes when the day / moment meets it as set by params; the default params read '君基算:上和数'; who (算): 君基算=君基算 (default) / 臣基算=臣基算 / 民基算=民基算 / 五福算=五福算 / 始击算=始击算. negate:true inverts it."
    },
    {
     "type": "fenye_info",
@@ -1169,23 +1169,23 @@
    },
    {
     "type": "considerations",
-    "zh": "considerations「择日考量」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮空亡 VOC」；快慢口径 speedMode：ramesey=13°10′（缺省） / mean=平均日速 / twelve=12°；燃烧之路口径 variant：standard=天秤15°-天蝎15°（缺省） / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217。negate:true = 取反。",
-    "en": "considerations '择日考量' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮空亡 VOC'; speedMode (快慢口径): ramesey=13°10′ (default) / mean=平均日速 / twelve=12°; variant (燃烧之路口径): standard=天秤15°-天蝎15° (default) / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217. negate:true inverts it."
+    "zh": "considerations「择日考量」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮空亡 VOC」；VOC 口径 vocMode：classic=经典(1647)（缺省） / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免；快慢口径 speedMode：ramesey=13°10′（缺省） / mean=平均日速 / twelve=12°；燃烧之路口径 variant：standard=天秤15°-天蝎15°（缺省） / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217。negate:true = 取反。",
+    "en": "considerations '择日考量' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮空亡 VOC'; vocMode (VOC 口径): classic=经典(1647) (default) / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免; speedMode (快慢口径): ramesey=13°10′ (default) / mean=平均日速 / twelve=12°; variant (燃烧之路口径): standard=天秤15°-天蝎15° (default) / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217. negate:true inverts it."
    },
    {
     "type": "aspect_pattern",
-    "zh": "aspect_pattern「相位格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 T 三角 orb 6°」。negate:true = 取反。",
-    "en": "aspect_pattern '相位格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 T 三角 orb 6°'. negate:true inverts it."
+    "zh": "aspect_pattern「相位格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 T 三角 orb 6°」；格局 pattern：t_square=T 三角（缺省） / grand_trine=大三角 / grand_cross=大十字 / kite=风筝 / yod=上帝之指 Yod / mystic_rectangle=神秘矩形。negate:true = 取反。",
+    "en": "aspect_pattern '相位格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 T 三角 orb 6°'; pattern (格局): t_square=T 三角 (default) / grand_trine=大三角 / grand_cross=大十字 / kite=风筝 / yod=上帝之指 Yod / mystic_rectangle=神秘矩形. negate:true inverts it."
    },
    {
     "type": "point_relation",
-    "zh": "point_relation「星体与点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 与 上升 ASC 任意主相位(orb 3°)」；点类型 pointKind：angle=四轴点（缺省） / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经；四轴 pointId：ASC=上升 ASC（缺省） / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC；希腊点 lotId：fortuna=福点 Fortuna（缺省） / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation。negate:true = 取反。",
-    "en": "point_relation '星体与点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 月亮 与 上升 ASC 任意主相位(orb 3°)'; pointKind (点类型): angle=四轴点 (default) / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经; pointId (四轴): ASC=上升 ASC (default) / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC; lotId (希腊点): fortuna=福点 Fortuna (default) / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation. negate:true inverts it."
+    "zh": "point_relation「星体与点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 与 上升 ASC 任意主相位(orb 3°)」；点类型 pointKind：angle=四轴点（缺省） / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经；四轴 pointId：ASC=上升 ASC（缺省） / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC；希腊点 lotId：fortuna=福点 Fortuna（缺省） / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation；关系 relation：any=任意主相位（缺省） / soft=任意软相位(60/120) / hard=任意硬相位(0/90/180) / angles=指定相位角 / parallel=赤纬平行 / contraparallel=赤纬反平行。negate:true = 取反。",
+    "en": "point_relation '星体与点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 月亮 与 上升 ASC 任意主相位(orb 3°)'; pointKind (点类型): angle=四轴点 (default) / planet=星体 / lot=希腊点(福点 / 精神点 / 根基点 / 擢升点) / fixedLon=固定黄经; pointId (四轴): ASC=上升 ASC (default) / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC; lotId (希腊点): fortuna=福点 Fortuna (default) / spirit=精神点 Spirit / basis=根基点 Basis / exaltation=擢升点 Exaltation; relation (关系): any=任意主相位 (default) / soft=任意软相位(60/120) / hard=任意硬相位(0/90/180) / angles=指定相位角 / parallel=赤纬平行 / contraparallel=赤纬反平行. negate:true inverts it."
    },
    {
     "type": "numeric",
-    "zh": "numeric「天文数值」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳 黄经 Long ∈ [0, 30]」；高度口径 altitudeKind：true=真高度（缺省） / apparent=视高度。negate:true = 取反。",
-    "en": "numeric '天文数值' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 太阳 黄经 Long ∈ [0, 30]'; altitudeKind (高度口径): true=真高度 (default) / apparent=视高度. negate:true inverts it."
+    "zh": "numeric「天文数值」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳 黄经 Long ∈ [0, 30]」；比较 op：gt=> / gte=≥ / lt=< / lte=≤ / eq== / between=区间（缺省）；高度口径 altitudeKind：true=真高度（缺省） / apparent=视高度。negate:true = 取反。",
+    "en": "numeric '天文数值' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 太阳 黄经 Long ∈ [0, 30]'; op (比较): gt=> / gte=≥ / lt=< / lte=≤ / eq== / between=区间 (default); altitudeKind (高度口径): true=真高度 (default) / apparent=视高度. negate:true inverts it."
    },
    {
     "type": "chart_shape",
@@ -1194,8 +1194,8 @@
    },
    {
     "type": "midpoint",
-    "zh": "midpoint「中点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳/月亮 中点 90°盘 合 金星(orb 1.5°)」；目标 targetKind：planet=星体（缺省） / midpoint=另一中点 / angle=四轴点 / fixedLon=固定黄经；四轴 targetId：ASC=上升 ASC / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC。negate:true = 取反。",
-    "en": "midpoint '中点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 太阳/月亮 中点 90°盘 合 金星(orb 1.5°)'; targetKind (目标): planet=星体 (default) / midpoint=另一中点 / angle=四轴点 / fixedLon=固定黄经; targetId (四轴): ASC=上升 ASC / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC. negate:true inverts it."
+    "zh": "midpoint「中点」（continuous）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳/月亮 中点 90°盘 合 金星(orb 1.5°)」；目标 targetKind：planet=星体（缺省） / midpoint=另一中点 / angle=四轴点 / fixedLon=固定黄经；四轴 targetId：ASC=上升 ASC / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC；modulus modulus：360=360°盘 / 90=90°盘（缺省） / 45=45°盘 / 22.5=22.5°盘 / 11.25=11.25°盘。negate:true = 取反。",
+    "en": "midpoint '中点' (continuous): passes when the day / moment meets it as set by params; the default params read '查找 太阳/月亮 中点 90°盘 合 金星(orb 1.5°)'; targetKind (目标): planet=星体 (default) / midpoint=另一中点 / angle=四轴点 / fixedLon=固定黄经; targetId (四轴): ASC=上升 ASC / MC=天顶 MC / DESC=下降 DESC / IC=天底 IC; modulus (modulus): 360=360°盘 / 90=90°盘 (default) / 45=45°盘 / 22.5=22.5°盘 / 11.25=11.25°盘. negate:true inverts it."
    },
    {
     "type": "day_window",
@@ -1214,13 +1214,13 @@
    },
    {
     "type": "sect_joy",
-    "zh": "sect_joy「宗派喜乐」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳 同宗 of-sect」。negate:true = 取反。",
-    "en": "sect_joy '宗派喜乐' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 太阳 同宗 of-sect'. negate:true inverts it."
+    "zh": "sect_joy「宗派喜乐」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 太阳 同宗 of-sect」；判定项 item：diurnal=昼盘(日在地平上) / of_sect=某星同宗 of-sect（缺省） / hayyiz=得时 Hayyiz / house_joy=宫喜乐(整宫制) / sign_joy=座喜乐。negate:true = 取反。",
+    "en": "sect_joy '宗派喜乐' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 太阳 同宗 of-sect'; item (判定项): diurnal=昼盘(日在地平上) / of_sect=某星同宗 of-sect (default) / hayyiz=得时 Hayyiz / house_joy=宫喜乐(整宫制) / sign_joy=座喜乐. negate:true inverts it."
    },
    {
     "type": "degree_state",
-    "zh": "degree_state「度性查表」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 在月站第1宿」；度质 quality：B=明 Bright（缺省） / D=暗 Dark / E=空 Empty / S=烟 Smoky；特殊度 special：pitted=陷度 Pitted（缺省） / azemene=慢病度 Azemene / increasing_fortune=增福度。negate:true = 取反。",
-    "en": "degree_state '度性查表' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮 在月站第1宿'; quality (度质): B=明 Bright (default) / D=暗 Dark / E=空 Empty / S=烟 Smoky; special (特殊度): pitted=陷度 Pitted (default) / azemene=慢病度 Azemene / increasing_fortune=增福度. negate:true inverts it."
+    "zh": "degree_state「度性查表」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮 在月站第1宿」；查表项 item：mansion=月站(28宿)（缺省） / monomoiria=单度主星 / darijan=Darijan 十度分主 / quality=度数性质(明暗空烟) / special=特殊度数；度质 quality：B=明 Bright（缺省） / D=暗 Dark / E=空 Empty / S=烟 Smoky；特殊度 special：pitted=陷度 Pitted（缺省） / azemene=慢病度 Azemene / increasing_fortune=增福度。negate:true = 取反。",
+    "en": "degree_state '度性查表' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮 在月站第1宿'; item (查表项): mansion=月站(28宿) (default) / monomoiria=单度主星 / darijan=Darijan 十度分主 / quality=度数性质(明暗空烟) / special=特殊度数; quality (度质): B=明 Bright (default) / D=暗 Dark / E=空 Empty / S=烟 Smoky; special (特殊度): pitted=陷度 Pitted (default) / azemene=慢病度 Azemene / increasing_fortune=增福度. negate:true inverts it."
    },
    {
     "type": "decan_state",
@@ -1229,8 +1229,8 @@
    },
    {
     "type": "pattern_overview",
-    "zh": "pattern_overview「大势格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 龙截」；联结型 which：any=任意（缺省） / 8_12=8·12 联结 / 8_1=8·1 联结。negate:true = 取反。",
-    "en": "pattern_overview '大势格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 龙截'; which (联结型): any=任意 (default) / 8_12=8·12 联结 / 8_1=8·1 联结. negate:true inverts it."
+    "zh": "pattern_overview「大势格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 龙截」；联结型 which：any=任意（缺省） / 8_12=8·12 联结 / 8_1=8·1 联结；纯粹档 purity：any_pure=任一有情档（缺省） / mundane_pure=有情·世俗纯粹 / eso_pure=有情·玄纯粹 / eso_mundane=有情·玄谋世俗 / insentient=无情。negate:true = 取反。",
+    "en": "pattern_overview '大势格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 龙截'; which (联结型): any=任意 (default) / 8_12=8·12 联结 / 8_1=8·1 联结; purity (纯粹档): any_pure=任一有情档 (default) / mundane_pure=有情·世俗纯粹 / eso_pure=有情·玄纯粹 / eso_mundane=有情·玄谋世俗 / insentient=无情. negate:true inverts it."
    },
    {
     "type": "dispositor_cycle",
@@ -1284,8 +1284,8 @@
    },
    {
     "type": "lifespan_state",
-    "zh": "lifespan_state「寿命格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 生命主(托法) = 太阳」；取主法 method：ptolemy=托勒密（缺省） / alcabitius=阿尔卡比修斯 / dorotheus=多罗修斯。negate:true = 取反。",
-    "en": "lifespan_state '寿命格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 生命主(托法) = 太阳'; method (取主法): ptolemy=托勒密 (default) / alcabitius=阿尔卡比修斯 / dorotheus=多罗修斯. negate:true inverts it."
+    "zh": "lifespan_state「寿命格局」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 生命主(托法) = 太阳」；判定项 item：hyleg_is=生命主 Hyleg 是（缺省） / alcocoden_is=寿主星 Alcocoden 是 / epikratetor_is=占控星 Epikratetor 是 / oikodespotes_is=家主星(船主)是 / kurios_is=盘主星(舵手)是 / medical_crisis=生命主受克(火土硬照)；取主法 method：ptolemy=托勒密（缺省） / alcabitius=阿尔卡比修斯 / dorotheus=多罗修斯；释放点 point：sun=太阳（缺省） / moon=月亮 / asc=上升 / fortune=福点 / syzygy=朔望点 / none=无生命主。negate:true = 取反。",
+    "en": "lifespan_state '寿命格局' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 生命主(托法) = 太阳'; item (判定项): hyleg_is=生命主 Hyleg 是 (default) / alcocoden_is=寿主星 Alcocoden 是 / epikratetor_is=占控星 Epikratetor 是 / oikodespotes_is=家主星(船主)是 / kurios_is=盘主星(舵手)是 / medical_crisis=生命主受克(火土硬照); method (取主法): ptolemy=托勒密 (default) / alcabitius=阿尔卡比修斯 / dorotheus=多罗修斯; point (释放点): sun=太阳 (default) / moon=月亮 / asc=上升 / fortune=福点 / syzygy=朔望点 / none=无生命主. negate:true inverts it."
    },
    {
     "type": "cusp_state",

@@ -123,7 +123,8 @@ class MingliRunners:
         "godKeyPos": ("年", "日", "年日"),
         "phaseType": (0, 1, 2),
         "timeAlg": (0, 1, 3),
-        "minggongMethod": ("tongxing", "shufa"),
+        # fengyou 星命式（逢酉安身）：上游 359773e4 新增的第三档。
+        "minggongMethod": ("tongxing", "shufa", "fengyou"),
         "fenyeVersion": ("common", "fajue"),
         "cangVersion": ("common", "fenye"),
         "dayunPrecision": ("precise", "integer"),
@@ -135,16 +136,26 @@ class MingliRunners:
         "southMonth": ("none", "chong"),
         # v3.13.1 天医口径（baziStoredOpt.js:15 BAZI_OPT_DOMAINS.tianyiSchool / techniqueMountSettings.js:2123-2126）。
         "tianyiSchool": ("xieji", "ziping"),
+        # 上游 359773e4（baziStoredOpt.BAZI_OPT_DOMAINS）：交节比较 / 禄刃定格 / 卦释配卦。jieqiFrame 只在真 / 平太阳时档有区别：
+        # apparent = 年柱、月柱、起运都拿换算后的出生时刻比交节（缺省）；absolute = 拿钟表时刻比（v3.16.0–v3.16.1 的固定口径）。
+        "jieqiFrame": ("apparent", "absolute"),
+        "luRenGe": ("luren", "benqi"),
+        "guaScheme": ("najia", "fangwei"),
     }
     # 常见说法 → 规范值（只收无歧义的；其余照旧按词表判）。
     _BAZI_OPTION_SYNONYMS: dict[str, dict[str, Any]] = {
         "southMonth": {"对冲": "chong", "南半球": "chong", "反转": "chong", "冲": "chong", "true": "chong", "1": "chong",
                        "不对冲": "none", "不冲": "none", "北半球": "none", "false": "none", "0": "none"},
+        "jieqiFrame": {"真太阳时": "apparent", "按真太阳时": "apparent", "绝对时刻": "absolute", "按绝对时刻": "absolute", "钟表时": "absolute"},
+        "luRenGe": {"禄刃位": "luren", "按禄刃位": "luren", "本气": "benqi", "月令本气": "benqi", "按月令本气比劫": "benqi"},
+        "guaScheme": {"纳甲": "najia", "方位": "fangwei"},
+        "minggongMethod": {"通行": "tongxing", "通行版": "tongxing", "数法": "shufa", "子平数法": "shufa",
+                           "星命式": "fengyou", "逢酉安身": "fengyou", "逢酉": "fengyou"},
     }
     _BAZI_OPTION_DEFAULTS: dict[str, Any] = {
         "godKeyPos": "年", "phaseType": 0, "timeAlg": 0, "minggongMethod": "tongxing",
         "fenyeVersion": "common", "cangVersion": "common", "dayunPrecision": "precise", "southMonth": "none",
-        "tianyiSchool": "xieji",
+        "tianyiSchool": "xieji", "jieqiFrame": "apparent", "luRenGe": "luren", "guaScheme": "najia",
     }
 
     def _bazi_option(self, payload: dict[str, Any], key: str) -> Any:
@@ -204,15 +215,19 @@ class MingliRunners:
             # 日界/晚子时：缺省 = 上游出厂缺省 1/1（dayBoundary.js:39-45 / :91-93）；本地引擎缺键 = 不进位，必须显式补。
             "after23NewDay": 1 if payload.get("after23NewDay") is None else bit(payload.get("after23NewDay")),
             "lateZiHourUseNextDay": 1 if payload.get("lateZiHourUseNextDay") is None else bit(payload.get("lateZiHourUseNextDay")),
-            # v3.13.0 BAZI_ADJUST_JIEQI_SENT（baziLunarLocal.js:1236-1238 / BaZi.js:1066-1069）：恒发 0 —— 本地引擎不实现、
-            # 控件已隐藏，旧记录带来的 1 也不再下发（否则回退 Java 的域会真把节气平移 (|lat|−35)×2 天，同一记录两域口径不一）。
-            "adjustJieqi": 0,
+            # 节气按纬度调整（上游 359773e4 baziAdjustJieqiValue）：本地引擎与 Java 同式平移，两个年代域口径一致
+            # （北纬 (纬度−35)×2 天、南纬 (纬度+35)×2 天；回归线以内、极圈以外不动）。v3.13.0–v3.16.1 上游曾恒发 0。
+            "adjustJieqi": 1 if payload.get("adjustJieqi") in (1, True, "1", "true", "True") else 0,
             "minggongMethod": self._bazi_option(payload, "minggongMethod"),
             "fenyeVersion": self._bazi_option(payload, "fenyeVersion"),
             "cangVersion": self._bazi_option(payload, "cangVersion"),
             "dayunPrecision": self._bazi_option(payload, "dayunPrecision"),
             # v3.11.2 南半球月令：进 params（本地引擎核心缓存键含它；Java 回退时随 java_payload 一起发）。
             "southMonth": self._bazi_option(payload, "southMonth"),
+            # 上游 359773e4 genParams 三项：交节比较（Java 两个端点同名读）/ 禄刃定格 / 卦释配卦（Java 也读 guaScheme）。
+            "jieqiFrame": self._bazi_option(payload, "jieqiFrame"),
+            "luRenGe": self._bazi_option(payload, "luRenGe"),
+            "guaScheme": self._bazi_option(payload, "guaScheme"),
         }
         # v3.13.1 天医口径：本地引擎（baziLunarLocal.js:1256-1258 → calcFourPillarShenSha）换天医 / 地医落支，快照
         # [神煞（四柱与三元）] 首行「天医口径：…」（BaZi.js:437）。上游 genParams 恒带（缺省 xieji），引擎与快照对缺键
@@ -274,13 +289,6 @@ class MingliRunners:
         # direction，快照只剩「本次本地计算结果未返回「大运」细项」（公元前 / 域外年份、byLon 都会走到；审计 S-16 复核时 live 实测）。
         endpoint = "/bazi/direct"
         # byLon：本地引擎不实现，给了真值只有 Java 算得出 → 整盘走 Java 并如实告知（命宫起法随之标「子平数法(本域回退)」）。
-        # adjustJieqi：v3.13.0 起上游恒发 0（见 _bazi_params），不再因它改走 Java；调用方显式要了 → 说清本次未调整。
-        if payload.get("adjustJieqi") in (1, True, "1", "true"):
-            _degrade(
-                "bazi adjustJieqi requested but upstream always sends 0",
-                note="八字 adjustJieqi（节气按纬度调整）：星阙 v3.13.0 起八字页、AI 无头重算与八字择日恒不调整节气"
-                "（本地引擎未实现该算法、控件已隐藏），本盘按「不调整节气」起。",
-            )
         java_only = [key for key in ("byLon",) if payload.get(key) in (1, True, "1", "true")]
         js: dict[str, Any] = {}
         reason = ""
@@ -301,7 +309,8 @@ class MingliRunners:
             java_payload = {k: v for k, v in params.items() if v is not None and not (k == "gender" and v == -1)}
             # 上游 v3.16.0 BaZi.javaBaziBody：Java 的命宫起法只认 xingming（星命式 = 本地「通行版」同式）与缺省的子平数法表——
             # 不传 xingming，「通行版」到 Java 就被悄悄换成数法；快照命宫行随之统一标「通行版」。
-            if java_payload.get("minggongMethod") != "shufa":
+            # 「星命式（逢酉安身）」Java 自己认得，原样送（上游 359773e4 javaBaziBody）。
+            if java_payload.get("minggongMethod") not in ("shufa", "fengyou"):
                 java_payload["minggongMethod"] = "xingming"
             if payload.get("byLon") in (1, True, "1", "true"):
                 java_payload["byLon"] = True
@@ -375,7 +384,7 @@ class MingliRunners:
     # v0.40 前：sihuaSchool/传本键 Java 一概不读、Python 快照是手写 port —— 这些键全是死开关。
     _ZIWEI_OPTION_KEYS: tuple[str, ...] = (
         # 上游 ZW_ENGINE_SWITCH_KEYS（ZiWeiMain.js:752-754）+ 挂载键 ziweiXiaoxianYinyang（aiAnalysisContext.js:1904）
-        "daxianSpan", "tianmaBasis", "starSet", "sanPan", "shangShi", "leapMonth", "lateZi", "yearBoundary", "huoling",
+        "daxianSpan", "tianmaBasis", "starSet", "sanPan", "sanPanLifeMaster", "shangShi", "leapMonth", "lateZi", "yearBoundary", "huoling",
         "kongNaming", "brightnessSource", "lifeMasterBy", "liuYueBasis", "liunianSihuaGan", "changshengStart",
         "changshengDirection", "kuiYue", "kongwangStyle", "flowLuanXi", "flowHuoLing", "flowShenshaOnChart", "childLimit",
         "zhongxian", "huoPan", "qishuWei", "borrowPalace", "taiSuiRuGua", "taiSuiRelatives", "xiaoxianMode",
