@@ -10,10 +10,13 @@ Guards the three Linux-only traps found while bringing the payload up on real ha
 
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -76,3 +79,31 @@ def test_builder_targets_the_contract_glibc_floor_with_zig() -> None:
     assert "def audit_glibc" in text, "every ELF in the payload is checked against the floor"
     assert 'PLATFORM_KEY = "linux-x64"' in text
     assert CONTRACT["platforms"]["linux-x64"]["asset"] == "horosa-runtime-linux-x64-v{version}.tar.gz"
+
+
+def test_sdist_builds_cannot_see_the_build_box_libraries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """release-runtime 49637698186: the runner's libsqlite3-dev made pyswisseph skip its bundled sqlite3 and the build failed."""
+    monkeypatch.syspath_prepend(str(BUILDER.parent))
+    spec = importlib.util.spec_from_file_location("linux_builder_under_test", BUILDER)
+    assert spec and spec.loader
+    builder = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, builder)
+    spec.loader.exec_module(builder)
+
+    prefix = tmp_path / "build-python"
+    zig = prefix / "lib" / "python3.12" / "site-packages" / "ziglang" / "zig"
+    zig.parent.mkdir(parents=True)
+    zig.touch()
+    system_pc = tmp_path / "pkgconfig"
+    system_pc.mkdir()
+    (system_pc / "sqlite3.pc").write_text("Name: s\nDescription: s\nVersion: 1\nLibs: -lsqlite3\nCflags:\n", encoding="utf-8")
+    monkeypatch.setenv("PKG_CONFIG_PATH", str(system_pc))
+    monkeypatch.setenv("PKG_CONFIG_LIBDIR", str(system_pc))
+
+    env = builder.sdist_build_env(prefix / "bin" / "python3")
+    assert "PKG_CONFIG_PATH" not in env
+    assert not Path(env["PKG_CONFIG_LIBDIR"]).exists()
+    if shutil.which("pkg-config"):
+        query = ["pkg-config", "--libs-only-l", "sqlite3"]
+        assert subprocess.run(query, env=dict(os.environ), capture_output=True).returncode == 0, "the fixture .pc is visible"
+        assert subprocess.run(query, env=env, capture_output=True).returncode != 0, "the build env must hide it"

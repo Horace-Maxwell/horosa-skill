@@ -901,7 +901,7 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 `runtime_templates/linux/{start,stop}_horosa_local.sh`（`ss -Hltn`，无 ss 时读 `/proc/net/tcp{,6}`；只杀 `/proc/<pid>/exe` 指向自带
 runtime 的 pid）——mac 启动器的 BSD `netstat -anv` / `stat -f%z` 在 GNU 上静默读错，端口永远「没在听」；② 没有 Linux wheel 的
 sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编（宿主 gcc 会带上构建机的 `GLIBC_2.38`+），`audit_glibc`
-扫全部 ELF（GLIBC ≤ `min_glibc` 2.28 = Node 22 自己的下限、GLIBCXX ≤ 3.4.25）不过就不打包；③ 派生拷贝也要过 180 字符路径闸门
+扫全部 ELF（GLIBC ≤ `min_glibc` 2.28 = Node 22 自己的下限、GLIBCXX ≤ 3.4.25）不过就不打包；构建环境还要藏起系统库（`PKG_CONFIG_LIBDIR` 指空），否则 pyswisseph 会改用 runner 的 libsqlite3-dev；③ 派生拷贝也要过 180 字符路径闸门
 （`streamlit/.agents` 裁掉）。契约 `release_platforms.json` 的 `min_glibc` 与 builder 的 `GLIBC_FLOOR` 由
 `tests/test_linux_runtime_templates.py` 锁步；Linux 没有 `min_os`（安装器的 min_os 只读 macOS / Windows 版本）。
 本机建：`uv run python scripts/build_runtime_release_linux.py --seed <darwin seed>`（只在 x86_64 Linux 上跑）；新 clone 跑 live 套件前

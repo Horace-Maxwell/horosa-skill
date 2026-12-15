@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.56.0 (2026-12-15) | 首次随版本构建 Linux 载荷就红：GitHub 的 Ubuntu 镜像带 libsqlite3-dev，pyswisseph 用 pkg-config 探到它就不用自带 sqlite3，zig 交叉编译又不找系统头文件 | sdist 构建环境把 pkg-config 搜索路径指到不存在的目录；新构建步骤先在真 runner 上跑一遍 |
 | v0.56.0 (2026-12-15) | bump 把「0.55.0 及更早没有 Linux 载荷」改成「0.56.0 及更早」，与「自 0.56.0 起有」自相矛盾；「本仓版本」反而因同行有「 起」被整行跳过 | 逐处判补「及更早 / and earlier / up to」；带「本仓版本」的行不整行跳过；发版时逐行看 bump 的 diff |
 | v0.56.0-dev (2026-12-15) | live 金标与新后端不符：恒星黄道盘的返照与产前朔望。用星历独立验算才确定是旧金标录了错值，不是上游改坏 | 金标红了先独立验算再重录；一条用例里先失败的会挡住后面几项，修一处后要把整格再比一遍 |
 | v0.56.0-dev (2026-12-15) | re-vendor Runbook 漏了择日条件说明这个生成件和启动脚本审计；启动脚本审计的坏样本靠固定文字替换，上游换写法后替换落空、坏样本等于原文 | 两步写进 Runbook；坏样本必须与原文不同才算数；条件说明列出的选项上限 4 → 6 |
@@ -294,6 +295,17 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.56.0 / 2026-12-15 — Linux 载荷在 GitHub runner 上编不过：pyswisseph 探到了系统 sqlite3
+
+**症状**：release-runtime 49637698186 的 `build-linux` 红：`swephelp/swhatlas.c: fatal error: 'sqlite3.h' file not found`。同一个脚本此前在真 Ubuntu 机上编过。
+
+**根因**：pyswisseph 的 `setup.py` 先问 pkg-config 有没有系统的 sqlite3 / swe，有就不编自带那份。GitHub 的 Ubuntu 镜像预装 libsqlite3-dev，
+之前那台机器没装。`zig cc -target x86_64-linux-gnu.2.28` 不搜 `/usr/include`，于是找不到头文件。就算编过，载荷也会依赖用户机器上的 libsqlite3。
+
+**修法**：`sdist_build_env` 去掉 `PKG_CONFIG_PATH`，`PKG_CONFIG_LIBDIR` 指到不存在的目录，任何机器都编自带源码。流水线的构建脚本取自 main，不需要重打 tag。
+
+**守卫**：`tests/test_linux_runtime_templates.py::test_sdist_builds_cannot_see_the_build_box_libraries`，造一个看得见的 `sqlite3.pc`，断言构建环境里查不到。负向对照：撤掉修法 → 红。
 
 ### v0.56.0 / 2026-12-15 — 改版本号的脚本改坏历史说明，又漏改当前版本
 
