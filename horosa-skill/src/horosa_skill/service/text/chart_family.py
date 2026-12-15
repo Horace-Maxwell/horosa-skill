@@ -744,6 +744,9 @@ def _india_chart_remote_payload(payload: dict[str, Any]) -> dict[str, Any]:
     for key in _INDIA_VERBATIM_KEYS:
         if remote.get(key) == "":
             remote.pop(key)
+    # 右栏取盘（上游 359773e4 request.js fieldsToParams）：只在 time_d1 / d1 才下发，缺省 display 不带键。
+    if remote.get("panelBasis") in (None, "", "display"):
+        remote.pop("panelBasis", None)
     if payload.get("dashaSystem") in _INDIA_DASHA_DISPLAY_ONLY:
         remote.pop("dashaSystem", None)
     if payload.get("prashnaTime"):

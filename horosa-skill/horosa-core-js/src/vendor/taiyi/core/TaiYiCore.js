@@ -22,6 +22,22 @@ export const TAIYI_ACCUM_OPTIONS = [
 	{ value: 3, label: '太乙局' },
 ];
 
+// 年月计交界(yearBound):年计 / 月计积数与「年」以什么换年换月。随四柱 = 年计随年柱立春换年、月计随月柱交节换月
+// (诸书积数与历上干支同步,计神「四计皆同」);按农历 = 正月初一换年、农历月(闰月同本月数),即原引擎取法。
+// 五福 / 大游 / 小游、阳九 / 百六、太岁禽星同用这一年。与计算服务 Taiyi(year_bound=…) 同口径。
+export const TAIYI_YEAR_BOUND_OPTIONS = [
+	{ value: 'pillar', label: '随四柱（立春换年、交节换月）' },
+	{ value: 'lunar', label: '按农历（正月初一换年、农历月）' },
+];
+// 日计积日(dayConst):与日辰同步 = 各家积日逐日与日柱同步(统宗 / 淘金歌取金镜积日);各派原常数 = 统宗 708011105、
+// 金镜 708010920、淘金歌 697857188(原引擎所设)照字面加日数、不对日辰。太乙局两档同以书中实例为锚。与计算服务 day_const 同口径。
+export const TAIYI_DAY_CONST_OPTIONS = [
+	{ value: 'sync', label: '与日辰同步' },
+	{ value: 'literal', label: '各派原常数' },
+];
+export function resolveTaiyiYearBound(v){ return v === 'lunar' ? 'lunar' : 'pillar'; }
+export function resolveTaiyiDayConst(v){ return v === 'literal' ? 'literal' : 'sync'; }
+
 export const TAIYI_METHOD_SOURCE_OPTIONS = [
 	{ value: 0, source: '《太乙統宗寶鑑》' },
 	{ value: 1, source: '《太乙金鏡式經》' },
@@ -180,8 +196,13 @@ function lunarMonthOf(dateParts, nongli){
 // (按节气月)、积日「即得天正冬至积日之辰」;《金镜》月计「若有闰月,只以逐月节气时刻为正」;计神「岁月日时四计皆同」
 // 由入局积数除十二、命起寅逆行。故积数须与年柱(立春换年)、月柱(节气换月)、日柱(随子时换日设置)同一交界。
 // 以未修正的农历 / 民用历积数为底,在 ±2 内找使「积数 - 1」与柱的地支同序的修正量;柱不可得时不修正。
-function pillarShift(style, dateParts, nongli){
+function pillarShift(style, dateParts, nongli, jopt){
 	if(!dateParts || (style !== 0 && style !== 2)){
+		return 0;
+	}
+	// 年月计交界 = 按农历:照原引擎,不对齐历上之柱(日计积日 = 各派原常数的同类豁免在 accNum 日计分支,
+	// 只豁免统宗 / 金镜 / 淘金歌三家;太乙局两档同锚,仍对齐日柱)
+	if(style === 0 && resolveTaiyiYearBound(jopt && jopt.yearBound) === 'lunar'){
 		return 0;
 	}
 	const gz = buildGanZhi(nongli || {});
@@ -200,35 +221,42 @@ function pillarShift(style, dateParts, nongli){
 	return found === undefined ? 0 : found;
 }
 
-// 年神虚星(五福 / 大游 / 小游)所用的「年」:与年计积年同一年口径(随年柱,立春换年);与后端 _taiyi_year 同口径
-function taiyiYearOf(dateParts, nongli){
-	return addDisplayYears(guessLunarYear(dateParts, nongli), pillarShift(0, dateParts, nongli));
+// 年神虚星(五福 / 大游 / 小游)所用的「年」:与年计积年同一年口径(缺省随年柱立春换年;年月计交界选按农历时取农历年);
+// 与后端 _taiyi_year 同口径
+function taiyiYearOf(dateParts, nongli, jopt){
+	return addDisplayYears(guessLunarYear(dateParts, nongli), pillarShift(0, dateParts, nongli, jopt));
 }
 
-function getAccNum(style, tn, dateParts, nongli){
+// jopt:{ yearBound, dayConst }(见 TAIYI_YEAR_BOUND_OPTIONS / TAIYI_DAY_CONST_OPTIONS;缺 = 缺省档)
+function getAccNum(style, tn, dateParts, nongli, jopt){
 	const lunarYear = guessLunarYear(dateParts, nongli);
 	const lunarMonth = lunarMonthOf(dateParts, nongli);
 	const lunarDay = nongli && nongli.dayInt ? normalizeNum(nongli.dayInt, dateParts.day) : dateParts.day;
 	const tndict = { 0: 10153917, 1: 1936557, 2: 10154193, 3: 10153917 };
 	const tnc = tndict[tn] !== undefined ? tndict[tn] : tndict[0];
 	if(style === 0){
-		return tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli);
+		return tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli, jopt);
 	}
 	if(style === 1){
 		// 统宗「置所求积年减一,以十二乘之,为所求岁前天正十一月之积月」、太乙局「一年减一,以月法十二乘之……另加
 		// 十一月、十二月、正月三数」:积月 = (年计积年 − 1) × 12 + 2 + 月柱自寅起的月序(寅 1 … 丑 12);月柱不可得才退回农历月
-		const accyear = tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli);
-		const mz = DI_ZHI.indexOf(safeSecondChar(buildGanZhi(nongli || {}).month));
+		// 年月计交界 = 按农历时:积年按农历年、月序按农历月(闰月同本月数),即原引擎取法
+		const accyear = tnc + lunarYear + (lunarYear < 0 ? 1 : 0) + pillarShift(0, dateParts, nongli, jopt);
+		const mz = resolveTaiyiYearBound(jopt && jopt.yearBound) === 'lunar' ? -1 : DI_ZHI.indexOf(safeSecondChar(buildGanZhi(nongli || {}).month));
 		const m = mz >= 0 ? mod(mz - 2, 12) + 1 : lunarMonth;
 		return (accyear - 1) * 12 + 2 + m;
 	}
 	if(style === 2){
 		// 诸书积日都与日辰同步(同后端 accnum 注):金镜积日与日辰同步、与书中天监三年一例只差一天;统宗所给常数照字面推
-		// 与日辰不同步、淘金歌无日计法,两档取金镜之数;太乙局取以书中「天启三年十一月初八甲子日 积日 438301、阳遁三十七局」
+		// 与日辰不同步、淘金歌无日计法,缺省(与日辰同步)两档取金镜之数;太乙局取以书中「天启三年十一月初八甲子日 积日 438301、阳遁三十七局」
 		// 为锚的连续日数。四家日计逐日同局;太乙局与另三家八门等另按积数推的项目仍有别。
+		// 日计积日 = 各派原常数时:统宗 708011105、金镜 708010920、淘金歌 697857188(原引擎所设;淘金歌书中本无日计法)
+		// 照字面加日数、不对日辰;太乙局两档同锚(原引擎近似式不计农历月、与书中例差三局,不恢复)
 		const diff = dayDiffUTC(dateParts, 1900, 6, 19);
-		const configNum = tn === 3 ? 539280 : 708010920;
-		return configNum + diff + pillarShift(2, dateParts, nongli);
+		const literal = resolveTaiyiDayConst(jopt && jopt.dayConst) === 'literal';
+		const configNum = tn === 3 ? 539280 : (literal ? ({ 0: 708011105, 1: 708010920, 2: 697857188 }[tn] || 708011105) : 708010920);
+		const literalFree = literal && tn !== 3;   // 三家原常数照字面、不对日辰
+		return configNum + diff + (literalFree ? 0 : pillarShift(2, dateParts, nongli, jopt));
 	}
 	if(style === 3){
 		const diff = dayDiffUTC(dateParts, 1900, 12, 21);
@@ -573,7 +601,9 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	const gz = buildGanZhi(nongli || {});
 	const currentJie = extractCurrentJieqi(nongli);
 	const yinYang = getYinYang(styleForPan, currentJie, safeFirstChar(gz.day), safeSecondChar(gz.time));
-	const accNum = getAccNum(styleForPan, tnForPan, dateParts, nongli || {});
+	// 年月计交界 / 日计积日(命法 style 5 走时计,两项不涉)
+	const jopt = { yearBound: style === 5 ? 'pillar' : resolveTaiyiYearBound(opt.yearBound), dayConst: resolveTaiyiDayConst(opt.dayConst) };
+	const accNum = getAccNum(styleForPan, tnForPan, dateParts, nongli || {}, jopt);
 	const kook = getKook(accNum, yinYang);
 
 	const taishui = getTaiSui(styleForPan, gz);
@@ -613,7 +643,7 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	const flyfu = getFlyFu(accNum);
 
 	// 五福/大游/小游按「年」算(与后端 _taiyi_year 同口径);三/五/八风仍随当前位积数。
-	const taiyiYear = taiyiYearOf(dateParts, nongli || {});
+	const taiyiYear = taiyiYearOf(dateParts, nongli || {}, jopt);
 	const wufuNum = getWufu(taiyiYear);
 	const threewindNum = getThreeWind(accNum);
 	const fivewindNum = getFiveWind(accNum);
@@ -638,7 +668,7 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 		accNum,
 		jiyuan: calcJiyuan(styleForPan, accNum),
 		// 三元(纪元推)是年计概念:时计/日计/月计盘 jiyuan 为空 → 择日「三元」判面恒不命中;按同盘年计积年另给一份纪元供其取用。
-		jiyuanByYear: styleForPan === 0 ? calcJiyuan(0, accNum) : calcJiyuan(0, getAccNum(0, tnForPan, dateParts, nongli || {})),
+		jiyuanByYear: styleForPan === 0 ? calcJiyuan(0, accNum) : calcJiyuan(0, getAccNum(0, tnForPan, dateParts, nongli || {}, jopt)),
 		kook,
 		taishui,
 		hegod,

@@ -7,6 +7,7 @@ export const ZWEngineOptions = {
 	tianmaBasis: 'year',   // year=按生年支起马(默认,《全书》卷二「安天马星诀 论本生年支」) / month=月马
 	starSet: 'full',       // full=全星(默认) / north18=精简18星(河洛)
 	sanPan: 'tian',        // tian=天盘(默认) / di=地盘 / ren=人盘(中州三盘观察法)
+	sanPanLifeMaster: 'tian', // 三盘命主:tian=命主固定取天盘(默认) / follow=随观察盘命宫支重取(《全书》安命主按命宫支)。只在地盘 / 人盘且命主取法=命宫支时起作用;deriveSanPan 后处理,不进 needsLocalEngine
 	shangShi: 'fixed',     // fixed=天伤交友/天使疾厄(默认) / yinyang=中州派阴阳互换(仅阴男阳女对调,古法§6)
 	leapMonth: 'mid_split',// 闰月归月:mid_split 十五分界(默认=现状) / next 整月归下月 / prev 整月归上月(§1.5)
 	lateZi: 'global',      // 晚子时:global 跟随全局(默认;日柱随全局换日,安星按当日农历日) / zi_chu 强制子初换日 / midnight_split 夜子折中 / zi_zheng 子正换日 / quanshu_hai 照《全书》23 点安星作亥时(柱随全局)(§1.3)
@@ -39,7 +40,7 @@ export const ZWEngineOptions = {
 //    曾因「三处手抄清单」漏抄断线(changshengStart/kuiYue 真机死开关,金标全走 assembleNatalChart
 //    绕过断点没抓到)——此后三消费点全部 spread 此表,新增引擎键只改这一处。
 //    显式豁免(不进表,各层自消费):lateZi/yearBoundary(calcZiwei 层自读 options)、
-//    ziweiLunarBasis(对拍兼容档)、sanPan(deriveSanPan 后处理)。
+//    ziweiLunarBasis(对拍兼容档)、sanPan / sanPanLifeMaster(deriveSanPan 后处理)。
 export const ZW_ENGINE_FORWARD_KEYS = ['daxianSpan', 'tianmaBasis', 'starSet', 'shangShi', 'leapMonth',
 	'huoling', 'kongNaming', 'lifeMasterBy', 'changshengStart', 'changshengDirection', 'kuiYue', 'kongwangStyle',
 	'xiaoxianMode'];   // 本地引擎 (16) 段消费(smallDirection 口径);不触发 needsLocalEngine
@@ -174,6 +175,15 @@ export const CHANGSHENG_START_OPTIONS = [
 	{ value: 'shui_tu', label: '水土同宫(默认·土五起申)' },
 	{ value: 'huo_tu', label: '火土同宫(土五起寅)' },
 ];
+export const SANPAN_LIFE_MASTER_OPTIONS = [
+	{ value: 'tian', label: '固定取天盘命主(默认)' },
+	{ value: 'follow', label: '随观察盘命宫重取' },
+];
+// deriveSanPan 第三参(三盘命主口径):从引擎单例 / 扫描口径 / 合盘一方的开关里取
+export function sanPanLifeMasterOf(src){
+	const s = src || {};
+	return { lifeMaster: s.sanPanLifeMaster === 'follow' ? 'follow' : 'tian', lifeMasterBy: s.lifeMasterBy };
+}
 export const LIFE_MASTER_BY_OPTIONS = [
 	{ value: 'ming_branch', label: '命宫支(默认·《全书》)' },
 	{ value: 'year_branch', label: '生年支' },
@@ -214,6 +224,7 @@ export const ZIWEI_ZERI_PAGE_FIELDS = ZIWEI_ZERI_SCAN_FIELDS.filter((f)=>f.key !
 // 扫描所用的紫微排盘口径里与缺省不同的几项(工作台只读显示与 AI 择日回包同读这一份):[{ key, label, value }]
 export const ZERI_EXTRA_CALIBRE_FIELDS = [
 	{ key: 'sanPan', label: '三盘', dv: 'tian', options: SANPAN_OPTIONS },
+	{ key: 'sanPanLifeMaster', label: '三盘命主', dv: 'tian', options: SANPAN_LIFE_MASTER_OPTIONS },
 	{ key: 'daxianSpan', label: '大限跨度', dv: 10, options: DAXIAN_SPAN_OPTIONS },
 ];
 export function ziweiZeriCalibreItems(options){

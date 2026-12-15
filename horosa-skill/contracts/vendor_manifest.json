@@ -359,9 +359,28 @@
     },
     "bazi/baziSnapshot.js": {
       "mode": "bespoke",
-      "why": "v0.40 mingli F9：自上游 BaZi.js 逐字抽出的八字快照闭包（gzText/gzCells/buildBaziPeriodLines/buildBaziSnapshotText/normalizeBaziResult 及其常量，:34-43/:79-265/:267-610/:658-687）；该文件其余是 React 组件，整份 vendor 不可行。此前八字快照是 Python 手写 port（缺纳音长生列/命宫起法标注/起运行/小运年龄口径/三维分列…）。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
+      "why": "v0.40 mingli F9：自上游 BaZi.js 逐字抽出的八字快照闭包（buildBaziSnapshotText/normalizeBaziResult/alignJavaBaziAges 及其常量；gzText/gzCells/buildBaziPeriodLines 已随上游移到 baziSnapshotLines.js）；该文件其余是 React 组件，整份 vendor 不可行。此前八字快照是 Python 手写 port（缺纳音长生列/命宫起法标注/起运行/小运年龄口径/三维分列…）。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
       "derived_from": "components/cntradition/BaZi.js",
-      "derived_sha256": "a993d7857c11ca91dfc9c8e307b01d3ef1d935f6d96d5cf6b46d692a5e574306"
+      "derived_sha256": "0572ea0adc7440273b014524dfac867ccae4018edc4a5d7bfeaa93706c27b372"
+    },
+    "bazi/baziSnapshotLines.js": {
+      "upstream": "components/cntradition/baziSnapshotLines.js",
+      "mode": "verbatim",
+      "why": "上游 359773e4 从 BaZi.js 拆出的干支格式化与「多运限·指定时段」段（纯逻辑），baziSnapshot.js 经它取。",
+      "deviations": [
+        {
+          "kind": "import_redirect",
+          "specifier": "../../utils/baziLunarLocal.js",
+          "to": "./baziLunarLocal.js",
+          "why": "vendor 树 bazi/ 平铺。"
+        },
+        {
+          "kind": "import_redirect",
+          "specifier": "../../utils/dateStrSafe.js",
+          "to": "./dateStrSafe.js",
+          "why": "vendor 树 bazi/ 平铺。"
+        }
+      ]
     },
     "bazi/baziTiaoHou.js": {
       "upstream": "utils/baziTiaoHou.js",
@@ -483,7 +502,7 @@
         "MC",
         "IC"
       ],
-      "upstream_sha256": "496dbbcef3146065c91d661013dc3ab7268ff93514185556ab08ecfaab6e428d",
+      "upstream_sha256": "2e5a07ef1901dd4d6837d6c54f0575678fb08286dfc2713307c1cea9ea5ebb99",
       "also_derived_from": {
         "constants/AstroConst/bodies.js": "132cea8e118604fe142ebc237da8da3782d83fb1dc180430ed0ed2c46722095d"
       }
@@ -1675,11 +1694,11 @@
         "INDIA_STAGE_MODE_DEFAULT",
         "normalizeIndiaStageMode"
       ],
-      "upstream_sha256": "496dbbcef3146065c91d661013dc3ab7268ff93514185556ab08ecfaab6e428d",
+      "upstream_sha256": "2e5a07ef1901dd4d6837d6c54f0575678fb08286dfc2713307c1cea9ea5ebb99",
       "also_derived_from": {
         "constants/AstroConst/bodies.js": "132cea8e118604fe142ebc237da8da3782d83fb1dc180430ed0ed2c46722095d",
         "constants/AstroConst/chartOptions.js": "49b4f1ab987f72c056717af1578a9d607da825a313e5f3f41e2a9d2978de00dc",
-        "constants/AstroConst/indiaOptions.js": "5f805e75060935f815d5069de0903ee403e4937c5825397b6664a1f1ed95edd1"
+        "constants/AstroConst/indiaOptions.js": "30c266dbf04859508a8b5c2bef87f39ed1567b5267605c3d5d03e73335e8380b"
       }
     },
     "india/jyotishData.js": {
@@ -1699,12 +1718,12 @@
       "mode": "bespoke",
       "why": "自上游 IndiaChart.js 逐字抽出的 Jyotish 快照段构造器（仅剥 React 外壳）；源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。 🔴 一处声明式偏离（上游 v3.14.0 e55c3a66 仍在的 bug，重抽时必须保留，直到上游修复）：三旗盘月序读 m.index ?? m.month——后端 month_rows 的键是 month，上游读 index 恒 undefined。（此前的偏离 ① SIGN_CN_S/scS 上提，上游 v3.14.0 已自己上提，现为上游原文。） v3.13.0：另逐字搬 components/astro/indiaMain/jyotishData.js（宿名/尊贵/年主取用/partialErrors 标签、Praśna 名表）与 indiaMain/dasha.js（charaAntarYears）——两模块顶层 import moment / 全量 AstroConst / derivedChartSource，整份 vendor 不可行；登记 also_derived_from 看守。 v3.14.0：[Yoga 判定表] / [印占补充表] 两段的行 builder 走 verbatim 的 utils/indiaExtraTables.js；[穿界时刻] 不在本文件（Python 取 /astroextra/transitevents，tools/indiaJyotish.js 调 buildTransitEventLines）。（v3.15.0：上游把 IndiaChart.js 拆成壳 + indiaChart/*，derived_from 改指 buildJyotishSnapshotLines 现居的 jyotishLines.js；Gochara 遮蔽标注四处随上游改用 gocharaVedhaBlocker / gocharaAvText。）",
       "derived_from": "components/astro/indiaChart/jyotishLines.js",
-      "derived_sha256": "6dad5e479ce14e20d06e9da41b3360f092b4012f2a05f7a0c874d08a6b5e3880",
+      "derived_sha256": "b23c539385f8cffde6c18e26ff85039c8fbf0756f92c82dcc20bd868aa56936b",
       "also_derived_from": {
-        "components/astro/indiaMain/jyotishData.js": "b27dd316ee24f6d64c1dac349072344fddd824662069c846138d0b1f9d123e4c",
+        "components/astro/indiaMain/jyotishData.js": "a8e2f4f9b49607edc2c98fdf49ad6f9c9f7f40dc6235749ce9a7c04b3344bbef",
         "components/astro/indiaMain/dasha.js": "ff7b77945133637b6ae0ffdaf71f7bf86407c1fc6f65064a548d767494f90f80",
         "components/astro/indiaChart/dashaLines.js": "417932292b461f8882c49b2bd86994d9457d98df6b7b91513ead0bb28a920d8d",
-        "components/astro/indiaChart/request.js": "701a33f438b94c6ad915dc8fe78aa7997acae42a85a74d524e6d9a30dc845c6e",
+        "components/astro/indiaChart/request.js": "239b5d014f5071814a58791e55b3269d050c624b9ed2c33e1e6769cf32005373",
         "components/astro/indiaChart/snapshot.js": "de851ca597febff136592305e124d6145720df725fa72c76752165b5eda32b6a"
       }
     },
@@ -2321,7 +2340,7 @@
         "ASC",
         "MC"
       ],
-      "upstream_sha256": "496dbbcef3146065c91d661013dc3ab7268ff93514185556ab08ecfaab6e428d",
+      "upstream_sha256": "2e5a07ef1901dd4d6837d6c54f0575678fb08286dfc2713307c1cea9ea5ebb99",
       "also_derived_from": {
         "constants/AstroConst/bodies.js": "132cea8e118604fe142ebc237da8da3782d83fb1dc180430ed0ed2c46722095d"
       }
@@ -3492,13 +3511,13 @@
       "mode": "bespoke",
       "why": "自上游 ZiWeiMain.js 逐字抽出的紫微快照运限层 builder（[运限概览]/[运限]/[流派叠层] + formatLuckLayerLines/findDaxianForYear + 两张模块级常量）；该文件其余是 React 组件，整份 vendor 不可行。此前这些函数手抄在 tools/ziweiExtras.js 里、无源 sha 看守 → 上游 v3.11.0 的 [运限概览] 段与 [运限] 沈氏三限行静默缺了一版。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。（v3.15.0：上游把 ZiWeiMain 拆成壳 + main/*，抽取的函数原样在 main/snapshot.js，derived_from 随之改指。）",
       "derived_from": "components/ziwei/main/snapshot.js",
-      "derived_sha256": "672495279feec16a09ebcdcf488077703cf1338c2c4f3a8ffa21cc30a8b36774"
+      "derived_sha256": "ae755f8591e8910b0a4bc7084ad71669b2eb75c3d9e0db30278ec50f7fce5ea2"
     },
     "ziwei/ziweiSnapshotText.js": {
       "mode": "bespoke",
       "why": "v0.40 mingli F8：自上游 ZiWeiMain.js 逐字抽出的紫微快照主 builder（normalizeGan…getLifeHouse :55-169 + buildZiWeiSnapshotText :407-614），与 ziweiSnapshotLayers.js 同源互补；此前紫微快照是 Python 手写 port（无四化流派/传本设置行、宫位总览无四化括注与庙旺档），22 个传本开关与 sihuaSchool 都进不了快照。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。（v3.15.0：上游把 ZiWeiMain 拆成壳 + main/*，抽取的函数原样在 main/snapshot.js，derived_from 随之改指。）",
       "derived_from": "components/ziwei/main/snapshot.js",
-      "derived_sha256": "672495279feec16a09ebcdcf488077703cf1338c2c4f3a8ffa21cc30a8b36774"
+      "derived_sha256": "ae755f8591e8910b0a4bc7084ad71669b2eb75c3d9e0db30278ec50f7fce5ea2"
     },
     "ziwei/zwLuckItems.js": {
       "mode": "bespoke",

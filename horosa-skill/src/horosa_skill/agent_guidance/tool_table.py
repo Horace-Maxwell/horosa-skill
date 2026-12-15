@@ -91,7 +91,7 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "paiPanType 3 时家(缺省)/0 年家/1 月家/2 日家/4 刻家/6 日家·金函；school 转盘(缺省)/飞盘/混合；"
         "timeAlg 0 真太阳时(缺省)/1 直接时间；zhiShiType 0 死门(缺省)/1 阴阳遁/2 节气/3 阳遁死门·阴遁生门；zhirunLeapDays 9；"
         "godsPreset baihu_xuanwu；jiGongMode kun 恒寄坤(缺省)/yang_gen_yin_kun/yang_kun_yin_gen 阳寄坤阴寄艮/gen/siwei/bajie；"
-        "anGanMode off(缺省)/dipan/zhishi_fei/zhishi_zhuan/manpan_fei/tianpan_zhuan 按天盘干序转/zhishi_fei_yiqi·_quan·_tong 六仪三奇序飞布（伏吟入中三说）/yinpan_yingan 阴盘隐干；kongMarkBoth；shiftPalace + "
+        "anGanMode off(缺省)/dipan/zhishi_fei/zhishi_zhuan/manpan_fei 满盘旋转飞·值符地盘宫起甲/manpan_fei_wu 满盘旋转飞·地盘戊宫起甲/tianpan_zhuan 按天盘干序转/zhishi_fei_yiqi·_quan·_tong 六仪三奇序飞布（伏吟入中三说）/yinpan_yingan 阴盘隐干；kongMarkBoth；shiftPalace + "
         "shiftZhiFuMode follow/recalc；kongMode/yimaMode day/time 等。"
         "附加层（v3.15.0，缺省关，开了才进快照、不改排盘）：showJiGan 寄干 / showTianQin 天禽落宫（飞盘无）/ tuiYanView off|fan 翻宫|"
         "zhuan 转宫 + tuiYanGong shigan(缺省)|zhifu|zhishi|洛书宫数 / showJianChu 十二建星（日值按逢节重复，同黄历）。"
@@ -105,12 +105,14 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "timeBasis direct 直接时间=钟表时(缺省)/trueSolar 真太阳时（ken 按 nongli.birth 真太阳时起局，四柱随之）；"
         "gameTheory 0/1；school 流派五轴对象 {jishen 逆/顺, wenchang 重留/无重留, keJianChen 加一/无加一, "
         "sanji 淘金歌/金镜, youshen 顺/逆}（缺省各轴 default=从盘；也认 options 里平铺的轴键；上游 v3.16.1 撤去 shijiCoord 始击坐标，给了也忽略）。"
+        "yearBound 年月计交界 pillar 随四柱(缺省：立春换年、交节换月)/lunar 按农历(正月初一换年、农历月；命法盘不涉)；"
+        "dayConst 日计积日 sync 与日辰同步(缺省)/literal 各派原常数(只作用于 style=2 日计)。"
         "顶层 timeAlg 只影响农历前置显示，不改太乙起局。"
     ),
-    "taiyizeri": "school：顶层流派六轴对象（同 taiyi options.school），扫描与展示盘同用；认不出的轴/值报错。",
+    "taiyizeri": "school：顶层流派五轴对象（同 taiyi options.school），扫描与展示盘同用；认不出的轴/值报错。options.yearBound pillar(缺省)/lunar 年月计交界（五福 / 游神 / 阳九 / 百六随它取年），扫描与展示盘同用。",
     "jinkou": (
         "options：diFen auto=占时支(缺省)/地支；yueJiang、zhanShi auto(缺省)/地支；wuxing 十二长生取法 auto 日干五行(缺省)/auto_gan 十干长生(阳顺阴逆)/五行/天干；"
-        "guirengType 0 六壬法(缺省)；流派五键 schoolYueJiang zhongqi(缺省)/jiaojie、schoolGuiTable shiwu(缺省)/liuren、"
+        "guirengType 0 六壬法(缺省)；流派五键 schoolYueJiang zhongqi(缺省)/jiaojie、schoolGuiTable shiwu 实务派(缺省)/liuren 六壬古法(同大六壬「六壬法贵人」表)/gejue 贵人歌(前支为昼；此前版本的 liuren 就是这一套)、"
         "schoolGuiPan di(缺省)/tian、panShi yang(缺省)/yin、soilChangSheng shen(缺省)/yin；timeBasis direct(缺省)/trueSolar。"
         "路由同上游：五键全缺省且两源日柱对齐 → ken(kinjinkou) 盘；任一非缺省 → 本地 buildJinKouData"
         "（compute_sources.jinkou=local_route_buildJinKouData）。timeBasis 两条路由都生效（v3.12.0：/liureng/gods 按它取四柱 / 占时）；"
@@ -119,7 +121,7 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
     "liureng_gods": _LIURENG_OPTIONS_KEYS + _QUERENT_KEYS,
     "liureng_runyear": _LIURENG_OPTIONS_KEYS + "行年盘：date/time=问测人出生，guaDate/guaTime=起课时刻（课盘按起课时刻起）。",
     "sanshiunited": (
-        "qimen_options 同 qimen options（附加层 showJiGan / showTianQin / tuiYanView / showJianChu 开了进【概览】段，同上游）；taiyi_options 同 taiyi options（上游键 taiyiTimeBasis 亦可放顶层）；"
+        "qimen_options 同 qimen options（附加层 showJiGan / showTianQin / tuiYanView / showJianChu 开了进【概览】段，同上游）；taiyi_options 同 taiyi options（上游键 taiyiTimeBasis / taiyiYearBound / taiyiDayConst 亦可放顶层）；"
         "liureng_options = 上游 SANSHI_PAGE_SETTINGS 六壬层：guirengType(或 guireng) 0-4（缺省 2 星占法）/ yueJiangMethod / "
         "fenZhouYe / seHaiMethod / seHaiBoundary / shiRuKe / yearShenShaSort / yinyangSystem / tuWangShuai（词表同 liureng_gods）"
         "+ zhanCategory；castMethod 锁 zheng（同上游），timeAlg 用顶层共享值，其余键（wuxing 等上游三式没有的）报错。"
@@ -250,7 +252,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 bazi_birth 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n起局三开关（timeAlg/after23NewDay/lateZiHourUseNextDay）顶层与 options 双读，options 优先；真太阳时会改时支，改它命中集就变。"
-            "\n内嵌八字页三键（southMonth none|chong · minggongMethod tongxing|shufa · tianyiSchool xieji|ziping，"
+            "\n内嵌八字页四键（southMonth none|chong · minggongMethod tongxing|shufa|fengyou · tianyiSchool xieji|ziping · jieqiFrame apparent|absolute，"
             "词表同 bazi_birth）同样双读：扫描按它起盘 / 查神煞，展示盘同口径（星阙 v3.13.1 BAZI_PAGE_SCAN_KEYS）。"
             "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
@@ -1447,7 +1449,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "gender", "question": "排大运需要性别，请选择。", "options": ["男", "女"], "values": [1, 0]},
         ],
         safe_defaults=[
-            {"field": "adjustJieqi", "value": False, "meaning": "星阙 v3.13.0 起恒不调整节气（八字页 / 无头 / 择日恒发 0；给 true 也按不调整起盘并进 warnings）"},
+            {"field": "adjustJieqi", "value": False, "meaning": "星阙默认：不按纬度调整节气"},
             {"field": "after23NewDay", "value": 1, "meaning": _AFTER23_DEFAULT_MEANING},
         ],
         do_not_assume=["gender"],
@@ -1518,6 +1520,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "tianmaBasis": "year 生年支三合马（缺省·《全书》，v3.16.0 起）| month 月马",
         "starSet": "full（缺省）| north18 精简18星(河洛)",
         "sanPan": "tian（缺省）| di 地盘(身宫起) | ren 人盘(福德起)",
+        "sanPanLifeMaster": "三盘命主（只在地盘 / 人盘起作用）：tian 固定取天盘命主（缺省）| follow 随观察盘命宫重取",
         "shangShi": "fixed（缺省）| yinyang 中州阴阳互换",
         "leapMonth": "mid_split（缺省）| next | prev | split_days | solar_term | split_star_month",
         "lateZi": "global（缺省=跟随 after23NewDay/lateZiHourUseNextDay；柱随全局、安星按当日）| zi_chu | midnight_split | zi_zheng | dual | quanshu_hai（上游 v3.16.1 照《全书》卷三：23 点段不换日、安星按亥时，四柱时柱仍随全局）",
@@ -1542,7 +1545,11 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
     },
     "bazi_birth": {
         "godKeyPos": "年（缺省）| 日 | 年日",
-        "minggongMethod": "tongxing 通行版（缺省）| shufa 子平数法",
+        "minggongMethod": "tongxing 通行版（缺省）| shufa 子平数法 | fengyou 星命式（逢酉安身）",
+        "jieqiFrame": "交节比较，只在真 / 平太阳时档（timeAlg 0 / 3）有区别：apparent 按真太阳时（缺省：年柱、月柱、起运都拿换算后的出生时刻比交节）| "
+        "absolute 按绝对时刻（拿钟表时刻比，真太阳时只定日柱、时柱；v0.54–v0.55 的固定算法）。出生在交节前后一小时内才会换柱",
+        "luRenGe": "禄刃定格：luren 按禄刃位（缺省，《三命通会》：禄位建禄、阳干刃位阳刃，阴干逢劫月劫、四库按杂气）| benqi 按月令本气比劫（比肩即建禄、劫财即阳刃）",
+        "guaScheme": "卦释配卦：najia 天干按纳甲（缺省）| fangwei 天干按方位（甲乙震 丙丁离 庚辛兑 壬癸坎，戊己按月令寄四维）",
         "dayunPrecision": "precise 精确（缺省）| integer 取整岁（[大运] 起运行）",
         "school": "zonghe 传统综合（缺省）| fuyi | geju | tiaohou | bingyao | tongguan | mangpai | nayin（只切 [格局·用神] 主用流派标注）",
         "ageStyle": "nominal 虚岁（缺省）| real 周岁（[大运] 小运表年龄列）",
@@ -1553,7 +1560,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "phaseType": "0 长生火土同（缺省）| 1 水土同 | 2 阳顺阴逆",
         "timeAlg": "0 真太阳时（缺省）| 1 直接时间 | 3 平太阳时（2 春分定卯时上游未实现，报错）",
         "byLon": "true → 整盘走 Java /bazi/*（本地引擎不实现；五行力量等本地派生段随之不出）",
-        "adjustJieqi": "已停用（上游 v3.13.0 BAZI_ADJUST_JIEQI_SENT 恒 0）：给 true 也按不调整节气起盘，并进 warnings",
+        "adjustJieqi": "节气按纬度调整：0 不调整（缺省）| 1 以南北纬 35° 为准每度平移 2 天（纬度 23.5°–66.5° 之间才动），年柱、月柱、起运随之；[起盘信息] 写实际平移天数",
         "period": "{liunian:[公历年], liuyue:[1–12], liuri:[公历日], liushi:[0–11]} → [多运限·指定时段]",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },

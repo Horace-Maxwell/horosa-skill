@@ -165,6 +165,11 @@ export function buildJyotishSnapshotLines(chartObj){
 	const SIGN_CN_S = { Aries: '白羊', Taurus: '金牛', Gemini: '双子', Cancer: '巨蟹', Leo: '狮子', Virgo: '处女', Libra: '天秤', Scorpio: '天蝎', Sagittarius: '射手', Capricorn: '摩羯', Aquarius: '水瓶', Pisces: '双鱼' };
 	const scS = (s)=>SIGN_CN_S[s] || s || '—';
 	const out = {};
+	// 分盘视图下注明某段取的是哪张盘(左栏「右栏取盘」;引擎回传 basis:'d1' / 'display')。D1 视图不出此行 → 缺省快照字节不变。
+	const _vargaNum = Number((j.engine || {}).chartnum || 1);
+	const basisNote = (basis)=>(_vargaNum !== 1 && basis
+		? `取盘：${basis === 'd1' ? '本命 D1（出生真经度）' : `所绘分盘 D${_vargaNum}`}`
+		: '');
 
 	const p = j.panchanga;
 	if(p){
@@ -199,8 +204,10 @@ export function buildJyotishSnapshotLines(chartObj){
 		// 段名是 aiExport 登记键(不改),但 7 卡拉卡档下仍称「8」并列 7 行会误导 →
 		// 段内首行写明所用方案(引擎回传 karakaScheme:'7' 古典不含 Rāhu / '8' 含 Rāhu)。
 		const _scheme = String((j.jaimini && j.jaimini.karakaScheme) || (ck.length === 7 ? '7' : '8'));
+		const _ckBasis = basisNote(j.jaimini && j.jaimini.basis);
 		out['卡拉卡（8 Chara Karakas）'] = [
 			`方案：${_scheme === '7' ? '7 卡拉卡（古典，不含 Rāhu）' : '8 卡拉卡（含 Rāhu）'}，共 ${ck.length} 行`,
+			...(_ckBasis ? [_ckBasis] : []),
 			...gfmTable(['卡拉卡', '星曜', '本命落座', '用度'], ck.map((k)=>[
 			`${k.karakaLabel || ''} ${k.karaka || ''}`, `${k.label || k.planet}`, `${k.signLabel || k.sign} ${fx(k.signlon, 2)}°`, `用度 ${fx(k.karakaDegree, 2)}°`,
 		])),
@@ -550,10 +557,13 @@ export function buildJyotishSnapshotLines(chartObj){
 		}
 		const sig = kp.significators;
 		if(sig && typeof sig === 'object'){
-			// KP 标准四级:A 星主所占 > B 自占 > C 星主所主 > D 自主(恒按 D1;本命与问事盘同一组装)。
+			// KP 标准四级:A 星主所占 > B 自占 > C 星主所主 > D 自主(取盘按「右栏取盘」;本命与问事盘同一组装)。
 			const tier = (row, t)=>((row[t] || []).length ? (row[t] || []).join('/') : '—');
 			const sl = Object.keys(sig).map((pk)=>[pk, `司宫 ${(sig[pk].ranked || []).join('·')}`, tier(sig[pk], 'A'), tier(sig[pk], 'B'), tier(sig[pk], 'C'), tier(sig[pk], 'D')]);
-			if(sl.length){ out['KP 意义者 Significators'] = gfmTable(['星曜', '司宫', 'A 星主所占', 'B 自占', 'C 星主所主', 'D 自主'], sl); }
+			if(sl.length){
+				const _kpBasis = basisNote(kp.basis);
+				out['KP 意义者 Significators'] = (_kpBasis ? [_kpBasis] : []).concat(gfmTable(['星曜', '司宫', 'A 星主所占', 'B 自占', 'C 星主所主', 'D 自主'], sl));
+			}
 		}
 		if(kl.length){ out['KP 六级细分 / 当令星'] = kl; }
 	}
@@ -574,8 +584,9 @@ export function buildJyotishSnapshotLines(chartObj){
 				`| --- | ${gmLabels.map(()=>'---').join(' | ')} |`,
 				...gm.matrix.map((row)=>`| ${row.planetLabel} | ${row.cells.map((c)=>(c.self ? '—' : (c.compoundCn || '—'))).join(' | ')} |`),
 			];
-			// 口径与页面同:临时友敌按出生 D1 宫位(切分盘不变)。
+			// 口径与页面同:临时友敌取哪张盘按「右栏取盘」(引擎回传 basis)。
 			if(gm.basis === 'd1'){ out['敌友（复合五分）'].unshift('临时友敌按出生 D1 宫位算(切分盘不变)'); }
+			else if(_vargaNum !== 1){ out['敌友（复合五分）'].unshift(`临时友敌按所绘分盘 D${_vargaNum} 宫位算`); }
 		}else{
 			out['敌友（复合五分）'] = gm.matrix.map((row)=>{
 				const rel = (row.cells || []).filter((c)=>!c.self && c.compoundCn).map((c)=>`${c.planetLabel} ${c.compoundCn}`).join('、');

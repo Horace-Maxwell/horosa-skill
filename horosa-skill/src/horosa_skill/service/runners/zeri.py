@@ -633,7 +633,8 @@ class ZeriRunners:
 
     @staticmethod
     def _zeri_display_overrides(
-        tool_name: str, options: dict[str, Any], option_split: dict[str, Any] | None = None
+        tool_name: str, options: dict[str, Any], option_split: dict[str, Any] | None = None,
+        page_options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """展示盘跟随扫描口径（上游 v3.11 [挂载自检 F-37]「所见行=所判口径」）。
 
@@ -664,7 +665,12 @@ class ZeriRunners:
         if tool_name == "ziweizeri":
             # ZiweiZeriMain.buildFields（:318-332）：gender/timeAlg 取扫描 options，缺省 1/1 = 扫描引擎缺省
             # （computeZiweiScanPan：timeAlg 缺省钟表时、gender 缺省男）。
-            return {"timeAlg": eff("timeAlg", 1), "gender": eff("gender", 1)}
+            # 排盘口径（zeriPageCalibre.ZIWEI_PAGE_SCAN_KEYS：定年界线 / 晚子时 / 三盘 / 三盘命主 / …）扫描按 options 里的值起盘
+            # → 展示盘同口径；键表由 JS 扫描回传 page_options 给，不在此手抄。此前只回写时间算法与性别，options 里给了
+            # 传本键时「扫的」与「看到的」不是同一张盘。
+            out = {"timeAlg": eff("timeAlg", 1), "gender": eff("gender", 1)}
+            out.update(option_split or {})
+            return out
         if tool_name == "liurengzeri":
             # LiurengZeriMain.requestChartAndPlot（:146-148 日界/晚子时）+ applyWorkbenchCalibre（:306-313：
             # guirengType→guireng、yueMode→yueJiangMethod（'jieqi' 否则 'zhongqi'）、yinyangSystem 原名）。
@@ -675,6 +681,7 @@ class ZeriRunners:
                 cast["yueJiangMethod"] = "jieqi" if options["yueMode"] == "jieqi" else "zhongqi"
             if options.get("yinyangSystem") not in (None, ""):
                 cast["yinyangSystem"] = options["yinyangSystem"]
+            cast.update(option_split or {})   # 分昼夜 / 涉害 / 始入课（LIURENG_PAGE_SCAN_KEYS，JS 回传）
             if cast:
                 out["options"] = cast
             return out
@@ -689,6 +696,8 @@ class ZeriRunners:
             if isinstance(options.get("school"), dict):
                 # 流派六轴对象（扫描引擎 applyTaiyiSchool(pan, o.school) 按对象展开；字符串档在扫描侧即无效）。
                 taiyi_options["school"] = options["school"]
+            if (option_split or {}).get("yearBound") not in (None, ""):
+                taiyi_options["yearBound"] = option_split["yearBound"]   # 年月计交界：扫描的五福 / 游神 / 阳九 / 百六随它取年
             return {"after23NewDay": eff("after23NewDay", 1), "lateZiHourUseNextDay": eff("lateZiHourUseNextDay", 1),
                     "options": taiyi_options}
         if tool_name == "sanshizeri":
@@ -717,11 +726,14 @@ class ZeriRunners:
                 liureng["yueJiangMethod"] = "jieqi" if split_lr["yueMode"] == "jieqi" else "zhongqi"
             if split_lr.get("yinyangSystem") not in (None, ""):
                 liureng["yinyangSystem"] = split_lr["yinyangSystem"]
+            liureng.update({k: v for k, v in (page_options or {}).items() if v not in (None, "")})
             if liureng:
                 out["liureng_options"] = liureng
             split_ty = option_split.get("taiyi") or {}
-            if split_ty.get("tn") is not None:
-                out["taiyi_options"] = {"tn": split_ty["tn"]}
+            # 古法公式 / 流派表 / 年月计交界：扫描三项都吃（SANSHI_TAIYI_RENAME_BACK 改回太乙页键名）→ 展示盘照写。
+            taiyi = {k: split_ty[k] for k in ("tn", "school", "yearBound") if split_ty.get(k) not in (None, "")}
+            if taiyi:
+                out["taiyi_options"] = taiyi
             return out
         return {}
 
@@ -788,7 +800,7 @@ class ZeriRunners:
         if tool_name == "bazizeri":
             # 内嵌八字页键（zeriPageCalibre.js:84 BAZI_PAGE_SCAN_KEYS）：顶层写法同 bazi_birth 同名键，双读合并进扫描 options
             # —— 否则顶层 tianyiSchool / southMonth 只改展示盘（base_payload 透传）、扫描仍按出厂口径。
-            top_keys = (*top_keys, "southMonth", "minggongMethod", "tianyiSchool")
+            top_keys = (*top_keys, "southMonth", "minggongMethod", "tianyiSchool", "jieqiFrame")
         options = {
             **self._ZERI_PAGE_DEFAULT_OPTIONS.get(tool_name, {}),
             **{k: payload[k] for k in top_keys if payload.get(k) is not None},
@@ -846,10 +858,11 @@ class ZeriRunners:
         # 把冻结的扫描 options 回写进 pick 后的显示盘）。此前 base_payload 丢掉 options、只剩顶层 →
         # options 里给的时间算法/贵人/日界对展示盘全无效，且缺省时展示盘走基底工具自己的缺省
         # （紫微扫描恒钟表时、展示盘却按 ziwei_birth 的真太阳时出），同一次结果里两套口径。
-        # 三式回传 option_split（三家口径拆分）、八字回传 page_options（内嵌八字页键），各自只出现在本技法的扫描结果里。
+        # 三式回传 option_split（三家口径拆分）+ page_options（六壬那一家的页面键），其余择日只回传 page_options。
         base_payload.update(self._zeri_display_overrides(
             tool_name, options,
-            scan_data.get("page_options") if tool_name == "bazizeri" else scan_data.get("option_split"),
+            scan_data.get("option_split") if tool_name == "sanshizeri" else scan_data.get("page_options"),
+            scan_data.get("page_options"),
         ))
         # 走公共 run_tool 而非各自的私有 runner：六个基底技法的内部调用形状并不统一
         # （qimen 是 _run_qimen_tool(payload)、liureng 是 _run_liureng_tool(name, payload)、

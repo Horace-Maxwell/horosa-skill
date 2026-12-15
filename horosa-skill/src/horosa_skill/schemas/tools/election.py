@@ -145,6 +145,7 @@ class BaziZeriInput(ZeriScanInput):
     southMonth: Any | None = _unadvertised()
     minggongMethod: Any | None = _unadvertised()
     tianyiSchool: Any | None = _unadvertised()
+    jieqiFrame: Any | None = _unadvertised()  # 交节比较（上游 359773e4）
 
 
 class TaiyiZeriInput(ZeriScanInput):

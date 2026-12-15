@@ -8,7 +8,7 @@
 // plateKey=输入元组(年干支|紫微月|闰|紫微日|时支|三盘锚):安星 13 步由此完全决定
 // (Z0 裁定;「同 key⇒chart deep-equal」不变量由金标钉)。
 import { calcZiweiFromLite, deriveSanPan } from '../../ziwei/ZiweiCalc.js';
-import { lateZiFollowsGlobalPillars, lunarBasisFromLateZi } from '../../ziwei/ziweiOptions.js';
+import { lateZiFollowsGlobalPillars, lunarBasisFromLateZi, sanPanLifeMasterOf } from '../../ziwei/ziweiOptions.js';
 import { ZIWEI_PAGE_SCAN_KEYS } from './zeriPageCalibre.js';
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
 import { ZIWEI_CONDITION_TYPES, makeZiweiZeriEvalCtx } from './ziweiZeriConditionTypes.js';
@@ -75,7 +75,7 @@ export function ziweiEngineFromSettings(settings){
 // 三盘(地盘 / 人盘)与页面同一后处理(deriveSanPan):扫描判定、概览浮窗、点开的盘同一张
 export function ziweiScanChartOf(chart, opts){
 	const o = opts || {};
-	return (chart && o.sanPan && o.sanPan !== 'tian') ? deriveSanPan(chart, o.sanPan) : chart;
+	return (chart && o.sanPan && o.sanPan !== 'tian') ? deriveSanPan(chart, o.sanPan, sanPanLifeMasterOf(o)) : chart;
 }
 
 export function computeZiweiScanPan(geoParams, options, dateStr, timeStr){

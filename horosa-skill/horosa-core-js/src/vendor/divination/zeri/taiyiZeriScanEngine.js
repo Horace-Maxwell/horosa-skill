@@ -70,6 +70,7 @@ export function computeTaiyiScanPan(geoParams, options, dateStr, timeStr){
 		after23NewDay: o.after23NewDay !== undefined ? o.after23NewDay : defaultAfter23NewDay(),
 		lateZiHourUseNextDay: o.lateZiHourUseNextDay !== undefined ? o.lateZiHourUseNextDay : defaultLateZiHourUseNextDay(),
 		gameTheory: TAIYI_ZERI_LOCKED.gameTheory.value,
+		yearBound: o.yearBound,	// 年月计交界:时计盘的年神(五福 / 游神 / 阳九 / 百六 / 太岁禽星)随它取年,与页面同口径
 	});
 	if(!pan){
 		return null;

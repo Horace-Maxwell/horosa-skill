@@ -116,7 +116,7 @@ function buildYearSeed(result, year, zone) {
 }
 
 // 上游 v3.16.0 preciseCalcBridge.ensureYearGZByLunar / completeNongliLocalFields 的同口径补键：后端 /nongli/time
-// 不产 yearGZByLunar，也没有 ziwei*（随日界进位后的农历月日）——上游取农历的桥按同一份本地历法
+// 不产 yearGZByLunar，也没有 ziwei*（随日界进位后的农历年月日）——上游取农历的桥按同一份本地历法
 // （buildLocalNongliFallback → buildLocalBaziResult(...).bazi.nongli）补上 yearGZByLunar 与 dayBoundaryLunar，
 // 奇门「阴盘·时间起局」（yinpanTimeJu）读后者：不补则「23 点算第二天」的那一小时农历日少一天、局数错一档。
 // 入参 = 本盘的起局口径（Python _qimen_effective_options 已把日界两开关落成生效值）；已带键 / 本地历法补不出 → 原样。
@@ -141,7 +141,11 @@ function completeNongliLocalFields(nongli, normalized, options) {
     const add = {};
     if (ln && needYear && ln.yearGZByLunar) { add.yearGZByLunar = ln.yearGZByLunar; }
     if (ln && needRoll && ln.ziweiDayNum !== undefined && ln.ziweiDayNum !== null) {
-      add.dayBoundaryLunar = { monthNum: ln.ziweiMonthNum, dayNum: ln.ziweiDayNum, leap: !!ln.ziweiLeap };
+      // yearGZ（上游 359773e4）：阴盘起局的年支也取随日界进位后的农历年——除夕夜 23 点后属次年
+      add.dayBoundaryLunar = {
+        monthNum: ln.ziweiMonthNum, dayNum: ln.ziweiDayNum, leap: !!ln.ziweiLeap,
+        yearGZ: ln.ziweiYearGZByLunar || ln.yearGZByLunar || '',
+      };
     }
     if (Object.keys(add).length) {
       return { ...nongli, ...add };

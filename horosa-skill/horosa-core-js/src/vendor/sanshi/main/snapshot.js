@@ -3,7 +3,7 @@
 import { safe } from '../../dunjia/qimenPageShared.js';
 import { buildTaiyiSnapshotLines } from '../../taiyi/core/TaiYiCore.js';
 import { SANSHI_TAIYI_SECTION_TITLES, parseSnapshotSections, SANSHI_LIURENG_DUANGUA_SECTIONS, SANSHI_QIMEN_EXTRA_SECTIONS } from '../sanshiSnapshotSections.js';
-import { buildTaiyiSnapshotText } from '../../taiyi/TaiYiCalc.js';
+import { buildTaiyiSnapshotText, taiyiCalibreLines } from '../../taiyi/TaiYiCalc.js';
 import { sanChuanRelationSnapshotLines } from '../../liureng/LRSanChuanRelationMini.js';   // 三传递生递克/徽记单源(三式同步)
 import { XIAO_JU_REFERENCE_TAB_KEYS, buildOverviewReferenceText, buildReferenceDocumentText, buildLiuRengSnapshotText } from '../../liureng/LiuRengMain.js';
 import { BAGONG_PALACE_ORDER, buildQimenBaGongPanelData, BAGONG_PALACE_NAME } from '../../dunjia/DunJiaBaGongRules.js';
@@ -95,7 +95,8 @@ export function buildSanShiUnitedSnapshotText(data){
 		...(dunjia.allKong ? [`四柱空亡：年空${safe(dunjia.allKong.年空, '—')}、月空${safe(dunjia.allKong.月空, '—')}、日空${safe(dunjia.allKong.日空, '—')}、时空${safe(dunjia.allKong.时空, '—')}`] : []),
 	]);
 	if(taiyi){
-		appendSection(lines, '太乙', buildTaiyiSnapshotLines(taiyi));
+		// 年月计交界 / 日计积日的非缺省档与独立太乙页同写(否则页面快照看不到口径,无头重算却看得到)
+		appendSection(lines, '太乙', [...buildTaiyiSnapshotLines(taiyi), ...taiyiCalibreLines(taiyi)]);
 		// 太乙动态派生段(主客定算/八门与宿曜/断法/七大兵法/博弈/命法/命宫行限):复用独立 buildTaiyiSnapshotText,
 		// 切其按 pan.sections 产出的段(单一真值源,同 formatSnapshotValue 口径),以「太乙」前缀重发(三式合一缺这些 → 导出/挂载贫)。
 		const taiyiSectionTitles = Array.isArray(taiyi.sections)

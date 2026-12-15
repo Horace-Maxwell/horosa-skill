@@ -294,6 +294,8 @@ export function buildDashaFieldsKey(fields){
 		(fields.indiaVargaVariant && fields.indiaVargaVariant.value) ? fields.indiaVargaVariant.value : '',
 		(fields.indiaKarakaScheme && fields.indiaKarakaScheme.value) ? fields.indiaKarakaScheme.value : AstroConst.INDIA_KARAKA_SCHEME_DEFAULT,
 		(fields.indiaYuddhaCriterion && fields.indiaYuddhaCriterion.value) ? fields.indiaYuddhaCriterion.value : AstroConst.INDIA_YUDDHA_CRITERION_DEFAULT,
+		// 右栏取盘:换档后端重算右栏各项,不进键则守卫跳过 fetch。
+		AstroConst.normalizeIndiaPanelBasis(fields.indiaPanelBasis && fields.indiaPanelBasis.value),
 		(fields.indiaAnnualChartType && fields.indiaAnnualChartType.value) ? fields.indiaAnnualChartType.value : 'varsha',
 		(fields.indiaTripataki && fields.indiaTripataki.value) ? '1' : '',
 		// 🔴 大运流派开关:21 键任一切换=后端重算(体系方向/期长/寿命管线全受影响),不进键则守卫跳过 fetch。

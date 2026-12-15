@@ -32,6 +32,8 @@ _ELECTIONSCAN_OPTION_KEYS = (
     # 'user' 档的历元 JD 与该历元岁差度。BirthInput 早已声明它们、chart 工具照常生效，唯独天星择日搜索被
     # 本白名单滤掉 —— 夜间点类判定与所见主盘相反、'user' 档扫描静默回落 Lahiri。
     "lotReversal", "lotFortuneVariant", "hermeticLotsReversal", "userAyanT0", "userAyanDeg",
+    # 上游 359773e4：盘主三分计分口径，择日扫描的显赫 / 盘主类条件与 /chart 的 chart.almutenFiguris 同分（election_scan.py:393）。
+    "almutenTripMode",
 )
 
 

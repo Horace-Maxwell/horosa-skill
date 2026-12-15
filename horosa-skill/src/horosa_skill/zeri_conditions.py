@@ -19,7 +19,7 @@ from horosa_skill.errors import bilingual
 
 DATA_PATH = Path(__file__).resolve().parent / "data" / "zeri_condition_meanings.json"
 # 说明里逐条列出的自带判法：选项不超过这么多（判法 / 极性 / 模式）；更长的是值域（相位角、星座…），见 agent_guidance 的条件说明。
-MAX_LISTED_CHOICES = 4
+MAX_LISTED_CHOICES = 6
 NEGATE_RULE = (
     "negate: true 把这一项（或整组）取反：不满足它的才算命中。条件自带判法时（如冲煞生肖的 mode：without = 不冲所选肖，缺省；"
     "with = 冲所选肖）先按判法读，再看 negate——「避开冲马」写 mode 缺省、不加 negate；两者都加等于双重否定。连接词 joiner 写在后一项上，"

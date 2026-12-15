@@ -58,7 +58,7 @@ class IndiaChartInput(BirthInput):
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({
         "dashaSystem", "indiaSchool", "dashaSeed", "sthiraStart", "transitDate", "tajakaYear", "annualChartType",
         "varshaLat", "varshaLon", "prashnaTime", "prashnaNumber", "prashnaMatter", "prashnaSchools",
-        "prashnaCuspMode", "prashnaPrimaryHouse",
+        "prashnaCuspMode", "prashnaPrimaryHouse", "panelBasis",
         "indiaTransitPlanet", "indiaTransitKind", "indiaTransitDays",
     })
     dashaSystem: str | None = Field(default=None, description="大运体系（15 档，缺省 vimshottari）：决定 [大运Dasha] 段所列体系。")
@@ -78,12 +78,23 @@ class IndiaChartInput(BirthInput):
     prashnaSchools: Any | None = Field(default=None, description="问事流派，逗号分隔：kp / parashari / tajika（缺省 kp）；数组照收、并成逗号串下发。")
     prashnaCuspMode: str | None = Field(default=None, description="问事宫始定法（缺省 asc_driven_placidus）。")
     prashnaPrimaryHouse: int | None = Field(default=None, description="问事主宫 1–12（缺省按事项）。")
+    # 上游 359773e4 右栏取盘：画分盘（chartnum≠1）时 KP 意义者 / 卡拉卡 / 星战 / 补救 / 敌友 / 燃烧 / 月相等取哪张盘。
+    # 🔴 缺省跟着上游改成「跟显示盘」——此前（v3.16.1）这些量恒取本命 D1；要旧结果传 d1。
+    panelBasis: str | None = Field(default=None, description="画分盘时右栏各项取哪张盘：display 跟显示盘（缺省）| time_d1 | d1。")
     # 上游 v3.14.0 [穿界时刻]（行运页穿界表；挂载齿轮 techniqueMountSettings.js:1267-1276 的 indiaTransit* 三项，
     # 缺省 = utils/indiaExtraTables.js TRANSIT_DEFAULT_SELECTION）。起始日 = transitDate（缺省本盘时区的今天）。
     # 三键只进 /astroextra/transitevents，不进 /india/chart 请求体；词表 india_vocab.INDIA_TRANSIT_VOCABULARIES。
     indiaTransitPlanet: str | None = Field(default=None, description="[穿界时刻] 看哪颗星：all 七星（缺省）| Sun | Moon | Mercury | Venus | Mars | Jupiter | Saturn。")
     indiaTransitKind: str | None = Field(default=None, description="[穿界时刻] 事件：sign 入星座（缺省）| nakshatra 入星宿 | pada 入足 | kakshya 入 Kakshya。")
     indiaTransitDays: int | None = Field(default=None, description="[穿界时刻] 范围（自 transitDate 起的天数）：30 | 90（缺省）| 180 | 366；段内最多列 200 行。")
+
+    @field_validator("panelBasis", mode="before")
+    @classmethod
+    def _panel_basis_vocabulary(cls, value: Any) -> Any:
+        from horosa_skill.india_vocab import PANEL_BASIS
+        from horosa_skill.input_fields import parse_with
+
+        return parse_with(PANEL_BASIS, "panelBasis", value)
 
     @field_validator("indiaTransitPlanet", "indiaTransitKind", "indiaTransitDays", mode="before")
     @classmethod

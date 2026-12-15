@@ -343,13 +343,12 @@ def _self_test() -> int:
     good = tmp.read_text(encoding="utf-8")
 
     cases = {
-        "去掉 kill 前的守卫": good.replace(
-            '        horosa_owns_pid "${pid}" || { diag_log "port ${port}: ${tag} pid=${pid} is NOT ours; refusing to kill"; continue; }\n',
-            "",
-        ),
+        "去掉 kill 前的守卫": re.sub(r'^ +horosa_owns_pid "\$\{pid\}" \|\| .*\n', "", good, flags=re.M),
         "少一个 root 标记": good.replace('-Dhorosa.runtime.root="${ROOT}"', "", 1),
         "改用 pkill": good.replace('kill -9 "${pid}"', 'pkill -9 -f "${tag}"', 1),
     }
+    for name, text in cases.items():
+        assert text != good, f"self-test case did not change the launcher: {name}"   # 上游换写法后坏样本会变成原文，白测
     if audit_patched_launcher(good):
         failures.append(f"基准样本本身就红：{audit_patched_launcher(good)}")
     for name, text in cases.items():

@@ -1,7 +1,7 @@
 // 取干支 / 节气 / 地分与四位(贵神、将神、人元)的底层工具,空亡与季节
 // 从 JinKouCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import * as LRConst from '../../liureng/LRConst.js';
-import { WuZiDunStart, DayTimeZi, JinKouGuiRuleLiuRenClassic, GuiReverseStartZi, JinKouGuiRuleLiuReng, JinKouGuiShenSeq, JinKouGuiShenZi, JinKouYueJiangByJieQi_JiaoJie, JinKouYueJiangByJieQi, JinKouYueJiangByMonthBranch, JinKouYueJiangName } from './tables.js';
+import { WuZiDunStart, DayTimeZi, JinKouGuiRuleLiuRenClassic, JinKouGuiRuleGeJue, GuiReverseStartZi, JinKouGuiRuleLiuReng, JinKouGuiShenSeq, JinKouGuiShenZi, JinKouYueJiangByJieQi_JiaoJie, JinKouYueJiangByJieQi, JinKouYueJiangByMonthBranch, JinKouYueJiangName } from './tables.js';
 import { parseDateTimeParts } from '../../utils/dateTimeParse.js';
 import { resolveCurrentJieqi } from '../../dunjia/calc/basics.js';
 
@@ -203,9 +203,10 @@ export function getGuiShenAtDiFen(dayGan, timeZi, diFen, guirengType, isDiurnal,
 	const isDay = dayInfo.isDay;
 	let startZi = '';
 	let reverse = false;
-	if(guiTable === 'liuren' && JinKouGuiRuleLiuRenClassic[dayGan]){
-		// A2 大六壬古法贵人表：起例(start)按古法表，顺逆按贵人落支重判。
-		const cfg = JinKouGuiRuleLiuRenClassic[dayGan][isDay ? 'day' : 'night'];
+	const classicTable = guiTable === 'liuren' ? JinKouGuiRuleLiuRenClassic : (guiTable === 'gejue' ? JinKouGuiRuleGeJue : null);
+	if(classicTable && classicTable[dayGan]){
+		// A2 六壬古法表 / 贵人歌读法表：起例(start)按所选表，顺逆按贵人落支重判。
+		const cfg = classicTable[dayGan][isDay ? 'day' : 'night'];
 		startZi = cfg ? cfg.start : '';
 		reverse = containsVal(GuiReverseStartZi, startZi);
 	}else if(idx === 0 && JinKouGuiRuleLiuReng[dayGan]){

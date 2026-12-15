@@ -11,6 +11,8 @@ import {
   TIANMA_BASIS_OPTIONS,
   STAR_SET_OPTIONS,
   SANPAN_OPTIONS,
+  SANPAN_LIFE_MASTER_OPTIONS,
+  sanPanLifeMasterOf,
   SHANGSHI_OPTIONS,
   LEAP_MONTH_OPTIONS,
   LATE_ZI_OPTIONS,
@@ -52,7 +54,7 @@ import { buildZiWeiSnapshotText } from '../vendor/ziwei/ziweiSnapshotText.js';
  */
 
 // 上游 buildZiweiSnapshotForParams 的 ZW_ENGINE_SWITCH_KEYS（ZiWeiMain.js:752-754），键名与顺序逐字。
-const ZW_ENGINE_SWITCH_KEYS = ['daxianSpan', 'tianmaBasis', 'starSet', 'sanPan', 'shangShi', 'leapMonth', 'lateZi', 'yearBoundary', 'huoling', 'kongNaming',
+const ZW_ENGINE_SWITCH_KEYS = ['daxianSpan', 'tianmaBasis', 'starSet', 'sanPan', 'sanPanLifeMaster', 'shangShi', 'leapMonth', 'lateZi', 'yearBoundary', 'huoling', 'kongNaming',
   'brightnessSource', 'lifeMasterBy', 'liuYueBasis', 'liunianSihuaGan', 'changshengStart', 'changshengDirection', 'kuiYue', 'kongwangStyle', 'flowLuanXi', 'flowHuoLing', 'flowShenshaOnChart', 'childLimit', 'zhongxian', 'huoPan', 'qishuWei', 'borrowPalace', 'taiSuiRuGua', 'taiSuiRelatives', 'xiaoxianMode'];
 
 // 选择型键 → 引擎自带选项表（取值唯一真值；不手抄）。
@@ -61,6 +63,8 @@ const SELECT_VOCAB = {
   tianmaBasis: TIANMA_BASIS_OPTIONS,
   starSet: STAR_SET_OPTIONS,
   sanPan: SANPAN_OPTIONS,
+  // 三盘命主（上游 359773e4）：tian 命主恒按天盘命宫（缺省）| follow 随地盘 / 人盘的命宫重取；天盘时不起作用。
+  sanPanLifeMaster: SANPAN_LIFE_MASTER_OPTIONS,
   shangShi: SHANGSHI_OPTIONS,
   leapMonth: LEAP_MONTH_OPTIONS,
   lateZi: LATE_ZI_OPTIONS,
@@ -216,7 +220,7 @@ export function runZiweiBirth(payload) {
         const birth = { date: params.date, time: params.time, zone: params.zone, lon: params.lon, lat: params.lat, gpsLon: params.gpsLon, gpsLat: params.gpsLat, ad: 1, gender: params.gender };
         const opts = { timeAlg: params.timeAlg, after23NewDay: params.after23NewDay, lateZiHourUseNextDay: params.lateZiHourUseNextDay, lateZi: ZWEngineOptions.lateZi, yearBoundary: ZWEngineOptions.yearBoundary, ...collectEngineOpts(ZWEngineOptions), lifeMasterBy: ZWEngineOptions.lifeMasterBy || 'ming_branch' };
         let localChart = calcZiwei(birth, opts);
-        if (ZWEngineOptions.sanPan && ZWEngineOptions.sanPan !== 'tian') { localChart = deriveSanPan(localChart, ZWEngineOptions.sanPan); }
+        if (ZWEngineOptions.sanPan && ZWEngineOptions.sanPan !== 'tian') { localChart = deriveSanPan(localChart, ZWEngineOptions.sanPan, sanPanLifeMasterOf(ZWEngineOptions)); }
         if (localChart && Array.isArray(localChart.houses) && localChart.houses.length === 12) {
           result.chart = { ...result.chart, ...localChart };
           if (localChart.yearGan) { result.chart.yearPolar = isYangGan(localChart.yearGan) ? 'Positive' : 'Negative'; }
