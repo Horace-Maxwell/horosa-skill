@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Render the README diagrams (`docs/assets/readme/*.svg`) from the registry, so the numbers they print never drift.
 
-Five figures × two languages × two themes:
+Five figures, each in a light and a dark theme:
 
-    hero · architecture · flow · techniques · repo   ×   zh / en   ×   light / dark
+    hero · techniques · repo      ×   zh / en   ×   light / dark   (`{fig}-{lang}-{theme}.svg`)
+    architecture · flow           ×   bilingual ×   light / dark   (`{fig}-{theme}.svg`, shared by both READMEs)
 
+The two bilingual figures (English first, Chinese under it) are drawn by `readme_dd.py` in the diagram-design grammar
+(github.com/cathrynlavery/diagram-design); the other three keep this file's own glass style.
 The READMEs show them through `<picture>` (GitHub swaps the dark file in when the reader's theme is dark).
 Every number drawn — technique count, MCP surface size, client count, knowledge domains, per-family counts — is
 read here from the same sources `verify_docs_sync.py` locks the prose to; the per-family counts come from the zh
@@ -39,8 +42,17 @@ OUT = ROOT / OUT_REL
 BRAND_REL = "docs/assets/brand"
 
 FIGURES = ("hero", "architecture", "flow", "techniques", "repo")
+BILINGUAL = ("architecture", "flow")  # one file per theme, English + Chinese on the same figure (readme_dd.py)
 LANGS = ("zh", "en")
 THEME_NAMES = ("light", "dark")
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import readme_dd  # sibling module: the diagram-design figures
+
+
+def svg_name(fig: str, lang: str, theme: str) -> str:
+    """File name a README shows for `fig` in its language and theme (bilingual figures ignore `lang`)."""
+    return f"{fig}-{theme}.svg" if fig in BILINGUAL else f"{fig}-{lang}-{theme}.svg"
 
 SANS = (
     "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', "
@@ -422,217 +434,6 @@ def fig_hero(t: dict[str, str], lang: str, f: dict) -> Svg:
     return s
 
 
-# --------------------------------------------------------------------------- figure: architecture
-
-
-def band(s: Svg, y: float, h: float, num: str, name: str, subs: tuple[str, ...], *, highlight: bool = False) -> None:
-    t = s.t
-    if highlight:
-        s.rect(26, y + 6, 948, h - 6, rx=22, fill=t["gold"], opacity=0.10 if t["name"] == "dark" else 0.08, extra=' filter="url(#blur)"')
-        s.rect(24, y, 952, h, rx=22, fill="url(#card)", stroke="url(#goldEdge)", sw=1.4, extra=' filter="url(#shadow)"')
-    else:
-        s.rect(24, y, 952, h, rx=22, fill=t["bg0"], stroke=t["line2"], opacity=0.55)
-        s.rect(24, y, 952, h, rx=22, fill="none", stroke=t["line"])
-    s.text(48, y + 36, num, size=12, fill=t["gold"], weight=600, family="mono", spacing=2.5)
-    s.text(48, y + 63, name, size=19, fill=t["text"], weight=700)
-    for i, line in enumerate(subs):
-        s.text(48, y + 87 + i * 19, line, size=12.5, fill=t["muted"])
-
-
-def flow_down(s: Svg, x: float, y1: float, y2: float, *, begin: float) -> None:
-    s.line(x, y1, x, y2, stroke=s.t["muted"], sw=1.1, opacity=0.8, extra=' marker-end="url(#arrow)"')
-    pulse(s, f"M{n(x)} {n(y1)}V{n(y2 - 4)}", dur=2.4, begin=begin)
-
-
-def fig_architecture(t: dict[str, str], lang: str, f: dict) -> Svg:
-    zh = lang == "zh"
-    L = {
-        "title": "Horosa Skill 架构图" if zh else "Horosa Skill architecture",
-        "desc": ("四层：AI 客户端经 MCP / CLI 接入本地 Horosa Skill 进程（调度、澄清闸、技法、依据卡、报告与记忆），"
-                 "由离线 runtime（Java 后端、Python chart 服务、Node headless JS）计算，结果落本地存储。") if zh else
-                ("Four layers: AI clients reach the local Horosa Skill process over MCP or the CLI; it gates, dispatches and "
-                 "documents each call, computes on the offline runtime (Java backend, Python chart service, Node headless JS) "
-                 "and stores every run locally."),
-        "eyebrow": "ARCHITECTURE  ·  系统架构" if zh else "ARCHITECTURE",
-        "head": "四层架构，默认一切都在你的机器上" if zh else "Four layers — by default, nothing leaves your machine",
-    }
-    s = Svg(1000, 0, t, L["title"], L["desc"])  # height set once the last row is placed
-    s.glow_spots = [(0.5, 0.42, 0.5, "gold")]
-    header(s, L["eyebrow"], L["head"])
-    cx0, cw = 212, 740
-
-    # 01 clients
-    y = 132
-    band(s, y, 122, "01", "AI 客户端" if zh else "AI clients", ("MCP 或 CLI，任选其一",) if zh else ("over MCP or the CLI",))
-    names = ["Claude Code", "Claude Desktop", "Codex", "Cursor", "VS Code", "Gemini CLI", "Kiro", "Zed", "Open WebUI",
-             "ChatGPT 连接器" if zh else "ChatGPT connector"]
-    last = f"共 {f['clients']} 个一键接入" if zh else f"{f['clients']} one-command setups"
-    x, row_y = cx0, y + 20
-    for name in names + [last]:
-        hl = name == last
-        w = tw(name, 14) + 30
-        if x + w > cx0 + cw:
-            x, row_y = cx0, row_y + 44
-        chip(s, x, row_y, name, color=t["sub"], solid=hl, weight=600 if hl else 500)
-        x += w + 9
-
-    # transports
-    ty = y + 122
-    for i, label in enumerate(("MCP · stdio", "MCP · streamable-http", "JSON-first CLI")):
-        ax = cx0 + cw * (i + 0.5) / 3
-        flow_down(s, ax, ty + 4, ty + 52, begin=i * 0.8)
-        w = tw(label, 12.5, mono=True) + 24
-        s.rect(ax - w / 2, ty + 15, w, 24, rx=12, fill=t["bg0"], stroke=t["line"])
-        s.text(ax, ty + 31, label, size=12.5, fill=t["gold"], anchor="middle", family="mono")
-
-    # 02 horosa skill
-    y = ty + 58
-    band(s, y, 316, "02", "Horosa Skill", ("本地 MCP 进程", "Python 3.12 · uv") if zh else ("local MCP process", "Python 3.12 · uv"), highlight=True)
-    brand_mark(s, 46, y + 128, 64)
-    facades = (("自然语言调度", "horosa_dispatch"), ("多技法合参", "horosa_hecan"), ("按名直调", "horosa_tool_run"),
-               ("参数指引", "horosa_agent_guidance")) if zh else \
-              (("Dispatch", "horosa_dispatch"), ("Synthesis", "horosa_hecan"), ("Call by name", "horosa_tool_run"),
-               ("Guidance", "horosa_agent_guidance"))
-    fw = (cw - 30) / 4
-    for i, (name, tool) in enumerate(facades):
-        fx = cx0 + i * (fw + 10)
-        glass(s, fx, y + 22, fw, 60, rx=12, shadow=False)
-        s.text(fx + 14, y + 47, name, size=15, fill=t["text"], weight=600)
-        s.text(fx + 14, y + 68, tool, size=11.5, fill=t["muted"], family="mono")
-    gy = y + 94
-    s.rect(cx0, gy, cw, 48, rx=12, fill=t["rose"], opacity=0.10)
-    s.rect(cx0, gy, cw, 48, rx=12, fill="none", stroke=t["rose"], sw=1, opacity=0.55)
-    s.add(f'<g stroke="{t["rose"]}" stroke-width="2" stroke-linecap="round"><path d="M{cx0 + 20} {gy + 15}v18M{cx0 + 36} {gy + 15}v18M{cx0 + 16} {gy + 21}h24"/></g>')
-    gate_name = "澄清闸" if zh else "Clarification gate"
-    s.text(cx0 + 52, gy + 30, gate_name, size=15, fill=t["rose"], weight=700)
-    gate_text = ("时间 / 地点 / 时区 / 性别 / 流派缺一项就先问用户，绝不替用户脑补" if zh else
-                 "missing time / place / timezone / gender / school → ask the user, never guess")
-    s.text(cx0 + 52 + tw(gate_name, 15) + 16, gy + 30, gate_text, size=13.5, fill=t["sub"])
-    core = ((f"{f['tools']} 个技法", "西洋 · 中式术数 · 神数 · 择日", "gold"),
-            ("统一 envelope", "export_snapshot 段结构正文", "teal"),
-            ("技法依据卡", "technique_card · 口径与版本链", "violet")) if zh else \
-           ((f"{f['tools']} techniques", "Western · Chinese · Shen Shu", "gold"),
-            ("Uniform envelope", "export_snapshot, sectioned text", "teal"),
-            ("Provenance card", "technique_card · settings", "violet"))
-    cwid = (cw - 20) / 3
-    for i, (name, sub, accent) in enumerate(core):
-        kx = cx0 + i * (cwid + 10)
-        glass(s, kx, gy + 60, cwid, 86, rx=14, shadow=False)
-        s.rect(kx + 14, gy + 76, 3, 54, rx=1.5, fill=t[accent])
-        s.text(kx + 30, gy + 98, name, size=18, fill=t[accent], weight=700)
-        s.text(kx + 30, gy + 122, sub, size=13, fill=t["sub"])
-    pills = (["地名检索", "命主档案", f"知识库 {f['domains']} 域", "报告 DOCX / PDF / PNG / ICS", "忠实性评测", "本地记忆"] if zh else
-             ["Places", "Profiles", f"{f['domains']} knowledge domains", "DOCX / PDF / PNG / ICS", "Faithfulness", "Memory"])
-    px = cx0
-    for label in pills:
-        px += chip(s, px, gy + 162, label, size=13, h=30, pad=14, color=t["sub"]) + 9
-
-    # local call arrows
-    ry = y + 316
-    for i in range(3):
-        flow_down(s, cx0 + cw * (i + 0.5) / 3, ry + 4, ry + 52, begin=0.4 + i * 0.8)
-    lab = "本机调用 · 断网可用" if zh else "local calls · works offline"
-    w = tw(lab, 12.5) + 26
-    s.rect(cx0 + cw / 2 - w / 2, ry + 15, w, 24, rx=12, fill=t["bg0"], stroke=t["line"])
-    s.text(cx0 + cw / 2, ry + 31, lab, size=12.5, fill=t["muted"], anchor="middle")
-
-    # 03 runtime
-    y = ry + 58
-    band(s, y, 214, "03", "离线 runtime" if zh else "Offline runtime",
-         ("随 Release 分发", "macOS · Windows") if zh else ("release assets", "macOS · Windows"))
-    engines = (("Java 后端", ("农历 · 节气 · 八字", "紫微斗数 · 大六壬"), "Spring Boot · 随包 JDK 17", "orange"),
-               ("Python chart 服务", ("西洋星盘 · 推运 · 择日", "ken 三式 · kentang 神数"), "Swiss Ephemeris · flatlib", "blue"),
-               ("Node · horosa-core-js", ("aiExport 段结构重排", "本地 JS 引擎 · 离线城市库"), "headless · 与桌面端同源", "teal")) if zh else \
-              (("Java backend", ("lunar calendar · solar terms", "BaZi · Zi Wei · Da Liu Ren"), "Spring Boot · bundled JDK 17", "orange"),
-               ("Python chart service", ("Western charts · predictive", "ken Three Styles · Shen Shu"), "Swiss Ephemeris · flatlib", "blue"),
-               ("Node · horosa-core-js", ("aiExport section layout", "local JS engines · city atlas"), "headless · desktop parity", "teal"))
-    ew = (cw - 20) / 3
-    for i, (name, lines, foot, accent) in enumerate(engines):
-        ex = cx0 + i * (ew + 10)
-        glass(s, ex, y + 22, ew, 170, rx=14)
-        s.circle(ex + 23, y + 50, 9, fill=t[accent], opacity=0.18)
-        s.circle(ex + 23, y + 50, 4, fill=t[accent])
-        s.text(ex + 40, y + 55.5, name, size=15.5, fill=t["text"], weight=700)
-        s.line(ex + 18, y + 72, ex + ew - 18, y + 72, stroke=t["line2"])
-        for k, text in enumerate(lines):
-            s.text(ex + 20, y + 100 + k * 25, text, size=13.5, fill=t["sub"])
-        s.text(ex + 20, y + 172, foot, size=11.5, fill=t["muted"], family="mono")
-
-    # 04 storage
-    y += 214 + 16
-    band(s, y, 116, "04", "本地存储" if zh else "Local storage", ("~/.horosa-skill",))
-    items = (("SQLite 全文索引", "trigram · 中文子串可命中", "blue"), ("JSON artifact", "每次调用一份完整快照", "teal"),
-             ("trace JSONL", "调用链可回放", "slate"), ("命主档案", "「我」「妈妈」本机保存", "violet"),
-             ("自备知识库", "你自己的笔记", "gold")) if zh else \
-            (("SQLite full-text", "trigram · CJK substrings", "blue"), ("JSON artifacts", "one per call", "teal"),
-             ("trace JSONL", "replayable", "slate"), ("Profiles", "“me”, “mom”", "violet"),
-             ("Your notes", "your own folder", "gold"))
-    iw = cw / 5
-    for i, (name, sub, accent) in enumerate(items):
-        ix = cx0 + i * iw
-        s.circle(ix + 6, y + 47, 3.5, fill=t[accent])
-        s.text(ix + 18, y + 52, name, size=14, fill=t["text"], weight=600)
-        s.text(ix + 18, y + 75, sub, size=11.5, fill=t["muted"])
-
-    fy = y + 116 + 34
-    up = "上游：星阙开源仓 → 单向同步进 vendor/（从不反向）" if zh else "Upstream: the open-source Horosa tree → vendor/ (one-way sync)"
-    dist = "分发：GitHub Releases（runtime · wheel · .mcpb）· MCP Registry" if zh else "Distribution: GitHub Releases (runtime · wheel · .mcpb) · MCP Registry"
-    s.circle(54, fy - 4.5, 3, fill=t["gold"])
-    s.text(66, fy, up, size=12.5, fill=t["muted"])
-    s.circle(520, fy - 4.5, 3, fill=t["teal"])
-    s.text(532, fy, dist, size=12.5, fill=t["muted"])
-    s.h = int(fy + 30)
-    return s
-
-
-# --------------------------------------------------------------------------- figure: flow
-
-
-def fig_flow(t: dict[str, str], lang: str, f: dict) -> Svg:
-    zh = lang == "zh"
-    steps = (("用户提问", "「查今年事业」", "生辰 · 出生地", "slate"),
-             ("澄清闸", "缺时区 / 宫制？", "先问，不脑补", "rose"),
-             ("本机起盘", "离线 runtime", "统一 envelope", "blue"),
-             ("读盘", "只读 export_snapshot", "禁止手算", "teal"),
-             ("溯源", "technique_card", "技法 · 口径 · 版本", "violet"),
-             ("归档 · 出报告", "SQLite + JSON", "DOCX / PDF / PNG", "gold")) if zh else \
-            (("Ask", "“career this year?”", "birth time · place", "slate"),
-             ("Clarify", "timezone? houses?", "ask, never guess", "rose"),
-             ("Compute", "offline runtime", "uniform envelope", "blue"),
-             ("Read", "export_snapshot only", "no hand math", "teal"),
-             ("Trace", "technique_card", "technique · settings", "violet"),
-             ("Archive", "SQLite + JSON", "DOCX / PDF / PNG", "gold"))
-    title = "一次调用的流程" if zh else "The life of one call"
-    s = Svg(1000, 344, t, title, " → ".join(step[0] for step in steps))
-    s.glow_spots = [(0.5, 0.65, 0.5, "gold")]
-    header(s, "ONE CALL  ·  一次调用" if zh else "ONE CALL",
-           "从一句提问，到一份可溯源的报告" if zh else "From one question to a traceable report")
-    cy, x_first, step = 222, 92, 163
-    rail = f"M{x_first} {cy}H{x_first + step * 5}"
-    s.add(f'<path d="{rail}" stroke="{t["line"]}" stroke-width="2"/>')
-    s.add(f'<path d="{rail}" stroke="url(#hair)" stroke-width="2"/>')
-    pulse(s, rail, dur=6, r=3)
-    pulse(s, rail, dur=6, begin=3, r=3)
-    x1, x2 = x_first + step, x_first
-    s.defs.append(f'<marker id="arrowRose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" '
-                  f'orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="{t["rose"]}"/></marker>')
-    loop = f"M{x1 - 8} {cy - 34} C{x1 - 32} {cy - 86} {x2 + 32} {cy - 86} {x2 + 8} {cy - 34}"
-    s.add(f'<path d="{loop}" fill="none" stroke="{t["rose"]}" stroke-width="1.3" stroke-dasharray="4 4" marker-end="url(#arrowRose)"/>')
-    pulse(s, loop, dur=3, color=t["rose"], r=2.4)
-    s.text((x1 + x2) / 2, cy - 78, "缺设置 → 先问用户" if zh else "missing a setting → ask", size=12.5, fill=t["rose"], anchor="middle", weight=600)
-    for i, (name, a, b, accent) in enumerate(steps):
-        x = x_first + i * step
-        last = i == len(steps) - 1
-        s.circle(x, cy, 36, fill=t[accent], opacity=0.10 if t["name"] == "dark" else 0.08, extra=' filter="url(#blur)"')
-        s.circle(x, cy, 28, fill="url(#ink)" if last else "url(#card)", stroke=t[accent], sw=1.6, extra=' filter="url(#shadow)"')
-        s.circle(x, cy, 22, stroke=t[accent], sw=0.8, opacity=0.4)
-        s.text(x, cy + 5.5, f"{i + 1:02d}", size=14, fill=t["on"] if last else t[accent], weight=700, anchor="middle", family="mono")
-        s.text(x, cy + 62, name, size=16, fill=t["text"], weight=700, anchor="middle")
-        s.text(x, cy + 84, a, size=12.5, fill=t["sub"], anchor="middle")
-        s.text(x, cy + 103, b, size=12, fill=t["muted"], anchor="middle")
-    return s
-
-
 # --------------------------------------------------------------------------- figure: techniques
 
 
@@ -764,16 +565,19 @@ def fig_repo(t: dict[str, str], lang: str, f: dict) -> Svg:
 
 # --------------------------------------------------------------------------- driver
 
-RENDERERS = {"hero": fig_hero, "architecture": fig_architecture, "flow": fig_flow, "techniques": fig_techniques, "repo": fig_repo}
+RENDERERS = {"hero": fig_hero, "techniques": fig_techniques, "repo": fig_repo}
 
 
 def render_all(facts: dict | None = None) -> dict[str, str]:
     facts = facts or collect_facts()
     out: dict[str, str] = {}
     for fig in FIGURES:
-        for lang in LANGS:
-            for theme in THEME_NAMES:
-                out[f"{OUT_REL}/{fig}-{lang}-{theme}.svg"] = RENDERERS[fig](THEMES[theme], lang, facts).render()
+        for theme in THEME_NAMES:
+            if fig in BILINGUAL:
+                out[f"{OUT_REL}/{svg_name(fig, '', theme)}"] = readme_dd.FIGURES[fig](theme, facts, f"{fig}-{theme}")
+                continue
+            for lang in LANGS:
+                out[f"{OUT_REL}/{svg_name(fig, lang, theme)}"] = RENDERERS[fig](THEMES[theme], lang, facts).render()
     return out
 
 

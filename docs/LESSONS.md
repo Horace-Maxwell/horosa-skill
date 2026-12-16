@@ -26,6 +26,7 @@
 | v0.56.0-dev (2026-12-11) | 批量排盘在新 worktree 里每一格都失败，却照样写出空的年文件：worktree 不带 `horosa-core-js/node_modules`，JS 引擎缺 `lunar-javascript`；生成脚本先排一格探路，失败就停，整年全失败也停 |
 | v0.56.0-dev (2026-12-11) | 报告里的紫微盘中宫一律印「姓名：匿名」：app 的 ZWCenterHouse 从 `fields.name` 取姓名，adapter 写死 `fields = {}`；虚构样例命主恰好叫「匿名」，截图里看不出 | 报告把入参 `name` 传进紫微请求、adapter 填 `fields.name`；喂 app 组件时把它读的 `this.fields.*` 逐个列出来对照，不只看 `chart` |
 | v0.56.0-dev (2026-12-11) | 批量排盘把维护者本机 Redis 撑到 50 GB、Mac 交换区几乎写满：起 jar 只关了 paramhash 缓存，漏了 `cachehelper.needcache`（jar 缺省开、存 1 天），每张盘都写进本机 Redis；三个起 jar 的地方补上开关 + 守卫 |
+| v0.56.0-dev (2026-12-10) | README 架构 / 一次调用两张改用 diagram-design 版式（中英同图）：它自带的 `verify_geometry.py` 只把 8–14 px 高的矩形当标签遮罩，中文 16 px 遮罩压到节点上它看不见；旧「每张图都嵌官方图标」测试对新版式不成立 | 本仓 `bilingual_problems` 自查任意高度遮罩 × 节点、中文 ≥ 12 px（各带负向对照）；图标测试限定在玻璃风格三张 |
 | v0.56.0-dev (2026-12-10) | 在真 Ubuntu 26.04 上把 linux-x64 载荷做成正式平台：mac 启动器靠 BSD `netstat -anv` / `stat -f%z`，Linux 上永远看不到端口；gcc 编的 pyswisseph / sxtwl 带上构建机的 GLIBC_2.38；golden 逐值比较把 Linux 的 1e-7 漂移判红；streamlit/.agents 路径 181 > 180；新 clone 不跑 `npm ci` 时 live 套件 1094 红；`since` 写成 0.55.0 时 v0.55.0 已切出（草稿无 Linux），PR CI 全绿 | Linux 专用 sh 启动器（ss + /proc，exe 归属）；zig cc 钉 glibc 2.28 + 全 ELF 审计；VALUE_GOLDEN_HOST 只认 darwin；build-linux job + ubuntu lane；`tests/test_linux_runtime_templates.py`；since 挪 0.56.0 + ci.yml「契约 vs 公开 latest」一步 |
 | v0.55.0-dev (2026-12-10) | 星阙 v3.16.1 同步：上游 `fetchTaiyiPan` 给 `/taiyi/pan` 加了盘上四柱 / 钟面时刻 / 时区，revendor 剥掉 fetch*、离线回放也不红；上游撤掉太乙「始击坐标」轴，skill 按 vendored 词表校验，同一入参从合法变成报错 | 每次同步列后端新读的请求键并找到出处；上游删项先查读回语义（忽略），skill 照做并回报 warning |
 | v0.54.0 (2026-12-06) | v0.54.0 发版：release-runtime 的 mcp-registry job 红，`render_registry_server_json.py` 发布前的 HEAD 探针把 pypi 条目的 identifier（项目名 `horosa-skill`，不是 url）也拿去 urlopen → `unknown url type`；离线用例一律 `--no-head`，两包条目从没走过这一段 | HEAD 只探 mcpb；探针可注入、新用例对非 url 抛错（负向对照：去掉过滤即红）；发布前用真 tag 跑一次不带 `--no-head` 的渲染 |
@@ -436,6 +437,22 @@ Homebrew 服务，没设 maxmemory）涨到 50 GB，里面约 41 万条 `astrost
 **守卫**：`tests/test_backend_cache_flags.py`——三个启动器起 jar 那条命令里 `-jar` 之前必须同时有两个开关（先剔注释，
 注释里写到开关不算数）。负向对照：拿 main 上的旧版三个启动器喂进去，分别报出缺的开关（windows 缺两个）。
 
+### v0.56.0-dev / 2026-12-10 — README 架构图改 diagram-design 版式：第三方 `verify_geometry` 看不见中文标签遮罩
+
+**症状**：用户要求按 cathrynlavery/diagram-design（MIT，源 74df9434）重画 README 的架构与「一次调用」两张图，并做成英文在上、
+中文在下的同图。把它自带的 `self_check.py` / `verify_geometry.py` 拉到 scratch 跑，40 张候选图全绿；做负向对照时，
+英文标签（12 px 高遮罩）挪到节点上能抓到，中文标签（16 px 高遮罩）挪到节点上照样「0 finding」。
+
+**根因**：`verify_geometry.py` 只把 20–200 宽、8–14 高的 `<rect>` 认作标签遮罩（它的 Latin 等宽标签规格）；
+diagram-design 自己的 CJK 规则又要求中文标签换 12 px sans + 16 px 遮罩——两条规则互不认识，中文图正好落进盲区。
+另外旧测试 `test_official_icon_is_the_brand_everywhere` 要求每张 README 图都内嵌官方图标，新版式没有抬头，不再成立。
+
+**守卫**：`tests/test_readme_diagrams.py::bilingual_problems` 对 `readme_dd.py` 画的两张图查「任意 rx=2 / 16 高遮罩 × 节点
+（rx 6 / 20）不相交」与「含中文的文字 ≥ 12 px」，同一测试里把 Archive 标签挪到存储节点上、把「本地存储」缩到 9 px 两个负向对照都红；
+`test_both_readmes_show_the_shared_bilingual_figures` 锁两份 README 共用同一组 `{fig}-{theme}.svg`；
+`verify_docs_sync.check_readme_diagrams_generated` 改按 `gen_readme_diagrams.svg_name` 取文件名（负向对照：README_EN 指回旧的
+`flow-en-dark.svg` 即报 `does not show flow-dark.svg`）。图标测试只约束仍是玻璃风格的封面 / 技法图谱 / 仓库结构。
+第三方检查脚本不进仓、不进 CI：只在改图时拉到 scratch、`python3 -I` 跑。
 ### v0.56.0-dev / 2026-12-10 — linux-x64 转正：mac 启动器、宿主 glibc、浮点金标、路径闸门在 Linux 上各咬一口
 
 **背景**：issue #6 关闭时留了三件事（真 Linux 机器上建 runtime、发 linux-x64 资产 + 多平台清单、真机验证端点）；实验性

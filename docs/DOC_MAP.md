@@ -12,7 +12,7 @@
 | `README_EN.md` | 英文首页（与中文覆盖同一组事实，章节组织不同） | 同上 | 同上 + `check_readme_diagrams_generated`（五张图明暗两版都要挂上） |
 | `README_ZH_HANT.md` · `README_JA.md` · `README_KO.md` · `README_VI.md` | 繁中 / 日 / 韩 / 越 精简首页：是什么、怎么装、AI 入口、授权；完整内容指回中英两份 | 技法数变化；安装命令 / 客户端名单 / 托管插件变化；新增语言 | `check_counted_claims`（技法数）、`check_readme_languages`（六份互链、精简版不钉版本号）、`check_links` |
 | `llms.txt` | 给大模型读的索引（llmstxt.org 格式）：调用铁律、安装、契约文档链接 | 铁律 / 安装方式 / 契约文档路径变化 | `check_counted_claims`（技法数）、`check_readme_languages`（链到的仓内文件必须存在） |
-| `docs/assets/readme/*.svg` | README 的五张图（封面 / 架构 / 一次调用 / 技法图谱 / 仓库结构）× 中英 × 明暗（**生成件**；封面与每张图抬头内嵌官方图标） | 技法 / 客户端 / 知识库数变化、架构或目录变化：改 `scripts/gen_readme_diagrams.py` 后重跑 | `check_readme_diagrams_generated`（按渲染逐字节比对） |
+| `docs/assets/readme/*.svg` | README 的五张图（封面 / 架构 / 一次调用 / 技法图谱 / 仓库结构）× 明暗（**生成件**）：封面、技法图谱、仓库结构分中英两版，抬头内嵌官方图标；架构与一次调用是 diagram-design 版式的中英同图（`readme_dd.py`），两份 README 与 `docs/ARCHITECTURE.md` 共用 | 技法 / 客户端 / 知识库数变化、架构或目录变化：改 `scripts/gen_readme_diagrams.py` 后重跑 | `check_readme_diagrams_generated`（按渲染逐字节比对） |
 | `docs/assets/brand/horosa-icon-{256,96}.png` | 星阙官方 app 图标（取自星阙开源仓 `Horosa_Desktop_Installer/web/horosa-icon.png`，只缩放未改动） | 上游换图标时重新缩放并重渲 README 图 | `tests/test_readme_diagrams.py`（封面与 README 页脚必须用它） |
 | `README.zh-CN.md` | 简短中文指针 | 极少 | `check_links` |
 | `docs/LESSONS.md` | 只增台账：symptom → root cause → fix/guard 原文 | 每次踩坑（协议 v3 第 1 条） | `check_lessons_distilled`（每节必有索引行；最新三版必有 AGENTS 蒸馏） |
