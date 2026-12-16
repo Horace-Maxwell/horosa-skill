@@ -150,6 +150,11 @@ def sdist_build_env(builder_python: Path) -> dict[str, str]:
     env["CFLAGS"] = "-O2"
     env["CXXFLAGS"] = "-O2"
     env.pop("LDFLAGS", None)
+    # pyswisseph's setup.py asks pkg-config for the box's sqlite3 / swe and prefers them over its bundled sources. GitHub's
+    # Ubuntu image ships libsqlite3-dev, so it picked the system one, whose header zig (cross target) does not search for;
+    # had it linked, the payload would need the user's libsqlite3. An empty search path makes every box use the bundled copy.
+    env.pop("PKG_CONFIG_PATH", None)
+    env["PKG_CONFIG_LIBDIR"] = str(builder_python.parent.parent / "no-system-pkgconfig")
     # pip's wheel cache is keyed by the sdist, not the compiler: a wheel built earlier with the host gcc would be reused.
     env["PIP_NO_CACHE_DIR"] = "1"
     env.setdefault("PIP_DISABLE_PIP_VERSION_CHECK", "1")

@@ -19,7 +19,7 @@
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
 <img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-<img src="https://img.shields.io/badge/测试-8299_passed-3e7c6f?style=flat-square" alt="8299 passed" />
+<img src="https://img.shields.io/badge/测试-8300_passed-3e7c6f?style=flat-square" alt="8300 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -181,7 +181,7 @@ uvx horosa-skill serve --transport stdio  # 给客户端直连；`client config 
 `HOROSA_RUNTIME_MIRROR` 对 wheel 与 runtime 一并生效：
 
 ```bash
-WHL="https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.55.0/horosa_skill-0.55.0-py3-none-any.whl"
+WHL="https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.56.0/horosa_skill-0.56.0-py3-none-any.whl"
 uvx --from "$WHL" horosa-skill install                    # 装离线 runtime（同上）
 uvx --from "$WHL" horosa-skill doctor                     # 体检
 uvx --from "$WHL" horosa-skill setup --client cursor       # 零安装一条命令接入（自动选 `--launcher uvx-wheel`，配置里写 wheel URL）
@@ -203,7 +203,7 @@ uvx --from "$WHL" horosa-skill serve --transport stdio    # 给客户端直连�
 > 仓库附带**实验性**的 `horosa-skill/Dockerfile` + `docker-compose.yml`（网关镜像：自带钉版本的 Node 与 JS 引擎，容器内没有离线 runtime，
 > 必须设上面两个变量；绑 0.0.0.0 必须给 `HOROSA_MCP_TOKEN`；以非 root 的 10001 运行，数据在卷 `horosa_skill_data_v2:/data`，
 > compose 只在宿主回环上发布端口。从旧卷迁移：`docker run --rm -v horosa-skill_horosa_skill_data:/from -v horosa-skill_horosa_skill_data_v2:/to alpine sh -c "cp -a /from/. /to/ && chown -R 10001:10001 /to"`）；
-> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.55.0/horosa_skill-0.55.0-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
+> 手工起也行：`pip install "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.56.0/horosa_skill-0.56.0-py3-none-any.whl"` 后 `horosa-skill serve --transport streamable-http` 即为网关（也可以 `pip install horosa-skill` 从 PyPI 装）。
 
 </details>
 
@@ -528,7 +528,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 ```json
 {
-  "ok": true, "tool": "qimen", "version": "0.55.0",
+  "ok": true, "tool": "qimen", "version": "0.56.0",
   "input_normalized": {}, "data": {}, "summary": [],
   "warnings": [], "memory_ref": {}, "error": null
 }
@@ -669,7 +669,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 检查项 | 结果 |
 | --- | --- |
 | 可调用工具 | 119 / 119 `ok=true` |
-| 工程测试 | **8299 / 8299 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 工程测试 | **8300 / 8300 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
 | 未确认参数时强制追问 | 108 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
 | 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
@@ -678,14 +678,14 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | HorosaBench | 125 条基准用例与工具注册表锁步 + 盘面事实忠实性评测（喂错盘 / 诱导复述判红的对抗用例全过） |
 | 本地 memory / report | 每次技法调用写 1 条本地 run 记录 + 1 份 JSON artifact |
 | GitHub CI | Linux 单测 + JS golden 自检 + Windows OpenClaw smoke（**不覆盖跨树上游校验**——那两闸需要上游 checkout，只能在维护机跑 `preflight_release.py`） |
-| Release runtime | macOS (arm64) + Windows (x64) 随每个 release 打包并校验（本仓版本 `v0.55.0`；公开 latest 以 Releases 页为准）——Windows 半从 darwin 种子在托管流水线派生、清单只在两半齐了才上线、三台真机（macOS / Windows x64 / Windows ARM）装起跑过；Windows ARM 自动走 x64 仿真；Linux（x64，glibc 2.28+）自 0.56.0 起有从种子派生的载荷；Intel Mac / 其它 Linux 架构安装时只装平台无关的 JS 引擎资产（自 0.50.0，本地 JS 技法可用），其余技法指向网关模式 |
+| Release runtime | macOS (arm64) + Windows (x64) 随每个 release 打包并校验（本仓版本 `v0.56.0`；公开 latest 以 Releases 页为准）——Windows 半从 darwin 种子在托管流水线派生、清单只在两半齐了才上线、三台真机（macOS / Windows x64 / Windows ARM）装起跑过；Windows ARM 自动走 x64 仿真；Linux（x64，glibc 2.28+）自 0.56.0 起有从种子派生的载荷；Intel Mac / 其它 Linux 架构安装时只装平台无关的 JS 引擎资产（自 0.50.0，本地 JS 技法可用），其余技法指向网关模式 |
 
 第一次 clone 后确认非空壳的最小验证：
 
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8299 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8300 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 

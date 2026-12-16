@@ -67,14 +67,15 @@ def current_version() -> str:
 
 
 def _is_history(line: str, old: str) -> bool:
-    return any(marker in line for marker in HISTORY_MARKERS) and f"v{old}" in line
+    # 写着「本仓版本 `vX`」的行必有要改的那一处，同行的「自 0.56.0 起」不能让整行被跳过（逐处判会留住它）。
+    return any(marker in line for marker in HISTORY_MARKERS) and f"v{old}" in line and f"本仓版本 `v{old}`" not in line
 
 
 # 逐处判（v0.52.0）：上面的整行判只认带 v 的写法，「自 0.50.0 起」「since 0.50.0」「(v0.41.0;」「before v0.41.0」「0.50.0 之前的发布」
 # 每次 bump 都被改成当前版本——v0.52.0 发版时 README / 受限网络文档里十几处「从哪版起」全成了 0.52.0（原文是 0.50.0 / 0.41.0，已按首次写入的提交恢复）。
 # 一处出现紧跟在 自 / since / from / before / pre- / as of / 左括号 之后，或紧接 之前 / 以前 / 及以后 / 起 / on 之前，就是历史，不改。
-_HISTORY_BEFORE = re.compile(r"(?:自|[Ss]ince|[Ff]rom|[Bb]efore|pre-|[Aa]s of|（|\()\s*v?$")
-_HISTORY_AFTER = re.compile(r"^\s*(?:之前|以前|及以后|以后|起|on\b|onward)")
+_HISTORY_BEFORE = re.compile(r"(?:自|[Ss]ince|[Ff]rom|[Bb]efore|[Uu]p to|pre-|[Aa]s of|（|\()\s*v?$")
+_HISTORY_AFTER = re.compile(r"^\s*(?:之前|以前|及更早|(?:and|or) earlier|及以后|以后|起|on\b|onward)")
 
 
 def _rewrite_occurrences(line: str, old: str, new: str) -> str:

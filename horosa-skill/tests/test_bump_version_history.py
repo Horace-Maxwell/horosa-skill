@@ -25,6 +25,9 @@ HISTORY = [
     "`runtime.install_missing_platform` (a pre-0.50.0 manifest without the JS engine asset — from 0.50.0 on",
     "yourself with `--sha256` (since v0.50.0; before that the check was silently skipped).",
     "before v0.50.0 only agents that opened this repo saw it.",
+    # v0.56.0 发版时被改坏的三种写法（「0.55.0 及更早没有 Linux 载荷」成了「0.56.0 及更早」）
+    "0.50.0 及更早的发布没有 Linux 载荷", "releases up to 0.50.0 have none, so use the path below there.",
+    "Debian 10+ / RHEL 8+ and similar. 0.50.0 and earlier: `install` installs only the JS engine",
 ]
 CURRENT = [
     ('WHL="https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.50.0/horosa_skill-0.50.0-py3-none-any.whl"',
@@ -51,6 +54,8 @@ def test_current_version_sites_are_still_rewritten() -> None:
 def test_a_line_with_both_keeps_the_history_and_moves_the_pin() -> None:
     line = "（本仓版本 `v0.50.0`）…只装 JS 引擎资产（自 0.50.0，本地 JS 技法可用）"
     assert _rewrite(line) == "（本仓版本 `v9.9.9`）…只装 JS 引擎资产（自 0.50.0，本地 JS 技法可用）"
+    # 「自 0.56.0 起有载荷」的「 起」曾让整行被当成历史，行首的本仓版本停在旧号（v0.56.0 发版）
+    assert _rewrite("（本仓版本 `v0.50.0`；…）Linux 自 0.48.0 起有载荷") == "（本仓版本 `v9.9.9`；…）Linux 自 0.48.0 起有载荷"
 
 
 def test_the_old_whole_line_replace_is_what_corrupted_them() -> None:
