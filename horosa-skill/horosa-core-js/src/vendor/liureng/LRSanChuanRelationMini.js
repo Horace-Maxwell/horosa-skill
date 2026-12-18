@@ -1,5 +1,6 @@
 import * as LRConst from './LRConst.js';
 
+
 // 三传「初→中→末」递生递克关系小图（纯 SVG，仅在右栏「取象」tab 顶部显示，绝不画进中栏盘）。
 // props.data = { branches:[初,中,末], gans:[遁干×3], dayGan, dayZhi, xunKong:[...] }
 // 关系（上→下）：比和 / 生(上生下) / 克(上克下) / 生入(下生上) / 克入(下克上)。

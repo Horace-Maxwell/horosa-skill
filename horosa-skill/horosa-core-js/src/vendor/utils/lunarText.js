@@ -12,3 +12,8 @@ export function lunarMonthLabel(nongli){
 	if(!m){ return '?月'; }
 	return `${leapPrefix(nongli)}${/月$/.test(m) ? m : `${m}月`}`;
 }
+
+// 历法库把负年(公元前)的号逐字查表,「-」查不到会写成「undefined二〇二六年」;按全站公元前写法改成「前二〇二六年」
+export function lunarYearSafe(text){
+	return `${text === undefined || text === null ? '' : text}`.replace(/^undefined/, '前');
+}

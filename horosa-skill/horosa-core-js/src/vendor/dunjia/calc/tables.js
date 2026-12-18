@@ -216,6 +216,9 @@ export const BA_MEN_NAME = {
 export function qimenGlyphScriptAttrs(type, text){
 	const t = `${text === undefined || text === null ? '' : text}`.trim();
 	if(Array.from(t).length !== 1){ return {}; }
+	// 八神单字(符 蛇 阴 合 虎 玄 地 天)英文界面也按单字显示:页面分区里有生肖单字「蛇 → Snake」,
+	// 不能让它把螣蛇单独换成长词(其余七神仍是单字,长词还压住同角的天盘干)—— 只这一个字点换用不带单字的分区
+	if(type === 'god'){ return { 'data-horosa-i18n': 'qmboard' }; }
 	const full = type === 'star' ? JIU_XING_NAME[t] : (type === 'door' ? BA_MEN_NAME[t] : '');
 	return full ? scriptWordAttrs(full, Array.from(full).indexOf(t)) : {};
 }

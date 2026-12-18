@@ -52,7 +52,7 @@ export function yearGods(year) {
 		wuHuang: { gong: wuHuangGong, dir: wuHuangGong ? POS_NAME[wuHuangGong] : null, note: '流年五黄飞临·忌动土兴修(最毒)' },
 		twelveGods: twelve,
 		jiDongGongs: Array.from(jiDong),
-		jiDongDirs: Array.from(jiDong).map((g)=>POS_NAME[g]),
+		jiDongDirs: Array.from(jiDong).map((g)=>POS_NAME[g] || '中宫'),   // 五黄入中(5 宫)在方位表里没有名字,记作中宫(否则列表里空一格)
 	};
 }
 

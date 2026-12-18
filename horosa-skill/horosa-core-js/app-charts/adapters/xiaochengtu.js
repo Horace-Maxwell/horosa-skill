@@ -57,7 +57,11 @@ export function renderXiaochengtu(data) {
     bars(out, gx, PAD + 22, linesOf(g), { w: 24, h: 3, gap: 2, yinGap: 4, color: CNX.text, opacity: 0.72 });
     gx += 24 + 12;
   });
-  const title = [...titleEl.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+  // the title's own text, not the glyph pair's: a bare text node up to v3.16, wrapped in an i18n <span> from v3.17.0 on
+  // (taking text nodes only then dropped the whole 「本卦 … 之 …」 line from the figure)
+  const title = [...titleEl.childNodes]
+    .filter((n) => n.nodeType === 3 || (n.nodeType === 1 && !n.querySelector('.horosa-xct-hexglyph') && !n.classList.contains('horosa-xct-hexpair')))
+    .map((n) => n.textContent).join('').trim();
   const titleH = glyphs.length ? 50 : 20 * LH;
   out.push(tx(PAD + (glyphs.length ? glyphs.length * 36 - 12 + 10 : 0), PAD + 15.5, title, 20, CNX.text, 700, 'start', ' letter-spacing="0.8"'));
   out.push(tx(PAD, PAD + titleH + 5 + 12.5 * LH / 2, q('.horosa-cnx-board-kicker').textContent, 12.5, CNX.text, 400, 'start', ' opacity="0.78"'));

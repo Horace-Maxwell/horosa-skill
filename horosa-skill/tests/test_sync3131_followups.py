@@ -109,8 +109,8 @@ def test_celestial_list_rows_carry_date_and_original_snippet() -> None:
     rows = text.split("[条目列表]\n", 1)[1].split("\n\n", 1)[0].splitlines()
     assert rows[0] == ("1. 编号：TWCHRON-00132；天象类：客星；朝代：西汉；日期：前77年9月（儒略历）；史书：《漢書》卷26；原文："
                        + _xuanshi_brief_text(CELESTIAL_132["original"]))
-    # 微年表行只有 modern_date_disp（非 Y-M-D 串）→ 上游 celestialCalendarLabel 落「公历」（照搬，不改判儒略历）
-    assert rows[1] == "2. 编号：SONG-TW-00658；天象类：月犯；日期：1050年4月4日（公历）；史书：《宋史》卷53；原文：二年三月丁酉，犯軒轅大星"
+    # 微年表行只有 modern_date_disp（中文串）：v3.17.0 起上游也按年月日判 → 1050 年在改历前，标「儒略历」（此前落「公历」）
+    assert rows[1] == "2. 编号：SONG-TW-00658；天象类：月犯；日期：1050年4月4日（儒略历）；史书：《宋史》卷53；原文：二年三月丁酉，犯軒轅大星"
     assert rows[2].endswith("；解读：占辞应验;兵乱军事;臣僚官职")
 
 
@@ -137,6 +137,10 @@ def test_celestial_date_label_and_near_same_equal_upstream_xuanshiDate_over_the_
         {"modern_date": "1582-10-14"}, {"modern_date": "1582-10-15"}, {"modern_date": "1582-09-30"}, {"modern_date": "-0500-03-04"},
         {"modern_date": "12345-01-01"}, {"modern_date": "1054-07-04", "julian_date": "1054-06-28"}, {"modern_date_disp": "前77年9月"},
         {"modern_date": "", "modern_date_disp": ""}, {"modern_date": "1600-1-2"},
+        # v3.17.0 中文显示串：只给年 / 年月 / 年月日、公元前、改历边界前后、认不出的串
+        {"modern_date_disp": "229年"}, {"modern_date_disp": "1164年6月"}, {"modern_date_disp": "1582年10月14日"},
+        {"modern_date_disp": "1582年10月15日"}, {"modern_date_disp": "1600年"}, {"modern_date_disp": "前139年3月"},
+        {"modern_date_disp": "公元1050年"}, {"modern_date_disp": "1582年10月"},
     ]
     payload = tmp_path / "celestial.json"
     payload.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")

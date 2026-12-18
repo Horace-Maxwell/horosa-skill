@@ -27,7 +27,7 @@ export const NAVANAYAKA_OFFICES = [
 	{ key: 'sasyadhipati', cn: '田主', event: 'ingress_90', eventCn: '太阳入恒星巨蟹', domain: '田间庄稼、收成' },
 	{ key: 'dhanyadhipati', cn: '谷主', event: 'ingress_240', eventCn: '太阳入恒星射手', domain: '谷物、存粮' },
 	{ key: 'arghadhipati', cn: '价主', event: 'ingress_60', eventCn: '太阳入恒星双子', domain: '物价、生活成本' },
-	{ key: 'meghadhipati', cn: '云主', event: 'ingress_ardra', eventCn: '太阳入井宿区（雨季起点之宿）', domain: '云、降雨' },
+	{ key: 'meghadhipati', cn: '云主', event: 'ingress_ardra', eventCn: '太阳入参宿区（雨季起点之宿）', domain: '云、降雨' },
 	{ key: 'rasadhipati', cn: '汁主', event: 'ingress_180', eventCn: '太阳入恒星天秤', domain: '油、糖、盐、汁液类' },
 	// 🔴 yearOffset=1:吠陀太阳年自梅沙(白羊)入境起,摩羯入境(01-14)落在**次一公历年**才属
 	// 同一 samvatsara;曾与其余八职同传 year → 取到梅沙年首之前 3 个月的那次,归属上一年度。
@@ -41,7 +41,7 @@ export const NAVANAYAKA_NOTES = [
 	'九主属后世历书传统(非出自某一原典);完整历书另有约 21 子职,此处只列九主。',
 ];
 
-// 事件目标恒星黄经(井宿区起点=第 6 宿起度 66°40′)。
+// 事件目标恒星黄经(参宿区起点=第 6 宿起度 66°40′)。
 const EVENT_TARGET = { ingress_0: 0, ingress_60: 60, ingress_90: 90, ingress_120: 120, ingress_180: 180, ingress_240: 240, ingress_270: 270, ingress_ardra: 66 + 40 / 60 };
 
 // 恒星入境求根(牛顿迭代;lahiri,恒星黄道直读)。approxDay=入境近似日(种子)。
@@ -128,7 +128,7 @@ export const KP_NOTES = [
 ];
 
 // ── L5 二十七宿(要点宿标注;第 28 宿仅入七潮盘,不入 Vimshottari/KP)──
-export const NAKSHATRA_27 = ['娄宿区', '胃宿区', '昴宿区', '毕宿区', '觜宿区', '井宿区', '鬼宿区', '柳宿区', '星宿区', '张宿区', '翼宿区', '轸宿区', '角宿区', '亢宿区', '氐宿区', '房宿区', '心宿区', '尾宿区', '箕宿区', '斗宿区', '牛宿区', '女宿区', '虚宿区', '危宿区', '室宿区', '壁宿区', '奎宿区'];
+export const NAKSHATRA_27 = ['娄宿区', '胃宿区', '昴宿区', '毕宿区', '觜宿区', '参宿区', '井宿区', '鬼宿区', '柳宿区', '星宿区', '张宿区', '翼宿区', '轸宿区', '角宿区', '亢宿区', '氐宿区', '房宿区', '心宿区', '尾宿区', '箕宿区', '斗宿区', '女宿区', '虚宿区', '危宿区', '室宿区', '壁宿区', '奎宿区'];
 export const NAK_KEYPOINTS = {
 	3: '关键雨兆之宿', 5: '风暴/季风起点之宿', 14: '风暴·贸易·独立之宿', 18: '根基动荡之宿', 19: '水云受孕之宿',
 };
@@ -148,7 +148,7 @@ export const SAPTA_NADI_COLS = [
 	{ key: 'saumya', cn: '和润潮(木)', tone: 'wet' }, { key: 'nira', cn: '水润潮(金)', tone: 'wet' }, { key: 'jala', cn: '流水潮(水)', tone: 'wet' }, { key: 'amrta', cn: '甘霖潮(月·大雨)', tone: 'wet' },
 ];
 export function buildSaptaNadi(){
-	// 28 宿(27+第28 宿,插于斗牛之间=索引 20 后)自第 3 宿(昴)起蛇行:0..6,6..0,…
+	// 28 宿(27+第28 宿即牛宿,插于斗、女之间=索引 20 后)自第 3 宿(昴)起蛇行:0..6,6..0,…
 	const names28 = [...NAKSHATRA_27.slice(0, 21), '第廿八宿', ...NAKSHATRA_27.slice(21)];
 	const startIdx = 2;   // 昴宿区
 	const cols = SAPTA_NADI_COLS.map(() => []);

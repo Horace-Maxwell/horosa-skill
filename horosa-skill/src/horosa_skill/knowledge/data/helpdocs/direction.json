@@ -6,15 +6,16 @@
   "file": "components/help/DirectionHelpDoc.js",
   "files": [
    "components/help/DirectionHelpDoc.js",
+   "components/help/TermGlossary.js",
    "components/help/direction/chaptersDirectional.js",
    "components/help/direction/chaptersTimelord.js"
   ],
   "help_tab": "direction",
   "upstream_source_marker": "xingque_help_docs",
-  "upstream_app_version": "3.16.1",
-  "upstream_git_sha": "359773e4fb35"
+  "upstream_app_version": "3.17.0",
+  "upstream_git_sha": "f35d2f1dda1b"
  },
- "generated_at": "2026-12-11T14:10:28-05:00",
+ "generated_at": "2026-12-17T18:50:30-05:00",
  "groups": [
   {
    "key": "primary",

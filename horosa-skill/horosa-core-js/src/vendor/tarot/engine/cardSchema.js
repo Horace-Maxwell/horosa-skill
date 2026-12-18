@@ -264,6 +264,14 @@ export function cardMeaning(card, reversed, system, reversalMode){
 	return rev;
 }
 
+// 牌面 / 直断行只取前几个词:截在引号里时补上「…」」,不留半个引号。
+export function shortMeaning(text, n){
+	const all = String(text || '').split('、');
+	const cut = all.slice(0, n).join('、');
+	if(all.length <= n){ return cut; }
+	return (cut.match(/「/g) || []).length > (cut.match(/」/g) || []).length ? `${cut}…」` : cut;
+}
+
 // card → 元素(尊位用):自带 element;大牌无 element 时经占星星座推。
 // swap（G4 火/风互换·少数派 分歧点1）：仅小牌花色层——Wands 火→风、Swords 风→火（Cups/Pentacles 不变；大牌占星元素不动）。
 export function cardElement(card, swap){
