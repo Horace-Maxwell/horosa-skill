@@ -60,6 +60,7 @@ ENV_FLAG_DOCS: dict[str, str] = {
     "HOROSA_SKILL_HOST": "Bind address of the HTTP server (default 127.0.0.1).",
     "HOROSA_SKILL_PORT": "Port of the HTTP server (default 8765).",
     "HOROSA_OUTPUT_SCHEMA": "`1` = advertise outputSchema and return structuredContent on MCP tools.",
+    "HOROSA_MCP_APPS": "`0` = no interactive chart cards (MCP Apps `ui://horosa/card`); on by default, only drawn for clients that declare MCP Apps.",
     # ── 输出 ──
     "HOROSA_OUTPUT_SCRIPT": "Result text script: zh-Hans (default), zh-Hant (Taiwan forms) or zh-Hant-HK (Hong Kong forms).",
     "HOROSA_TECHNIQUE_CARD": "`0` = leave the technique card out of results.",

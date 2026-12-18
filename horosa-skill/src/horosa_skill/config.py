@@ -77,6 +77,8 @@ ENV_FLAG_REGISTRY: dict[str, str] = {
     "HOROSA_TRACE_OTLP_ENDPOINT": "stable",
     "HOROSA_TECHNIQUE_CARD": "stable",
     "HOROSA_OUTPUT_SCHEMA": "stable",
+    # 交互盘面卡片（MCP Apps，surfaces/mcp_apps.py）：缺省开；=0 工具不带 _meta.ui、服务器不声明扩展。
+    "HOROSA_MCP_APPS": "stable",
     # 输出文字：缺省简体（逐字节不变）；zh-Hant = 繁体（台湾字形）、zh-Hant-HK = 繁体（香港字形）。只转给人读的字段，见 textscript/localize.py。
     "HOROSA_OUTPUT_SCRIPT": "stable",
     # 自备知识库（knowledge/user.py）：文件夹（缺省 <data_dir>/knowledge）与每次计算带入的总字数上限。

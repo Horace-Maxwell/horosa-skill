@@ -519,6 +519,13 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 后端请求值、口径行、`[古典格局]` 请求体的唯一来源；数值类用 `Vocabulary(numeric=True)`（按数比，绝不落进别名表）；容许度类收量程内任意数；
 上游靠页面下拉框兜住的值域，headless 入口一律自己兜（`tests/test_western_vocab.py` 的性质测试：变体写法要么读成规范值且整份入参相同，要么拒）。
 
+🔴 **交互盘面卡片（MCP Apps，v0.57.0-dev，`surfaces/mcp_apps.py`）。** 只对 initialize 里声明了 `io.modelcontextprotocol/ui`（且列出 `text/html;profile=mcp-app`）的客户端画；
+盘面 SVG 放结果 `_meta["horosa/card"]`（只放盘面，不放地名 / 问题原文），按整形前的完整结果画，画不出就不出、正文不动；精简面不声明扩展；`HOROSA_MCP_APPS=0` 全关。
+每绑一个工具 tools/list 多约 50 B（全量面离 256 KiB 硬顶只剩几百字节）。查看器 `data/mcp_apps/chart-card.html` 守三条：用 HTML 解析器解析 SVG
+（紫微 / 六壬盘不带 xmlns，按 XML 解析整张变成文字）；不内联任何字体（规范缺省 CSP `default-src 'none'`、无 `font-src`），星体符号画成
+`ywastro_paths.json` 的字形路径（字体换了重跑 `uv run --with fonttools python scripts/gen_mcp_app_glyph_paths.py`）；宿主消息形状照 ext-apps 规范原文
+（`ui/message` 的 content 是单个对象）；繁体输出时盘面与查看器名表随 `output_script` 转写（`card_html(script)` / `build_card(…, script)`）。带 UI 的改动要在浏览器里真画一遍（面板加载不了 iframe：直接开页面、`window.postMessage` 喂 tool-result）。
+
 ### 4.5 输出文字：简体（缺省）/ 繁体（v0.42.0，`src/horosa_skill/textscript/`）——**以后加东西必须同步**
 
 **古籍档（v0.47.0 / v0.47.1）**：玄史「原文」区段走上游 toHantClassic（范 / 里缺省保留原字，只在整词表里作 範 / 裡）；span 必须覆盖**多行**原文

@@ -734,6 +734,17 @@
       ]
     },
     {
+      "id": "mcp-apps.extension",
+      "subject": "mcp-python-sdk",
+      "fact": "MCP Apps (`io.modelcontextprotocol/ui`, stable spec 2026-01-26): a tool declares `_meta.ui.resourceUri` → a `ui://` resource served as `text/html;profile=mcp-app`; clients advertise `capabilities.extensions[\"io.modelcontextprotocol/ui\"].mimeTypes`. View↔host JSON-RPC over postMessage: view sends `ui/initialize` (result: protocolVersion / hostCapabilities / hostInfo / hostContext) then `ui/notifications/initialized`; host sends `ui/notifications/tool-result` with the whole CallToolResult (incl. `_meta`, not meant for the model), `ui/notifications/host-context-changed` (theme light|dark, displayMode inline|fullscreen|pip, availableDisplayModes), `ui/resource-teardown`; view sends `ui/notifications/size-changed` {width,height}, `ui/request-display-mode` {mode}, `ui/message` {role:'user', content:{type:'text',text}} (single object). Without `_meta.ui.csp` the host MUST apply `default-src 'none'`; script/style 'self' 'unsafe-inline'; img/media 'self' data:; connect-src 'none' — no font-src, so data-URI fonts are blocked. mcp 2.3.0 ships `mcp.server.apps.Apps` + `client_supports_apps`.",
+      "source_url": "https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx",
+      "verified_on": "2026-12-18",
+      "affects": [
+        "horosa-skill/src/horosa_skill/surfaces/mcp_apps.py",
+        "horosa-skill/src/horosa_skill/data/mcp_apps/chart-card.html"
+      ]
+    },
+    {
       "id": "windows.append-data-atomic",
       "subject": "windows",
       "fact": "NtWriteFile ignores ByteOffset and writes at the current end of file when the handle was opened with only FILE_APPEND_DATA (no FILE_WRITE_DATA); having only FILE_APPEND_DATA access does not allow writing anywhere except the end-of-file mark. The MSVC CRT's O_APPEND (used by Python os.open / open(..., 'a')) instead opens with write access and seeks to the end before each write, so concurrent appenders from several processes overwrite each other.",

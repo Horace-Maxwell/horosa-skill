@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.57.0-dev (2026-12-18) | 交互盘面卡片（MCP Apps）单元测试全绿却有三处坏（浏览器实画与对照规范原文才查出）：紫微 / 六壬盘 SVG 不带 xmlns，按 XML 解析整张变成一串文字；内联的符号字体会被规范缺省 CSP（`default-src 'none'`、无 `font-src`）拦；字体换成路径后只有笔画能点、且继承 `<svg>` 根上的描边 | 查看器用 HTML 解析器；符号画成字形路径（随包字体导出，字体 sha 守卫）；透明点击框 `stroke=none`；规范逐条读原文 |
 | v0.57.0-dev (2026-12-17) | 星阙 v3.17.0 同步：revendor 的动态 import 正则用 `/\*.*?\*/` 加 re.S，从第一个 webpack 注释一路吞到后面 json import 的 `*/`，scriptMode.js 丢了三行、65 个模块加载失败 | 注释只匹配单个块注释（`_ONE_BLOCK_COMMENT`）；回归测试用三连 loader 原文 |
 | v0.57.0-dev (2026-12-17) | 同一轮上游把小成图板头「本卦 X 之 Y」包进 i18n `<span>`，adapter 只取裸文本节点，报告盘图整行消失，所有标记断言照绿；玄史中文日期串改判儒略历 | 每次重打包新旧 bundle 逐张渲染比对；标题行单独断言；日期移植扩对拍构造例 |
 | v0.56.0 (2026-12-15) | 首次随版本构建 Linux 载荷就红：GitHub 的 Ubuntu 镜像带 libsqlite3-dev，pyswisseph 用 pkg-config 探到它就不用自带 sqlite3，zig 交叉编译又不找系统头文件 | sdist 构建环境把 pkg-config 搜索路径指到不存在的目录；新构建步骤先在真 runner 上跑一遍 |
@@ -298,6 +299,30 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.57.0-dev / 2026-12-18 — 交互盘面卡片：XML 解析吞了紫微盘、缺省 CSP 会拦符号字体、路径点不中
+
+**症状**：交互盘面卡片（`ui://horosa/card`，surfaces/mcp_apps.py）的单元测试与端到端内存测试第一次就全绿，放进浏览器一看：紫微盘整张
+变成挤在左上角的一串文字。另外两处没在浏览器里红，是对照 MCP Apps 规范原文（ext-apps `specification/2026-01-26/apps.mdx`）才发现的：
+查看器内联的 ywastro 字体在真宿主里会被拦，星盘上的行星 / 星座符号会回落成 A、B、a、b；`ui/message` 的 content 写成了数组（规范是单个对象）。
+改成字形路径后又出两处：路径只在笔画上接收点击（月亮的弯月中间点不中）；补的透明点击框每个都描了一圈边。
+
+**根因**：
+1. app 画的盘有的带 `xmlns`（奇门 adapter），有的不带（紫微、六壬是 D3 在 HTML 文档里画的，序列化后没有命名空间）。查看器用
+   `DOMParser(…, "image/svg+xml")` 解析：没有命名空间的元素不是 SVG 元素，浏览器只把文字节点排出来。报告那条路走 svglib，不在乎命名空间，所以从没暴露。
+2. 规范：工具没声明 `_meta.ui.csp` 时宿主**必须**用缺省 CSP，`default-src 'none'`，只给 script / style 的 inline 与 img / media 的 `data:`，
+   没有 `font-src`——data URI 字体落在 `default-src 'none'` 下。浏览器面板直接开页面没有这道 CSP，所以看不出来。
+3. `<text>` 的点击区是整个字框，`<path>` 只有填充到的地方；app 的 `<svg>` 根上设了 `stroke`，新插的 `<rect>` 不写 `stroke` 就继承。
+
+**修法**：查看器改用 HTML 解析器（`"<!doctype html><body>" + svg`，像网页内联 SVG 一样自动归进 SVG 命名空间；解析出的脚本不执行，
+`clean()` 再去掉脚本 / 外链 / 事件属性）。符号字体不再内联：`scripts/gen_mcp_app_glyph_paths.py`（维护机 `uv run --with fonttools`）
+把随包 `ywastro.ttf` 的字形导成路径表，查看器按 `text-anchor` / `dominant-baseline` 把这个字体的 `<text>` 换成 `<path>`，与字体排出的位置逐个目检一致；
+每个字补一块 `fill=transparent stroke=none` 的字框作点击区。繁体输出（`HOROSA_OUTPUT_SCRIPT`）时盘面 SVG、卡片标题与查看器里的名表（符号名、奇门单字）一并转写，否则点盘查繁体正文一个也查不到（自查时补上）。`ui/message` 照规范改单个 content 对象，`ui/initialize` 带 `clientInfo` + `appCapabilities`。
+
+**守卫**：`tests/test_mcp_app_cards.py`——查看器不含 `@font-face` / `data:font`、不用 `image/svg+xml` 解析、点击框写明 `stroke` none；
+字形路径表的 `font_sha256` 必须等于随包字体（字体换了没重生成 → 红）且覆盖符号字母表；符号字母表与 `AstroText.js` 用 node 重算比对。
+做法：带 UI 的改动，单元测试全绿不算完，要在浏览器里真画一遍；宿主侧约束（CSP、消息形状）照规范原文逐条核，不凭记忆写。
+浏览器面板加载不了 iframe：查看器直接开页面、用 `window.postMessage` 喂 `ui/notifications/tool-result` 来测。
 
 ### v0.57.0-dev / 2026-12-17 — re-vendor 的注释正则跨注释吞代码，scriptMode.js 丢三行
 

@@ -24,6 +24,7 @@ from horosa_skill.surfaces.mcp_errors import (
     _mcp_internal_error_payload,
     _mcp_validation_error_payload,
 )
+from horosa_skill.surfaces import mcp_apps
 from horosa_skill.surfaces.mcp_requests import request_conflict_scope
 
 # 工作线程并发上限：每个在跑的工具会持有一个 JS 子进程或一条后端 HTTP 连接，无限并发会
@@ -139,6 +140,8 @@ class HorosaMCPServer(MCPServer):
     # 结果视图与模型预算（service 之外的一层，见 horosa_skill/result_view.py）：create_mcp_server 按 Settings 设。
     result_view: str = READING
     result_budget: Budget = Budget(max_tokens=20_000, max_chars=48_000)
+    # 交互盘面卡片（surfaces/mcp_apps.py）：create_mcp_server 在声明了 MCP Apps 扩展时设；None = 不出卡片。
+    card_builder: Any = None
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Context | None = None) -> Any:
         if context is None:
@@ -159,6 +162,10 @@ class HorosaMCPServer(MCPServer):
             return raw
         raw = _with_request_notes(raw, [*request_notes, *capped])
         convert = functools.partial(_compact_convert, tool.fn_metadata)
+        # 交互盘面卡片：只给声明了 MCP Apps 的客户端画；按整形前的完整结果画（阅读视图会去掉原始盘面数据）。
+        card = None
+        if self.card_builder is not None and name in mcp_apps.CARD_TOOLS and mcp_apps.client_wants_cards(context):
+            card = await anyio.to_thread.run_sync(self.card_builder, name, raw)
         # 阅读视图 + 模型预算：在转字形之前（少转几十万字），在盘图内嵌之前（内嵌按整形后的体积算余量）。
         raw = await anyio.to_thread.run_sync(shape_result, raw, view, self.result_budget)
         # 盘图 PNG 在转文字之前定好内嵌几张：没内嵌的说明进 summary，要跟着结果一起转字形。
@@ -173,7 +180,18 @@ class HorosaMCPServer(MCPServer):
         if _wire_bytes(converted) > MCP_RESULT_WIRE_BUDGET:
             raw = await anyio.to_thread.run_sync(_fit_result_budget, raw, convert)
             converted = convert(raw)
-        return _mark_error(raw, _with_file_link(raw, converted, str(protocol or ""), images))
+        return _with_card(_mark_error(raw, _with_file_link(raw, converted, str(protocol or ""), images)), card)
+
+
+def _with_card(converted: Any, card: dict[str, Any] | None) -> Any:
+    """把盘面卡片放进结果的 `_meta`（只给 MCP Apps 查看器读，模型看不到）；放进去会超单条消息上限就不放。"""
+    if card is None:
+        return converted
+    if not isinstance(converted, mcp_types.CallToolResult):
+        converted = mcp_types.CallToolResult(content=list(converted))
+    if _wire_bytes(converted) + card["bytes"] + 1024 > MCP_RESULT_WIRE_BUDGET:
+        return converted
+    return converted.model_copy(update={"meta": {**(converted.meta or {}), mcp_apps.CARD_META_KEY: card}})
 
 
 def _unknown_tool_result(name: str) -> Any:

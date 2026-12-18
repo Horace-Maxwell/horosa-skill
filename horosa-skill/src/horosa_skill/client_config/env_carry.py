@@ -70,6 +70,7 @@ NOT_CARRIED: dict[str, str] = {
     "HOROSA_MCP_ELICIT": "behaviour",
     "HOROSA_MCP_ELICIT_TIMEOUT_SECONDS": "behaviour",
     "HOROSA_MCP_RESULT_VIEW": "behaviour",
+    "HOROSA_MCP_APPS": "behaviour",
     "HOROSA_MCP_RESULT_MAX_TOKENS": "behaviour",
     "HOROSA_MCP_RESULT_MAX_CHARS": "behaviour",
     "HOROSA_MCP_MAX_CONCURRENT_TOOLS": "behaviour",
