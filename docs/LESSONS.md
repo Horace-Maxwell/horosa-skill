@@ -16,6 +16,8 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.57.0-dev (2026-12-17) | 星阙 v3.17.0 同步：revendor 的动态 import 正则用 `/\*.*?\*/` 加 re.S，从第一个 webpack 注释一路吞到后面 json import 的 `*/`，scriptMode.js 丢了三行、65 个模块加载失败 | 注释只匹配单个块注释（`_ONE_BLOCK_COMMENT`）；回归测试用三连 loader 原文 |
+| v0.57.0-dev (2026-12-17) | 同一轮上游把小成图板头「本卦 X 之 Y」包进 i18n `<span>`，adapter 只取裸文本节点，报告盘图整行消失，所有标记断言照绿；玄史中文日期串改判儒略历 | 每次重打包新旧 bundle 逐张渲染比对；标题行单独断言；日期移植扩对拍构造例 |
 | v0.56.0 (2026-12-15) | 首次随版本构建 Linux 载荷就红：GitHub 的 Ubuntu 镜像带 libsqlite3-dev，pyswisseph 用 pkg-config 探到它就不用自带 sqlite3，zig 交叉编译又不找系统头文件 | sdist 构建环境把 pkg-config 搜索路径指到不存在的目录；新构建步骤先在真 runner 上跑一遍 |
 | v0.56.0 (2026-12-15) | bump 把「0.55.0 及更早没有 Linux 载荷」改成「0.56.0 及更早」，与「自 0.56.0 起有」自相矛盾；「本仓版本」反而因同行有「 起」被整行跳过 | 逐处判补「及更早 / and earlier / up to」；带「本仓版本」的行不整行跳过；发版时逐行看 bump 的 diff |
 | v0.56.0-dev (2026-12-15) | live 金标与新后端不符：恒星黄道盘的返照与产前朔望。用星历独立验算才确定是旧金标录了错值，不是上游改坏 | 金标红了先独立验算再重录；一条用例里先失败的会挡住后面几项，修一处后要把整格再比一遍 |
@@ -296,6 +298,37 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.57.0-dev / 2026-12-17 — re-vendor 的注释正则跨注释吞代码，scriptMode.js 丢三行
+
+**症状**：同步星阙 v3.17.0 时 `revendor_core_js.py --from-manifest` 一切正常，`npm test` 的 loadcheck 却红：65/532 个模块加载失败，
+报错都是 `importEnHelp is not defined`。vendored `utils/scriptMode.js` 里 `importConverter` 变成了 `import('./scriptConvert/en/help.json', …)`，
+`converterLoader`、`importEnConverter` 两行不见了。
+
+**根因**：transform 给动态 `import()` 加 `.js` 后缀与 json 属性的两条正则，都用 `(?:/\*.*?\*/\s*)?` 吃掉 webpack 的 `/* webpackChunkName */`，
+并开了 `re.S`。上游这次在一个文件里连写三个带注释的懒加载器，只有第三个是 `.json`：json 那条正则从第一个注释的 `/*` 开始，`.*?` 跨行一直匹配到
+第三个注释的 `*/`，把中间两段声明连同注释一起替换掉了。此前每个文件至多一个带注释的动态 import，所以一直没出事。
+
+**修法**：块注释改成只匹配一个注释（`_ONE_BLOCK_COMMENT = /\*(?:[^*]|\*(?!/))*\*/`），两条正则都去掉 `re.S`。
+
+**守卫**：`tests/test_revendor_transform.py::test_a_json_dynamic_import_after_other_commented_imports_swallows_nothing`，用上游三连 loader 原文。
+负向对照：换回旧正则 → 红（实跑）。loadcheck 本身也会抓到，但它只说「未定义」，不说是 transform 吞的。
+
+### v0.57.0-dev / 2026-12-17 — 小成图报告盘图丢了板头标题；玄史中文日期改判儒略历
+
+**症状**：重打 app-charts 包后把新旧两个 bundle 在 `tests/fixtures/app_charts_live.json.gz` 上逐张渲染比对，小成图少了「本卦 山水蒙 之 水天需」
+一整行；`test_each_family_is_drawn_by_the_app…` 的标记「用宫」还在，照样绿。另外，手抄审计的 169 条命中里，`xuanshiDate.js` 改了改历前判定：
+「前139年3月」「1050年4月4日」这类中文显示串以前一律标「公历」，现在按年月日判，1582-10-15 之前标「儒略历」。
+
+**根因**：上游 v3.17.0 给英文界面在板头标题外面包了 `<span data-horosa-i18n>`；`adapters/xiaochengtu.js` 只拼板头的裸文本子节点（为了跳过卦形），
+包进 span 后一个字也取不到，空串照样画出一个空 `<text>`。玄史那条是上游自己的修正，skill 的 Python 移植照旧版写，对拍构造例里只有一个中文串
+（「前77年9月」），新旧两版都落「公历」，所以对拍没红过。
+
+**修法**：adapter 取板头里不含卦形的所有子节点的文字。玄史判定照上游补中文串分支（缺月 / 缺日按 1）。
+
+**守卫**：`tests/test_app_charts.py::test_the_xiaochengtu_header_keeps_its_ben_zhi_title`（旧 adapter → 红）；
+`test_sync3131_followups.py` 的上游对拍补 8 个中文串构造例（含改历边界当日 / 次日、只给年、认不出的串），旧移植 → 红。
+重打包后新旧 bundle 逐张渲染比对写进本条做法：本轮其余差异只有 role / aria-label / class，以及上游自己加宽的巴比伦盘已没标签间距（目检）。
 
 ### v0.56.0 / 2026-12-15 — Linux 载荷在 GitHub runner 上编不过：pyswisseph 探到了系统 sqlite3
 

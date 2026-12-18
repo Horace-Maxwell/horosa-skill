@@ -53,7 +53,10 @@ _DROP_IMPORT_PATTERNS = (
     re.compile(r"^import\s+\{[^}]*\}\s+from\s+['\"][^'\"]*momentPipeline['\"];?\s*$", re.M),
 )
 _RELATIVE_IMPORT = re.compile(r"(from\s+['\"])(\.[^'\"]*?)(['\"])")
-_DYNAMIC_RELATIVE_IMPORT = re.compile(r"(import\(\s*(?:/\*.*?\*/\s*)?['\"])(\.[^'\"]*?)(['\"])", re.S)
+# One block comment = `/*`, anything that is not `*/`, `*/`. A plain `.*?` under re.S lets a non-matching import's comment
+# stretch on to a LATER comment's `*/` and swallow everything between (v3.17.0 scriptMode.js lost three loader lines that way).
+_ONE_BLOCK_COMMENT = r"/\*(?:[^*]|\*(?!/))*\*/"
+_DYNAMIC_RELATIVE_IMPORT = re.compile(r"(import\(\s*(?:" + _ONE_BLOCK_COMMENT + r"\s*)?['\"])(\.[^'\"]*?)(['\"])")
 # 裸副作用导入 `import '../../utils/pageSettingsStore';`（只为执行模块顶层登记，不取名字）：没有 `from`，上面那条抓不到
 # ——上游 v3.12.0 的 LiuRengMain 用它注册页面设置；漏了就既不补 `.js` 也不重指，loadcheck 报 Cannot find module。
 _BARE_RELATIVE_IMPORT = re.compile(r"(^[ \t]*import\s+['\"])(\.[^'\"]*?)(['\"])", re.M)
@@ -427,10 +430,9 @@ def transform(text: str) -> tuple[str, list[str]]:
     # 静态形态的正则要求同行以 `;` 收尾，天然覆盖不到这里 —— 漏了它模块**能加载**（因为是懒加载），
     # 只在真正调用那条路径时才炸，selfcheck 才抓得到，loadcheck 抓不到（zhengchuan 条文库正是此例）。
     text, dyn_count = re.subn(
-        r"import\(\s*(?:/\*.*?\*/\s*)?(['\"][^'\"]+\.json['\"])\s*\)",
+        r"import\(\s*(?:" + _ONE_BLOCK_COMMENT + r"\s*)?(['\"][^'\"]+\.json['\"])\s*\)",
         r"import(\1, { with: { type: 'json' } })",
         text,
-        flags=re.S,
     )
     if dyn_count:
         notes.append(f"added dynamic json import attribute ×{dyn_count}")

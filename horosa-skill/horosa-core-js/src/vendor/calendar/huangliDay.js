@@ -8,6 +8,7 @@
 //
 // 入参 (y,m,d,hour?) 皆公历；返回规范化 day 对象，供老黄历卡片 / 吉日榜 / 日子馆 / AI 快照复用。
 import { Solar, NineStar } from 'lunar-javascript';
+import { lunarYearSafe } from '../utils/lunarText.js';
 import { dayCourse, yearGods, liChunYearOf } from '../fengshui/zeri.js';
 import { dayCenter } from '../fengshui/zibai.js';
 import { flagEnabled } from '../utils/perfFlags.js';
@@ -120,7 +121,7 @@ function computeHuangliDay(y, m, d, hour = 12) {
 			festivals: asArr(safe(()=> solar.getFestivals(), [])),
 		},
 		lunar: {
-			text: lunar.toString(),                                  // 二〇二四年五月初五
+			text: lunarYearSafe(lunar.toString()),                   // 二〇二四年五月初五(公元前:前二〇二六年…)
 			monthCn: safe(()=> lunar.getMonthInChinese(), ''),
 			dayCn: safe(()=> lunar.getDayInChinese(), ''),
 			yearGZ: safe(()=> lunar.getYearInGanZhiByLiChun(), safe(()=> lunar.getYearInGanZhi(), '')),

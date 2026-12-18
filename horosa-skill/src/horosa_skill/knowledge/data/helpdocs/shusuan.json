@@ -5,14 +5,15 @@
  "source": {
   "file": "components/help/ShusuanHelpDoc.js",
   "files": [
-   "components/help/ShusuanHelpDoc.js"
+   "components/help/ShusuanHelpDoc.js",
+   "components/help/TermGlossary.js"
   ],
   "help_tab": "shusuan",
   "upstream_source_marker": "xingque_help_docs",
-  "upstream_app_version": "3.16.1",
-  "upstream_git_sha": "359773e4fb35"
+  "upstream_app_version": "3.17.0",
+  "upstream_git_sha": "f35d2f1dda1b"
  },
- "generated_at": "2026-12-11T14:10:28-05:00",
+ "generated_at": "2026-12-17T18:50:30-05:00",
  "groups": [
   {
    "key": "shusuan",

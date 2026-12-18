@@ -1,6 +1,6 @@
 {
   "_comment": "Tarot card pictures copied byte for byte from the pinned Horosa-Public tree (scripts/sync_tarot_art.py). Upstream records no source or licence for these scans; see contracts/third_party_facts.json tarot-art.provenance.",
-  "upstream_commit": "359773e4fb3580d9dd1de7b72322e4aaf7e01bcd",
+  "upstream_commit": "f35d2f1dda1b7016dfe8134652934c47f6cc3128",
   "upstream_path": "Horosa-Web/astrostudyui/public/tarot-art",
   "files": {
     "egyptian/death.jpg": {

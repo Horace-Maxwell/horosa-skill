@@ -221,6 +221,15 @@ def test_each_family_is_drawn_by_the_app_with_light_theme_tokens(tool: str, kind
     assert "var(" not in svg, "every app CSS variable must be resolved from the app's light-theme tokens"
 
 
+@needs_node
+def test_the_xiaochengtu_header_keeps_its_ben_zhi_title() -> None:
+    """v3.17.0 wrapped the header's 「本卦 X 之 Y」 in an i18n <span>; the adapter read bare text nodes only, so the line
+    silently vanished from the figure while every other marker (用宫 …) stayed green. Negative control: the
+    text-nodes-only adapter drops it (v0.57.0-dev, checked)."""
+    svg = next(f for f in _figures("xiaochengtu") if f.get("app_kind") == "xiaochengtu")["app_svg"]
+    assert re.search(r">本卦 \S+ 之 \S+</text>", svg), "the 本卦 / 之卦 title line is missing from the 小成图 figure"
+
+
 def test_theme_tokens_are_the_light_values_not_the_dark_fallbacks() -> None:
     """六壬的底色回退值是暗色 #090b0e；必须按 app 亮色主题（layouts/app/*.less 的 :root）解析。"""
     import subprocess

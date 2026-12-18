@@ -1,9 +1,9 @@
 {
   "_comment": "vendored 树对到的上游状态。只由 verify_upstream_sync.py --write-state 在**全部检查通过**时写入——红着写等于把失败洗成一条持久的「已核对」声明。",
   "upstream_repository": "Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS",
-  "upstream_git_sha": "359773e4fb3580d9dd1de7b72322e4aaf7e01bcd",
-  "upstream_git_committed_at": "2026-12-11T14:10:28-05:00",
-  "upstream_app_version": "3.16.1",
+  "upstream_git_sha": "f35d2f1dda1b7016dfe8134652934c47f6cc3128",
+  "upstream_git_committed_at": "2026-12-17T18:50:30-05:00",
+  "upstream_app_version": "3.17.0",
   "aiexport_settings_version": 68,
   "skill_mirrored_version": 68,
   "upstream_checked_at_package_version": "0.56.0",
@@ -118,9 +118,9 @@
     "zodialrelease"
   ],
   "core_js": {
-    "files_compared": 473,
+    "files_compared": 474,
     "files_unmatched": 30,
-    "tree_sha256": "1322440dc7716864189ae98885d0323b0f37b70c14a5a4f5dfe0202e75a55d68"
+    "tree_sha256": "1a6a4858d72993b3df0ac1564050e4e1c102f35e2ca1318083289a64ed94bfa5"
   },
   "runtime_source": {
     "sentinels_verified": 7

@@ -1547,7 +1547,7 @@
       "mode": "bespoke",
       "why": "自上游 GuoLaoMoiraPanel.js 逐字抽出 buildGuolaoMoiraInfoFacts（右栏「命身与限度 / 三主·化曜 / 难仇恩用 / 五限 / 行运法」事实层，v3.11.0 [Q-231/Q-434/Q-435]）及其全部依赖闭包（deriveGuolaoMasters / anchorFromObject / suHostForLon / baziStemBranch …）；该文件其余是 React 表格组件（JSX），整份 vendor 不可行。上游页面与 AI 快照同取此函数。源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
       "derived_from": "components/guolao/GuoLaoMoiraPanel.js",
-      "derived_sha256": "4ea2275f1b86d498f1890e5c67da1e30f0950f6cdb9138c07e8332c43bfcee77"
+      "derived_sha256": "644a71f3e28a7bafc3c15eff9663032f40da83754cb50f390d9e24542c252fe1"
     },
     "guolao/guolaoMoira.js": {
       "mode": "bespoke",
@@ -1580,7 +1580,7 @@
         "components/guolao/moiraWheel/constants.js": "6b14c86acf2e977da09038e8a74e63a10fd08e58e1bac5e6cab337757a47e078",
         "components/guolao/moiraWheel/geometry.js": "cdcdd4220f92cb7b38780919453222a188d0e3faecd29b9e33d15271f24b0fb1",
         "components/guolao/moiraWheel/gods.js": "2a8038f68fe65a1861e03f004af807cb052afca06bfd598e463f2abd85a2b10c",
-        "components/guolao/moiraWheel/text.js": "5039b2cbcefc53ff0bf3824ddd41043ad20d5af20e82128469e89093eb969bb8",
+        "components/guolao/moiraWheel/text.js": "491db8869001035643d52dda6a3830ba3f5edb482f1728b70c47eb67b18fa385",
         "components/guolao/guolaoMoiraTables.js": "4c06f6643fb6f9b39e8488c41b037471a55e17ed22cd37ac1a388543b0498ce7"
       }
     },
@@ -3106,6 +3106,12 @@
       "mode": "verbatim",
       "deviations": []
     },
+    "utils/scriptConvert/enGlyphText.js": {
+      "upstream": "utils/scriptConvert/enGlyphText.js",
+      "mode": "verbatim",
+      "why": "v3.17.0 起 scriptMode.js 静态 import 它（英文界面单字术语表，GLYPH_SCOPE / BOARD_SCOPE / GLYPH_PAGES 常量）；零依赖纯数据。",
+      "deviations": []
+    },
     "utils/scriptMode.js": {
       "upstream": "utils/scriptMode.js",
       "mode": "verbatim",
@@ -3219,7 +3225,7 @@
       "mode": "bespoke",
       "why": "自上游 XiaoChengTuMain.js 逐字抽出 buildXiaoChengTuSnapshotText（函数体逐字同，剥 React 外壳 + LUOSHU_ROWS 常量）；源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
       "derived_from": "components/xiaochengtu/XiaoChengTuMain.js",
-      "derived_sha256": "30dc9e1a7ad2b246335962fa7ee3f546999e76048a39bb4aea22d0ce782100ef"
+      "derived_sha256": "94a4f201f4f0180f5252cd5179e3713af913d65e17759cf7d4bf579dd8ca1f2e"
     },
     "xiaoliuren/xiaoliurenConst.js": {
       "upstream": "components/xiaoliuren/core/xiaoliurenConst.js",

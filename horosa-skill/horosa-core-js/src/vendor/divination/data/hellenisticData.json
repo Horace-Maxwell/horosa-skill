@@ -134,7 +134,7 @@
     {"n":1, "greek":"Horoskopos","en":"Ascendant/Helm","zh":"命宫/上升","angularity":"angular","quality":"good","sig":"身体、生命、灵魂、活力、自我"},
     {"n":2, "greek":"(Anaphora) Gate of Hades","en":"Gate of Hades","zh":"财帛/冥府之门","angularity":"succedent","quality":"bad(aversion)","sig":"生计、财产、收入"},
     {"n":3, "greek":"Thea","en":"Goddess","zh":"女神宫","angularity":"cadent","quality":"good","sig":"兄弟姐妹、近途、邻里、月亮事务、占卜","joy":"Moon"},
-    {"n":4, "greek":"Hypogeion","en":"Subterraneous/IC","zh":"田宅/地底","angularity":"angular","quality":"good","sig":"父母(尤父)、家宅、土地、根基、隐private、结局"},
+    {"n":4, "greek":"Hypogeion","en":"Subterraneous/IC","zh":"田宅/地底","angularity":"angular","quality":"good","sig":"父母(尤父)、家宅、土地、根基、隐私、结局"},
     {"n":5, "greek":"Agathe Tyche","en":"Good Fortune","zh":"子女/好运","angularity":"succedent","quality":"good","sig":"子女、欢愉、性、馈赠","joy":"Venus"},
     {"n":6, "greek":"Kake Tyche","en":"Bad Fortune","zh":"奴役/恶运","angularity":"cadent","quality":"bad(aversion)","sig":"疾病、伤害、劳役、下属","joy":"Mars"},
     {"n":7, "greek":"Dysis","en":"Descendant/Setting","zh":"夫妻/下降","angularity":"angular","quality":"good","sig":"婚姻、伴侣、他者、公开关系"},

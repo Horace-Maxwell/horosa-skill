@@ -302,20 +302,29 @@ def _xuanshi_near_same(a: Any, b: Any) -> bool:
 
 
 _XUANSHI_YMD = re.compile(r"^(-?\d{1,5})-(\d{1,2})-(\d{1,2})")
+# v3.17.0：微年表只下发显示串（「前139年3月」「1164年6月」「229年」）也要判；只给年月时按当月 / 当年 1 月 1 日起算。
+_XUANSHI_CN_YMD = re.compile(r"^(前)?(\d{1,5})年(?:(\d{1,2})月)?(?:(\d{1,2})日)?")
 
 
 def _xuanshi_celestial_calendar_label(rec: dict[str, Any]) -> str:
-    """上游 xuanshiDate.js:26-43 celestialCalendarKind/Label：modern_date（缺则 modern_date_disp）早于 1582-10-15 标「儒略历」，
-    否则「公历」；带 julian_date 的旧载荷一律「公历」；串形不是 Y-M-D（如 disp「1050年4月4日」）也落「公历」——照上游。"""
+    """上游 xuanshiDate.js beforeGregorianReform + celestialCalendarKind/Label：modern_date（缺则 modern_date_disp）早于
+    1582-10-15 标「儒略历」，否则「公历」；带 julian_date 的旧载荷一律「公历」。v3.17.0 起中文显示串（「前139年3月」
+    「1050年4月4日」「229年」）也照年月日判（缺月 / 缺日按 1），此前这类串一律落「公历」；两种串形都认不出才落「公历」。"""
     md = rec.get("modern_date") or rec.get("modern_date_disp")
     if not md:
         return ""
     if rec.get("julian_date"):
         return "公历"
-    m = _XUANSHI_YMD.match(f"{md}")
-    if m is None:
-        return "公历"
-    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    text = f"{md}"
+    cn = _XUANSHI_CN_YMD.match(text)
+    if cn is not None:
+        y = -int(cn.group(2)) if cn.group(1) else int(cn.group(2))
+        mo, d = int(cn.group(3) or 1), int(cn.group(4) or 1)
+    else:
+        m = _XUANSHI_YMD.match(text)
+        if m is None:
+            return "公历"
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
     return "儒略历" if y < 1582 or (y == 1582 and (mo < 10 or (mo == 10 and d < 15))) else "公历"
 
 

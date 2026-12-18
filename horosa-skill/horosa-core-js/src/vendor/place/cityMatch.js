@@ -52,7 +52,7 @@ export function foldTrad(s, map){
 
 // 富化条目 → 渲染所需 {name,en,region,lat,lng}。
 export function toCityItem(c){
-	return { name: c._name, en: c._en, region: c._region, lat: c._lat, lng: c._lng };
+	return { name: c._name, en: c._en, region: c._region, lat: c._lat, lng: c._lng, py: c.p || '' };
 }
 
 // 专业级城市检索:简繁折叠 + 简体名 + 全拼/首字母 + 英文(含去空格) + 地区,四档评分排序。

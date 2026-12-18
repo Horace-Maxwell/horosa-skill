@@ -273,6 +273,48 @@ export function conditionSummary(leaf){
 }
 
 /** 纯文本版(存档/日志用)。 */
+// 按字段逐项列的摘要:类型名 · 字段名:取值 …(取值用各字段自己的选项名,星体出符号)。
+// 给英文档用 —— 各技法手写的紧凑摘要(「水星在3/7宫」「Rahu Kalam避开」)把虚词和取值粘成一串,逐段换不成通顺的英文;
+// 这里每一段都是独立的界面词,英文档能逐段换。registry 缺省 = 天星条件表。
+function fieldName(f){
+	return `${(f && (f.label || f.key)) || ''}`.replace(/\s*[（(].*$/, '');
+}
+function present(v){
+	return v !== undefined && v !== null && v !== '';
+}
+export function conditionFieldSummary(leaf, registry){
+	if(!leaf || leaf.kind === 'group'){
+		return [txt('条件组')];
+	}
+	const spec = (registry || CONDITION_TYPES)[leaf.type];
+	if(!spec){
+		return [txt(`${leaf.type || ''}`)];
+	}
+	const p = leaf.params || {};
+	const segs = [txt(spec.label || leaf.type)];
+	(spec.fields || []).forEach((f)=>{
+		if(!f || (typeof f.showIf === 'function' && !f.showIf(p))){ return; }
+		const v = p[f.key];
+		// 字段名、冒号、每个取值各成一段(各自一个节点):英文档逐段换,一段没对上不连累整条
+		const named = (vals)=>[txt(fieldName(f)), txt(': '), ...vals];
+		let part = null;
+		if(f.kind === 'toggle'){
+			part = v ? [txt(fieldName(f))] : null;
+		}else if(f.kind === 'body' && !f.options){
+			part = present(v) ? named([bodySeg(v)]) : null;
+		}else if(f.kind === 'multiselect'){
+			const vs = Array.isArray(v) ? v : [];
+			part = vs.length ? named(joinSegs(vs, (x)=>txt(optLabel(f.options, x)))) : null;
+		}else if(f.options){
+			part = present(v) ? named([txt(optLabel(f.options, v))]) : null;
+		}else if(present(v)){
+			part = named([txt(`${Array.isArray(v) ? v.join('/') : v}`)]);
+		}
+		if(part){ segs.push(txt(' · '), ...part); }
+	});
+	return segs;
+}
+
 export function conditionSummaryText(leaf){
 	return conditionSummary(leaf).map((s) => (s.glyph && s.title ? s.title : s.text)).join('');
 }

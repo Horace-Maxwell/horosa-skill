@@ -164,6 +164,26 @@ def test_dynamic_relative_imports_get_the_js_suffix_too() -> None:
     assert "import('./x.js')" in out and "import('lodash')" in out
 
 
+def test_a_json_dynamic_import_after_other_commented_imports_swallows_nothing() -> None:
+    """v3.17.0 scriptMode.js: three `import(/* webpackChunkName */ './x')` loaders, only the last one a `.json`. The old
+    `/\*.*?\*/` (re.S) let the first comment stretch to the LAST `*/` and replaced all three declarations with one —
+    the module then failed to load (`importEnHelp is not defined`) and took 65 modules with it."""
+    src = (
+        "const importConverter = ()=>import(/* webpackChunkName: \"script-hant\" */ './scriptConvert/hantConverter');\n"
+        "let converterLoader = importConverter;\n"
+        "const importEnConverter = ()=>import(/* webpackChunkName: \"ui-en\" */ './scriptConvert/enConverter');\n"
+        "// a comment with no star-slash in it\n"
+        "const importEnHelp = ()=>import(/* webpackChunkName: \"ui-en-help\" */ './scriptConvert/en/help.json');\n"
+        "let enHelpLoader = importEnHelp;\n"
+    )
+    out, _ = rv.transform(src)
+    for name in ("importConverter", "converterLoader", "importEnConverter", "importEnHelp", "enHelpLoader"):
+        assert f"{name} =" in out, name
+    assert "import('./scriptConvert/hantConverter.js')" in out or "'./scriptConvert/hantConverter.js'" in out
+    assert "'./scriptConvert/enConverter.js'" in out
+    assert "const importEnHelp = ()=>import('./scriptConvert/en/help.json', { with: { type: 'json' } });" in out
+
+
 def test_bare_side_effect_imports_get_the_js_suffix_too() -> None:
     """上游 v3.12.0 的 LiuRengMain 用 `import '../../utils/pageSettingsStore';` 只为执行模块顶层的设置登记。没有 `from`，
     旧正则抓不到：不补 `.js`、也不重指 vendor 位置，整个六壬 / 三式合一 / 六壬择日链加载失败。"""
