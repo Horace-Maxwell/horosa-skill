@@ -56,6 +56,7 @@ from horosa_skill.surfaces.mcp_auth import (
     build_transport_security,
 )
 from horosa_skill.surfaces.mcp_catalog import register_prompts, register_resources
+from horosa_skill.surfaces import mcp_apps
 from horosa_skill.surfaces.mcp_elicitation import (
     _maybe_elicit_gate,
 )
@@ -302,6 +303,12 @@ async def _gated_run(
         return refuse(_mcp_internal_error_payload(exc))
 
 
+def _with_card_meta(meta: dict[str, Any] | None, mcp_name: str) -> dict[str, Any] | None:
+    """绑了交互盘面卡片的技法工具：`_meta.ui.resourceUri` 指向 ui://horosa/card（surfaces/mcp_apps.py）；别的工具原样。"""
+    ui = mcp_apps.tool_ui_meta(mcp_name)
+    return {**(meta or {}), **ui} if ui else meta
+
+
 def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPServer:
     token = (os.environ.get("HOROSA_MCP_TOKEN", "") or "").strip() or None
     # SDK 2.x：全部按关键字传（位置参数里插进了 title / description——位置传的 instructions 会落成 serverInfo.title，
@@ -327,8 +334,11 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         log_level=settings.log_level,
         auth=build_auth_settings(settings.host, settings.port, token),
         token_verifier=StaticTokenVerifier(token) if token else None,
+        # 交互盘面卡片（MCP Apps，surfaces/mcp_apps.py）：只在全量面声明——精简面没有绑卡片的技法工具。
+        extensions=[apps] if (apps := (None if settings.mcp_compact else mcp_apps.build_extension(settings.output_script))) is not None else None,
     )
     mcp.output_script = settings.output_script
+    mcp.card_builder = (lambda name, raw: mcp_apps.build_card(name, raw, getattr(service, "js_client", None), settings.output_script)) if apps is not None else None
     mcp.result_view = settings.mcp_result_view
     if str(settings.log_level).upper() != "DEBUG":
         # httpx 每次后端请求一行 INFO（审计 S-31）：不污染协议流，但把 stderr / 客户端 MCP 日志刷满。DEBUG 时照旧。
@@ -787,7 +797,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
                 name=mcp_name,
                 title=_tool_title(tool_name),
                 annotations=_tool_annotations(tool_name),
-                meta=_tool_meta(mcp_name),
+                meta=_with_card_meta(_tool_meta(mcp_name), mcp_name),
             )(_tool)
 
         _factory(definition.name, input_model)

@@ -24,7 +24,7 @@ def test_both_surfaces_register_the_prompts(tmp_path: Path, compact: bool) -> No
         listed = await _server(tmp_path, compact=compact).list_prompts()
         return sorted(prompt.name for prompt in getattr(listed, "prompts", listed))
 
-    assert anyio.run(_names) == ["annual_fortune", "export_report", "quick_cast"]
+    assert anyio.run(_names) == ["annual_fortune", "export_report", "natal_overview", "quick_cast", "single_question", "synastry"]
 
 
 @pytest.mark.parametrize("compact", [False, True], ids=["full", "compact"])
@@ -33,7 +33,9 @@ def test_both_surfaces_register_the_resources(tmp_path: Path, compact: bool) -> 
         listed = await _server(tmp_path, compact=compact).list_resources()
         return sorted(str(resource.uri) for resource in getattr(listed, "resources", listed))
 
-    assert anyio.run(_uris) == ["horosa://catalog/export-registry", "horosa://catalog/techniques", "horosa://runtime/status"]
+    # 全量面另有交互盘面卡片的查看器（MCP Apps，surfaces/mcp_apps.py）；精简面没有绑卡片的技法工具，不声明。
+    card = [] if compact else ["ui://horosa/card"]
+    assert anyio.run(_uris) == ["horosa://catalog/export-registry", "horosa://catalog/techniques", "horosa://runtime/status", *card]
 
 
 def test_a_prompt_still_renders_its_arguments(tmp_path: Path) -> None:
@@ -43,3 +45,15 @@ def test_a_prompt_still_renders_its_arguments(tmp_path: Path) -> None:
 
     text = anyio.run(_text)
     assert "大六壬" in text and "问事业" in text
+
+
+@pytest.mark.parametrize("name", ["natal_overview", "annual_fortune", "synastry", "single_question"])
+def test_the_reading_prompts_ask_for_the_settings_used_and_the_technique_card(tmp_path: Path, name: str) -> None:
+    """本命总论 / 流年 / 合盘 / 一事一卦：回答要写明所用口径，取自结果（technique_card.settings / settings_used），末尾接技法依据卡。"""
+    async def _text() -> str:
+        rendered = await _server(tmp_path, compact=False).get_prompt(name, {})
+        return rendered.messages[0].content.text
+
+    text = anyio.run(_text)
+    assert "口径" in text and "technique_card.settings" in text and "settings_used" in text and "技法依据卡" in text
+    assert "手算" in text  # 不许手算

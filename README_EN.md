@@ -155,7 +155,7 @@ Local end-to-end signals:
 | Check | Result |
 | --- | --- |
 | Callable tools | `119 / 119 ok=true` |
-| Engineering tests | `8302 / 8302 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
+| Engineering tests | `8322 / 8322 pass` (offline CI shape: contract + export fixtures + node JS golden; a further 499 live integration tests need a local runtime and auto-skip when services are down) |
 | Forced clarification when params unconfirmed | `108` technique tools trigger `must_ask_user=true` |
 | Safe-exempt tools | `11` registry / knowledge / parser tools (calendar lookup included) are directly readable |
 | Horosa-style export structure | every business technique carries `export_snapshot` (`117` export techniques modeled; contract v18 mirrors desktop aiExport v68) |
@@ -355,6 +355,11 @@ Beyond the calculation tools come the facades: the full surface is 118 flat tech
 > **Explicitly excluded:** `fengshui` (not yet headless; we don't disguise unfinished capability as shippable).
 
 <div align="right"><a href="#readme-top">⬆ back to top</a></div>
+
+### Interactive chart cards and ready-made prompts
+
+- **Interactive chart cards**: in clients that support MCP Apps (`io.modelcontextprotocol/ui`), results of `horosa_astro_chart`, `horosa_cn_ziwei_birth`, `horosa_cn_qimen` and `horosa_cn_liureng_gods` come with a clickable chart drawn by the Horosa app's own chart code — zoom, pan, fullscreen; click a glyph, star, palace or gate to list the lines of the result text that mention it, or ask the AI to read that spot. The card loads nothing from outside (no web fonts, scripts or images) and carries only the chart — no place names or question text. Clients without MCP Apps see no change; `HOROSA_MCP_APPS=0` turns it off.
+- **Ready-made prompts** (MCP prompts; `/mcp__horosa__…` slash commands in Claude Code): `natal_overview`, `annual_fortune`, `synastry`, `single_question`, plus `quick_cast` and `export_report`. The first four make the answer open with the settings actually used (read from the technique card and `settings_used`, not from memory) and close with the technique card's key points.
 
 ## Hard rules for agents
 
@@ -689,7 +694,7 @@ cd horosa-skill
 uv sync
 uv run horosa-skill install
 uv run horosa-skill doctor                              # expect issues: []
-uv run pytest -q                                        # 8302 passed; live integration tests auto-skip when services are down
+uv run pytest -q                                        # 8322 passed; live integration tests auto-skip when services are down
 uv run python scripts/run_benchmark.py                  # HorosaBench: registry-locked cases + dispatch / export parity / knowledge
 uv run python scripts/run_full_self_check.py --rounds 1 # all-tool call / export / persist / retrieve / dispatch
 ```

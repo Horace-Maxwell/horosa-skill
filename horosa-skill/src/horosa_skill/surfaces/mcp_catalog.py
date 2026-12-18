@@ -70,6 +70,13 @@ def register_resources(mcp: MCPServer, settings: Settings) -> None:
         )
 
 
+# 每个提示词都要求回答写明所用口径，并接上技法依据卡（结果里的 data.technique_card）。
+_BASIS_RULE = (
+    "口径要写明：回答开头用一行列出所用口径——技法、流派 / 分宫制 / 黄道等设置、起盘时刻与地点——取自结果里的 "
+    "technique_card.settings 与 export_snapshot.settings_used，不要凭记忆写；回答末尾附上技法依据卡（technique_card）的要点。"
+)
+
+
 def register_prompts(mcp: MCPServer) -> None:
     """MCP prompts：高频工作流按钮化（Claude Code 里成为 /mcp__horosa__… 斜杠命令）。"""
 
@@ -90,17 +97,66 @@ def register_prompts(mcp: MCPServer) -> None:
         )
 
     @mcp.prompt(
+        name="natal_overview",
+        title="本命总论 / natal overview",
+        description="Cast a birth chart (Western / 八字 / 紫微) and write a whole-life overview that names the settings it used.",
+    )
+    def prompt_natal_overview(system: str = "", birth: str = "") -> str:
+        return (
+            f"请为我做一份本命总论（体系：{system or '按我的意图选：西洋本命盘 / 八字 / 紫微斗数，可多选'}；"
+            f"出生信息：{birth or '待我提供'}）。\n"
+            "流程：1) 出生日期、时刻、地点（时区）、性别、流派 / 分宫制等会改变结果的设置，缺了先按 horosa_agent_guidance 问我，"
+            "不要自己补默认；2) 调用对应的本命工具（西洋 horosa_astro_chart、八字 horosa_cn_bazi_birth、紫微 horosa_cn_ziwei_birth；"
+            "多个体系互相印证可用 horosa_hecan）；3) 只根据返回的 export_snapshot.export_text 写，分 性格与天赋 / 事业财富 / 感情关系 / "
+            "健康作息提醒 / 人生阶段 几段，每段先结论、再引盘面证据；4) 不要手算任何盘面结果。\n"
+            + _BASIS_RULE
+        )
+
+    @mcp.prompt(
         name="annual_fortune",
-        title="流年运势报告 / annual fortune report",
-        description="Run the right predictive tools for a target year and produce a structured reading.",
+        title="流年运势 / annual forecast",
+        description="Run the right predictive tools for a target year and produce a structured reading that names the settings it used.",
     )
     def prompt_annual_fortune(year: str = "", birth: str = "") -> str:
         return (
             f"请为我做{year or '目标年份'}的流年运势分析（出生信息：{birth or '待我提供'}）。\n"
-            "要求：1) 先确认目标年份、出生数据、地点时区等必需设置（缺了就问我）；"
-            "2) 选择合适的推运工具（如 profection/solarreturn/bazi_direct/liureng_runyear），"
-            "预测类必须带目标 datetime/dirZone 等字段；3) 每个结论都引用返回快照里的具体段落；"
-            "4) 最后按 机会/风险/时机/建议 汇总。"
+            "流程：1) 先确认目标年份、出生数据、地点时区等必需设置（缺了就问我）；"
+            "2) 选择合适的推运工具（如 profection / solarreturn / firdaria / bazi_birth 的大运流年 / liureng_runyear），"
+            "预测类必须带目标 datetime / dirZone 等字段；3) 每个结论都引用返回快照里的具体段落，按季度或月份给出时机；"
+            "4) 最后按 机会 / 风险 / 时机 / 建议 汇总；不要手算任何推运结果。\n"
+            + _BASIS_RULE
+        )
+
+    @mcp.prompt(
+        name="synastry",
+        title="合盘 / relationship synastry",
+        description="Compare two people's charts (Western synastry / composite, or two Chinese charts side by side) and name the settings used.",
+    )
+    def prompt_synastry(person_a: str = "", person_b: str = "", relation: str = "") -> str:
+        return (
+            f"请为两个人做合盘分析（甲：{person_a or '待我提供'}；乙：{person_b or '待我提供'}；"
+            f"关系：{relation or '待我说明，如伴侣 / 合作 / 亲子'}）。\n"
+            "流程：1) 两个人的出生日期、时刻、地点都要齐，缺哪一方的哪一项就问我，不要替任何一方补；"
+            "2) 西洋合盘用 horosa_astro_relative（比较盘 / 组合盘 / 时空中点盘按我的意图选，选不准先问）；"
+            "想看中式命盘时，分别起两人的八字或紫微，再对照两份结果；3) 只根据返回的 export_snapshot.export_text 写："
+            "吸引点、摩擦点、相处建议，每条引盘面证据；4) 不替任何一方下宿命式结论，不手算。\n"
+            + _BASIS_RULE
+        )
+
+    @mcp.prompt(
+        name="single_question",
+        title="一事一卦 / one question, one cast",
+        description="Cast one divination (六爻 / 大六壬 / 奇门 / 卜卦 / 塔罗) for a single concrete question at its moment and name the settings used.",
+    )
+    def prompt_single_question(question: str = "", method: str = "") -> str:
+        return (
+            f"我想就一件事起一卦：{question or '（我会说明要问的具体事情）'}；方法：{method or '按问题选，选不准先问我'}。\n"
+            "流程：1) 一卦只问一件事：问题不具体就先请我说清楚（问什么、关于谁、时间范围）；"
+            "2) 起卦时刻用我提问的这一刻（日期、时刻、地点），需要随机起卦的方法由工具取系统随机源，不要自己编数；"
+            "方法可选六爻 horosa_cn_sixyao、大六壬 horosa_cn_liureng_gods、奇门 horosa_cn_qimen、西洋卜卦 horosa_chart_horary、"
+            "塔罗 horosa_cn_tarot；3) 只根据返回的 export_snapshot.export_text 回答：先给明确的倾向（成 / 不成 / 条件），"
+            "再列盘面依据，最后给应期与建议；4) 不要手算，不要为同一个问题反复重起直到满意。\n"
+            + _BASIS_RULE
         )
 
     @mcp.prompt(

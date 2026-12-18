@@ -270,7 +270,7 @@
    }
   },
   "horosa_cn_qimen": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"本地起奇门遁甲盘\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"本地起奇门遁甲盘\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "date": "string",
@@ -732,7 +732,7 @@
    }
   },
   "horosa_astro_chart": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成基础西洋星盘\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成基础西洋星盘\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "date": "string",
@@ -2718,7 +2718,7 @@
    }
   },
   "horosa_cn_ziwei_birth": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成紫微斗数命盘\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成紫微斗数命盘\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",
@@ -2779,7 +2779,7 @@
    }
   },
   "horosa_cn_liureng_gods": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起大六壬正盘（四课三传，含当前时间起课）\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起大六壬正盘（四课三传，含当前时间起课）\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",
