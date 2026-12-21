@@ -543,7 +543,7 @@ def _run_setup(
     passed: tuple[str, ...] = tuple(flag for flag, on in (
         ("--skip-install", skip_install), ("--no-probe-network", not probe_network), ("--no-stdio-probe", not stdio_probe),
         ("--no-skill", not skill), ("--dry-run", dry_run),
-    ) if on) + ((f"--surface", surface) if surface not in ("", "auto") else ()) + ((f"--scope", scope) if scope != "auto" else ())
+    ) if on) + (("--surface", surface) if surface not in ("", "auto") else ()) + (("--scope", scope) if scope != "auto" else ())
 
     def fail(step: str, code: str, message: str, details: dict[str, Any] | None = None, *, retry_extra: tuple[str, ...] = ()) -> None:
         raise _SetupFailure({

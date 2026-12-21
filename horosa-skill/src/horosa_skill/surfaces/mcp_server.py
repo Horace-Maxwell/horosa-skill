@@ -70,6 +70,7 @@ from horosa_skill.surfaces.mcp_errors import (
     _mcp_internal_error_payload,
     _validation_error,
 )
+from horosa_skill.surfaces.mcp_register import register_tool
 from horosa_skill.surfaces.mcp_requests import (
     _mcp_payload,
     _merge_mcp_arguments,
@@ -77,7 +78,6 @@ from horosa_skill.surfaces.mcp_requests import (
     precheck_arguments,
     _normalize_mcp_request,
     _request_object,
-    _signature_for_input_model,
     _tool_run_signature,
 )
 from horosa_skill.surfaces.mcp_runner import (
@@ -375,15 +375,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
             "returns the same index inline, and a wrong tool name comes back with the catalog attached)."
         )
     horosa_dispatch.__doc__ = dispatch_doc
-    horosa_dispatch.__signature__ = _signature_for_input_model(
-        DispatchInput, return_type=_return_type(DispatchEnvelope)
-    )
-    mcp.tool(
-        name="horosa_dispatch",
-        title="自然语言调度 / dispatch",
-        annotations=_ANN_CALC,
-        meta=_tool_meta("horosa_dispatch"),
-    )(horosa_dispatch)
+    register_tool(mcp, horosa_dispatch, DispatchInput, return_type=_return_type(DispatchEnvelope), name="horosa_dispatch", title="自然语言调度 / dispatch", annotations=_ANN_CALC, meta=_tool_meta("horosa_dispatch"))
 
     def _register_service_facade(*, name: str, method: str, model: type, title: str, annotations: Any, doc: str,
                                  meta: dict[str, Any] | None = None, gate: str | None = None, raw: bool = False,
@@ -419,9 +411,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
 
         facade.__name__ = facade.__qualname__ = name
         facade.__doc__ = doc
-        facade.__signature__ = _signature_for_input_model(model)
         facade.__annotations__ = {"return": dict[str, Any]}
-        mcp.tool(name=name, title=title, annotations=annotations, meta=meta)(facade)
+        register_tool(mcp, facade, model, name=name, title=title, annotations=annotations, meta=meta)
 
     async def horosa_agent_guidance(**kwargs: Any) -> dict[str, Any]:
         def _run() -> dict[str, Any]:
@@ -445,14 +436,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         "Return machine-readable guidance for agents before calling Horosa tools. "
         "Use this to decide which user settings must be clarified instead of silently defaulted."
     )
-    horosa_agent_guidance.__signature__ = _signature_for_input_model(AgentGuidanceInput)
     horosa_agent_guidance.__annotations__ = {"return": dict[str, Any]}
-    mcp.tool(
-        name="horosa_agent_guidance",
-        title="调用前参数指引 / clarification guidance",
-        annotations=_ANN_QUERY,
-        meta=_tool_meta("horosa_agent_guidance"),
-    )(horosa_agent_guidance)
+    register_tool(mcp, horosa_agent_guidance, AgentGuidanceInput, name="horosa_agent_guidance", title="调用前参数指引 / clarification guidance", annotations=_ANN_QUERY, meta=_tool_meta("horosa_agent_guidance"))
 
     # 精读工具在精简面（及不含它所在组的 HOROSA_TOOLSETS）上不注册：描述照写 horosa_knowledge_read，客户端照着调就是 Unknown tool。
     _toolsets = plan["resolved"]["effective"]
@@ -672,13 +657,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         "already called the tool and hold a run_id, use horosa_report_render instead (avoids a duplicate "
         "backend call and a duplicate stored run)."
     )
-    horosa_report_from_tool.__signature__ = _signature_for_input_model(ReportFromToolInput)
     horosa_report_from_tool.__annotations__ = {"return": dict[str, Any]}
-    mcp.tool(
-        name="horosa_report_from_tool",
-        title="起盘并出报告 / cast + report",
-        annotations=_ANN_REPORT_FROM_TOOL,
-    )(horosa_report_from_tool)
+    register_tool(mcp, horosa_report_from_tool, ReportFromToolInput, name="horosa_report_from_tool", title="起盘并出报告 / cast + report", annotations=_ANN_REPORT_FROM_TOOL)
 
     register_resources(mcp, settings)
     register_prompts(mcp)
@@ -759,12 +739,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         # 缺了它 FastMCP 会内省出一个名叫 `kwargs` 的 string 必填参数，整个工具无法调用——
         # 而它是 compact 模式下抵达全部技法的唯一通道（技法工具在该模式下根本不注册）。
         horosa_tool_run.__signature__ = _tool_run_signature(return_type=_return_type(ToolEnvelope))
-        mcp.tool(
-            name="horosa_tool_run",
-            title="按名直调技法 / run any technique",
-            annotations=_ANN_CALC,
-            meta=_tool_meta("horosa_tool_run"),
-        )(horosa_tool_run)
+        mcp.tool(name="horosa_tool_run", title="按名直调技法 / run any technique", annotations=_ANN_CALC, meta=_tool_meta("horosa_tool_run"))(horosa_tool_run)
     if settings.mcp_compact:
         apply_advertised_schemas(mcp)
         return mcp
@@ -776,7 +751,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
             continue  # 注册键照收（tool_run / CLI / dispatch），不单独广告成平铺工具（审计 S-16）
         input_model = definition.input_model
 
-        def _factory(tool_name: str, model: Any) -> Any:
+        def _factory(tool_name: str, model: Any) -> None:
             async def _tool(**kwargs: Any) -> ToolEnvelope:
                 async def _run(payload: Any) -> Any:
                     return await _run_tool_blocking(
@@ -789,16 +764,9 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
 
             _tool.__name__ = TOOL_DEFINITIONS[tool_name].mcp_name
             _tool.__doc__ = build_tool_docstring(tool_name)
-            _tool.__signature__ = _signature_for_input_model(
-                model, return_type=_return_type(ToolEnvelope)
-            )
             mcp_name = TOOL_DEFINITIONS[tool_name].mcp_name
-            return mcp.tool(
-                name=mcp_name,
-                title=_tool_title(tool_name),
-                annotations=_tool_annotations(tool_name),
-                meta=_with_card_meta(_tool_meta(mcp_name), mcp_name),
-            )(_tool)
+            register_tool(mcp, _tool, model, return_type=_return_type(ToolEnvelope), name=mcp_name, title=_tool_title(tool_name), annotations=_tool_annotations(tool_name),
+                          meta=_with_card_meta(_tool_meta(mcp_name), mcp_name))
 
         _factory(definition.name, input_model)
 

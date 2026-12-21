@@ -33,7 +33,8 @@ from horosa_skill.profiles import PROFILE_KEY, owns_profile_key
 from horosa_skill.schemas.tools import BirthInput
 from horosa_skill.schemas.tools.advertised_types import UNTYPED_FIELD_TYPES
 from horosa_skill.schemas.tools.base import advertise_hidden_fields
-from horosa_skill.surfaces.mcp_requests import COMMON_TECHNIQUE_PARAMS, tool_run_field_docs
+from horosa_skill.surfaces.mcp_fields import COMMON_TECHNIQUE_PARAMS
+from horosa_skill.surfaces.mcp_requests import tool_run_field_docs
 
 GATE_KEYS: tuple[str, ...] = ("agent_confirmed_settings", "defaults_accepted", "clarification_notes")
 # name/pos（显示名）已声明、顶层照收，但不进广告层：两字段 × 80 工具 ≈ 10 KB，只是盘头文字。
@@ -200,7 +201,7 @@ def advertised_technique_schema(tool_name: str, full_schema: dict[str, Any]) -> 
         keep = [f for f in model.model_fields if f in props and f not in unadvertised and f not in silent]
     # `knowledge`（自备知识库）与 `profile`（命主档案名）是全技法通用的附加参数，不是本技法的旋钮：不计数，否则 44 个原本没有
     # 隐藏旋钮的技法平白多一句「另 1 个高级旋钮」（全量面 +2.9 KB）。它们在 SKILL.md、tool_run 的 schema 与 server_profile 里说明。
-    # `place` / `name`（v0.50.0，mcp_requests.COMMON_TECHNIQUE_PARAMS）同理不计数；模型自己声明的 name 照旧计入。
+    # `place` / `name`（v0.50.0，mcp_fields.COMMON_TECHNIQUE_PARAMS）同理不计数；模型自己声明的 name 照旧计入。
     common_added = {key for key in COMMON_TECHNIQUE_PARAMS if key not in model.model_fields}
     if "place" in props and "place" not in model.model_fields and "place" not in keep:
         keep.append("place")  # 地名是给位置的首选写法（SKILL.md），广告给每个收地点的技法

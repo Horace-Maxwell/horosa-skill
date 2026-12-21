@@ -211,7 +211,7 @@ def _run_serve(
                     "port": port,
                     "holders": holders,
                     "next_action": (
-                        f"换端口：`--port <其它端口>` 或设 HOROSA_SKILL_PORT；"
+                        "换端口：`--port <其它端口>` 或设 HOROSA_SKILL_PORT；"
                         "或关掉上面点名的进程（本工具不会代为终止）。"
                     ),
                 },

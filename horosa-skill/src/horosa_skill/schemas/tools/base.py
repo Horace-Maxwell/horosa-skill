@@ -25,7 +25,7 @@ def advertise_hidden_fields(model: type[Any]) -> frozenset[str]:
 
 
 class FlexibleModel(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", defer_build=True)
     agent_confirmed_settings: bool | None = None
     defaults_accepted: bool | None = None
     clarification_notes: str | None = None
