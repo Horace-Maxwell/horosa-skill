@@ -11,13 +11,13 @@ from pathlib import Path
 import pytest
 from test_user_knowledge_and_chart_report import _chart_run, _flat, _PdfSpy, _service
 
-from horosa_skill.reports import renderers
+from horosa_skill.reports import report_fonts
 
 EMOJI = "✅ 对 ❌ 错 ⚠️ 注意 ⭐ 重点 1️⃣ 第一 🔴 凶 🟢 吉 👍 好 👎 差 👨‍👩‍👧 家 🎉 喜 ☯ 太极 𡛸"
 
 
 def test_meanings_map_to_distinct_drawable_symbols() -> None:
-    sym = renderers._pdf_symbols
+    sym = report_fonts._pdf_symbols
     assert re.sub("<[^>]+>", "", sym("✅❌⭐⚠️1️⃣🔟")) == "✓✗★⚠①⑩"
     assert sym("🔴") != sym("🟢") and "●" in sym("🔴") and "●" in sym("🟢")
     assert sym("👍") != sym("👎")
@@ -30,7 +30,7 @@ def test_meanings_map_to_distinct_drawable_symbols() -> None:
 def test_the_guard_measures_the_real_cmap_and_never_replaces_text() -> None:
     primary = {ord(c) for c in "x灵"}
     chain = [("S", {ord("▸"), ord("✓")})]
-    wrap = renderers._wrap_missing_glyphs_chain
+    wrap = report_fonts._wrap_missing_glyphs_chain
     assert wrap("🎉x灵", primary, chain) == '<font name="S">▸</font>x灵'  # 画不了的符号 → ▸（由补字字体画）
     assert wrap("✓x", primary, chain) == '<font name="S">✓</font>x'  # 画得了的符号照常补字
     assert wrap("㐀灵", primary, chain) == "㐀灵"  # 文字补不了就原样留（v0.43 起的规矩）
@@ -52,16 +52,16 @@ class _Face:
 def test_a_symbol_font_that_really_draws_an_emoji_keeps_it() -> None:
     """Windows 的 Segoe UI Symbol 有黑白的 🎉：补字链画得出就照画（本机替身模拟 Windows 那款字体）。"""
     primary = {ord(c) for c in "x灵"}
-    segoe_like = ("SegoeLike", renderers._drawable_codes(_Face({"🎉": 3, "▸": 4, "☯": 5})))
-    assert renderers._wrap_missing_glyphs_chain("🎉x☯", primary, [segoe_like]) == '<font name="SegoeLike">🎉</font>x<font name="SegoeLike">☯</font>'
+    segoe_like = ("SegoeLike", report_fonts._drawable_codes(_Face({"🎉": 3, "▸": 4, "☯": 5})))
+    assert report_fonts._wrap_missing_glyphs_chain("🎉x☯", primary, [segoe_like]) == '<font name="SegoeLike">🎉</font>x<font name="SegoeLike">☯</font>'
 
 
 def test_a_cmap_entry_without_a_real_glyph_is_not_drawable() -> None:
     """cmap 里有、却指向 0 号字形（.notdef = 方块）或空字形：画不出，符号换成 ▸；空白本来就没有轮廓，照算。"""
     face = _Face({"🎉": 0, "☯": 5, "▸": 6, " ": 7, "　": 8, "灵": 9}, empty={5, 7, 8})
-    assert renderers._drawable_codes(face) == {ord(c) for c in "▸ 　灵"}
-    chain = [("S", renderers._drawable_codes(face))]
-    assert renderers._wrap_missing_glyphs_chain("🎉☯x", {ord("x")}, chain) == '<font name="S">▸▸</font>x'
+    assert report_fonts._drawable_codes(face) == {ord(c) for c in "▸ 　灵"}
+    chain = [("S", report_fonts._drawable_codes(face))]
+    assert report_fonts._wrap_missing_glyphs_chain("🎉☯x", {ord("x")}, chain) == '<font name="S">▸▸</font>x'
 
 
 def _drawn_chars(markup: str, primary: str) -> list[tuple[str, str]]:
@@ -115,7 +115,7 @@ def test_no_symbol_reaches_the_pdf_that_its_font_cannot_draw(tmp_path: Path, mon
         for ch, font in _drawn_chars(paragraph.text, primary_name):
             if _covers(pdfmetrics.getFont(font), ord(ch)):
                 continue
-            assert not renderers._is_symbol(ch), f"{ch!r} U+{ord(ch):04X} 在 {font} 里画不出来"
+            assert not report_fonts._is_symbol(ch), f"{ch!r} U+{ord(ch):04X} 在 {font} 里画不出来"
     text = "\n".join(p.text for p in target)
     assert "️" not in text and "‍" not in text  # 不占位的修饰（变体选择符、零宽连接）一律去掉
     # 🎉 留不留取决于本机字体：Windows 的 Segoe UI Symbol 真有黑白的 🎉 / 👨 / ☯，留下是对的（v0.50.0 windows-smoke 在这里红过：

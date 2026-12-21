@@ -524,7 +524,7 @@ def _run_setup(
     skill_dir: Path | None = None,
     vectors: bool | None = None,
 ) -> dict[str, Any]:
-    from horosa_skill.runtime.manager import host_platform_key, platform_dead_end_advice, platform_has_payload
+    from horosa_skill.runtime.hostinfo import host_platform_key, platform_dead_end_advice, platform_has_payload
 
     client_key = client.strip().lower()
     if client_key not in _CLIENT_NAMES:
@@ -592,7 +592,7 @@ def _run_setup(
     #   · 外部引擎模式（HOROSA_SERVER_ROOT / HOROSA_CHART_SERVER_ROOT 指到别处）——装了也不会用；
     #   · 本平台没有载荷（Linux / Intel Mac）——旧实现在这里死掉，retry_command 原样重复同一次失败。
     # 跳过安装、照写配置（两个地址由 env_carry 写进条目），doctor 降为提示；出路写进 next_steps。
-    # 接缝：平台判定用 runtime.manager.platform_has_payload；清单里缺本平台（发布不全）时 install 抛的
+    # 接缝：平台判定用 runtime.hostinfo.platform_has_payload；清单里缺本平台（发布不全）时 install 抛的
     # runtime.install_missing_platform 也按同一条路走。runtime 侧若改成返回「无载荷」结果，只需改这里的两个判断。
     no_runtime_reason: str | None = None
     if dry_run or skip_install:

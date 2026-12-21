@@ -52,7 +52,7 @@ def _manager(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, backend: int, char
     manager = _manager_with_runtime(tmp_path)
     manager.settings.local_backend_port = backend
     manager.settings.local_chart_port = chart
-    monkeypatch.setattr("horosa_skill.runtime.manager.port_taken", ports.port_taken)  # autouse 把它钉成 None；这里要真的
+    monkeypatch.setattr("horosa_skill.runtime.service_control.port_taken", ports.port_taken)  # autouse 把它钉成 None；这里要真的
     monkeypatch.setattr(manager, "endpoint_identities", lambda endpoints=None: _unreachable(backend, chart))
     monkeypatch.setattr(manager, "_service_status", lambda: _unreachable(backend, chart))
     return manager

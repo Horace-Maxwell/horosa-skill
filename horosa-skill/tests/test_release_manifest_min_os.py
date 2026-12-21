@@ -13,7 +13,7 @@ CONTRACT = json.loads((PKG_ROOT / "contracts" / "release_platforms.json").read_t
 
 
 def test_every_shipped_platform_declares_a_parseable_min_os() -> None:
-    from horosa_skill.runtime.manager import _version_tuple
+    from horosa_skill.runtime.hostinfo import _version_tuple
 
     for key, entry in CONTRACT["platforms"].items():
         if key.startswith("linux"):
@@ -55,10 +55,10 @@ def test_install_refuses_an_old_host_from_the_manifest_min_os_before_downloading
 
     from horosa_skill.config import Settings
     from horosa_skill.errors import RuntimeInstallError
-    from horosa_skill.runtime import manager as manager_module
+    from horosa_skill.runtime import hostinfo
     from horosa_skill.runtime.manager import HorosaRuntimeManager
 
-    monkeypatch.setattr(manager_module, "host_os_version", lambda: "10.0.10240")  # Windows 10 1507
+    monkeypatch.setattr(hostinfo, "host_os_version", lambda: "10.0.10240")  # Windows 10 1507
     settings = Settings(runtime_root=tmp_path / "rt", db_path=tmp_path / "m.db", output_dir=tmp_path / "runs", runtime_platform="win32-x64")
     manager = HorosaRuntimeManager(settings)
 

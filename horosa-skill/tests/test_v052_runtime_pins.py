@@ -10,7 +10,8 @@ import pytest
 from horosa_skill.config import Settings
 from horosa_skill.errors import RuntimeValidationError
 from horosa_skill.runtime import pins
-from horosa_skill.runtime.manager import HorosaRuntimeManager, _platform_key
+from horosa_skill.runtime.hostinfo import _platform_key
+from horosa_skill.runtime.manager import HorosaRuntimeManager
 
 SHA_GOOD, SHA_BAD = "a" * 64, "f" * 64
 

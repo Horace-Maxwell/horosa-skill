@@ -1981,7 +1981,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   CI 不设它：这批测试只在 preflight / 维护机跑，计数见每次运行末尾的 `upstream-checkout N`。
 - **并发测真路径**：sleep 桩只能量「事件循环让不让路」；串扰要用真 MCP 客户端打真技法（`test_real_local_techniques_run_concurrently_without_cross_talk`）。
 - **本机绿 ≠ CI 绿：结论取决于本机环境的用例，把环境当参数**（台账 2026-11-12「macOS 绿 ≠ CI 绿（又一次）」）。字体：`conftest.font_host`
-  （host / no_cjk_font / no_fonts，模拟 CI ubuntu 没有中文 TrueType、精简容器连补字字体也没有）；平台：钉 `runtime.manager._platform_key`（`test_doctor_modes.host`）。
+  （host / no_cjk_font / no_fonts，模拟 CI ubuntu 没有中文 TrueType、精简容器连补字字体也没有）；平台：钉 `runtime.hostinfo._platform_key`（`test_doctor_modes.host`）。
   「CI 上走另一支」不是 `[host]` skip 的理由——v0.50.0 那 8 条红里 4 条是产品缺陷。疑似平台分支时推前在 Linux 容器里跑受影响的用例
   （维护机是 colima：`/private/tmp` 不共享，把 `git ls-files` 打 tar 管道进容器）。
 

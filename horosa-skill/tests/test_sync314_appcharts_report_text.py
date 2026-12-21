@@ -1,4 +1,4 @@
-"""上游 v3.14.0 同步 · 报告正文排版里跟着上游改的地方（reports/renderers.py）。
+"""上游 v3.14.0 同步 · 报告正文排版里跟着上游改的地方（reports/ 的 markup / docx_report / pdf_report）。
 
 「Word / PDF 里两张紧挨的表格不再被并成一张」：上游 `utils/mdTableParse.js` 新增 `isNextTableStart`，`aiExportDocModel.js` 的
 表体扫描遇到「下一行是严格分隔行（每格 ≥ 3 个连字符）且列数相同」就收表。skill 的报告把引擎导出段交给 `_split_markdown_blocks`
@@ -6,7 +6,7 @@
 """
 from __future__ import annotations
 
-from horosa_skill.reports.renderers import _split_markdown_blocks
+from horosa_skill.reports.markup import _split_markdown_blocks
 
 # 上游点名的实例形状：印占「星盘信息」宫头表后面紧跟星点表，中间没有空行
 TWO_TABLES = "| 宫 | 黄经 |\n| --- | --- |\n| 1 | 10 |\n| 2 | 40 |\n| 星 | 落宫 |\n| --- | --- |\n| 日 | 3 |\n"

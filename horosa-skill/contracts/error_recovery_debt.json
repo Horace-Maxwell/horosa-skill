@@ -14,8 +14,10 @@
     "memory/store.py": 2,
     "memory/timefilter.py": 3,
     "reports/renderers.py": 1,
-    "runtime/manager.py": 18,
+    "runtime/manager.py": 10,
+    "runtime/payload_files.py": 5,
     "runtime/pidlock.py": 1,
+    "runtime/service_control.py": 3,
     "runtime/windows_jar_patch.py": 6,
     "service/api/dispatch.py": 2,
     "service/api/memory.py": 1,
@@ -33,5 +35,5 @@
     "service/runners/zeri.py": 7,
     "surfaces/openclaw_smoke.py": 2
   },
-  "codes_seen": 239
+  "codes_seen": 272
 }

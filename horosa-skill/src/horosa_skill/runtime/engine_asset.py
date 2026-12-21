@@ -92,7 +92,7 @@ class EngineAssetMixin:
         warnings: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """装 JS 引擎独立资产。`reason`：requested（`install --engine-only`）/ no_payload_for_platform（本平台没有 runtime 归档）。"""
-        from horosa_skill.runtime import manager as _manager
+        from horosa_skill.runtime import hostinfo, payload_files
 
         install_warnings: list[dict[str, Any]] = list(warnings or [])
         self._require_writable_runtime_root()
@@ -139,19 +139,19 @@ class EngineAssetMixin:
         size = entry.get("size") if isinstance(entry.get("size"), int) else 50_000_000
         self._require_install_disk_space({"size": size})
         self.runtime_root.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix=_manager._INSTALL_TEMP_PREFIX, dir=self.runtime_root) as temp_raw:
+        with tempfile.TemporaryDirectory(prefix=hostinfo._INSTALL_TEMP_PREFIX, dir=self.runtime_root) as temp_raw:
             temp_dir = Path(temp_raw)
-            (temp_dir / _manager.INSTALL_TEMP_OWNER).write_text(str(os.getpid()), encoding="utf-8")
+            (temp_dir / hostinfo.INSTALL_TEMP_OWNER).write_text(str(os.getpid()), encoding="utf-8")
             archive_path = self._materialize_archive(source, temp_dir, progress=progress, expected_sha256=expected)
             verified_by_download = bool((self._last_download or {}).get("sha256_verified"))
-            actual = expected.lower() if expected and verified_by_download else _manager._sha256_file(archive_path).lower()
+            actual = expected.lower() if expected and verified_by_download else payload_files._sha256_file(archive_path).lower()
             if expected and actual != expected.lower():
                 raise RuntimeValidationError(
                     bilingual("JS 引擎资产的 sha256 与期望不符，没有安装。", "The JS engine asset fails its sha256 check; nothing was installed."),
                     code="runtime.install_sha256_mismatch",
                     details={"archive": str(archive_path), "expected_sha256": expected.lower(), "actual_sha256": actual},
                 )
-            extract_dir = temp_dir / _manager._INSTALL_EXTRACT_DIRNAME
+            extract_dir = temp_dir / hostinfo._INSTALL_EXTRACT_DIRNAME
             extract_dir.mkdir()
             self._extract_archive(archive_path, extract_dir)
             package = self._validate_engine_tree(extract_dir, archive_path, entry)
@@ -215,7 +215,7 @@ class EngineAssetMixin:
 
     def _swap_in_engine(self, stage: Path) -> None:
         """同卷两次改名换入；中途失败把旧的挪回来。一把锁挡住两个同时进行的 engine 安装。"""
-        from horosa_skill.runtime import manager as _manager
+        from horosa_skill.runtime import payload_files
         from horosa_skill.runtime.pidlock import describe_lock, release as release_lock, try_pid_lock
 
         target = engine_dir(self.runtime_root)
@@ -231,7 +231,7 @@ class EngineAssetMixin:
             if not target.exists() and previous.is_dir() and installed_engine_root_of(previous):
                 previous.replace(target)  # 上次崩在两次改名之间：先把好副本挪回来
             if previous.exists():
-                _manager._rmtree_force(previous)
+                payload_files._rmtree_force(previous)
             if target.exists():
                 target.replace(previous)
             try:
@@ -242,7 +242,7 @@ class EngineAssetMixin:
                 raise
             if previous.exists():
                 try:
-                    _manager._rmtree_force(previous)
+                    payload_files._rmtree_force(previous)
                 except OSError:
                     pass  # Windows 上被占用：留给下一次安装 / 卸载清
         finally:
@@ -251,7 +251,7 @@ class EngineAssetMixin:
     def _engine_result(self, *, changed: bool, record: dict[str, Any], reason: str, platform_name: str | None,
                        warnings: list[dict[str, Any]], skipped_download: bool) -> dict[str, Any]:
         from horosa_skill.engine import node_runtime
-        from horosa_skill.runtime.manager import _contextualize
+        from horosa_skill.runtime.payload_files import _contextualize
 
         node = node_runtime.resolve_node(self.settings, self.load_installed_manifest()).as_dict()
         result_warnings = list(warnings)

@@ -113,7 +113,7 @@ def test_tokens_taken_by_different_methods_are_not_compared(tmp_path: Path, monk
 
 
 def test_handing_the_lock_to_the_launcher_records_the_launchers_identity(tmp_path: Path) -> None:
-    from horosa_skill.runtime.manager import _hand_lock_to
+    from horosa_skill.runtime.service_control import _hand_lock_to
 
     lock = tmp_path / "x.lock"
     assert pidlock.try_pid_lock(lock, owner="runtime-start") is True

@@ -98,9 +98,9 @@ def _host_smart_app_control_is_unknown(monkeypatch: pytest.MonkeyPatch) -> None:
     `--entry auto` 在 SAC 为「开」的 Windows 上写 `python -m horosa_skill`；不钉住，断言 `horosa-skill serve` 的用例在这类维护机上红、
     CI（没有 SAC）上绿。要测 SAC 分支的用例自己 monkeypatch `manager.smart_app_control_state`；真读注册表走 `read_smart_app_control_state`。
     """
-    from horosa_skill.runtime import manager
+    from horosa_skill.runtime import hostinfo
 
-    monkeypatch.setattr(manager, "smart_app_control_state", lambda: None)
+    monkeypatch.setattr(hostinfo, "smart_app_control_state", lambda: None)
 
 
 @pytest.fixture(autouse=True)
@@ -135,12 +135,13 @@ FONT_HOSTS = ("host", "no_cjk_font", "no_fonts")
 def simulate_fonts(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
     if kind == "host":
         return
-    from horosa_skill.reports import app_charts, renderers
+    from horosa_skill.reports import app_charts
+    from horosa_skill.reports import docx_report, report_fonts
 
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
-    monkeypatch.setattr(renderers, "_DOCX_FONT_CANDIDATES", ())
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
+    monkeypatch.setattr(docx_report, "_DOCX_FONT_CANDIDATES", ())
     if kind == "no_fonts":
-        monkeypatch.setattr(renderers, "_PDF_GLYPH_FALLBACK_CANDIDATES", {"sc": (), "tc": ()})
+        monkeypatch.setattr(report_fonts, "_PDF_GLYPH_FALLBACK_CANDIDATES", {"sc": (), "tc": ()})
         monkeypatch.setattr(app_charts, "_SYMBOL_CHAIN", None)  # 进程级缓存：按模拟的字体重算，用例结束还原
 
 

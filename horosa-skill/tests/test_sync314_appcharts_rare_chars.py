@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from horosa_skill.reports import app_charts, rare_chars, renderers
+from horosa_skill.reports import app_charts, rare_chars
+from horosa_skill.reports import report_fonts
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((PKG_ROOT / "contracts" / "app_charts_bundle.json").read_text(encoding="utf-8"))
@@ -62,13 +63,13 @@ def test_pdf_text_swaps_a_registered_rare_char_only_when_no_font_draws_it() -> N
     负向对照：去掉该函数里的罕见字分支 → 第二、三、四条断言红（原样输出，即方块）。"""
     primary = _codes("天不常灵棋经〔〕左口右臬")
     with_extb = [("ExtB", _codes("𠉀𠹑"))]
-    assert renderers._wrap_missing_glyphs_chain("天𠉀不常", primary, with_extb) == '天<font name="ExtB">𠉀</font>不常'
+    assert report_fonts._wrap_missing_glyphs_chain("天𠉀不常", primary, with_extb) == '天<font name="ExtB">𠉀</font>不常'
     no_extb = [("Sym", _codes("候"))]
-    assert renderers._wrap_missing_glyphs_chain("天𠉀不常", primary, no_extb) == '天<font name="Sym">候</font>不常'
-    assert renderers._wrap_missing_glyphs_chain("<b>𠹑</b>经", primary, []) == "<b>〔左口右臬〕</b>经"
-    assert renderers._wrap_missing_glyphs_chain("天𠉀不常", primary | _codes("候"), []) == "天候不常"
-    assert renderers._wrap_missing_glyphs_chain('<a href="#𠉀">𠀀</a>', primary | _codes("候"), []) == '<a href="#𠉀">𠀀</a>', "tags and unregistered characters stay"
-    assert renderers._wrap_missing_glyphs_chain("天𠉀不常", primary, []) == "天𠉀不常", "通行写法也画不出 → 原样（不造别的字）"
+    assert report_fonts._wrap_missing_glyphs_chain("天𠉀不常", primary, no_extb) == '天<font name="Sym">候</font>不常'
+    assert report_fonts._wrap_missing_glyphs_chain("<b>𠹑</b>经", primary, []) == "<b>〔左口右臬〕</b>经"
+    assert report_fonts._wrap_missing_glyphs_chain("天𠉀不常", primary | _codes("候"), []) == "天候不常"
+    assert report_fonts._wrap_missing_glyphs_chain('<a href="#𠉀">𠀀</a>', primary | _codes("候"), []) == '<a href="#𠉀">𠀀</a>', "tags and unregistered characters stay"
+    assert report_fonts._wrap_missing_glyphs_chain("天𠉀不常", primary, []) == "天𠉀不常", "通行写法也画不出 → 原样（不造别的字）"
 
 
 def test_figure_strings_get_the_same_fallback(monkeypatch: pytest.MonkeyPatch) -> None:

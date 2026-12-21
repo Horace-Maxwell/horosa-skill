@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from horosa_skill.reports import figures, renderers, source
+from horosa_skill.reports import markup, pdf_report, report_fonts
 
 # ── 盘图：只取引擎给的数据，不算 ─────────────────────────────────────────
 
@@ -142,43 +143,43 @@ def test_figure_text_is_localized_by_key_whitelist() -> None:
 def test_wide_short_tables_are_transposed_and_empty_columns_dropped() -> None:
     header = ["柱", "干支", "藏干", "十神", "纳音", "长生", "星运", "自坐", "空亡"]
     rows = [["年柱", "戊申", "庚劫", "印", "大驿土", "长生", "临官", "病", "寅卯"], ["日柱", "辛酉", "辛比", "日元", "石榴木", "胎", "帝旺", "帝旺", "子丑"]]
-    t_header, t_rows = renderers._transpose_wide_table(header, rows)
+    t_header, t_rows = markup._transpose_wide_table(header, rows)
     assert t_header == ["柱", "年柱", "日柱"] and t_rows[0] == ["干支", "戊申", "辛酉"] and len(t_rows) == 8
-    assert renderers._transpose_wide_table(header[:5], [r[:5] for r in rows]) == (header[:5], [r[:5] for r in rows])
+    assert markup._transpose_wide_table(header[:5], [r[:5] for r in rows]) == (header[:5], [r[:5] for r in rows])
 
-    h, r = renderers._drop_empty_columns(["点", "位置", "逆行"], [["日", "16°", "—"], ["月", "29°", ""], ["水", "10°", "—"]])
+    h, r = markup._drop_empty_columns(["点", "位置", "逆行"], [["日", "16°", "—"], ["月", "29°", ""], ["水", "10°", "—"]])
     assert h == ["点", "位置"] and r[0] == ["日", "16°"]
-    assert renderers._drop_empty_columns(["点", "逆行", "x"], [["日", "逆行", "1"]] * 3)[0] == ["点", "逆行", "x"]
+    assert markup._drop_empty_columns(["点", "逆行", "x"], [["日", "逆行", "1"]] * 3)[0] == ["点", "逆行", "x"]
 
 
 def test_header_text_gets_room_and_long_floats_are_rounded_for_humans() -> None:
-    widths = renderers._column_widths(["板块", "起始年", "起始年龄", "大运", "流年"], [["板块1", "2037", "10岁", "丁巳", "甲" * 40]], 470, 30)
+    widths = markup._column_widths(["板块", "起始年", "起始年龄", "大运", "流年"], [["板块1", "2037", "10岁", "丁巳", "甲" * 40]], 470, 30)
     assert widths[1] >= len("起始年") * 2 * 4.6 + 11 - 0.01  # 表头放得下，不折成「起始 / 年」
-    squeezed = renderers._column_widths(["起始年龄", "流年"], [["1", "甲" * 60]], 120, 30)
+    squeezed = markup._column_widths(["起始年龄", "流年"], [["1", "甲" * 60]], 120, 30)
     assert squeezed[0] >= len("起始年龄") * 2 * 4.6 + 11 - 0.01 and abs(sum(squeezed) - 120) < 0.01  # 挤的时候也不跌破表头宽
-    assert renderers._display_number("误差0.7548645849180389，度数 16.5") == "误差0.7549，度数 16.5"
-    assert "0.7549" in renderers._md_inline("误差0.7548645849180389") and "0.75486" not in renderers._md_inline("误差0.7548645849180389")
-    assert renderers._display_number("v0.43.0 · 2028-04-06") == "v0.43.0 · 2028-04-06"
+    assert markup._display_number("误差0.7548645849180389，度数 16.5") == "误差0.7549，度数 16.5"
+    assert "0.7549" in markup._md_inline("误差0.7548645849180389") and "0.75486" not in markup._md_inline("误差0.7548645849180389")
+    assert markup._display_number("v0.43.0 · 2028-04-06") == "v0.43.0 · 2028-04-06"
 
 
 def test_kinsoku_and_time_colons() -> None:
     from reportlab.lib import textsplit
 
-    renderers._extend_kinsoku()
+    pdf_report._extend_kinsoku()
     assert all(ch in textsplit.ALL_CANNOT_START for ch in "，：；）、。")
     before = textsplit.ALL_CANNOT_START
-    renderers._extend_kinsoku()
+    pdf_report._extend_kinsoku()
     assert textsplit.ALL_CANNOT_START == before  # 幂等
-    assert renderers._is_time_colon("2028-04-06 09", "33:00 周四")
-    assert not renderers._is_time_colon("日期", "2028-04-06 09:33:00")
+    assert markup._is_time_colon("2028-04-06 09", "33:00 周四")
+    assert not markup._is_time_colon("日期", "2028-04-06 09:33:00")
 
 
 def test_glyph_chain_picks_the_first_font_that_has_each_char() -> None:
     chain = [("ExtB", {ord("𥘩")}), ("Sym", {ord("䷀"), ord("♃"), ord("ḥ")})]
-    out = renderers._wrap_missing_glyphs_chain("乾䷀♃ ḥ𥘩a", {ord("乾"), ord("a"), ord(" ")}, chain)
+    out = report_fonts._wrap_missing_glyphs_chain("乾䷀♃ ḥ𥘩a", {ord("乾"), ord("a"), ord(" ")}, chain)
     assert out == '乾<font name="Sym">䷀♃</font> <font name="Sym">ḥ</font><font name="ExtB">𥘩</font>a'
     # 拉丁扩展（ḥ ṭ ṇ）此前因阈值 0x2E80 永远不补；ASCII 仍然永不被包。
-    assert renderers._wrap_missing_glyphs_chain("<b>&amp;</b>", set(), [("X", {ord(c) for c in "<b>&amp;/"})]) == "<b>&amp;</b>"
+    assert report_fonts._wrap_missing_glyphs_chain("<b>&amp;</b>", set(), [("X", {ord(c) for c in "<b>&amp;/"})]) == "<b>&amp;</b>"
 
 
 def test_long_listings_and_narrow_tables_flow_in_columns_with_reading_order(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -265,7 +266,7 @@ def test_docx_carries_the_wheel_as_a_picture(tmp_path: Path) -> None:
     with zipfile.ZipFile(tmp_path / "w.docx") as archive:
         media = [n for n in archive.namelist() if n.startswith("word/media/")]
         xml = archive.read("word/document.xml").decode("utf-8")
-    if renderers._drawing_font_files(renderers.SIMPLIFIED) is None:
+    if report_fonts._drawing_font_files(renderers.SIMPLIFIED) is None:
         pytest.skip("[host] 本机没有可供 Pillow 使用的 TTF 中文字体（CID 回退）")
     assert media and archive_png(tmp_path / "w.docx", media[0]).startswith(b"\x89PNG")
     assert 'w:w="11906"' in xml and 'w:h="16838"' in xml  # A4（与 PDF 同纸张）
@@ -279,10 +280,10 @@ def archive_png(path: Path, name: str) -> bytes:
 
 
 def test_sentences_after_a_diamond_stay_body_text_and_emoji_do_not_become_tofu() -> None:
-    kinds = [kind for kind, _, _ in renderers._md_lines("◆ 叠断\n◆ 兄弟数：3–9 人\n◆ 互见权厄孤刃并见，刑伤已定。")]
+    kinds = [kind for kind, _, _ in markup._md_lines("◆ 叠断\n◆ 兄弟数：3–9 人\n◆ 互见权厄孤刃并见，刑伤已定。")]
     assert kinds == ["heading", "text", "text"]
     # emoji 换符号挪到 PDF 专用的 _pdf_symbols：DOCX 原样保留 emoji
-    assert renderers._pdf_symbols("📍掌位：寅") == "▸掌位：寅" and renderers._display_number("📍掌位：寅") == "📍掌位：寅"
+    assert report_fonts._pdf_symbols("📍掌位：寅") == "▸掌位：寅" and markup._display_number("📍掌位：寅") == "📍掌位：寅"
 
 
 def test_sanshiunited_does_not_redraw_its_inconsistent_qimen_sub_pan() -> None:
@@ -316,14 +317,14 @@ def test_wheel_labels_never_overlap_even_on_a_small_crowded_wheel() -> None:
 
 
 def test_key_value_keys_with_bracketed_tags_still_form_a_table() -> None:
-    assert renderers._LABEL_LINE_RE.match("金 (12th; 5R12R)：1°双子54分")
-    assert not renderers._LABEL_LINE_RE.match("清明后第3天；调候：无")  # 含分号的是句子，不当键
-    assert not renderers._LABEL_LINE_RE.match("本报告由星阙引擎的排盘结果直接生成：收录全部盘面段落")  # 长的纯中文前缀是句子
-    assert renderers._LABEL_LINE_RE.match("时间算法：真太阳时")
+    assert markup._LABEL_LINE_RE.match("金 (12th; 5R12R)：1°双子54分")
+    assert not markup._LABEL_LINE_RE.match("清明后第3天；调候：无")  # 含分号的是句子，不当键
+    assert not markup._LABEL_LINE_RE.match("本报告由星阙引擎的排盘结果直接生成：收录全部盘面段落")  # 长的纯中文前缀是句子
+    assert markup._LABEL_LINE_RE.match("时间算法：真太阳时")
 
 
 def test_columns_are_wide_enough_for_their_longest_number() -> None:
-    widths = renderers._column_widths(["宫位", "主星", "大限"], [["夫妻宫 · 帝旺", "天府陷、文曲庙、咸池" * 3, "112~121"]], 300, 30)
+    widths = markup._column_widths(["宫位", "主星", "大限"], [["夫妻宫 · 帝旺", "天府陷、文曲庙、咸池" * 3, "112~121"]], 300, 30)
     assert widths[2] >= len("112~121") * 4.6 + 11 - 0.01  # 「112~12 / 1」不再被拆开
 
 

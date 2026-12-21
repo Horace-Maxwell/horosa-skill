@@ -50,7 +50,8 @@ artifacts + manifests）与 `TraceRecorder`（JSONL）。知识库读取（`horo
     `enrich`（跑完后的 `_attach_*`）、`runners/*`（每族一个模块的 `_run_*_tool`）、`api/*`（`run_tool` / `dispatch` / `hecan` / 记忆与报告）；
     纯函数层 `text/*`（快照文本）、`options_*`、`endpoints`、`export`、`envelope`、`_common`、`_context`（降级收集器 / 进度）、`_clock`
 - `src/horosa_skill/runtime/`
-  - `manager.py`（install / doctor / start / stop）、`identity.py`（端点归属三级证据：app 标记 + nonce → 监听进程命令行 / 映像 → 注册表 pid）、
+  - `manager.py`（install / upgrade / uninstall / doctor）、`payload_files.py`（下载 / 校验 / 解包）、`service_control.py`（启动 / 停止 / 端口归属 / 就绪）、
+    `hostinfo.py`（本机平台与系统事实）、`identity.py`（端点归属三级证据：app 标记 + nonce → 监听进程命令行 / 映像 → 注册表 pid）、
     `registry.py`（原子状态文件）、`ports.py` / `procs.py` / `pidlock.py` / `mirrors.py`
 - `src/horosa_skill/agent_guidance/`（v0.41.1 起是包，导入路径 `horosa_skill.agent_guidance.X` 不变）
   - 澄清闸策略（族策略 + 工具专属策略、`PREFLIGHT_EXEMPT_TOOLS`）——`agent_guidance.required` 从这里出；

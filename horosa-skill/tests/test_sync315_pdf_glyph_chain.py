@@ -101,7 +101,7 @@ def test_every_output_is_drawable_in_both_upstream_weights() -> None:
 
 
 def test_pdf_renderer_swaps_only_what_no_font_in_the_chain_draws() -> None:
-    from horosa_skill.reports.renderers import _wrap_missing_glyphs_chain
+    from horosa_skill.reports.report_fonts import _wrap_missing_glyphs_chain
 
     primary = {ord(c) for c in "度数°/克阴√×"} | set(range(0x20, 0x80))
     symbols = {ord("˚")}

@@ -62,7 +62,7 @@ def _figures(tool: str) -> list[dict]:
 
 
 def _cjk_font() -> tuple[str, str, dict[str, tuple[str, int]]]:
-    from horosa_skill.reports.renderers import _drawing_font_files
+    from horosa_skill.reports.report_fonts import _drawing_font_files
 
     from horosa_skill.reports.renderers import SIMPLIFIED
 

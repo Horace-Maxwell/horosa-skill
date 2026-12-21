@@ -132,7 +132,7 @@ def test_an_oversized_event_is_truncated_not_dropped(tmp_path, monkeypatch) -> N
 @pytest.mark.parametrize("platform_name", ["darwin-x64", "linux-x64", "win32-arm64"])
 def test_unsupported_platform_error_points_at_gateway_mode(platform_name) -> None:
     """「不支持」不能是终点。网关模式在任何平台上都可用。"""
-    from horosa_skill.runtime.manager import _platform_dead_end_advice
+    from horosa_skill.runtime.hostinfo import _platform_dead_end_advice
 
     advice = _platform_dead_end_advice(platform_name)
     assert "HOROSA_SERVER_ROOT" in advice["next_action"]
@@ -141,7 +141,7 @@ def test_unsupported_platform_error_points_at_gateway_mode(platform_name) -> Non
 
 
 def test_intel_mac_is_told_rosetta_will_not_work() -> None:
-    from horosa_skill.runtime.manager import _platform_dead_end_advice
+    from horosa_skill.runtime.hostinfo import _platform_dead_end_advice
 
     assert "Rosetta" in _platform_dead_end_advice("darwin-x64")["reason"]
 

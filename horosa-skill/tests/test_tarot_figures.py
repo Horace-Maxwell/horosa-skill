@@ -144,7 +144,8 @@ def test_only_shipped_pictures_are_read_and_embedded() -> None:
 def test_decorative_symbols_no_font_can_print_are_dropped_not_boxed() -> None:
     from reportlab.graphics.shapes import String
 
-    from horosa_skill.reports.renderers import SIMPLIFIED, _drawing_font_files
+    from horosa_skill.reports.renderers import SIMPLIFIED
+    from horosa_skill.reports.report_fonts import _drawing_font_files
 
     fonts = _drawing_font_files(SIMPLIFIED)
     if not fonts:
@@ -228,7 +229,8 @@ def test_pdf_docx_and_png_reports_carry_the_card_faces(tmp_path: Path) -> None:
     from horosa_skill.config import Settings
     from horosa_skill.engine.js_client import HorosaJsEngineClient
     from horosa_skill.memory.store import MemoryStore
-    from horosa_skill.reports.renderers import SIMPLIFIED, _drawing_font_files
+    from horosa_skill.reports.renderers import SIMPLIFIED
+    from horosa_skill.reports.report_fonts import _drawing_font_files
     from horosa_skill.service import HorosaSkillService
     from horosa_skill.testing_payloads import build_sample_payloads
 
@@ -274,11 +276,12 @@ def test_docx_without_a_cjk_font_still_renders_without_the_spread(tmp_path: Path
     from horosa_skill.engine.js_client import HorosaJsEngineClient
     from horosa_skill.memory.store import MemoryStore
     from horosa_skill.reports import renderers
+    from horosa_skill.reports import report_fonts
     from horosa_skill.service import HorosaSkillService
     from horosa_skill.testing_payloads import build_sample_payloads
 
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
-    assert renderers._drawing_font_files(renderers.SIMPLIFIED) is None
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
+    assert report_fonts._drawing_font_files(renderers.SIMPLIFIED) is None
     settings = Settings(server_root="http://127.0.0.1:9", chart_server_root="http://127.0.0.1:9", db_path=tmp_path / "m.db",
                         output_dir=tmp_path / "runs", runtime_root=tmp_path / "rt", data_dir=tmp_path / "data")
     js = HorosaJsEngineClient(settings)

@@ -13,6 +13,7 @@ import pytest
 from reportlab.platypus.tables import Table
 
 from horosa_skill.reports import renderers
+from horosa_skill.reports import pdf_report
 from horosa_skill.service.api.reports import AI_REPORT_MAX_CHARS
 
 PARA = "这是一段命理分析文字，" * 27 + "。"
@@ -45,10 +46,10 @@ def _pdf(tmp_path: Path, document: dict, name: str = "x.pdf") -> dict:
     ],
 )
 def test_one_oversized_block_never_degrades_the_whole_pdf(tmp_path: Path, label: str, document: dict) -> None:
-    renderers.LAYOUT_SPILLS.clear()
+    pdf_report.LAYOUT_SPILLS.clear()
     rendered = _pdf(tmp_path, document)
     assert rendered["format"] == "pdf" and "degraded_from" not in rendered, (label, rendered.get("degrade_reason"))
-    assert renderers.LAYOUT_SPILLS == [], "正常排出来，不靠兜底"
+    assert pdf_report.LAYOUT_SPILLS == [], "正常排出来，不靠兜底"
 
 
 def test_an_unlayoutable_block_degrades_alone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -62,11 +63,11 @@ def test_an_unlayoutable_block_degrades_alone(tmp_path: Path, monkeypatch: pytes
         return original(self, availWidth, availHeight)
 
     monkeypatch.setattr(Table, "split", refuse)
-    renderers.LAYOUT_SPILLS.clear()
+    pdf_report.LAYOUT_SPILLS.clear()
     wide = "| 不可拆 | b | c | d | e |\n|---|---|---|---|---|\n" + "| 行 | 值 | 值 | 值 | 值 |\n" * 80  # 五列：不走分栏
     rendered = _pdf(tmp_path, _document([("表", wide)]))
     assert rendered["format"] == "pdf" and "degraded_from" not in rendered, rendered.get("degrade_reason")
-    assert renderers.LAYOUT_SPILLS, "那一块靠兜底摊开"
+    assert pdf_report.LAYOUT_SPILLS, "那一块靠兜底摊开"
 
 
 def _render_seconds(tmp_path: Path, lines: int, name: str) -> float:

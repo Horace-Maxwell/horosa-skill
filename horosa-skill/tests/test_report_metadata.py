@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from test_user_knowledge_and_chart_report import _chart_run, _PdfSpy, _service
 
-from horosa_skill.reports import renderers
+from horosa_skill.reports import report_fonts
 
 _STANDARD_14 = rb"/BaseFont\s*/(Helvetica|Times-Roman|Times-Bold|Courier|Symbol|ZapfDingbats)\b"
 
@@ -65,7 +65,7 @@ def test_the_ua_claim_follows_the_fonts_actually_referenced(tmp_path: Path) -> N
     canvas = pdf_tagging.TaggingCanvas(str(tmp_path / "a.pdf"))
     canvas.setFont("Helvetica", 10)  # 只 setFont、一个字都不画也算引用
     assert canvas.fonts_all_embedded() is False
-    regular, _bold = renderers._register_pdf_fonts(pdfmetrics, UnicodeCIDFont, TTFont)  # 用报告自己的字体，不另注册
+    regular, _bold = report_fonts._register_pdf_fonts(pdfmetrics, UnicodeCIDFont, TTFont)  # 用报告自己的字体，不另注册
     if not isinstance(pdfmetrics.getFont(regular), TTFont):
         pytest.skip("[host] 本机没有中文 TrueType")
 
@@ -78,7 +78,7 @@ def test_the_ua_claim_follows_the_fonts_actually_referenced(tmp_path: Path) -> N
 
 
 def test_no_embeddable_cjk_font_is_said_out_loud(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
     service = _service(tmp_path)
     run_id = _chart_run(service).memory_ref.run_id
     spy = _PdfSpy(monkeypatch)

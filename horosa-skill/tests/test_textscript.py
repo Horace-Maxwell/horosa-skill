@@ -706,7 +706,8 @@ def test_traditional_reports_pick_a_font_that_has_traditional_glyphs() -> None:
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.pdfbase.ttfonts import TTFont
 
-    from horosa_skill.reports.renderers import _docx_font_name, _register_pdf_fonts
+    from horosa_skill.reports.docx_report import _docx_font_name
+    from horosa_skill.reports.report_fonts import _register_pdf_fonts
 
     sample = convert("生克制化，刑冲合害，农历历日，紫微斗数，与为发", TRADITIONAL)
     for script in TRAD:

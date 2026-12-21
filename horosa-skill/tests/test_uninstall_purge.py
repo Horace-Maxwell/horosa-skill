@@ -195,7 +195,7 @@ def test_purge_is_refused_where_the_data_dir_cannot_be_ours(tmp_path: Path, monk
     manager = _manager(settings, monkeypatch)
     removed: list[str] = []
     # 两个删除入口都换成只记账：万一拒绝失效（负向对照），这条用例也绝不真的去删 `/` 或家目录里的东西。
-    monkeypatch.setattr("horosa_skill.runtime.manager._rmtree_force", lambda path: removed.append(str(path)))
+    monkeypatch.setattr("horosa_skill.runtime.payload_files._rmtree_force", lambda path: removed.append(str(path)))
     monkeypatch.setattr("horosa_skill.runtime.purge.remove_owned", lambda path: removed.append(str(path)))
 
     with pytest.raises(HorosaRuntimeError) as excinfo:

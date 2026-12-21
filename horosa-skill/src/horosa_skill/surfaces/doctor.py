@@ -629,11 +629,7 @@ def _platform_supported(report: dict[str, Any]) -> bool:
     """本机平台有没有离线载荷。已装 runtime 就是最好的证据。"""
     if report.get("installed") is True:
         return True
-    from horosa_skill.runtime.manager import (
-        PLATFORM_FALLBACKS,
-        SUPPORTED_PAYLOAD_PLATFORMS,
-        host_platform_key,
-    )
+    from horosa_skill.runtime.hostinfo import PLATFORM_FALLBACKS, SUPPORTED_PAYLOAD_PLATFORMS, host_platform_key
 
     host = host_platform_key()
     return host in SUPPORTED_PAYLOAD_PLATFORMS or host in PLATFORM_FALLBACKS

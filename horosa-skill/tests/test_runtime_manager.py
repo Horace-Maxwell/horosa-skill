@@ -42,12 +42,12 @@ def _managed_mode(monkeypatch: pytest.MonkeyPatch) -> None:
     from horosa_skill.runtime.identity import EndpointIdentity
 
     monkeypatch.setattr(
-        "horosa_skill.runtime.manager.classify_endpoint",
+        "horosa_skill.runtime.service_control.classify_endpoint",
         lambda url, **kwargs: EndpointIdentity("ours", "identity.nonce_match", url),
     )
     # 同理：起启动器前的 socket 层占用检查（v0.50.0-dev，E-07）。不钉的话维护机上 9999/8899 正跑着桌面端 →
     # 每个 start 用例都撞 runtime.port_taken（还会去连用户的桌面端）；CI 上又没人听 → 绿。测占用的用例自己覆盖。
-    monkeypatch.setattr("horosa_skill.runtime.manager.port_taken", lambda port: None)
+    monkeypatch.setattr("horosa_skill.runtime.service_control.port_taken", lambda port: None)
 
 
 def create_runtime_archive(tmp_path: Path) -> Path:
@@ -1922,7 +1922,7 @@ def test_stop_reports_a_timeout_with_the_survivors_instead_of_hanging(tmp_path: 
         raise subprocess.TimeoutExpired(command, kwargs.get("timeout") or 0)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setattr("horosa_skill.runtime.manager.port_holders", lambda port: [{"pid": 4242, "command": "java -jar app.jar"}])
+    monkeypatch.setattr("horosa_skill.runtime.service_control.port_holders", lambda port: [{"pid": 4242, "command": "java -jar app.jar"}])
     result = manager.stop_local_services()
     assert seen["timeout"] == 30.0, "max(30, runtime_start_timeout) 且 ≤ 180"
     assert result["ok"] is False and result["code"] == "runtime.stop_timeout"
@@ -1946,7 +1946,7 @@ def test_stop_timeout_decodes_the_partial_output(
         raise subprocess.TimeoutExpired(command, kwargs.get("timeout") or 0, output=partial)
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    monkeypatch.setattr("horosa_skill.runtime.manager.port_holders", lambda port: [])
+    monkeypatch.setattr("horosa_skill.runtime.service_control.port_holders", lambda port: [])
     assert manager.stop_local_services()["stdout"] == expected
 
 
@@ -2028,7 +2028,7 @@ def test_install_over_a_stopped_runtime_neither_stops_nor_restarts(tmp_path: Pat
 def test_install_refuses_to_replace_a_runtime_someone_else_is_running(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """可达但不是我们起的，且证明不了持有者在别的根（查不到 / 住在本根下）→ 拒绝；`--force` 不得覆盖。"""
     manager = _manager_with_runtime(tmp_path)
-    monkeypatch.setattr("horosa_skill.runtime.manager.holders_outside_runtime_root", lambda port, root: None)
+    monkeypatch.setattr("horosa_skill.runtime.service_control.holders_outside_runtime_root", lambda port, root: None)
     marker = manager.current_dir / "MARKER"
     marker.write_text("keep", encoding="utf-8")
     # 让已装清单与归档清单不相等，否则 force=False 会在归属检查之前就以「未变化」返回。
@@ -2067,7 +2067,7 @@ def test_install_proceeds_when_the_busy_ports_belong_to_another_runtime_root(tmp
     monkeypatch.setattr(manager, "endpoint_identities", lambda endpoints=None: _endpoints(verdict="foreign"))
     other_root = tmp_path / "other-root" / "current"
     monkeypatch.setattr(
-        "horosa_skill.runtime.manager.holders_outside_runtime_root",
+        "horosa_skill.runtime.service_control.holders_outside_runtime_root",
         lambda port, root: [{"pid": 4242, "image": str(other_root / "python.exe"), "command": f"{other_root / 'python.exe'} srv.py"}],
     )
 
@@ -2096,7 +2096,7 @@ def test_install_still_refuses_when_only_some_busy_ports_are_provably_elsewhere(
     manifest_path.write_text(json.dumps(installed), encoding="utf-8")
     monkeypatch.setattr(manager, "endpoint_identities", lambda endpoints=None: _endpoints(verdict="foreign"))
     monkeypatch.setattr(
-        "horosa_skill.runtime.manager.holders_outside_runtime_root",
+        "horosa_skill.runtime.service_control.holders_outside_runtime_root",
         lambda port, root: [{"pid": 1, "image": "C:/elsewhere/java.exe", "command": "java"}] if port == 9999 else None,
     )
 
@@ -2158,7 +2158,7 @@ def test_previous_dir_cleanup_failure_is_a_warning_not_a_failure(tmp_path: Path,
     def locked_rmtree(path: Path) -> None:
         raise PermissionError(32, "The process cannot access the file because it is being used by another process", str(path))
 
-    monkeypatch.setattr("horosa_skill.runtime.manager._rmtree_force", locked_rmtree)
+    monkeypatch.setattr("horosa_skill.runtime.payload_files._rmtree_force", locked_rmtree)
     monkeypatch.setattr(manager, "_start_local_services_impl", lambda **kwargs: {"ok": True, "already_running": False})
     started = manager.start_local_services()
     assert started["previous_cleanup"]["code"] == "runtime.previous_cleanup_deferred"
@@ -2173,7 +2173,7 @@ def test_locked_previous_dir_aborts_before_touching_current(tmp_path: Path, monk
     marker = manager.current_dir / "MARKER"
     marker.write_text("keep", encoding="utf-8")
     monkeypatch.setattr(manager, "endpoint_identities", lambda endpoints=None: _endpoints(verdict="ours", reachable=False))
-    monkeypatch.setattr("horosa_skill.runtime.manager._rmtree_force", lambda path: (_ for _ in ()).throw(PermissionError(5, "Access is denied", str(path))))
+    monkeypatch.setattr("horosa_skill.runtime.payload_files._rmtree_force", lambda path: (_ for _ in ()).throw(PermissionError(5, "Access is denied", str(path))))
     monkeypatch.setattr("horosa_skill.runtime.manager.port_holders", lambda port: [{"pid": 7, "command": "java"}])
     with pytest.raises(RuntimeInstallError) as excinfo:
         manager.install(archive=_archive_of(tmp_path), force=True)
@@ -2185,7 +2185,7 @@ def test_locked_previous_dir_aborts_before_touching_current(tmp_path: Path, monk
 def test_rmtree_force_clears_read_only_bits(tmp_path: Path) -> None:
     import stat
 
-    from horosa_skill.runtime.manager import _rmtree_force
+    from horosa_skill.runtime.payload_files import _rmtree_force
 
     victim = tmp_path / "ro"
     victim.mkdir()
@@ -2200,7 +2200,7 @@ def test_uninstall_removes_read_only_runtime_files(tmp_path: Path, monkeypatch: 
     """嵌入式 JDK 的部分文件在 Windows 上带只读位；uninstall 此前用裸 shutil.rmtree → PermissionError → runtime.uninstall_failed。"""
     import stat
 
-    from horosa_skill.runtime import manager as manager_module
+    from horosa_skill.runtime import payload_files
 
     manager = _manager_with_runtime(tmp_path)
     monkeypatch.setattr(manager, "stop_local_services", lambda **kwargs: {"ok": True, "already_stopped": True})
@@ -2209,13 +2209,13 @@ def test_uninstall_removes_read_only_runtime_files(tmp_path: Path, monkeypatch: 
     read_only.write_text("x", encoding="utf-8")
     read_only.chmod(stat.S_IREAD)
     forced: list[Path] = []
-    real_rmtree_force = manager_module._rmtree_force
+    real_rmtree_force = payload_files._rmtree_force
 
     def spy(path: Path) -> None:
         forced.append(Path(path))
         real_rmtree_force(path)
 
-    monkeypatch.setattr("horosa_skill.runtime.manager._rmtree_force", spy)
+    monkeypatch.setattr("horosa_skill.runtime.payload_files._rmtree_force", spy)
     result = manager.uninstall(yes=True)
     assert result["ok"] is True and not manager.current_dir.exists()
     assert manager.current_dir in forced, "目录要走清只读位的 _rmtree_force（POSIX 上只读文件本可直接删，靠这条锁住）"

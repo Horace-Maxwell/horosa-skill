@@ -165,7 +165,7 @@ def test_dynamic_relative_imports_get_the_js_suffix_too() -> None:
 
 
 def test_a_json_dynamic_import_after_other_commented_imports_swallows_nothing() -> None:
-    """v3.17.0 scriptMode.js: three `import(/* webpackChunkName */ './x')` loaders, only the last one a `.json`. The old
+    r"""v3.17.0 scriptMode.js: three `import(/* webpackChunkName */ './x')` loaders, only the last one a `.json`. The old
     `/\*.*?\*/` (re.S) let the first comment stretch to the LAST `*/` and replaced all three declarations with one —
     the module then failed to load (`importEnHelp is not defined`) and took 65 modules with it."""
     src = (

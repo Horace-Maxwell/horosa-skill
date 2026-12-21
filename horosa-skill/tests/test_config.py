@@ -131,14 +131,14 @@ def test_default_start_timeout_grows_on_emulated_hosts(monkeypatch, tmp_path: Pa
 
 
 def test_host_runs_emulated_reads_the_arch_report_and_the_fallback_table(monkeypatch) -> None:
-    import horosa_skill.runtime.manager as manager_module
+    from horosa_skill.runtime import hostinfo
 
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "x86_64", "native": "arm64", "emulated": True})
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "x86_64", "native": "arm64", "emulated": True})
     assert config_module._host_runs_emulated() is True
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
-    monkeypatch.setattr(manager_module, "_platform_key", lambda: "win32-arm64")
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
+    monkeypatch.setattr(hostinfo, "_platform_key", lambda: "win32-arm64")
     assert config_module._host_runs_emulated() is True, "Windows on ARM 跑 x64 载荷 = 仿真"
-    monkeypatch.setattr(manager_module, "_platform_key", lambda: "darwin-arm64")
+    monkeypatch.setattr(hostinfo, "_platform_key", lambda: "darwin-arm64")
     assert config_module._host_runs_emulated() is False
 
 

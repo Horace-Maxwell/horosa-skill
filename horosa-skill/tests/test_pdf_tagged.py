@@ -78,9 +78,9 @@ def test_report_pdf_has_a_structure_tree_language_and_ua_identifier(tmp_path: Pa
 
 def test_cid_fallback_keeps_the_tags_but_drops_the_ua_claim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """没有可嵌入的中文 TTF（如 CI 的 Ubuntu）→ 退回不嵌入的 CID 字体：结构树照写，但不能声称 PDF/UA-1（UA 要求字体嵌入）。"""
-    from horosa_skill.reports import renderers
+    from horosa_skill.reports import report_fonts
 
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
     pdf = _report(tmp_path)
     assert b"/STSong-Light" in pdf  # 补字链里的符号字体照样嵌入（/FontFile2），正文的 CID 字体不嵌入 → 不声称 UA
     assert b"/StructTreeRoot" in pdf and b"/Lang (zh-CN)" in pdf

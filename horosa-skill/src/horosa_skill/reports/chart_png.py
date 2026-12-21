@@ -3,7 +3,7 @@
 - 盘图本身只来自引擎数据：规格由 extract_figures 取（不算任何东西；正文与数据对不上的整张不画），这里只负责画。
   星盘轮 / 卦象 / 太乙盘 / 90° 度盘用 PDF 同一份矢量画法（figures.figure_drawing）转位图；十二宫 / 九宫格子盘在 PDF / DOCX 里
   是表格，这里另画成格子图（同样的格位、同样的字段，不增删内容）。图上方印图名，下方印图例说明（与 PDF 图题同一份 figure_notes）。
-- 字体：用 PDF 选中的那一对中文字体（renderers._drawing_font_files，同一张候选表 `_PDF_FONT_CANDIDATES`）。本机没有可用的
+- 字体：用 PDF 选中的那一对中文字体（report_fonts._drawing_font_files，同一张候选表 `_PDF_FONT_CANDIDATES`）。本机没有可用的
   TrueType 中文字体 → `PngFontUnavailable`；字体缺图上要画的字 → 同样拒绝并列出缺的字。绝不画出方块字。
 - 尺寸：长边不超过 PNG_LONG_EDGE_MAX（Claude 标准档原生长边 1568 px，不被再缩放；也远低于多图请求的 3000 px 限制）。
 """
@@ -29,9 +29,9 @@ class PngFontUnavailable(Exception):
 
 
 def _fonts(script: str) -> dict[str, Any]:
-    from horosa_skill.reports import renderers
+    from horosa_skill.reports import report_fonts
 
-    fonts = renderers._drawing_font_files(script)
+    fonts = report_fonts._drawing_font_files(script)
     if fonts is None:
         raise PngFontUnavailable()
     return fonts

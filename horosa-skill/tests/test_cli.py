@@ -624,7 +624,7 @@ def test_friendly_payload_for_platform_unsupported_carries_the_dead_end_advice(t
     # v0.38.1 发布后抓到：这个分支读的是函数里不存在的名字 `details`（NameError）——Linux / Intel Mac 上
     # `client openclaw-setup` / `openclaw-check` 撞到 runtime.platform_unsupported 时，本该打印网关出路，
     # 实际是一段 traceback。守卫之二是 CI 的 verify_undefined_names（F821 基线 0）。
-    from horosa_skill.runtime.manager import _platform_dead_end_advice
+    from horosa_skill.runtime.hostinfo import _platform_dead_end_advice
 
     advice = _platform_dead_end_advice("linux-x64")
     exc = cli.RuntimeError("no payload for linux-x64", code="runtime.platform_unsupported", details=advice)

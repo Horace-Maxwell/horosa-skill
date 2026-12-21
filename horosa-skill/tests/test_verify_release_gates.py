@@ -25,9 +25,9 @@ wheel = _load("verify_wheel_contents")
 
 
 def test_limit_is_read_from_the_manager_constant() -> None:
-    from horosa_skill.runtime import manager
+    from horosa_skill.runtime import hostinfo
 
-    assert release.payload_longest_entry_limit() == manager.PAYLOAD_LONGEST_ENTRY_CHARS == 180
+    assert release.payload_longest_entry_limit() == hostinfo.PAYLOAD_LONGEST_ENTRY_CHARS == 180
 
 
 def test_the_measured_v0_38_0_payload_passes() -> None:

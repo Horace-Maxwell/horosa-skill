@@ -198,14 +198,14 @@ def _read_archive_text(path: Path, entry_name: str) -> str:
 # ② 常量 − darwin 归档实测 ≤ MAX_OVERESTIMATE_CHARS（高估 = doctor 把装得下的机器报成 ok:false）。
 # 常量按 darwin 载荷定义（Windows 树约短 7），所以 ② 只在给了 darwin 归档时执行；Windows 只做 ①。
 MAX_OVERESTIMATE_CHARS = 8
-_MANAGER_PY = Path(__file__).resolve().parents[1] / "src" / "horosa_skill" / "runtime" / "manager.py"
+_HOSTINFO_PY = Path(__file__).resolve().parents[1] / "src" / "horosa_skill" / "runtime" / "hostinfo.py"
 
 
-def payload_longest_entry_limit(manager_py: Path = _MANAGER_PY) -> int:
+def payload_longest_entry_limit(hostinfo_py: Path = _HOSTINFO_PY) -> int:
     """从源码正则读 PAYLOAD_LONGEST_ENTRY_CHARS（脚本可能在没装包的 python3 下跑：publish_release.sh）。"""
-    match = re.search(r"^PAYLOAD_LONGEST_ENTRY_CHARS\s*=\s*(\d+)", manager_py.read_text(encoding="utf-8"), re.M)
+    match = re.search(r"^PAYLOAD_LONGEST_ENTRY_CHARS\s*=\s*(\d+)", hostinfo_py.read_text(encoding="utf-8"), re.M)
     if not match:
-        raise SystemExit(f"PAYLOAD_LONGEST_ENTRY_CHARS not found in {manager_py}")
+        raise SystemExit(f"PAYLOAD_LONGEST_ENTRY_CHARS not found in {hostinfo_py}")
     return int(match.group(1))
 
 
@@ -231,7 +231,7 @@ def check_entry_lengths(
     if darwin is not None and limit - darwin[0] > max_overestimate:
         problems.append(
             f"darwin-arm64: PAYLOAD_LONGEST_ENTRY_CHARS={limit} over-estimates the measured {darwin[0]} by "
-            f"{limit - darwin[0]} chars (> {max_overestimate}); lower the constant in runtime/manager.py "
+            f"{limit - darwin[0]} chars (> {max_overestimate}); lower the constant in runtime/hostinfo.py "
             "so doctor stops reporting installable roots as too long"
         )
     return problems

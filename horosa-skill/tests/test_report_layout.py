@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from horosa_skill.reports import layout, renderers
+from horosa_skill.reports import docx_report, layout, markup, pdf_report, renderers
 from horosa_skill.reports.layout import Block, body_blocks
 
 
@@ -78,7 +78,8 @@ def test_both_renderers_print_exactly_what_the_blocks_say(tmp_path: Path, monkey
     """换掉块序列，两种格式的正文一起变：证明它们读的是同一串，不是各走各的。"""
     marker = [Block("part", "只在块里的部分", role="chart"), Block("heading", "只在块里的标题", role="ai_topic"), Block("body", body="只在块里的正文"),
               Block("section", "只在块里的章节", "章节正文", role="chart", cite="E7", in_part=True), Block("card", "只在块里的卡片", "卡片正文", role="amber"), Block("note", "只在块里的说明")]
-    monkeypatch.setattr(renderers, "body_blocks", lambda document, t: marker)
+    for module in (docx_report, pdf_report):
+        monkeypatch.setattr(module, "body_blocks", lambda document, t: marker)
     document = _doc(ai_report=AI)
 
     renderers.render_report(document, output_path=tmp_path / "r.docx", format_name="docx")
@@ -94,14 +95,15 @@ def test_both_renderers_print_exactly_what_the_blocks_say(tmp_path: Path, monkey
     assert (tmp_path / "r.pdf").read_bytes()[:5] == b"%PDF-"
 
     # PDF 的正文压在内容流里读不出字：块多三十倍，文件就要明显变大（各走各的骨架时大小不变）。
-    monkeypatch.setattr(renderers, "body_blocks", lambda document, t: marker * 30)
+    for module in (docx_report, pdf_report):
+        monkeypatch.setattr(module, "body_blocks", lambda document, t: marker * 30)
     renderers.render_report(document, output_path=tmp_path / "many.pdf", format_name="pdf")
     assert (tmp_path / "many.pdf").stat().st_size > (tmp_path / "r.pdf").stat().st_size * 1.5
 
 
 def test_no_renderer_walks_the_ai_report_itself() -> None:
     """骨架只有一份：渲染器里再出现这些字段，就是又开始各写各的。"""
-    source = Path(renderers.__file__).read_text(encoding="utf-8")
+    source = "".join(Path(module.__file__).read_text(encoding="utf-8") for module in (markup, docx_report, pdf_report))
     tree = ast.parse(source)
     walkers = [node.name for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in {"_render_docx", "_render_pdf"}]
     assert sorted(walkers) == ["_render_docx", "_render_pdf"]

@@ -193,7 +193,7 @@ def resolve_entry(entry: str) -> tuple[str, str]:
         return key, "用户指定"
     if key == "script":
         return key, "用户指定（Smart App Control 开着的 Windows 上可能被拦，见 --entry module）"
-    from horosa_skill.runtime.manager import smart_app_control_state
+    from horosa_skill.runtime.hostinfo import smart_app_control_state
 
     if smart_app_control_state() == "on":
         return "module", (

@@ -17,7 +17,8 @@ from horosa_skill.reports import output_path as output_paths
 from horosa_skill.reports import render_report
 from horosa_skill.reports.calendar_ics import CALENDAR_TOOLS, extract_calendar, render_ics
 from horosa_skill.reports.chart_png import PngFontUnavailable, render_figure_pngs
-from horosa_skill.reports.renderers import _labeler, write_artifact
+from horosa_skill.reports.markup import _labeler
+from horosa_skill.reports.renderers import write_artifact
 from horosa_skill.reports.technique_card import build_technique_report
 from horosa_skill.schemas.tools import (
     ReportFromToolInput,

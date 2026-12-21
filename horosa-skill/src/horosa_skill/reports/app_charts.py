@@ -457,7 +457,7 @@ def _symbol_chain() -> list[tuple[str, str, int, frozenset[int]]]:
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
 
-        from horosa_skill.reports.renderers import _PDF_GLYPH_FALLBACK_CANDIDATES, _load_ttf
+        from horosa_skill.reports.report_fonts import _PDF_GLYPH_FALLBACK_CANDIDATES, _load_ttf
 
         chain: list[tuple[str, str, int, frozenset[int]]] = []
         for index, path in enumerate(_PDF_GLYPH_FALLBACK_CANDIDATES["sc"]):
@@ -472,11 +472,11 @@ def _symbol_chain() -> list[tuple[str, str, int, frozenset[int]]]:
 
 
 def _charset(font_name: str) -> Any | None:
-    """正文字体画得出的码位（支持 `in`）。CID 回退字体按字符集合量（renderers._font_coverage）：此前一律 None = 不补字，
+    """正文字体画得出的码位（支持 `in`）。CID 回退字体按字符集合量（report_fonts._font_coverage）：此前一律 None = 不补字，
     图里的 ℞ 等符号在没有中文 TrueType 的机器上照样交给 CID 字体，印成方块。"""
     from reportlab.pdfbase import pdfmetrics
 
-    from horosa_skill.reports.renderers import _font_coverage
+    from horosa_skill.reports.report_fonts import _font_coverage
 
     try:
         return _font_coverage(pdfmetrics.getFont(font_name))

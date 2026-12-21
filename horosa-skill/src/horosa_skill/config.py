@@ -203,11 +203,11 @@ EMULATED_START_TIMEOUT_SECONDS = 120.0
 
 def _host_runs_emulated() -> bool:
     try:
-        from horosa_skill.runtime import manager as _manager
+        from horosa_skill.runtime import hostinfo
 
-        if _manager.arch_report().get("emulated") is True:
+        if hostinfo.arch_report().get("emulated") is True:
             return True
-        return _manager.host_platform_key() in _manager.PLATFORM_FALLBACKS
+        return hostinfo.host_platform_key() in hostinfo.PLATFORM_FALLBACKS
     except Exception:  # noqa: BLE001 - 探测失败就按原生算，绝不让配置加载失败
         return False
 
