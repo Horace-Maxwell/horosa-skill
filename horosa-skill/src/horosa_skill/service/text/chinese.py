@@ -761,6 +761,54 @@ def _jieqi_asc_ra_inert_reasons(one: dict[str, Any], su_fields: dict[str, Any]) 
     return set()
 
 
+_GAN, _ZHI = "甲乙丙丁戊己庚辛壬癸", "子丑寅卯辰巳午未申酉戌亥"
+_LUNAR_MONTH_RE = re.compile(r"(?:正|二|三|四|五|六|七|八|九|十|十一|十二|冬|腊)月")
+_LUNAR_DAY_RE = re.compile(r"初[一二三四五六七八九十]|十[一二三四五六七八九]|二十|廿[一二三四五六七八九]|三十")
+
+
+def _nongli_date_line(data: Any) -> str | None:
+    """「农历：二〇二五年（乙巳年）闰六月初八」（v0.57.1）。引擎算了农历月日（month / day / leap），以前正文没写，
+    用户问「今天农历几号」答不出。写法照黄历工具（农历：二〇二六年冬月十二）再带年干支。认不出的形状一律 None——
+    字段变了只会少一行，不会编出一个日期。"""
+    if not isinstance(data, dict):
+        return None
+    year, month, day, leap = (data.get(key) for key in ("year", "month", "day", "leap"))
+    if not all(isinstance(value, str) for value in (year, month, day)) or type(leap) is not bool:
+        return None
+    if len(year) != 2 or year[0] not in _GAN or year[1] not in _ZHI or not _LUNAR_MONTH_RE.fullmatch(month) or not _LUNAR_DAY_RE.fullmatch(day):
+        return None
+    # 农历年 = 这个公历年，或正月初一之前的上一年；用年干支认是哪一年。
+    number = ""
+    civil = re.match(r"(\d{4})-\d{2}-\d{2}$", str(data.get("date") or ""))
+    if civil and data.get("ad") == 1:
+        for candidate in (int(civil.group(1)), int(civil.group(1)) - 1):
+            if _GAN[(candidate - 4) % 10] + _ZHI[(candidate - 4) % 12] == year:
+                number = "".join("〇一二三四五六七八九"[int(digit)] for digit in str(candidate))
+                break
+    leap_mark = "闰" if leap else ""
+    return f"农历：{number}年（{year}年）{leap_mark}{month}{day}" if number else f"农历：{year}年{leap_mark}{month}{day}"
+
+
+def _nongli_date_lines(payload: dict[str, Any], response: Any) -> list[str]:
+    """农历行 + 换日说明。真太阳时跨了日期时（`civil_lunar`，见 enrich._attach_nongli_civil_date）按钟表日期写。"""
+    if not isinstance(response, dict) or response.get("nongli"):
+        return []
+    shifted = "civil_lunar" in response
+    source = response.get("civil_lunar") if shifted else response
+    line = _nongli_date_line(source)
+    if line is None:
+        return []
+    if shifted:
+        return [line, f"换日说明：农历日期按钟表日期 {source.get('date')}；真太阳时落在 {response.get('date')}，"
+                      "年月日时干支按真太阳时计。"]
+    if re.search(r"(?:^|\D)23:\d{2}", str(response.get("birth") or "")):
+        # after23NewDay 不传 = Java 缺省 1（23 点换日，见 NongliTimeInput）
+        late = payload.get("after23NewDay") in (None, True, 1, "1")
+        return [line, "换日说明：农历日期按零点换日（仍是当天）；日柱按 23 点换日，已是次日的日柱。" if late
+                else "换日说明：农历日期与日柱都按零点换日。"]
+    return [line]
+
+
 def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any]) -> str:
     lines = [
         f"日期：{payload.get('date', '—')} {payload.get('time', '—')}",
@@ -770,6 +818,8 @@ def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any
     # 审计 O-14：以前印「birth： / yearJieqi： / jiedelta：」原始键。
     for key, label in (("birth", "真太阳时"), ("nongli", "农历"), ("year", "农历年干支"), ("yearJieqi", "年柱（立春界）"),
                        ("monthGanZi", "月柱"), ("dayGanZi", "日柱"), ("time", "时柱"), ("jiedelta", "节气"), ("chef", "人元司令")):
+        if key == "year":
+            lines.extend(_nongli_date_lines(payload, response))
         value = response.get(key) if isinstance(response, dict) else None
         if value:
             lines.append(f"{label}：{value}")

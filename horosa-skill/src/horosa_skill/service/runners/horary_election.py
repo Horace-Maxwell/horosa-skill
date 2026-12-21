@@ -30,6 +30,34 @@ ELECTION_SCAN_LIMIT_DEFAULT = 5
 ELECTION_SCAN_TITLES = {"hours": "本日逐时择优（6:00–22:00）", "days": "未来 14 日同时刻择优"}
 
 
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _with_chart_latitude(chart: Any, payload: dict[str, Any]) -> Any:
+    """择时盘的恒星交映要十进制纬度（v0.57.1）。
+
+    vendored `election/modules.js` 的 paransModule 从 `chart.params.gpsLat` 取纬度，而 /chart 回显的 params 只有
+    `lat` / `lon`（webchartsrv 白名单；上游 Java /chart 也先摘掉 gpsLat 再算），于是给了地点也写「缺地理纬度，无法计算恒星交映」。
+    这里把本次起盘用的纬度补进 params：先取请求里的 gpsLat，没有再取盘面 `chart.geo.lat`；params 里已有就不动。"""
+    if not isinstance(chart, dict) or not isinstance(chart.get("params"), dict):
+        return chart
+    params = chart["params"]
+    if params.get("gpsLat") not in (None, ""):
+        return chart
+    geo = chart.get("chart", {}).get("geo") if isinstance(chart.get("chart"), dict) else None
+    lat = _number(payload.get("gpsLat"))
+    if lat is None and isinstance(geo, dict):
+        lat = _number(geo.get("lat"))
+    if lat is None or not -90 <= lat <= 90:
+        return chart
+    filled = {**params, "gpsLat": lat}
+    lon = _number(payload.get("gpsLon"))
+    if params.get("gpsLon") in (None, "") and lon is not None:
+        filled["gpsLon"] = lon
+    return {**chart, "params": filled}
+
+
 def _election_scan_candidates(base: str, mode: str) -> list[dict[str, Any]]:
     """hours = 同日 6..22 整点（label 'HH:00'）；days = 起点起 14 日同一时刻（民用历加天，label 'MM/DD HH:mm'）。"""
     m = _ELECTION_SCAN_BASE_RE.match(f"{base or ''}")
@@ -282,7 +310,7 @@ class HoraryElectionRunners:
         topic_id = js_base["topicId"]
         # 随盘容许度 orbs / orbScale 同卜卦：随 **payload 进择日盘的 /chart（上游 v3.14.0 buildChartParams）。本命盘 / 病始盘 /
         # 返照盘不带（上游 selectNatal / fetchCrisisBase / fetchReturnSet 的请求体没有这一对）。
-        response = self._call_remote("/chart", chart_payload)
+        response = _with_chart_latitude(self._call_remote("/chart", chart_payload), chart_payload)
         self._note_unused_orb_ids("election", payload, response)
         js_payload: dict[str, Any] = {"chart": response, **js_base}
         self._election_crisis(payload, js_payload)
@@ -403,7 +431,7 @@ class HoraryElectionRunners:
         for cand in cands:
             chart = None
             try:
-                rsp = self._call_remote("/chart", {**chart_payload, **self._election_moment_fields(cand["time"])})
+                rsp = _with_chart_latitude(self._call_remote("/chart", {**chart_payload, **self._election_moment_fields(cand["time"])}), chart_payload)
                 chart = rsp if isinstance(rsp, dict) and isinstance(rsp.get("chart"), dict) else None
             except ToolValidationError:
                 raise

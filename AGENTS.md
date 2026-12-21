@@ -1564,6 +1564,11 @@ A global stability pass hardened these; keep them true when you touch the releva
   含负向对照）。冷启确定性要专门测（刚起时并发同一请求、与进程内参照逐值比）；Windows 复验要比数值，不能只看没报错。
   离线探针必须带被测进程的真实环境变量——09-30 曾据不带环境的探针误判「星阙桌面端同中」，它的启动器设了 `SE_EPHE_PATH`，不受影响。
 
+- **农历日期按钟表日期、择时盘补纬度（v0.57.1-dev，有意偏离）。** `nongli_time` 正文写农历月日（`service/text/chinese.py::_nongli_date_lines`）；
+  真太阳时跨了日期就按直接时间再取一次，只取农历日期进 `civil_lunar`（`service/enrich.py::_attach_nongli_civil_date`），干支仍按真太阳时，
+  再取失败不写农历行（不拿真太阳时那天冒充）。择时单盘 / 扫描候选的 /chart 响应补 `params.gpsLat`（`runners/horary_election.py::_with_chart_latitude`）：
+  paransModule 读它，回显白名单里没有。re-vendor 时核对上游是否已在 /chart 回显或前端补上纬度、农历是否已写月日，补上了就撤掉这两处。
+
 ### 9.3.1 报告 · 盘图 · PDF（reports / figures）
 
 - **模块分层（v0.47.2-dev）。** `builder.py` 只管顺序与章节清单。`source.py` 读存档、出人读章节；`question.py` 拆用户问题；`default_report.py` 是确定性回填（机器写的，**只进机器 JSON**：人读版读 `human_*`，那里只有调用方自己写的）；`gates.py` 是质量闸（量调用方自己写的答案）；`search_index.py` 建大纲、纯文本、检索键；`template.py` 是给 AI 的模板；`layout.py` 定正文印什么、按什么顺序。依赖单向（`tests/test_report_modules.py`）：`source` / `question` / `search_index` 不依赖别的报告模块，闸碰不到 `default_report`。
