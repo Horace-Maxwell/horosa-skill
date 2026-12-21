@@ -789,6 +789,8 @@ class ToolsAPI:
             remote_input = {k: v for k, v in remote_input.items() if k not in CHART_DETAIL_ONLY_KEYS}
             response_data = self._call_remote(definition.endpoint, remote_input)
             response_data = self._attach_predictive_chart_context(tool_name, call.input_normalized, response_data)
+            if tool_name == "nongli_time":
+                response_data = self._attach_nongli_civil_date(call.input_normalized, remote_input, response_data)
         input_normalized = call.input_normalized
         response_data = self._attach_natal_extras(tool_name, response_data, input_normalized)
         response_data = self._attach_classical_derived(tool_name, response_data, input_normalized)

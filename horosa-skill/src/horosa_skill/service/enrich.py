@@ -100,6 +100,12 @@ _ZR_BASE_ALIASES = {
     "asc": "Asc", "ascendant": "Asc", "上升": "Asc", "mc": "MC", "天顶": "MC",
 }
 
+def _civil_ymd(value: Any) -> tuple[int, int, int] | None:
+    """「2026-02-17」/「2026/2/17」/「-500-03-01 …」→ (年, 月, 日)；认不出 → None。"""
+    match = re.match(r"^\s*(-?\d{1,6})[-/](\d{1,2})[-/](\d{1,2})", str(value or ""))
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3))) if match else None
+
+
 class EnrichMixin:
     def _apply_upstream_predictive_defaults(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         """F19：远端星运工具缺目标时刻/返照地时按上游缺省补齐（写回 input_normalized，回显即实算口径）。
@@ -1039,6 +1045,27 @@ class EnrichMixin:
                          "engine": "lunar-javascript"},
             )
         return parts
+
+    def _attach_nongli_civil_date(self, payload: dict[str, Any], remote_input: dict[str, Any], response_data: Any) -> Any:
+        """农历日期按用户给的钟表日期（v0.57.1）。
+
+        带地点按真太阳时（timeAlg=0）时，/nongli/time 的农历字段（year / month / day / leap）跟着真太阳时走：乌鲁木齐
+        2026-02-17 01:00 的真太阳时是前一天 22:36，引擎给的是「腊月廿九」，而用户那天是正月初一。真太阳时落到别的日期时，
+        按直接时间（timeAlg=1）再取一次，只取农历日期放进 `civil_lunar`；年月日时干支仍按真太阳时（不动原字段）。
+        再取失败或日期仍对不上：`civil_lunar` 为 None，正文不写农历行（不拿真太阳时那天的农历冒充）。"""
+        if not isinstance(response_data, dict):
+            return response_data
+        asked, got = _civil_ymd(payload.get("date")), _civil_ymd(response_data.get("date"))
+        if asked is None or got is None or asked == got:
+            return response_data
+        civil: dict[str, Any] | None = None
+        try:
+            again = self._call_remote("/nongli/time", {**remote_input, "timeAlg": 1})
+            if isinstance(again, dict) and _civil_ymd(again.get("date")) == asked:
+                civil = {key: again.get(key) for key in ("year", "month", "day", "leap", "ad", "date")}
+        except Exception as exc:  # noqa: BLE001 — 只影响农历行，盘本身照出
+            _degrade("nongli civil-date lookup failed: %s", exc)
+        return {**response_data, "civil_lunar": civil}
 
     def _attach_calendar_extras(self, tool_name: str, payload: dict[str, Any], response_data: dict[str, Any]) -> dict[str, Any]:
         """黄历页的三个子模块段块（老黄历 8 段 + 通书择日 + 日子馆 2 段）。
