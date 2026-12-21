@@ -10,7 +10,7 @@ from horosa_skill.errors import (
     bilingual,
 )
 from horosa_skill.service._common import _SIXYAO_DIZHI, _leading_year_of
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, require_js_snapshot
 from horosa_skill.service.options_cn import (
     _day_boundary_switches,
     _ken_datetime_parts,
@@ -534,12 +534,8 @@ class CnDivinationRunners:
         # 其余 19 个引擎判读设置（timingMethod/timingUnit/meaningSystem/reversalMode/…）：键集锚引擎 resolveSettings。
         if isinstance(payload.get("options"), dict):
             js_payload["options"] = payload.get("options")
-        try:
-            result = self.js_client.run("tarot", js_payload)
-        except ToolTransportError as exc:
-            _degrade("tarot JS engine failed: %s", exc)
-            result = {}
-        data = result.get("data") if isinstance(result, dict) and isinstance(result.get("data"), dict) else {}
+        result = self.js_client.run("tarot", js_payload)   # 整份结果都出自引擎：失败原样上抛，不回空牌阵
+        data = result.get("data") if isinstance(result.get("data"), dict) else {}
         if data.get("ok") is False:
             error = data.get("error") if isinstance(data.get("error"), dict) else {}
             code = {
@@ -555,12 +551,11 @@ class CnDivinationRunners:
                     code=code,
                     details={**(error.get("details") or {}), "engine_error": error.get("code")},
                 )
-            _degrade("tarot JS engine produced no reading: %s", error.get("message") or error)
-        snapshot_text = result.get("snapshot_text") if isinstance(result, dict) else ""
+        snapshot_text = require_js_snapshot("tarot", result.get("snapshot_text"), data.get("error"))
         ignored = list(data.get("params_ignored") or [])
         out: dict[str, Any] = {
-            "deck": (isinstance(result, dict) and result.get("deck")) or js_payload["deck"],
-            "spread": (isinstance(result, dict) and result.get("spread")) or js_payload.get("spread"),
+            "deck": result.get("deck") or js_payload["deck"],
+            "spread": result.get("spread") or js_payload.get("spread"),
             "seed": str(seed),
             "cast_method": cast_method,
             "cast": cast_record(cast_method, random=cast_method == "random",

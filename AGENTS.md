@@ -714,7 +714,9 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
    两个检查脚本（self_check.py / verify_geometry.py，第三方、不进仓）拉到 scratch 跑，但后者不认 16 px 高的中文遮罩——这一条靠 `bilingual_problems` 测试兜。
    社交预览图 `docs/assets/social-preview.png` 与真实盘图 `docs/assets/shot-*.png` 是位图：源在 `docs/assets/src/`（`social.html` 在 COUNT_DOCS 里，数一变改源再跑
    `sh docs/assets/src/render.sh` 重渲，并提醒维护者重新上传社交预览）。用 `gh api markdown` 核 README 渲染时用 `mode: markdown`——`gfm` 是评论模式，软换行变 `<br>`。
-9. **勿静默回退**：解析失败一律 raise 结构化错误，不许换默认值蒙混（`zone` 认不出 = `tool.invalid_zone`，曾回落 +08:00）；快照失败 log + `snapshot_error`，
+9. **正文整份出自 JS 引擎的技法不降级**：`js_engine.*` 原样上抛，空正文走 `service/_context.py::require_js_snapshot` 报 `tool.<技法>_engine_failed`
+   （v0.57.1：塔罗 / 择时曾回 ok=true + 一整份占位假报告）。`_degrade` 只给「盘还在、少一段」的附加段用。守卫 `tests/test_js_core_failure.py`。
+   **勿静默回退**：解析失败一律 raise 结构化错误，不许换默认值蒙混（`zone` 认不出 = `tool.invalid_zone`，曾回落 +08:00）；快照失败要报错或记降级，
    不许裸 `except: pass`。同族陷阱：`f"{response.get('x')}"` 键缺失时产出字面 `"None"`（6 字符真值串）——
    先判空再格式化，`f"{... or ''}"` 只有显式 `or ''` 才安全。
 10. **算源声明**：`contracts/technique_provenance.json` **只由** `scripts/gen_technique_provenance.py` 生成

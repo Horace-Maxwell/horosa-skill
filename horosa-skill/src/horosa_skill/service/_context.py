@@ -7,7 +7,7 @@ import logging
 from collections.abc import Iterator
 from typing import Any
 
-from horosa_skill.errors import bilingual
+from horosa_skill.errors import ToolTransportError, bilingual, tool_code
 
 logger = logging.getLogger("horosa_skill.service")  # 显式名：模块拆进子包后日志名不变
 
@@ -68,6 +68,21 @@ def _degrade(fmt: str, *args: Any, note: str | None = None) -> str:
     notes = _DEGRADE_NOTES.get()
     if notes is not None and text not in notes:
         notes.append(text)
+    return text
+
+
+def require_js_snapshot(tool: str, snapshot_text: Any, engine_error: Any = None) -> str:
+    """正文整份出自 JS 引擎的技法：空正文就是没算出来，一律报错。
+
+    放行的话导出层会给每段填「本次未返回…」的占位文字，看着像一份正常报告，还会存进记忆（AGENTS §5.9）。
+    引擎超时 / 起不来由 js_client 抛 `js_engine.*`，runner 不拦，原码自带重试与安装提示。"""
+    text = f"{snapshot_text or ''}".strip()
+    if not text:
+        raise ToolTransportError(
+            bilingual(f"{tool} 的本地 JS 引擎没有给出正文，这次没有结果。", f"The local JS engine returned no text for {tool}; there is no result."),
+            code=tool_code(tool, "engine_failed"),
+            details={"tool": tool, "engine_error": engine_error},
+        )
     return text
 
 

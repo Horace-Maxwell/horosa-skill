@@ -16,7 +16,7 @@ from horosa_skill.service._common import (
     _js_math_round,
     _to_slash_date,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, require_js_snapshot
 
 
 # 择日盘逐时 / 逐日择优的候选时刻：上游 v3.15.0 utils/aiTools/tools/scanElectionMoments.js electionScanCandidates 的逐式端口
@@ -176,34 +176,26 @@ class HoraryElectionRunners:
         # 值由 HoraryInput 的校验归一：空表 / 1 = 不发）——相位全览、成相、月亮的故事都读这张盘的相位。
         response = self._call_remote("/chart", chart_payload)
         self._note_unused_orb_ids("horary", payload, response)
-        snapshot_text, data, snapshot_error = "", {}, None
-        try:
-            js = self.js_client.run(
-                "horary",
-                {
-                    "chart": response,
-                    "category": category,
-                    "school": school,
-                    # 判读层覆写（第 4 层）：JS 侧按引擎自带词表 HORARY_PARAM_BY_KEY 过滤，认不出的键
-                    # 原样回执在 data.params_ignored（不静默吞）。顶层古典键 → 全局层（第 2 层）。
-                    "options": payload.get("options"),
-                    "params": params,
-                    # 定盘自评（上游页面左栏三勾选，HoraryMain.js:487-497）+ 问句/阵营（→ [定盘考量]）。
-                    **{k: payload[k] for k in ("sincerityConfirmed", "confirmYouthMatch", "isEventChart", "questionText", "castingCamp")
-                       if payload.get(k) is not None},
-                },
-            )
-            if isinstance(js, dict):
-                data = js.get("data") if isinstance(js.get("data"), dict) else {}
-                self._raise_invalid_divination_inputs("horary", data.get("invalid_inputs"))
-                snapshot_text = f"{js.get('snapshot_text') or ''}".strip()
-                # the JS engine resolves an unknown category back to 'general'; reflect that.
-                category = f"{js.get('category') or category}".strip() or category
-        except ToolValidationError:
-            raise
-        except Exception as exc:  # don't fail the chart, but don't hide the empty snapshot either
-            snapshot_error = str(exc)
-            _degrade("horary JS engine failed (category=%s): %s", category, exc)
+        js = self.js_client.run(
+            "horary",
+            {
+                "chart": response,
+                "category": category,
+                "school": school,
+                # 判读层覆写（第 4 层）：JS 侧按引擎自带词表 HORARY_PARAM_BY_KEY 过滤，认不出的键
+                # 原样回执在 data.params_ignored（不静默吞）。顶层古典键 → 全局层（第 2 层）。
+                "options": payload.get("options"),
+                "params": params,
+                # 定盘自评（上游页面左栏三勾选，HoraryMain.js:487-497）+ 问句/阵营（→ [定盘考量]）。
+                **{k: payload[k] for k in ("sincerityConfirmed", "confirmYouthMatch", "isEventChart", "questionText", "castingCamp")
+                   if payload.get(k) is not None},
+            },
+        )
+        data = js.get("data") if isinstance(js.get("data"), dict) else {}
+        self._raise_invalid_divination_inputs("horary", data.get("invalid_inputs"))
+        snapshot_text = require_js_snapshot("horary", js.get("snapshot_text"), data.get("error"))
+        # the JS engine resolves an unknown category back to 'general'; reflect that.
+        category = f"{js.get('category') or category}".strip() or category
         result = {
             "chart": response.get("chart"),
             "category": category,
@@ -215,8 +207,6 @@ class HoraryElectionRunners:
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="horary", snapshot_text=snapshot_text),
         }
-        if snapshot_error:
-            result["snapshot_error"] = snapshot_error
         return result
 
     _ELECTION_TOPIC_INPUTS = ("tradeSide", "talismanStar", "surgeryPart", "surgeryPartOpposite")
@@ -317,33 +307,25 @@ class HoraryElectionRunners:
         natal_returns: dict[str, Any] | None = None
         if natal_spec is not None:
             natal_returns = self._attach_election_natal(payload, natal_spec, js_payload, resolved=resolved)
-        snapshot_text, data, snapshot_error = "", {}, None
-        try:
-            js = self.js_client.run("election", js_payload)
-            if isinstance(js, dict):
-                data = js.get("data") if isinstance(js.get("data"), dict) else {}
-                self._raise_invalid_divination_inputs("election", data.get("invalid_inputs"))
-                snapshot_text = f"{js.get('snapshot_text') or ''}".strip()
-                # the JS engine resolves an unknown topicId back to 'marriage'; reflect that.
-                topic_id = f"{js.get('topicId') or topic_id}".strip() or topic_id
-                natal_echo = data.get("natal") if isinstance(data.get("natal"), dict) else None
-                if natal_spec is not None and natal_echo is not None and not natal_echo.get("integrated"):
-                    _degrade("election natal chart not integrated: %s", natal_echo.get("error"))
-                returns_echo = data.get("returns") if isinstance(data.get("returns"), dict) else None
-                for err in (returns_echo or {}).get("errors") or []:
-                    _degrade("election return chart facts failed: %s", err)
-                for err in data.get("extra_errors") or []:
-                    _degrade("election extra input failed: %s", err, note=f"择日：{err}")
-                for key in data.get("unused_inputs") or []:
-                    _degrade(
-                        "election: %s given but unused by topic %s", key, topic_id,
-                        note=f"择日：{key} 只作用于对应用事的规则包（买卖 trade / 护符 talisman / 手术 surgery；病始日 surgery·medication），本次用事 {topic_id} 不读它，未参与判读。",
-                    )
-        except ToolValidationError:
-            raise
-        except Exception as exc:  # don't fail the chart, but don't hide the empty snapshot either
-            snapshot_error = str(exc)
-            _degrade("election JS engine failed (topicId=%s): %s", topic_id, exc)
+        js = self.js_client.run("election", js_payload)
+        data = js.get("data") if isinstance(js.get("data"), dict) else {}
+        self._raise_invalid_divination_inputs("election", data.get("invalid_inputs"))
+        snapshot_text = require_js_snapshot("election", js.get("snapshot_text"), data.get("error"))
+        # the JS engine resolves an unknown topicId back to 'marriage'; reflect that.
+        topic_id = f"{js.get('topicId') or topic_id}".strip() or topic_id
+        natal_echo = data.get("natal") if isinstance(data.get("natal"), dict) else None
+        if natal_spec is not None and natal_echo is not None and not natal_echo.get("integrated"):
+            _degrade("election natal chart not integrated: %s", natal_echo.get("error"))
+        returns_echo = data.get("returns") if isinstance(data.get("returns"), dict) else None
+        for err in (returns_echo or {}).get("errors") or []:
+            _degrade("election return chart facts failed: %s", err)
+        for err in data.get("extra_errors") or []:
+            _degrade("election extra input failed: %s", err, note=f"择日：{err}")
+        for key in data.get("unused_inputs") or []:
+            _degrade(
+                "election: %s given but unused by topic %s", key, topic_id,
+                note=f"择日：{key} 只作用于对应用事的规则包（买卖 trade / 护符 talisman / 手术 surgery；病始日 surgery·medication），本次用事 {topic_id} 不读它，未参与判读。",
+            )
         result = {
             "chart": response.get("chart"),
             "topicId": topic_id,
@@ -354,8 +336,6 @@ class HoraryElectionRunners:
         }
         if natal_returns is not None:
             result["natalReturns"] = natal_returns
-        if snapshot_error:
-            result["snapshot_error"] = snapshot_error
         return result
 
     # ── 择日·逐时 / 逐日择优（上游 v3.15.0 scan_election_moments）────────────────────────────────────

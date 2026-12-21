@@ -14,7 +14,7 @@ from horosa_skill.auxlab_vocab import (
     ZODIAC_VERSION_LABELS,
     transform_request_fields,
 )
-from horosa_skill.errors import ToolValidationError, bilingual, tool_code
+from horosa_skill.errors import ToolTransportError, ToolValidationError, bilingual, tool_code
 
 # 这两页与上游无头路径 utils/aiAnalysisContext/derivedLabsHeadless.js 同形：
 #   请求体 = AstroExtraCommon.chartParams(本命盘)（tradition / predictive 恒 false）+ 本页设置；
@@ -108,6 +108,8 @@ class AuxLabRunners:
             )
         try:
             js = self.js_client.run("aux_labs", {"technique": "transformchart", "result": response, "settings": settings})
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失不是入参问题
         except Exception as exc:
             raise ToolValidationError(
                 bilingual(f"变换盘专属段排版失败：{exc}", f"transformchart: formatting the [变换盘] section failed: {exc}"),
@@ -202,6 +204,8 @@ class AuxLabRunners:
             )
         try:
             js = self.js_client.run("aux_labs", {"technique": "zodiacsystems", "result": response, "settings": {"version": version}})
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失不是入参问题
         except Exception as exc:
             raise ToolValidationError(
                 bilingual(f"黄道制专属段排版失败：{exc}", f"zodiacsystems: formatting the [黄道制] section failed: {exc}"),

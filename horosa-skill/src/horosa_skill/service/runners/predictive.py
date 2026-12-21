@@ -154,6 +154,8 @@ class PredictiveRunners:
         try:
             js = self.js_client.run("progextra", self._progextra_payload(technique, chart_obj, options, response))
             snapshot_text, moment_lines, js_error = self._progextra_unpack(technique, js)
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失：原码自带重试与安装提示，不改写成「没有时间线」
         except Exception as exc:
             _degrade("progextra JS engine failed (technique=%s): %s", technique, exc)
             snapshot_text, moment_lines, js_error = "", [], f"{exc}"
@@ -411,6 +413,8 @@ class PredictiveRunners:
         try:
             js = self.js_client.run("progextra", self._progextra_payload(technique, chart_obj, settings, response))
             snapshot_text, moment_lines, js_error = self._progextra_unpack(technique, js)
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失：原码自带重试与安装提示，不改写成「没有时间线」
         except Exception as exc:
             _degrade("progextra JS engine failed (technique=%s): %s", technique, exc)
             snapshot_text, moment_lines, js_error = "", [], f"{exc}"
