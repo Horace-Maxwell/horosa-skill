@@ -22,7 +22,7 @@ from horosa_skill.service._common import (
     _render_snapshot_text,
     _to_slash_date,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, attach_together
 from horosa_skill.service.text.astro_core import (
     _astro_msg,
     _round3,
@@ -259,10 +259,12 @@ class WesternRunners:
                 "/chart", {k: v for k, v in chart_payload.items() if v is not None and k not in _CHART_DETAIL_ONLY_KEYS}
             )
             if _is_astro_chart_payload(chart_response):
-                chart_response = self._attach_natal_extras("chart", chart_response, payload)
-                chart_response = self._attach_classical_analysis("chart", chart_payload, chart_response)
-                # [盘面细节]（上游 v3.14.0：locastro preset 同有此段，按本命盘参数算）。
-                chart_response = self._attach_chart_details("chart", chart_payload, chart_response)
+                chart_response = attach_together(chart_response, [
+                    lambda chart: self._attach_natal_extras("chart", chart, payload),
+                    lambda chart: self._attach_classical_analysis("chart", chart_payload, chart),
+                    # [盘面细节]（上游 v3.14.0：locastro preset 同有此段，按本命盘参数算）。
+                    lambda chart: self._attach_chart_details("chart", chart_payload, chart),
+                ])
                 chart_details = {k: chart_response[k] for k in ("chart_details", "settings_applied") if isinstance(chart_response.get(k), dict)}
                 chart_body = _build_astro_snapshot_text(chart_payload, chart_response)
         except Exception as exc:  # noqa: BLE001 — 盘面富化失败不许带崩地图段

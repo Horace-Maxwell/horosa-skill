@@ -658,10 +658,6 @@ _WUZHAO_CALC_DEFAULTS: dict[str, Any] = {
     "shifaVariant": "guayi", "qianThrows": [2, 2, 2, 2, 2, 2], "qianAuto": True,
     "zhaoNums": [3, 3, 3, 3, 3, 3], "xingshenMonth": "lunar", "mingZhi": "", "gender": "",
 }
-_WUZHAO_MODE_LABELS = {
-    "ganzhi": "干支起盘", "day": "日干起盘", "hour": "时干起盘", "minute": "分干起盘",
-    "tang": "唐代正法揲筮", "dunhuang": "敦煌校录揲筮", "qian": "以钱代筮", "zhushu": "直输五兆数",
-}
 
 
 def _append_replay_note(text: str, section_title: str, note: str) -> str:

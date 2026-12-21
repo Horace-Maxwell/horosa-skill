@@ -736,7 +736,6 @@ def test_eminence_predominator_options_reach_the_eminence_section(tmp_path: Path
 def test_guidance_vocab_matches_the_vendored_engine_tables() -> None:
     """options_keys 的手写词表（western_options_doc）逐键逐名对 vendored 引擎模块导出（node 直接 import）——上游改表这里先红。
     负向对照：旧代码无 western_options_doc 模块（导入即红）。"""
-    import subprocess
 
     from horosa_skill import western_options_doc as W
 

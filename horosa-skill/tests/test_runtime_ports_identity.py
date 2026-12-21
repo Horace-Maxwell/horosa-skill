@@ -11,7 +11,6 @@ import json
 import re
 import os
 import shutil
-import socket
 import subprocess
 import sys
 import threading
@@ -21,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from horosa_skill.runtime import pidlock, registry
-from horosa_skill.runtime.identity import EndpointIdentity, classify_endpoint
+from horosa_skill.runtime.identity import classify_endpoint
 from horosa_skill.runtime.ports import find_free_port, listener_pids, port_bindable
 from horosa_skill.runtime.procs import pid_alive, process_command
 

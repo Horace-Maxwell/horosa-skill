@@ -308,20 +308,6 @@ def glass(s: Svg, x: float, y: float, w: float, h: float, *, rx: float = 14, str
         s.add(f'<path d="M{n(x + rx)} {n(y + 0.8)}H{n(x + w - rx)}" stroke="#FFFFFF" stroke-opacity="{t["hi"]}" stroke-width="1"/>')
 
 
-def chip(s: Svg, x: float, y: float, label: str, *, size: float = 14, h: float = 32, color: str, pad: float = 15,
-         weight: int = 500, mono: bool = False, solid: bool = False) -> float:
-    """Draw a pill; return its width."""
-    t = s.t
-    w = tw(label, size, mono) + 2 * pad
-    if solid:
-        s.rect(x, y, w, h, rx=h / 2, fill="url(#ink)")
-    else:
-        s.rect(x, y, w, h, rx=h / 2, fill="url(#card)", stroke=t["line"])
-    s.text(x + w / 2, y + h / 2 + size * 0.36, label, size=size, fill=t["on"] if solid else color, weight=weight,
-           anchor="middle", family="mono" if mono else "sans")
-    return w
-
-
 def brand_mark(s: Svg, x: float, y: float, size: float) -> None:
     s.add(f'<image x="{n(x)}" y="{n(y)}" width="{n(size)}" height="{n(size)}" href="{icon_uri(96)}"/>')
 
@@ -332,17 +318,6 @@ def header(s: Svg, eyebrow: str, title: str, *, x: float = 48, y: float = 46) ->
     s.text(x + 54, y + 12, eyebrow, size=12, fill=t["gold"], weight=600, family="mono", spacing=3)
     s.text(x + 54, y + 40, title, size=24, fill=t["text"], weight=700)
     s.add(f'<path d="M{x} {n(y + 64)}H{s.w - 48}" stroke="url(#hair)" stroke-width="1"/>')
-
-
-def pulse(s: Svg, path: str, *, dur: float, begin: float = 0, color: str | None = None, r: float = 2.6) -> None:
-    """A spark that travels along `path` and fades in/out — the data-flow motif (SMIL; plays inside GitHub's <img>)."""
-    c = color or s.t["gold"]
-    s.add(
-        f'<circle r="{n(r)}" fill="{c}" filter="url(#spark)" opacity="0">'
-        f'<animateMotion dur="{n(dur)}s" begin="{n(begin)}s" repeatCount="indefinite" path="{path}"/>'
-        f'<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.8;1" dur="{n(dur)}s" begin="{n(begin)}s" repeatCount="indefinite"/>'
-        "</circle>"
-    )
 
 
 def stars(s: Svg, count: int, box: tuple[float, float, float, float], seed: int, *, max_op: float = 0.7) -> None:

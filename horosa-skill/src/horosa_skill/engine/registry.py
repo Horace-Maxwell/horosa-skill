@@ -32,7 +32,6 @@ from horosa_skill.schemas.tools import (
     GermanyInput,
     GuaMeiyiInput,
     GuaDescInput,
-    GuaNamesInput,
     BabylonInput,
     HuangliInput,
     TongshuInput,

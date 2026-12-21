@@ -24,5 +24,4 @@ def build() -> str:
 
 
 if __name__ == "__main__":
-    TARGET.write_text(build(), encoding="utf-8")
-    print(f"wrote {TARGET}")
+    TARGET.write_text(build(), encoding="utf-8", newline="\n")

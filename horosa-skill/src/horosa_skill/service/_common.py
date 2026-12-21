@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -268,11 +267,6 @@ def _chart_body_lon_speed(chart_response: Any, body: str) -> tuple[float | None,
     if isinstance(lon, bool) or not isinstance(lon, (int, float)):
         return None, obj.get("lonspeed")
     return float(lon), obj.get("lonspeed")
-
-
-def _fmt_moment(value: datetime) -> str:
-    """moment.format('YYYY-MM-DD HH:mm:ss')：年份补足四位（strftime 的 %Y 对 <1000 年不补零）。"""
-    return f"{value.year:04d}-{value.month:02d}-{value.day:02d} {value.hour:02d}:{value.minute:02d}:{value.second:02d}"
 
 
 def _js_math_round(value: float) -> int:

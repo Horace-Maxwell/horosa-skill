@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from horosa_skill.config import Settings

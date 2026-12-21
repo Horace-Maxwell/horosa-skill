@@ -19,7 +19,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
 from fakes import FakeClient
 
 from horosa_skill.config import Settings

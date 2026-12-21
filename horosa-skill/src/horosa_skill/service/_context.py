@@ -4,7 +4,8 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from horosa_skill.errors import ToolTransportError, bilingual, tool_code
@@ -69,6 +70,48 @@ def _degrade(fmt: str, *args: Any, note: str | None = None) -> str:
     if notes is not None and text not in notes:
         notes.append(text)
     return text
+
+
+# 一次调用最多同时等几件事：多为 node 子进程，再多只是互相抢核。
+PARALLEL_LIMIT = 4
+
+
+def in_parallel(tasks: Sequence[Callable[[], Any]]) -> list[Any]:
+    """同时做几件互不依赖的事（等 JS 引擎 / 后端），按任务次序回结果。
+
+    与逐个做的结果相同：每件事有自己的降级收集器，说明按任务次序并回；有几件失败时抛次序在前的那个。"""
+    if len(tasks) < 2:
+        return [task() for task in tasks]
+
+    def _start(task: Callable[[], Any]) -> tuple[Any, list[str], BaseException | None]:
+        notes: list[str] = []
+        _DEGRADE_NOTES.set(notes)   # 在复制出来的 context 里设，不影响别人
+        try:
+            return task(), notes, None
+        except BaseException as exc:  # noqa: BLE001 — 下面按任务次序原样抛出
+            return None, notes, exc
+
+    with ThreadPoolExecutor(max_workers=min(len(tasks), PARALLEL_LIMIT)) as pool:
+        done = [future.result() for future in [pool.submit(contextvars.copy_context().run, _start, task) for task in tasks]]
+    parent = _DEGRADE_NOTES.get()
+    results = []
+    for result, notes, error in done:
+        if parent is not None:
+            parent.extend(note for note in notes if note not in parent)
+        if error is not None:
+            raise error
+        results.append(result)
+    return results
+
+
+def attach_together(base: Any, steps: Sequence[Callable[[Any], Any]]) -> Any:
+    """几个「读同一张盘、各加各的键」的富化步骤同时跑；加的键按步骤次序并进一份新字典。步骤之间不许互读对方加的键。"""
+    merged = base
+    for out in in_parallel([lambda step=step: step(base) for step in steps]):
+        added = {key: value for key, value in out.items() if key not in base or value is not base[key]} if out is not base else {}
+        if added:
+            merged = {**merged, **added}
+    return merged
 
 
 def require_js_snapshot(tool: str, snapshot_text: Any, engine_error: Any = None) -> str:

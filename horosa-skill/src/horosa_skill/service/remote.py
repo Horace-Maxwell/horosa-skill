@@ -1,7 +1,6 @@
 """远端调用层（RemoteMixin）：_call_remote、Java 冷却与错误、HTTP 200 里的失败信封识别。"""
 from __future__ import annotations
 
-import os
 import time
 from typing import Any
 

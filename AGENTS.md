@@ -526,6 +526,16 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 `ywastro_paths.json` 的字形路径（字体换了重跑 `uv run --with fonttools python scripts/gen_mcp_app_glyph_paths.py`）；宿主消息形状照 ext-apps 规范原文
 （`ui/message` 的 content 是单个对象）；繁体输出时盘面与查看器名表随 `output_script` 转写（`card_html(script)` / `build_card(…, script)`）。带 UI 的改动要在浏览器里真画一遍（面板加载不了 iframe：直接开页面、`window.postMessage` 喂 tool-result）。
 
+### 4.4.1 启动与出盘速度（v0.57.1-dev）
+
+🔴 **工具注册与字段表（v0.57.1-dev）。** 各工具的入参字段说明随包预生成（`data/mcp_fields.json`），`surfaces/mcp_register.py` 直接拿它登记，启动时不再逐个工具建一遍
+输入模型（模型用到才建：`schemas/tools/base.py` 的 `defer_build`）。**改了 `schemas/tools/` 里任何字段、描述或缺省，跑 `uv run python scripts/gen_mcp_fields.py`**；
+忘了跑不会给出旧说明（对不上的模型当场现算，只是启动变慢），`tests/test_mcp_fields.py` 会红。
+
+🔴 **互不依赖的步骤一起跑（v0.57.1-dev，`service/_context.py` 的 `in_parallel` / `attach_together`）。** 每次 JS 引擎调用是一个新的 node 进程，几段富化排队等就是几倍的时间。
+只读同一张盘、各加各的键的步骤交给它：键与 `warnings` 仍按步骤次序，失败抛次序在前的那个，与逐个跑逐字相同。步骤要读前一步加的键就不能放进去。
+**不要改成常驻复用一个 node 进程**：vendored 引擎有页面级状态（localStorage 垫片、globalThis 缓存），上一次调用会悄悄改变下一次的结果。
+
 ### 4.5 输出文字：简体（缺省）/ 繁体（v0.42.0，`src/horosa_skill/textscript/`）——**以后加东西必须同步**
 
 **古籍档（v0.47.0 / v0.47.1）**：玄史「原文」区段走上游 toHantClassic（范 / 里缺省保留原字，只在整词表里作 範 / 裡）；span 必须覆盖**多行**原文

@@ -135,7 +135,6 @@ def _measured_compute(response_data: dict[str, Any]) -> dict[str, Any]:
 # 纯确认类（「技法设置是否沿用默认」）没有对应的键，不列。闸门不拦的问题（NON_BLOCKING：只筛输出 / 只作标注）不算改结果。
 _MOMENT_KEYS = frozenset({"date", "time", "zone", "lat", "lon", "gpsLat", "gpsLon", "place", "location", "datetime"})
 SOURCE_TEXT = {"user": "用户给定", "profile": "命主档案", "place": "按地点推得", "default": "缺省"}
-SOURCE_TEXT_EN = {"user": "given by the user", "profile": "from the saved profile", "place": "derived from the place", "default": "default"}
 _UNSENT = "未下发，引擎按自己的缺省算"
 # 指引表里没有中文问题文字可取的键（只出现在 safe_defaults）：给读者的叫法。
 _EXTRA_LABELS = {

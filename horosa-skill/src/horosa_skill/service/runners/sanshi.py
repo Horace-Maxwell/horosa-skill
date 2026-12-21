@@ -11,9 +11,8 @@ from horosa_skill.errors import (
     ToolValidationError,
     bilingual,
     engine_tool_code,
-    tool_code,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, in_parallel
 from horosa_skill.service.envelope import _build_compact_subresult_contract
 from horosa_skill.service.options_cn import (
     _day_boundary_switches,
@@ -653,23 +652,17 @@ class SanshiRunners:
             )
         is_diurnal = astro_chart.get("isDiurnal")
 
-        qimen_result = self.run_tool(
-            "qimen",
-            {
-                **shared,
-                "options": qimen_options,
-                "nongli": nongli,
-                "context": {"displaySolarTime": display_solar, "isDiurnal": is_diurnal},
-            },
-            save_result=False,
-            gate="checked",
-        )
-        taiyi_result = self.run_tool(
-            "taiyi",
-            {**shared, "options": taiyi_options, "nongli": nongli},
-            save_result=False,
-            gate="checked",
-        )
+        qimen_payload = {
+            **shared,
+            "options": qimen_options,
+            "nongli": nongli,
+            "context": {"displaySolarTime": display_solar, "isDiurnal": is_diurnal},
+        }
+        taiyi_payload = {**shared, "options": taiyi_options, "nongli": nongli}
+        qimen_result, taiyi_result = in_parallel([
+            lambda: self.run_tool("qimen", qimen_payload, save_result=False, gate="checked"),
+            lambda: self.run_tool("taiyi", taiyi_payload, save_result=False, gate="checked"),
+        ])
         # 口径参数认不出（*_invalid_option）是调用方输入错误，不是引擎故障：直接报错，不出残盘。
         for _res in (qimen_result, taiyi_result):
             _err_info = _res.error

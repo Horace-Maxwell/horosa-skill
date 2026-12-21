@@ -539,7 +539,6 @@ def test_sixyao_time_based_gua_varies_with_time_and_is_deterministic() -> None:
     # buildTimeGua（GuaZhanMain.js:74-98，年支序 + 农历月数 + 农历日数 + 时柱支序）：不同时间不同卦、恰一动爻、
     # 同输入确定一致、不再是写死的既济→益。（sync311 wave 3：Python 手写式 _time_based_gua_lines 已删——它取
     # 月/日地支序 + 钟表时辰，与上游起出不同的卦；本条改钉 JS 真函数，值级对拍见 test_sync311_divination_w3.py。）
-    import subprocess
 
     from horosa_skill.service import _derive_changed_gua_code, _derive_gua_code
 
@@ -1190,7 +1189,7 @@ def test_germany_uranian_snapshot_has_full_sections(tmp_path) -> None:
 
 def test_uranian_dial_math_matches_upstream() -> None:
     # 移植自 星阙 utils/uranianDial.js 的纯函数校验。
-    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures, _dial_sep
+    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures
 
     assert abs(_dial_antiscion(15.0) - 165.0) < 1e-9  # 15°白羊 回照 → 165
     assert abs(_dial_mid(10.0, 20.0) - 15.0) < 1e-9

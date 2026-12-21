@@ -19,13 +19,6 @@ class JevConfigError(JevError):
         super().__init__(message, code="jev.config", details=details)
 
 
-class JevUnavailable(JevError):
-    """本次不可用（面未开 / 熔断中 / 回放缺记录）——不是故障，是策略。"""
-
-    def __init__(self, message: str, *, code: str = "jev.unavailable", details: dict | None = None) -> None:
-        super().__init__(message, code=code, details=details)
-
-
 class JevRequestError(JevError):
     """4xx 且不可重试（400/404/422）。"""
 

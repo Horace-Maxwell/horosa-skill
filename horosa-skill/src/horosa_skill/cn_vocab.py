@@ -197,18 +197,6 @@ def parse_int_in_range(field_name: str, low: int, high: int) -> Any:
     return parse
 
 
-def parse_switch(field_name: str) -> Any:
-    """布尔开关（true/false、1/0、是/否）。以前 `bool(value)` 把字符串 "false" 读成真。"""
-    vocabulary = V(field_name, {1: ("true", "on", "yes", "是"), 0: ("false", "off", "no", "否")}, labels={1: "true", 0: "false"})
-
-    def parse(value: Any) -> Parsed:
-        if isinstance(value, bool):
-            return Parsed(value)
-        return Parsed(bool(vocabulary.parse(value).value))
-
-    return parse
-
-
 def cn_field_validator(tool: str, *fields: str) -> Any:
     """schema 类体里一行挂上：`_vocab = cn_field_validator("heluo", "ziShuMode", …)`（pydantic BeforeValidator，词表在本模块）。"""
     from pydantic import field_validator

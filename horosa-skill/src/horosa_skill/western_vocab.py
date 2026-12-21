@@ -527,7 +527,3 @@ def parse_harmonic(value: Any) -> Parsed:
         expected_zh=f"{HARMONIC_MIN}–{HARMONIC_MAX} 的整数（星阙缺省 9）", expected_en=f"a whole number {HARMONIC_MIN}–{HARMONIC_MAX} (Horosa default 9)",
         example=9,
     )
-
-
-def vocabulary_table(vocabularies: Mapping[str, Vocabulary]) -> dict[str, list[dict[str, Any]]]:
-    return {name: vocab.accepted for name, vocab in vocabularies.items()}

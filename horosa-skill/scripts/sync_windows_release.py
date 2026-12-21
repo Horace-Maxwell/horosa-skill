@@ -114,10 +114,6 @@ def release_asset_details(tag: str) -> dict[str, dict]:
     return details
 
 
-def release_assets(tag: str) -> list[str]:
-    return list(release_asset_details(tag))
-
-
 def fetch_sums(tag: str) -> str | None:
     """The release's SHA256SUMS.txt (draft or public), None when absent."""
     try:
@@ -437,7 +433,7 @@ def main(argv: list[str]) -> int:
 
     if not args.upload:
         print("\n[stop] safe mode: not uploading. Re-run with --upload to publish to the release:")
-        print(f"       python horosa-skill/scripts/sync_windows_release.py --upload")
+        print("       python horosa-skill/scripts/sync_windows_release.py --upload")
         return 0
 
     print("\n[upload] uploading win zip + dual manifest + SHA256SUMS to the release (--clobber)…")

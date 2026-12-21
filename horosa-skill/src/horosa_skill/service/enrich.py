@@ -30,7 +30,7 @@ from horosa_skill.service._common import (
     _is_astro_chart_payload,
     _require_option,
 )
-from horosa_skill.service._context import _degrade, logger
+from horosa_skill.service._context import _degrade, attach_together, in_parallel, logger
 from horosa_skill.service.export import TOOL_EXPORT_TECHNIQUE_MAP
 from horosa_skill.service.text.astro_core import (
     _build_house_cusp_lines,
@@ -588,9 +588,7 @@ class EnrichMixin:
             return response_data
         # [埃及历] 只吃本盘（上游 astroAiSnapshot.js:1731 buildEgyptSectionLines(chartObj, …)，与 /astroextra/analysis 无关）：
         # 先于、且独立于 analysis 拉取挂上——analysis 缺参 / 失败只少 [古典格局]，不再连带 [埃及历]。
-        egypt = self._build_egypt_section(response_data, payload)
-        if egypt:
-            response_data = {**response_data, "_egyptSection": egypt}
+        response_data = self._attach_egypt(response_data, payload)
         if tool_name not in self._CLASSICAL_ANALYSIS_TOOLS:
             return response_data
         # 重置盘：[古典格局] 按重置后的地点算（上游 v3.14.0 AstroRelocationLab.relocClassicalBody = { _v, ...relocParams, 恒星轨 }）。
@@ -910,38 +908,31 @@ class EnrichMixin:
         enriched["_relativeAshtakoota"] = result
         return enriched
 
-    def _enrich_embedded_astro_chart(self, chart_wrap: dict[str, Any]) -> dict[str, Any]:
+    def _attach_egypt(self, chart: dict[str, Any], payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        egypt = self._build_egypt_section(chart, payload)
+        return {**chart, "_egyptSection": egypt} if egypt else chart
+
+    def _enrich_embedded_astro_charts(self, charts: dict[str, Any]) -> dict[str, Any]:
         """嵌入整盘（relative 比较盘 A/B、jieqi 分至盘）的富化 = 上游 buildAstroSnapshotContent 对任意盘本地算的几段：
         12分度 / 主宰星链链行 / 寿命格局（JS astroextra）+ 埃及历（JS egypt_section，只吃本盘，与主盘同口径）。
         失败只是对应段不出（`_degrade` 进 warnings），
-        [主宰星链] 尾部整宫制宫主表与 [分宫制宫神星表] 是纯 Python，照出。
+        [主宰星链] 尾部整宫制宫主表与 [分宫制宫神星表] 是纯 Python，照出。不是星盘的项原样留着。
         """
-        if not isinstance(chart_wrap, dict) or not _is_astro_chart_payload(chart_wrap):
-            return chart_wrap
-        enriched = self._attach_natal_extras("chart", chart_wrap)
-        egypt = self._build_egypt_section(enriched)
-        if egypt:
-            enriched = dict(enriched)
-            enriched["_egyptSection"] = egypt
-        return enriched
+        steps = [lambda chart: self._attach_natal_extras("chart", chart), self._attach_egypt]
+        names = [name for name, chart in charts.items() if isinstance(chart, dict) and _is_astro_chart_payload(chart)]
+        enriched = in_parallel([lambda chart=charts[name]: attach_together(chart, steps) for name in names])
+        return {**charts, **dict(zip(names, enriched))}
 
     def _attach_relative_comp_charts(self, tool_name: str, input_normalized: dict[str, Any], response_data: dict[str, Any]) -> dict[str, Any]:
-        """合盘各页签嵌入的无头整盘富化（12分度/主宰星链链行/寿命格局/埃及历，见 `_enrich_embedded_astro_chart`）：
+        """合盘各页签嵌入的无头整盘富化（12分度/主宰星链链行/寿命格局/埃及历，见 `_enrich_embedded_astro_charts`）：
         比较盘/影响盘/马克斯盘 = inner/outer 两盘（[比较盘-星盘A/B]、[影响图盘-星盘A/B]）；组合盘/时空中点盘 = 响应盘本身
         （[合成图盘]/[时空中点·合成图盘]）。上游这几段都是 buildAstroSnapshotContent 全口径（AstroRelative.js:168-206）。"""
         if tool_name != "relative" or not isinstance(response_data, dict):
             return response_data
         tab = _RELATIVE_TAB_BY_CODE.get(f"{input_normalized.get('relative', 0)}", "Comp")
         if tab in ("Composite", "TimeSpace"):
-            return self._enrich_embedded_astro_chart(response_data) if _is_astro_chart_payload(response_data) else response_data
-        enriched = response_data
-        for key in ("inner", "outer"):
-            chart = response_data.get(key)
-            if isinstance(chart, dict) and _is_astro_chart_payload(chart):
-                if enriched is response_data:
-                    enriched = dict(response_data)
-                enriched[key] = self._enrich_embedded_astro_chart(chart)
-        return enriched
+            return self._enrich_embedded_astro_charts({"chart": response_data})["chart"]
+        return {**response_data, **self._enrich_embedded_astro_charts({key: response_data[key] for key in ("inner", "outer") if key in response_data})}
 
     # 上游页面种子请求的参数面（JieQiChartsMain.genParams(false) → Java JieQiController.getYearParams 白名单）：
     # 不带 jieqis（= 全年 24 节气）、不带 seedOnly（= 走 setupBazi 逐节气补四柱）。
@@ -955,7 +946,7 @@ class EnrichMixin:
         ① [二十四节气]：全年 24 节气交节时刻 + 四柱。上游页面的种子请求打的是 **Java** `/jieqi/year`（无 jieqis），
            Java 层 `JieQiController.setupBazi` 给每个节气补 `bazi.fourColumns`；本仓工具主调用走 Python 同名路由
            （只回所请求的分至四项、无四柱），故另发一次 Java 种子请求。Java 不可用 → 本段不出 + warnings（条件段双登记）。
-        ② 分至盘嵌入整盘的 JS 富化（12分度/主宰星链链行/寿命格局/埃及历，见 `_enrich_embedded_astro_chart`）。
+        ② 分至盘嵌入整盘的 JS 富化（12分度/主宰星链链行/寿命格局/埃及历，见 `_enrich_embedded_astro_charts`）。
         """
         if tool_name != "jieqi_year" or not isinstance(response_data, dict):
             return response_data
@@ -974,10 +965,7 @@ class EnrichMixin:
         charts = response_data.get("charts")
         if isinstance(charts, dict):
             charts = self._jieqi_sidereal_recharts(input_normalized, charts)
-            enriched["charts"] = {
-                title: self._enrich_embedded_astro_chart(chart) if isinstance(chart, dict) else chart
-                for title, chart in charts.items()
-            }
+            enriched["charts"] = self._enrich_embedded_astro_charts(charts)
         return enriched
 
     def _jieqi_sidereal_recharts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:

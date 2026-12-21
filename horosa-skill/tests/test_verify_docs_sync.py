@@ -239,7 +239,6 @@ _ROWS = "| 平台 | 离线 runtime | 说明 |\n| :-- | :-- | :-- |\n| macOS arm6
 
 
 def test_platform_table_row_missing_for_a_contracted_platform_is_caught(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import json  # noqa: F811 - local import keeps the helper self-contained
 
     assert _platform_table_errors(tmp_path, monkeypatch, _ROWS) == []
     without_arm = _ROWS.replace("| Windows ARM（骁龙本） | ✅ |  |\n", "")

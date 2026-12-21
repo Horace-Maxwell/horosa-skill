@@ -33,7 +33,6 @@ _BODY_LABELS = {
     "Sun": "日", "Moon": "月", "Mercury": "水", "Venus": "金", "Mars": "火", "Jupiter": "木", "Saturn": "土",
     "Uranus": "天", "Neptune": "海", "Pluto": "冥", "North Node": "北交", "South Node": "南交",
 }
-_NODES = frozenset({"North Node", "South Node"})
 _LINE_ASPECTS = frozenset({60, 90, 120, 180})
 # 推运 / 返照类：dirChart 是本次要看的盘，natalChart 是本命；有 dirChart 就两张都画。
 _WHEEL_PATHS = (

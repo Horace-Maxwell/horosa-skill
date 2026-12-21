@@ -43,8 +43,10 @@ from horosa_skill.service._context import (
     _memory_save_failed,
     _run_query_scope,
     _run_tool_scope,
+    attach_together,
     without_presentation_keys,
 )
+from horosa_skill.service._common import _is_astro_chart_payload
 from horosa_skill.reports.technique_card import annotate_setting_sources
 from horosa_skill.zeri_conditions import NEGATE_RULE, echo_summary_line, zeri_tools
 from horosa_skill.western_vocab import CHART_DETAIL_ONLY_KEYS
@@ -82,7 +84,6 @@ def _redact_knowledge_text(envelope: dict[str, Any]) -> dict[str, Any]:
 # 结果随性别而变的技法：没有性别不起盘（v0.50.0，tool.missing_gender），旧行为是悄悄按男命排。名单只有一份，与澄清闸的
 # 「事实」同源（agent_guidance.questions.GENDER_FACT_TOOLS，1 / 0 两种性别逐行实测）——合并深审两批时曾是两份：入口 12 个、
 # 闸门 17 个，正传 / 北极 / 南极 / 紫微择日缺性别时 CLI 与直调照样按男排（实测这四个的大运 / 条文 / 命局随性别变）。
-from horosa_skill.agent_guidance.questions import GENDER_FACT_TOOLS as GENDER_DEPENDENT_TOOLS  # noqa: E402
 from horosa_skill.agent_guidance.questions import gender_required, place_fields_required  # noqa: E402
 
 
@@ -792,10 +793,13 @@ class ToolsAPI:
             if tool_name == "nongli_time":
                 response_data = self._attach_nongli_civil_date(call.input_normalized, remote_input, response_data)
         input_normalized = call.input_normalized
-        response_data = self._attach_natal_extras(tool_name, response_data, input_normalized)
-        response_data = self._attach_classical_derived(tool_name, response_data, input_normalized)
-        response_data = self._attach_classical_analysis(tool_name, input_normalized, response_data)
-        response_data = self._attach_chart_details(tool_name, input_normalized, response_data)
+        if _is_astro_chart_payload(response_data):
+            response_data = attach_together(response_data, [
+                lambda chart: self._attach_natal_extras(tool_name, chart, input_normalized),
+                lambda chart: self._attach_classical_derived(tool_name, chart, input_normalized),
+                lambda chart: self._attach_classical_analysis(tool_name, input_normalized, chart),
+                lambda chart: self._attach_chart_details(tool_name, input_normalized, chart),
+            ])
         response_data = self._attach_jyotish_sections(tool_name, response_data, input_normalized)
         response_data = self._attach_india_extra_vargas(tool_name, input_normalized, response_data)
         response_data = self._attach_calendar_extras(tool_name, input_normalized, response_data)

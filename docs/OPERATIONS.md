@@ -199,6 +199,7 @@ v0.38.0 起 attestation 由 `release-runtime.yml` 的 `assemble` job 对两份�
 | --- | --- | --- |
 | 踩坑 / 修 bug | LESSONS 原文 + 索引行；AGENTS 蒸馏；CHANGELOG；守卫 | `verify_docs_sync.py::check_lessons_distilled` |
 | 新增 / 删除一份指导性文档 | `docs/DOC_MAP.md` 加/删行 | `check_doc_map` |
+| 改技法输入模型（`schemas/tools/` 的字段 / 描述 / 缺省） | `uv run python scripts/gen_mcp_fields.py` | `tests/test_mcp_fields.py` |
 | 改 30 秒摘要（薄镜像内容） | 改 `horosa-skill/scripts/gen_agent_mirrors.py` 模板 → `python scripts/gen_agent_mirrors.py` | `check_agent_mirrors_generated` |
 | 任何第三方事实变了（客户端路径 / 超时 / 预算 / SDK / CI 运行时） | `horosa-skill/contracts/third_party_facts.json`：改 `fact`、更新 `verified_on`、修 `affects` 里的代码与文档 | `check_third_party_facts`（CI 警告）+ `.github/workflows/docs-currency.yml`（每周一严格，开 issue） |
 | 发版 | `python scripts/bump_version.py X.Y.Z` → `uv lock` → `verify_docs_sync.py` | `check_versions` / `bump_version.py --check` |

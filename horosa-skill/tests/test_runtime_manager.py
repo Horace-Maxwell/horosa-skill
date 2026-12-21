@@ -491,7 +491,6 @@ def test_install_runtime_from_manifest_file_url(tmp_path: Path) -> None:
 
 def _install_fake_spawn(manager, *, returncode=0, output: str = "", pid=4242, on_spawn=None):
     """替掉真启动器。`on_spawn` 让用例在「启动器已起」这一刻翻转自己的服务状态。"""
-    from pathlib import Path as _Path
 
     class _FakeProc:
         def __init__(self):
@@ -2276,7 +2275,6 @@ def test_install_from_a_local_archive_records_no_download(tmp_path: Path, monkey
 
 def test_stop_is_refused_while_another_client_is_attached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """R14：别的 MCP 客户端还挂着 → `runtime stop` 拒绝；`--force` / `ignore_clients`（restart、升级换目录）才停；死掉的登记不拦。"""
-    import sys
 
     from horosa_skill.runtime import registry
 

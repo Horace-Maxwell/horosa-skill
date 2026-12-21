@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 from node_esm import run_node_esm
-from test_fix314_zeri_values import CORE_JS, TOOLS, _WINDOW, _service, _tree, requires_node
+from test_fix314_zeri_values import CORE_JS, TOOLS, _WINDOW, _service, requires_node
 
 
 @requires_node

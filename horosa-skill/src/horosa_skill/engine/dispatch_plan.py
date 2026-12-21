@@ -516,11 +516,6 @@ def plan_all(tools: list[str], inputs: PlanInputs) -> tuple[list[ToolPlan], list
     return plans, warnings
 
 
-def extra_request_settings(payload: dict[str, Any], model_fields: set[str]) -> dict[str, Any]:
-    """请求顶层除 dispatch 自己的键以外的设置（如直接写在顶层的 zodiacal / hsys）——与 preferences 同等对待。"""
-    return {key: value for key, value in payload.items() if key not in model_fields and key not in _DISPATCH_KEYS}
-
-
 def missing_facts_recovery(plans: list[ToolPlan], *, operation: str = "horosa_dispatch") -> dict[str, Any] | None:
     """所有规划里缺的事实 → 一份 agent_recovery（双语，逐条点名缺什么、放在哪个键）。没缺 → None。"""
     items: list[dict[str, Any]] = []

@@ -4,7 +4,6 @@ from __future__ import annotations
 from datetime import timezone
 from typing import Any
 
-from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.exports.contract import (  # noqa: F401 - 这里是这几个名字的历史出处
     _EXPORT_TECHNIQUE_OVERRIDES,
     TOOL_EXPORT_TECHNIQUE_MAP,

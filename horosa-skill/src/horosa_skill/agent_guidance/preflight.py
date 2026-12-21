@@ -169,14 +169,6 @@ def _default_phrase(item: dict[str, Any]) -> str:
     return "" if head in ("", "星阙默认", "星阙缺省", "默认", "缺省") else head   # 只说了「默认」的条目不念（如 byLon）
 
 
-def _filter_provided_questions(ask_if_missing: list[dict[str, Any]], payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """兼容旧调用点：按载荷过滤（不分技法覆盖）。新代码用 open_questions。"""
-    return [
-        item for item in ask_if_missing
-        if not isinstance(item, dict) or not gate_questions.answered("", item, payload)
-    ]
-
-
 def _block(tool_name: str, ask_if_missing: list[dict[str, Any]], safe_defaults: list[dict[str, Any]],
            do_not_assume: list[str], *, reason: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     result = {

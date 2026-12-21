@@ -8,7 +8,7 @@ from typing import Any
 
 import typer
 
-from horosa_skill.client_config.merge import _commit_config, _write_json_file
+from horosa_skill.client_config.merge import _commit_config
 from horosa_skill.client_tools import (
     isolated_data_dir,
     isolated_runtime_ports,

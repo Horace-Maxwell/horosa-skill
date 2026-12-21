@@ -51,10 +51,6 @@ def is_wide(ch: str) -> bool:
     return unicodedata.east_asian_width(ch) in ("W", "F")
 
 
-def has_cjk(s: str) -> bool:
-    return any(is_wide(ch) for ch in s)
-
-
 def text_width(s: str, size: float, *, mono: bool = False, spacing_em: float = 0.0) -> float:
     """diagram-design's width budget: a wide / full-width char costs 1em, anything else 0.60em sans / 0.62em mono."""
     adv = 0.62 if mono else 0.60

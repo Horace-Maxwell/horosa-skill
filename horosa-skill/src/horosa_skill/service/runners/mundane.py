@@ -16,7 +16,7 @@ from horosa_skill.service._common import (
     _shift_moment,
     _solunar_body_lon,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, attach_together
 from horosa_skill.service.text.astro_core import (
     _lon_to_sign_degree,
     _mundane_analysis_sections,
@@ -423,8 +423,7 @@ class MundaneRunners:
             "predictive": 0,
         }
         chart_response = self._call_remote("/chart", chart_payload)
-        chart_response = self._attach_natal_extras("mundane", chart_response, payload)
-        chart_response = self._mundane_attach_egypt(chart_response, payload)
+        chart_response = self._mundane_attach_natal_sections(chart_response, payload)
 
         # 世运卜卦（mundaneType='mundanehorary'）：上游对该盘型走的是「问事时刻的普通 /chart →
         # buildFacts → describeXQuestion」，机制同卜卦、问主=公众/国家、宫义按世运读。这里复用
@@ -598,21 +597,13 @@ class MundaneRunners:
             return None
         return data
 
-    def _mundane_attach_egypt(self, chart_response: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
-        """[埃及历]（上游 mundane preset 含该段；buildAstroSnapshotContent 对任意盘按 fields 的 egypt_* 七轴产出，astroAiSnapshot.js:1733）。
-        与嵌入盘同：无 /astroextra/analysis 的天狼偕日升行。失败只是该段不出（_degrade 进 warnings）。"""
-        try:
-            egypt = self._build_egypt_section(chart_response, payload)
-        except ToolValidationError:
-            raise
-        except Exception as exc:  # noqa: BLE001
-            _degrade("mundane egypt section failed: %s", exc)
-            return chart_response
-        if not egypt:
-            return chart_response
-        enriched = dict(chart_response)
-        enriched["_egyptSection"] = egypt
-        return enriched
+    def _mundane_attach_natal_sections(self, chart_response: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+        """本命附加三段 + [埃及历]（上游 mundane preset 含该段；buildAstroSnapshotContent 对任意盘按 fields 的 egypt_* 七轴产出，
+        astroAiSnapshot.js:1733）。与嵌入盘同：无 /astroextra/analysis 的天狼偕日升行。"""
+        return attach_together(chart_response, [
+            lambda chart: self._attach_natal_extras("mundane", chart, payload),
+            lambda chart: self._attach_egypt(chart, payload),
+        ])
 
     def _run_mundane_region_chart(self, payload: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
         """地区盘（上游 MUNDANE_TYPES 'region'）：MundaneMain.applyRegion（:715-733）按 regionKey 取 regionCharts.js 预置建置记录
@@ -672,8 +663,7 @@ class MundaneRunners:
             "predictive": 0,
         }
         chart_response = self._call_remote("/chart", chart_payload)
-        chart_response = self._attach_natal_extras("mundane", chart_response, payload)
-        chart_response = self._mundane_attach_egypt(chart_response, payload)
+        chart_response = self._mundane_attach_natal_sections(chart_response, payload)
         region_extra = {**settings, **extra}
         state: dict[str, Any] = {"progTargetYear": target_year}
         patterns = self._mundane_pattern_data(chart_payload)

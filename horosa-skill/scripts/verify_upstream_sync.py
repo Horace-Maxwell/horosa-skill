@@ -553,7 +553,7 @@ def main() -> None:
     if tree_drift:
         failures.append(
             _drift_block(
-                f"vendored runtime subtrees drifted (re-run scripts/sync_vendored_runtime_sources.sh)",
+                "vendored runtime subtrees drifted (re-run scripts/sync_vendored_runtime_sources.sh)",
                 tree_drift,
                 limit=15,
                 full=args.full,

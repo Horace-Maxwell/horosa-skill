@@ -218,7 +218,7 @@ def test_cycle_defaults_are_anchored_to_the_vendored_builder() -> None:
     assert m, "BARBAULT_SETS[0] not found in the vendored builder"
     assert m.group(1) == bb["bbSet"]
     assert tuple(re.findall(r"'(\w+)'", m.group(2))) == HorosaSkillService._MUNDANE_BB_DEFAULT_PLANETS
-    assert f"(CYCLE_PAIRS.find((pp) => pp.key === st.gcPair)" in text and "{ key: 'jupiter-saturn'" in text
+    assert "(CYCLE_PAIRS.find((pp) => pp.key === st.gcPair)" in text and "{ key: 'jupiter-saturn'" in text
 
 
 def test_return_cycle_constants_are_anchored_to_vendored_timelords() -> None:

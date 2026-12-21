@@ -21,7 +21,6 @@ from fakes import FakeClient
 from skips import needs_upstream, upstream_path
 
 from horosa_skill.config import Settings
-from horosa_skill.errors import ToolValidationError
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.service import HorosaSkillService
 

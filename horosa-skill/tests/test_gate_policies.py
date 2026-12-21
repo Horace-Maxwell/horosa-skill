@@ -88,6 +88,4 @@ def test_table_selftests_include_b3_cases() -> None:
 
 
 def test_every_registered_tool_still_classified() -> None:
-    unclassified = [name for name in TOOL_DEFINITIONS if name not in TOOL_GUIDANCE and name not in run_sensitive_settings_selftests().get("failures", [])]
-    # 分类完整性由 run_sensitive_settings_selftests 保证；这里只确认新策略没有把工具从表里挤掉
-    assert "planetaryarc" in TOOL_GUIDANCE and "cetian" in TOOL_GUIDANCE
+    assert [name for name in TOOL_DEFINITIONS if name not in TOOL_GUIDANCE] == []

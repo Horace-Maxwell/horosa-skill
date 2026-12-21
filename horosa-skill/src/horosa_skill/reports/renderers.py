@@ -1329,9 +1329,8 @@ def _render_pdf(document: dict[str, Any], output_path: Path, script: str = SIMPL
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import mm
     from reportlab.platypus import (
-        CondPageBreak, Flowable, KeepTogether, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+        CondPageBreak, Flowable, KeepTogether, PageBreak, SimpleDocTemplate, Spacer, TableStyle,
     )
-    from reportlab.platypus.flowables import HRFlowable
     from reportlab.platypus.tables import Table as RLTable
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont

@@ -748,10 +748,6 @@ def _with_notes(raw: Any, notes: tuple[str, ...] | list[str]) -> Any:
     return raw
 
 
-def with_notes(raw: Any, notes: list[str]) -> Any:
-    return _with_notes(raw, notes)
-
-
 def _shape_results_map(value: dict[str, Any], request: ViewRequest, budget: Budget) -> dict[str, Any]:
     """调度 / 合参：`results.<tool>` 各自成阅读视图，预算几份结果一起分。`response_tool` 只展开点名的那一个。"""
     result = dict(value)

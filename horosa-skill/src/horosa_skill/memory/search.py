@@ -75,11 +75,6 @@ def query_terms(text: Any) -> list[str]:
     return terms
 
 
-def fts_phrase(term: str) -> str:
-    """一个词 → FTS5 的带引号短语：查询里的 `*` `^` `:` `NEAR` `AND` 一律到不了解析器。"""
-    return '"' + term.replace('"', '""') + '"'
-
-
 _TOOL_NAMES: dict[str, tuple[str, ...]] | None = None
 
 

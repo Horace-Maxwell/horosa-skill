@@ -32,6 +32,7 @@ REQUIRED_ENTRIES = (
     "horosa_skill/knowledge/data/helpdocs/bazi_pithy.json",
     "horosa_skill/benchmark/data/horosa_bench.json",
     "horosa_skill/data/sensitive_settings.json",
+    "horosa_skill/data/mcp_fields.json",
     "horosa_skill/data/report_technique_profiles.json",
     "horosa_skill/data/tarot-art/manifest.json",
     "horosa_skill/data/mcp_apps/chart-card.html",
