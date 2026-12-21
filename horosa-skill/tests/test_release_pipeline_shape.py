@@ -181,8 +181,12 @@ def test_matrix_cron_is_off_the_hour_and_the_completeness_guard_kicks_it() -> No
     assert cron, "weekly cron missing"
     assert cron.group(1) != "0", "on-the-hour slots are delayed/dropped by GitHub (the 03:00 slot fired 5.5 h late on 2026-09-14)"
     kick = _job(COMPLETENESS, "weekly-matrix-kick")
-    assert "actions: write" in kick and "gh workflow run runtime-matrix.yml" in kick
-    assert "github.event_name == 'schedule'" in kick and "--created" in kick
+    assert "actions: write" in kick and "scripts/matrix_watch.py --repo" in kick
+    # v0.57.1：判断住在有单测的脚本里（tests/test_matrix_watch.py）；读「没分到机器」的标注要 checks: read，跑脚本要先检出
+    assert "checks: read" in kick and kick.index("actions/checkout@") < kick.index("matrix_watch.py")
+    watcher = (REPO_ROOT / "horosa-skill" / "scripts" / "matrix_watch.py").read_text(encoding="utf-8")
+    assert 'WORKFLOW = "runtime-matrix.yml"' in watcher, "never release-runtime.yml: re-running that one can publish"
+    assert "github.event_name == 'schedule'" in kick and "WINDOW = timedelta(days=6)" in watcher
 
 
 def test_matrix_work_dir_carries_a_space_and_cjk() -> None:
@@ -223,6 +227,7 @@ def test_publish_requires_the_matrix_and_the_same_bytes() -> None:
 def test_completeness_checks_digests_min_os_and_the_mcpb_bundle() -> None:
     check = _job(COMPLETENESS, "check-latest-release-complete")
     assert "verify_mcpb_manifest.py --bundle" in check, "R8: unpack the published bundle"
+    assert "verify_published_release.py mcpb --tag" in check and "--pinned-at" in check, "v0.57.1: the sha check knows the release window"
     # v0.41.1: the manifest checks moved out of an untestable heredoc into scripts/verify_published_release.py
     assert "verify_published_release.py --tag" in check, "the workflow must run the tested script"
     script = (REPO_ROOT / "horosa-skill" / "scripts" / "verify_published_release.py").read_text(encoding="utf-8")
@@ -248,7 +253,8 @@ def test_ci_wheel_path_runs_a_real_stdio_probe_on_both_os() -> None:
 def test_completeness_checks_mains_server_json_even_on_release_events() -> None:
     """v0.46.1：release(edited) 事件默认检出 tag 的提交，那里的 server.json 还是上一版 mcpb sha（回填在打 tag 之后才落 main）
     → 编辑发布说明必然误报（41144995786）。负向对照：去掉 checkout 的 ref → 红。"""
-    step = COMPLETENESS[COMPLETENESS.index("- uses: actions/checkout@"):]   # 钉了提交号（审计 PF-18），按前缀找
+    check = _job(COMPLETENESS, "check-latest-release-complete")
+    step = check[check.index("- uses: actions/checkout@"):]   # 钉了提交号（审计 PF-18），按前缀找
     step = step[: step.index("- name:")]
     assert "ref: ${{ github.event.repository.default_branch }}" in step
 

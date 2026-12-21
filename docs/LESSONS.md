@@ -16,6 +16,7 @@
 
 | 时代 | 条目 | 一句话 |
 | --- | --- | --- |
+| v0.57.1-dev (2026-12-21) | 每周真机矩阵五次里三次 macOS lane 没分到 GitHub 机器、什么都没测，补跑任务却只问「这周有没有 run」；发版窗口内 completeness 拿下一版的 mcpb sha 比公开旧版，次次红 | 补跑判断进 `matrix_watch.py`：只重跑带「没机器 / 失联」标注的 lane，真失败不碰；sha 校验认发版窗口，72 小时没公开才红 |
 | v0.57.1-dev (2026-12-20) | 农历换算正文没写农历月日；带地点时引擎农历字段跟真太阳时跨日（乌鲁木齐正月初一 01:00 → 腊月廿九）；择时单盘给了地点仍写「缺地理纬度」——都是公共插件先撞上的 | 农历行按钟表日期、跨日另取一次直接时间；/chart 回显没有 gpsLat，择时盘补进 params |
 | v0.57.0-dev (2026-12-18) | 交互盘面卡片（MCP Apps）单元测试全绿却有三处坏（浏览器实画与对照规范原文才查出）：紫微 / 六壬盘 SVG 不带 xmlns，按 XML 解析整张变成一串文字；内联的符号字体会被规范缺省 CSP（`default-src 'none'`、无 `font-src`）拦；字体换成路径后只有笔画能点、且继承 `<svg>` 根上的描边 | 查看器用 HTML 解析器；符号画成字形路径（随包字体导出，字体 sha 守卫）；透明点击框 `stroke=none`；规范逐条读原文 |
 | v0.57.0-dev (2026-12-17) | 星阙 v3.17.0 同步：revendor 的动态 import 正则用 `/\*.*?\*/` 加 re.S，从第一个 webpack 注释一路吞到后面 json import 的 `*/`，scriptMode.js 丢了三行、65 个模块加载失败 | 注释只匹配单个块注释（`_ONE_BLOCK_COMMENT`）；回归测试用三连 loader 原文 |
@@ -300,6 +301,28 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
 ---
 
 ## 台账正文（新条目加在最上方）
+
+### v0.57.1-dev / 2026-12-21 — 没分到机器的 macOS lane 算「这周跑过了」；发版窗口里的 completeness 次次误报
+
+**症状**：
+1. 2026-12-21 的定时 runtime-matrix 红。三条 lane 全绿，macOS lane 是 `cancelled`、零 step、没有 runner 名。往回查：11-30、12-14 同样，五次定时跑里三次。
+2. `release-completeness` 在 v0.51.0 / v0.53.0 / v0.56.0 发版期间都红过（定时两三次，加上改旧发布说明触发的四次），每次都是 server.json 的 mcpb sha 不符。
+
+**根因**：
+1. GitHub 的 macOS arm64 机器排队 15 分钟分不到，就把 job 收掉，标注「The job was not acquired by Runner of type hosted even after multiple attempts」。
+   `weekly-matrix-kick` 只数 6 天内有没有 run，不看它测成了没有，于是没人补。
+2. 回填 sha 的提交先落 main、公开在后。窗口内 main 写的是下一版，公开的 latest 还是上一版，两边本来就不该相等。这条以前只写成「窗口误报」的文字说明。
+
+**处置**：补跑判断搬进 `scripts/matrix_watch.py`（kick job 先检出、加 `checks: read`）：最新一次矩阵没成功、且没成功的 lane 全部带「没机器 / 失联」标注，
+才 `gh run rerun --failed`，连首跑最多 4 次。真失败、超时、人手取消、混着真失败的一律不碰。读接口重试 3 次，写操作不重试。
+`release-runtime` 不自动补跑，因为重跑可能走到 publish。mcpb sha 校验搬进 `verify_published_release.py mcpb`：main 的版本比 latest 新时只出 notice，
+server.json 最后一次改动 72 小时后仍没公开才红；同版本不符照旧立刻红。
+
+**守卫**：`tests/test_matrix_watch.py`、`tests/test_verify_published_release.py` 新增两条、`test_release_pipeline_shape.py` 三处接线断言。
+判断拿真实历史核过：46453911520 / 49393834769 → 重跑；45509256977（真的用例失败）→ 不碰。
+
+**教训**：「跑过」不等于「测过」，看门狗要问结果，不能只数次数。自动重跑必须先认出是机器的问题，否则会把偶发红洗成绿。
+反复出现的已知误报要修掉，写成说明只会让人习惯忽略红灯。
 
 ### v0.57.1-dev / 2026-12-20 — 农历换算漏了农历月日（且有地点时会跨日）；择时盘的恒星交映拿不到纬度
 

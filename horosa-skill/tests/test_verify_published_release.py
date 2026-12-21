@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
@@ -91,3 +92,32 @@ def test_platforms_not_yet_contracted_for_an_old_version_are_not_required() -> N
     expected_now = vpr.expected_platforms(CONTRACT, VERSION)
     expected_old = vpr.expected_platforms(CONTRACT, "0.1.0")
     assert set(expected_old) <= set(expected_now) and len(expected_old) < len(expected_now)
+
+
+def _server(version: str, sha: str) -> dict:
+    return {"version": version, "packages": [{"registryType": "pypi", "version": version}, {"registryType": "mcpb", "version": version, "fileSha256": sha}]}
+
+
+def test_mcpb_sha_knows_the_release_window() -> None:
+    """v0.57.1：回填推上 main 到翻公开之间，main 写的是下一版，定时巡检每次发版都红（v0.51 / v0.53 / v0.56）。
+    窗口内只提示；同版本不符、main 落后、超过 72 小时没发出来都照红。"""
+    now = datetime(2026, 12, 21, tzinfo=UTC)
+    fresh, stale = now - timedelta(hours=71), now - timedelta(hours=73)
+
+    def level(server: dict, pinned_at: datetime) -> str:
+        return vpr.mcpb_verdict("v0.57.0", "a" * 64, server, pinned_at, now)[0]
+
+    assert level(_server("0.57.0", "a" * 64), stale) == "ok"
+    assert level(_server("0.57.0", "b" * 64), fresh) == "error", "v0.38.0 A6: same version, wrong bundle"
+    assert level(_server("0.58.0", "b" * 64), fresh) == "notice"
+    assert level(_server("0.58.0", "b" * 64), stale) == "error"
+    assert level(_server("0.56.0", "b" * 64), fresh) == "error"
+    assert level({"version": "0.57.0", "packages": []}, fresh) == "error"
+
+
+def test_mcpb_mode_exit_codes(tmp_path: Path, capsys) -> None:
+    path = tmp_path / "server.json"
+    path.write_text(json.dumps(_server("0.58.0", "b" * 64)), encoding="utf-8")
+    base = ["mcpb", "--tag", "v0.57.0", "--sha256", "a" * 64, "--server-json", str(path), "--pinned-at"]
+    assert vpr.main([*base, datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")]) == 0 and "::notice::" in capsys.readouterr().out
+    assert vpr.main([*base, "2026-01-01T00:00:00Z"]) == 1 and "::error::" in capsys.readouterr().out

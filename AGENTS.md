@@ -1011,12 +1011,17 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
   `test_release_pipeline_shape.py::test_publish_requires_the_matrix_and_the_same_bytes` 锁两条。**tag 只在 release 仍是 draft 时允许重指**
   （draft 矩阵抓到产品缺陷 → 修 → 删 tag 重打 → seed / .mcpb / wheel 从新 commit 重建，`server.json` 的 mcpb sha 回填来自同一次 `--draft`）；公开后永不移动。
 - **schedule 首跑要观察（v0.38.1 R2）。** GitHub 的整点 cron 槽会延迟或丢弃（2026-09-14 的 03:00 槽 5.5 h 后才跑），矩阵 cron 放在
-  `23 4 * * 1`，`release-completeness.yml`（6 小时一次、稳定）的 `weekly-matrix-kick` 在 6 天无矩阵运行时 dispatch 一次。README 平台表
+  `23 4 * * 1`，`release-completeness.yml`（6 小时一次、稳定）的 `weekly-matrix-kick` 在 6 天无矩阵运行时 dispatch 一次（判断在 `scripts/matrix_watch.py`）。README 平台表
   写「每周巡检」之前，先观察到一次 `schedule` 事件的 release 模式矩阵跑绿。
 - **盯流水线只留一个 watcher、刷新放慢（v0.44.2）。** `gh run watch` 默认 3 秒刷新；`publish_release.sh --dispatch` 已在 watch 时再开 watch
   会撞 GitHub 二级限流（全部 `gh` 调用 403，core 额度还剩一大半）。脚本用 `--interval 60`（守卫 `test_publish_script_watches_the_pipeline_slowly`）；
   其他地方查进度用 `gh run view`，间隔 ≥ 2 分钟；撞了就停掉所有轮询，过几分钟再查。
-  回填 mcpb sha 推上 main 之后、翻公开之前，定时 completeness 会因「main 的 sha ≠ 公开 latest（旧版）的 .mcpb」红——窗口误报，以翻公开后 publish job 派发的那次为准。
+  回填 mcpb sha 推上 main 之后、翻公开之前，main 的 server.json 写的是下一版：completeness 在这个窗口只出 notice（v0.57.1），
+  server.json 最后一次改动 72 小时后还没公开才红（`verify_published_release.py mcpb`）。同版本 sha 不符照旧立刻红。
+- **没分到机器的 lane 会自动补跑，真失败不会（v0.57.1）。** GitHub 的 macOS 机器排不上时 lane 以 `cancelled` 收场、零 step，标注写
+  「not acquired by Runner」；五次每周定时跑里三次如此，旧 kick 却算「跑过了」。`matrix_watch.py` 每 6 小时看最新一次矩阵：没成功的 lane 全部
+  带「没机器 / 失联」标注才 `gh run rerun --failed`，最多 4 次；有一条是真失败、超时或人手取消就整个不碰。`release-runtime` 不自动补跑
+  （重跑可能走到 publish）：看过标注确认是机器问题后，由人执行 `gh run rerun <run> --failed`。
 - **发布步骤只允许以脚本形态存在**（v0.27.0：SBOM 生成器一直在仓里、却因发布流程是手打清单而漏传）：
   维护机半边一律走 `scripts/publish_release.sh`（步骤见上；无参数是安全默认，只构建校验）。资产契约由
   `release-completeness.yml` 断言（manifest 双平台 + 两包可达 + **SBOM 在场** + **`.mcpb` 在场**）。
