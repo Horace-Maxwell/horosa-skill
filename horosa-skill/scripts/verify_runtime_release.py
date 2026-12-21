@@ -192,7 +192,7 @@ def _read_archive_text(path: Path, entry_name: str) -> str:
     raise SystemExit(f"unsupported archive type: {path}")
 
 
-# v0.38.1 A3：doctor 的 Windows 长路径余量按 manager.PAYLOAD_LONGEST_ENTRY_CHARS 估算。该常量写 200 时
+# doctor 的 Windows 长路径余量按 manager.PAYLOAD_LONGEST_ENTRY_CHARS 估算。该常量写 200 时
 # 比 v0.38.0 实测的 179 高出 21 —— 默认根 `C:\\Users\\<user>\\AppData\\Local\\Horosa\\runtime` 被误报「装不下」。
 # 这里双向锁：① 每个归档的最长条目 ≤ 常量（低估 = install 会撞 MAX_PATH 而 doctor 没预警）；
 # ② 常量 − darwin 归档实测 ≤ MAX_OVERESTIMATE_CHARS（高估 = doctor 把装得下的机器报成 ok:false）。
@@ -311,7 +311,7 @@ def _assert_windows_launchers_are_bom_encoded(path: Path) -> None:
         )
 
 
-# 🔴 arch gate (v0.38.0 A2): a payload derived from the darwin-arm64 seed must carry x64 binaries for
+# 🔴 arch gate: a payload derived from the darwin-arm64 seed must carry x64 binaries for
 # win32-x64 — copying the seed's java/node/python by mistake would pass every entry check above and fail
 # only on the user's machine. Read the headers of the three runtimes + numpy's extension.
 _NATIVE_ARCH = {

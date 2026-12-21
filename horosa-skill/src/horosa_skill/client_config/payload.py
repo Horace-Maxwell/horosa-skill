@@ -237,7 +237,7 @@ def _build_client_config_payload(
     warnings: list[str] = []
     launcher_info: dict[str, Any] = {"kind": launcher_key}
     if launcher_key in {"uvx", "uvx-git", "uvx-wheel"}:
-        # 🔴 写绝对路径（v0.38.0 B2）：GUI 客户端在 Windows 上不继承 shell PATH，裸 `uvx` = file not found。
+        # 🔴 写绝对路径：GUI 客户端在 Windows 上不继承 shell PATH，裸 `uvx` = file not found。
         try:
             uvx_command = resolve_uvx_command()
         except FileNotFoundError as exc:
@@ -246,14 +246,14 @@ def _build_client_config_payload(
         if vectors:
             uvx_command = [*uvx_command, "--python", VECTORS_PYTHON]
     if launcher_key == "uvx-wheel":
-        # 🔴 免 git、免 PyPI 的零安装（v0.38.0 B3）：每个 Release 都附带纯 Python wheel，`uvx --from <URL>` 直接起；
+        # 🔴 免 git、免 PyPI 的零安装：每个 Release 都附带纯 Python wheel，`uvx --from <URL>` 直接起；
         # URL 走 HOROSA_RUNTIME_MIRROR 的前缀改写（github.com:443 不通的机器只需一个开关，issue #14）。
         # uvx 按 `--from` 的 URL 缓存环境：钉版本的 URL 稳定，升级 = 换 URL（重跑 client config / setup）。
         from horosa_skill.runtime.mirrors import mirror_candidates, preferred_mirror_url
 
         wheel_url = zero_install_wheel_url()
         # `wheel_source`（setup 预下载到 ~/.horosa/wheels 的本地文件）优先：冷启动零网络、离线可用。
-        # 审计 PF-02：配置里只写本地已核过的 wheel 或原站 https 地址——写镜像 URL = 客户端每次冷启动从镜像取可执行文件。
+        # 配置里只写本地已核过的 wheel 或原站 https 地址——写镜像 URL = 客户端每次冷启动从镜像取可执行文件。
         from_value = wheel_source or wheel_url
         if not wheel_source and len(mirror_candidates(wheel_url)) > 1:
             warnings.append("配了镜像而 wheel 没有预下载到本机：配置里写的是原站地址（客户端冷启动不从镜像取可执行文件）。"
@@ -315,7 +315,7 @@ def _build_client_config_payload(
     carried_env = env_carry.carried_env()
     shell_only_env = env_carry.shell_only()
     surface_env = {
-        # 有上限的客户端上显式选全量：写 HOROSA_MCP_COMPACT=0 作「知情」标记，client check 不再报超上限（审计 PF-08）。
+        # 有上限的客户端上显式选全量：写 HOROSA_MCP_COMPACT=0 作「知情」标记，client check 不再报超上限。
         **({"HOROSA_MCP_COMPACT": "1"} if use_compact else {"HOROSA_MCP_COMPACT": "0"} if surface_key == "full" and _CLIENT_COMPACT_DEFAULT.get(key) else {}),
         **({"HOROSA_OUTPUT_SCRIPT": script} if script != SIMPLIFIED else {}),
         **carried_env,
@@ -365,7 +365,7 @@ def _build_client_config_payload(
                 "note": ("或先 `" + (claude_cli.shell_text(stdio_command[:-2]) if launcher_key != "uv"
                                      else "uv run --directory <checkout>/horosa-skill horosa-skill serve")
                          + "` 再注册 HTTP 端点："),
-                # 回环 HTTP 也要令牌（审计 PF-05）：serve 第一次起时生成在数据目录的 mcp-token，这里引用变量名、不印令牌本身。
+                # 回环 HTTP 也要令牌：serve 第一次起时生成在数据目录的 mcp-token，这里引用变量名、不印令牌本身。
                 "command": claude_cli.shell_text(["claude", "mcp", "add", server_name, "--transport", "http", "http://127.0.0.1:8765/mcp"]),
                 # 命令里不放 $变量（cmd / PowerShell 的展开规则各不同，粘贴守卫要求三种 shell 读出同一条）
                 "token_note": ("回环 HTTP 也要令牌：serve 横幅写着令牌文件（数据目录下的 mcp-token）；给上面这条命令加 "
@@ -419,7 +419,7 @@ def _build_client_config_payload(
                 f"[mcp_servers.{server_name}.env]\n"
                 + ("HOROSA_MCP_COMPACT = \"1\"          # " + tool_surface["reason"] + "\n" if use_compact else "")
                 + (f"HOROSA_OUTPUT_SCRIPT = {json.dumps(script)}   # 结果里给人读的文字用繁体\n" if script != SIMPLIFIED else "")
-                # 🔴 v0.38.1 C6：Codex 不转发你 shell 里的 HOROSA_*。runtime 根与数据目录显式写成绝对路径
+                # 🔴 Codex 不转发你 shell 里的 HOROSA_*。runtime 根与数据目录显式写成绝对路径
                 # （与 MCPB / 插件的 user_config 一致），否则 Codex 起的 server 会算出另一个 runtime 根。
                 # 不写 `env_vars`：老版本 Codex 对未知键 deny_unknown_fields，会整块拒收这个 server。
                 + f"HOROSA_RUNTIME_ROOT = {json.dumps(str(_codex_env_roots()['HOROSA_RUNTIME_ROOT']))}\n"
@@ -468,7 +468,7 @@ def _build_client_config_payload(
             vscode_entry["env"] = surface_env
         vscode_config = json.dumps(vscode_entry, ensure_ascii=False)
         # mcp.json 形状（`servers` 根键 + `type: stdio`）：让 --write / setup 能合并进用户级 mcp.json，
-        # 而不是把 install_link/cli_command 这些说明写成配置（v0.38.0 B2）。
+        # 而不是把 install_link/cli_command 这些说明写成配置。
         vscode_file_entry: dict[str, Any] = {"type": "stdio", "command": stdio_command[0], "args": stdio_command[1:]}
         if surface_env:
             vscode_file_entry["env"] = surface_env
@@ -511,7 +511,7 @@ def _build_client_config_payload(
             "tool_surface": tool_surface,
         }
     elif key in clients_extra.EXTRA_CLIENTS:
-        # v0.41.0：16 家的条目形状 / 根键 / 超时字段都在 clients_extra 一行里；这里只补启动器与工具面。
+        # 16 家的条目形状 / 根键 / 超时字段都在 clients_extra 一行里；这里只补启动器与工具面。
         payload = clients_extra.build_payload(
             key, server_name=server_name, stdio_command=stdio_command, surface_env=surface_env,
             env_roots=_codex_env_roots(), config_path=_preferred_config_path(key),

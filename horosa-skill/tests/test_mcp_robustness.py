@@ -419,7 +419,7 @@ def test_technique_report_is_not_advertised_read_only(tmp_path) -> None:
     ann = tools["horosa_technique_report"].annotations
     assert ann is not None and ann.read_only_hint is False
     assert ann.open_world_hint is False
-    # v0.40.0 P0：三个报告类工具按 output_path 覆盖磁盘文件（已限定在输出目录 / 白名单根内）→ 如实标 destructive，
+    # 三个报告类工具按 output_path 覆盖磁盘文件（已限定在输出目录 / 白名单根内）→ 如实标 destructive，
     # 客户端对它们保留确认摩擦；report_from_tool 还会重新起盘 + 新 run → 非幂等。memory_record_answer 只追加，仍非 destructive。
     for name in ("horosa_report_render", "horosa_technique_report", "horosa_report_from_tool"):
         a = tools[name].annotations
@@ -448,7 +448,7 @@ def test_facades_resolve_the_service_method_at_call_time(tmp_path, tool_name, me
     setattr(svc, method, _replacement)
 
     async def _call():
-        # horosa_hecan 要过澄清闸（v0.47.2-dev）；这里考的是「按名在调用时取方法」，所以带上确认位。
+        # horosa_hecan 要过澄清闸；这里考的是「按名在调用时取方法」，所以带上确认位。
         return await mcp.call_tool(tool_name, {"run_id": "r", "query": "q", "limit": 1, "agent_confirmed_settings": True})
 
     payload = json.loads(_text(anyio.run(_call)))

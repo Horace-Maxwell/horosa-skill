@@ -135,7 +135,7 @@ def test_server_instructions_check_actually_fires(monkeypatch: pytest.MonkeyPatc
     assert len(errors) == 2, "both the '(N tools)' and 'instead of N' forms must be checked"
 
 
-# --- tool envelope 版本锁步（v0.36.0 A1）--------------------------------------------------------
+# --- tool envelope 版本锁步--------------------------------------------------------
 
 
 def test_envelope_schema_version_lockstep_fires_on_drift(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,7 +159,7 @@ def test_envelope_schema_version_lockstep_fires_on_drift(tmp_path: Path, monkeyp
     assert errors == []
 
 
-# --- shipped artifacts the prose denies (v0.38.0 B0) ---------------------------------------------
+# --- shipped artifacts the prose denies ---------------------------------------------
 
 
 def _docker_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, zh: str, en: str, dockerfile: bool) -> list[str]:
@@ -190,7 +190,7 @@ def test_readme_denying_a_tracked_dockerfile_is_caught(tmp_path: Path, monkeypat
     assert _docker_errors(tmp_path, monkeypatch, "仓库暂不提供 Dockerfile。", "No Dockerfile is shipped yet.", dockerfile=False) == []
 
 
-# --- pinned zero-install commands (v0.38.0 B3) ----------------------------------------------------
+# --- pinned zero-install commands ----------------------------------------------------
 
 
 def _pinned_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> list[str]:
@@ -218,7 +218,7 @@ def test_pinned_install_commands_drift_is_caught(template: str, tmp_path: Path, 
     assert _pinned_errors(tmp_path, monkeypatch, frozen) == []
 
 
-# --- README platform table ↔ contracts/release_platforms.json (v0.38.0 A3) ------------------------
+# --- README platform table ↔ contracts/release_platforms.json ------------------------
 
 
 def _platform_table_errors(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rows: str) -> list[str]:
@@ -246,7 +246,7 @@ def test_platform_table_row_missing_for_a_contracted_platform_is_caught(tmp_path
     assert len(errors) == 2 and all("Windows ARM" in e for e in errors)
 
 
-# --- thin agent mirrors (v0.38.0 B5) -------------------------------------------------------------
+# --- thin agent mirrors -------------------------------------------------------------
 
 _GOOD_MIRROR = (
     "# Horosa\n"
@@ -315,7 +315,7 @@ def test_real_agent_mirrors_pass() -> None:
     assert errors == []
 
 
-# ---------------------------------------------------------------- v0.38.1 B2：C2 / C11 / C12 / C13 / C17 / C21
+# ---------------------------------------------------------------- C2 / C11 / C12 / C13 / C17 / C21
 
 
 def _errors_of(check, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, str]) -> list[str]:
@@ -444,7 +444,7 @@ def test_benchmark_case_count_is_locked_to_the_runner() -> None:
     assert any("措辞没找到" in p for p in docs.benchmark_count_problems(reworded, expected))
 
 
-# --- multilingual READMEs + llms.txt (v0.56.0-dev) -----------------------------------------------
+# --- multilingual READMEs + llms.txt -----------------------------------------------
 
 
 def _lang_tree(tmp_path: Path, *, drop_link: tuple[str, str] | None = None, extra: dict[str, str] | None = None) -> None:

@@ -133,7 +133,7 @@ class DispatchAPI:
             # 命主档案（birth.profile / subject.profile / subject.inner|outer.profile）先并进来才过得了校验；交给 dispatch 前摘回去，
             # 由 dispatch → run_tool 按选中的技法重新并、记出处。认不出的档案名在这里就拒。
             payload, profile_uses = birth_profiles.expand_dispatch_payload(self.profiles, payload)
-            _gate.enforce("hecan", payload, gate)   # 审计 A-4：service 层也判闸（入口已过闸的传 gate="checked"）
+            _gate.enforce("hecan", payload, gate)   # service 层也判闸（入口已过闸的传 gate="checked"）
             try:
                 # 地名在校验之前换成坐标（birth / context / subject 里的 place；有歧义即结构化拒绝）。
                 request = _validated(HecanInput, self.resolve_place_fields(payload, tool_name="hecan"))
@@ -331,7 +331,7 @@ class DispatchAPI:
                 ))
         return notes
 
-    # ---- 可选云端决策层（v0.39.0）：三个面的采纳逻辑都在这里，代码持有权限、模型只供证据 ----
+    # ---- 可选云端决策层：三个面的采纳逻辑都在这里，代码持有权限、模型只供证据 ----
     def _decision_layer_view(self, records: list[dict[str, Any]]) -> dict[str, Any] | None:
         layer = self.decision_layer
         if layer is None:
@@ -593,7 +593,7 @@ class DispatchAPI:
             )
 
         def birth_payload() -> tuple[dict[str, Any], birth_profiles.ProfileUse | None]:
-            # exclude_unset：联合分支的缺省值不下发（审计 S-11，见 dispatch_plan.inputs_from_request）。
+            # exclude_unset：联合分支的缺省值不下发（见 dispatch_plan.inputs_from_request）。
             if request.birth is not None:
                 return request.birth.model_dump(exclude_none=True, exclude_unset=True), birth_profiles.use_for(profile_uses, "birth")
             if request.subject and request.subject.birth is not None:

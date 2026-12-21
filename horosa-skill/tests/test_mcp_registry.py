@@ -126,7 +126,7 @@ def test_registry_workflow_runs_after_publish_idempotently_with_a_pinned_publish
     assert "releases/latest/download/mcp-publisher" not in text, "publisher 必须钉版本 + 校验 sha"
 
 
-# ── v0.54.0：pypi 条目 + 「PyPI 先到、注册表后登」 ────────────────────────────────────────────────────────────
+# ── pypi 条目 + 「PyPI 先到、注册表后登」 ────────────────────────────────────────────────────────────
 
 
 def _workflow() -> str:

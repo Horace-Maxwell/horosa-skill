@@ -26,7 +26,7 @@ from horosa_skill.textscript import SIMPLIFIED, convert
 CARD_URI = "ui://horosa/card"
 CARD_META_KEY = "horosa/card"
 CARD_SCHEMA = 1
-# 单张盘 SVG 的上限：四种盘实测 12–70 KB（v0.57.0-dev），留足余量；超了不出卡片。
+# 单张盘 SVG 的上限：四种盘实测 12–70 KB，留足余量；超了不出卡片。
 CARD_MAX_SVG_BYTES = 256 * 1024
 
 # 广告名 → (技法键, 盘面种类, 卡片标题)。先做四种：星盘轮、紫微十二宫、奇门九宫、六壬天地盘。

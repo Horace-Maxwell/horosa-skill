@@ -265,7 +265,7 @@ def _predictive_common_sections_text(
     if birth_text:
         # 上游 astroAiSnapshot.js:1987-2004 buildCurrentMomentLines → birthInstantMsInZone(params.birth, params.zone)：出生钟面经
         # parseLocalDateTimeMs 全式解析（秒 / 24:00 / T 分隔 / 多个空白 / 斜杠横杠混用都认），按**本盘时区**解读；「导出时刻」仍是
-        # 本机钟面（上游 new Date()）。此前 strptime 截前 16 位：秒被丢、「T」分隔与 24:00 退成当日 0 点。
+        # 本机钟面（上游 new Date()）。
         # 1826 年以前（含儒略历 2 月 29 日 / 公元前 / 5 位年）的出生，上游年龄 ≥200 → 不出这行；认不出的串（上游 NaN）同样不出。
         birth_ms = _birth_instant_ms_in_zone(birth_text, payload.get("zone"))
         if birth_ms is not None:
@@ -294,7 +294,7 @@ def _ap_name(value: Any) -> str:
 
 # 年龄推进点 / 界推运的快照（上游 v3.13.0 重写）由 vendored 上游 buildAgePointSnapshotFromResult /
 # buildDistributionsSnapshotFromResult 出（horosa-core-js progextra FROM_RESULT 分支；runner 见
-# service/runners/predictive.py::_run_predict_result_tool）。此前这里是两份 Python 手抄移植，上游改写时零信号滞留。
+# service/runners/predictive.py::_run_predict_result_tool）。
 
 
 def _aspect_label(deg: Any) -> str:
@@ -533,7 +533,7 @@ def _build_planetaryages_snapshot_text(
 # 值域与 vendored horosa-core-js/src/vendor/utils/timeLordYears.js 互锚：tests/test_sync313_predictive.py）。
 # 129 年系统的快照由 vendored yearSystem129.js 出（runner 走 progextra），本仓不再有 Python 移植——上游 v3.13.0 删了
 # 后端 yearsystem129.py，旧移植读的 predictives.yearsystem129 字段已不存在。
-# 上游 v3.14.0：Bija 年拆两档——bija 改取《苏利耶历数书》年长 365.258756 日（此前 366.256399），旧值留作 bijaClassic。
+# 上游 v3.14.0：Bija 年拆两档——bija 改取《苏利耶历数书》年长 365.258756 日，旧值留作 bijaClassic。
 _TIME_LORD_YEAR_TYPES = ("solar", "sidereal", "hellenistic", "abumashar", "mashaallah", "bija", "bijaClassic")
 
 

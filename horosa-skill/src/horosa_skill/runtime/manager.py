@@ -141,7 +141,7 @@ def _platform_key() -> str:
     if sys_platform := platform.system().lower():
         if sys_platform == "darwin":
             # An x86_64 Python under Rosetta reports x86_64, but the payload is self-contained (own JDK /
-            # Python / Node) — the arm64 payload is the right one on an Apple Silicon host (v0.38.0 A4).
+            # Python / Node) — the arm64 payload is the right one on an Apple Silicon host.
             if machine in x64 and _darwin_translated():
                 return "darwin-arm64"
             if machine in arm64:
@@ -312,7 +312,7 @@ def smart_app_control_label(value: Any) -> str | None:
         return None
 
 
-# v0.38.0 B6：安装临时目录与 doctor 的长路径余量估算共用这几个常量（tests/test_doctor_machine_conditions.py 锁步）。
+# 安装临时目录与 doctor 的长路径余量估算共用这几个常量（tests/test_doctor_machine_conditions.py 锁步）。
 _INSTALL_TEMP_PREFIX = ".hi-"
 _INSTALL_EXTRACT_DIRNAME = "x"
 INSTALL_TEMP_OWNER = ".owner"  # `.hi-*` 里记属主 pid：被杀的 install 留下的目录要能和正在跑的分开
@@ -343,7 +343,7 @@ DOCTOR_ISSUE_CODES = (
 )
 
 
-# v0.38.1 R4：每次成功抓到发布清单（install / upgrade / setup 探针 / doctor --probe-network）都把版本号顺手记在
+# 每次成功抓到发布清单（install / upgrade / setup 探针 / doctor --probe-network）都把版本号顺手记在
 # runtime 根下；默认 doctor **只读这份缓存**（保住「零外网请求」不变量），没有缓存就老实报 latest_version: null。
 LATEST_MANIFEST_CACHE_NAME = ".latest-manifest-cache.json"
 
@@ -699,7 +699,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 platforms = manifest_data.get("platforms", {})
                 asset_meta = platforms.get(platform_name)
                 if not isinstance(asset_meta, dict):
-                    # v0.38.0 A4: Windows on ARM installs the x64 payload under emulation — announced, never silent.
+                    # Windows on ARM installs the x64 payload under emulation — announced, never silent.
                     fallback = PLATFORM_FALLBACKS.get(platform_name)
                     if fallback and isinstance(platforms.get(fallback[0]), dict):
                         fallback_note = {"requested": platform_name, "installed": fallback[0], "mode": fallback[1]}
@@ -774,7 +774,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 if self.current_dir.exists():
                     previous_version = str((self.load_installed_manifest() or {}).get("version") or "").strip() or None
                     target = str(manifest_data.get("version") or "").strip()
-                    # 审计 PF-04：清单比已装的旧 → 拒（apt 降级要 --allow-downgrades）；以前不分升降、当场删旧副本。
+                    # 清单比已装的旧 → 拒（apt 降级要 --allow-downgrades）；以前不分升降、当场删旧副本。
                     if previous_version and target and _version_key(target) < _version_key(previous_version) and not allow_downgrade:
                         raise RuntimeInstallError(
                             bilingual(f"清单里的 runtime {target} 比已装的 {previous_version} 旧：不降级。确要降级请加 --allow-downgrade。",
@@ -812,7 +812,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
             self.runtime_root.mkdir(parents=True, exist_ok=True)
             # 临时目录置于 runtime_root 同卷（非系统 /tmp）：最终 shutil.move(payload_root→current)
             # 落到同一文件系统即为原子 rename，避免跨卷退化成「复制+删除」（慢，且中途失败留半装）。
-            # 短前缀（v0.38.0 B6）：`.horosa-install-XXXXXXXX/extract/` 白吃 20 个字符——Windows 260 上限下这 20 个
+            # 短前缀：`.horosa-install-XXXXXXXX/extract/` 白吃 20 个字符——Windows 260 上限下这 20 个
             # 字符就是「装得上 / 装不上」的差别（最深载荷条目本身已近 200）。doctor.windows.headroom_chars 按同一常量估。
             with tempfile.TemporaryDirectory(prefix=_INSTALL_TEMP_PREFIX, dir=self.runtime_root) as temp_dir_raw:
                 temp_dir = Path(temp_dir_raw)
@@ -887,7 +887,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                             "group_id": trace["group_id"],
                         }
                 was_running = self._swap_in_payload(payload_root, manifest, previous_dir, warnings=install_warnings)
-                # 审计 PF-04：旧副本留到新 runtime 第一次起成功（start_local_services 确认后才删）；起不来就自动换回。
+                # 旧副本留到新 runtime 第一次起成功（start_local_services 确认后才删）；起不来就自动换回。
                 # 磁盘峰值不变：安装途中本来就是「旧 current + 解包中的新载荷」两份并存。
                 self._mark_upgrade_pending(previous_dir, previous_version=getattr(self, "_previous_version", None),
                                            version=manifest.get("version"))
@@ -935,7 +935,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "restarted": restarted,
                 "previous_version": getattr(self, "_previous_version", None),
                 "version": manifest.get("version"),
-                # 审计 PF-04：旧副本留到新版第一次起成功；起不来自动换回（runtime.install_rolled_back）
+                # 旧副本留到新版第一次起成功；起不来自动换回（runtime.install_rolled_back）
                 "previous_kept_until_first_start": self.upgrade_pending() is not None,
                 "download": getattr(self, "_last_download", None),
                 **integrity,
@@ -949,7 +949,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "group_id": trace["group_id"],
             }
 
-    # ---- v0.38.1 R3：升级就地（先停自己的服务，再换目录，再拉起） --------------------------------
+    # ---- 升级就地（先停自己的服务，再换目录，再拉起） --------------------------------
 
     def _swap_in_payload(
         self, payload_root: Path, manifest: dict[str, Any], previous_dir: Path, *, warnings: list[dict[str, Any]]
@@ -966,7 +966,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
             self._restore_previous_locked()
             was_running = False
             if self.current_dir.exists():
-                # 🔴 v0.38.1 R3：换目录之前先停**自己起的**服务。此前直接 replace + rmtree：Windows 上正在跑的
+                # 🔴 换目录之前先停**自己起的**服务。此前直接 replace + rmtree：Windows 上正在跑的
                 # java.exe / python.exe 锁着文件 → WinError 32/5；macOS 上旧进程继续从已删路径服务、新载荷永远
                 # 不启动（本机就是活例：已装 0.3.0、doctor 说 ready、从不提示过期）。不是我们起的服务一律拒绝，
                 # `--force` 也不例外 ——「不杀陌生人」是不变量。
@@ -1188,7 +1188,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
             }
         return None
 
-    # ---- v0.38.1 R4：最新清单缓存 + 载荷新鲜度 --------------------------------------------------------
+    # ---- 最新清单缓存 + 载荷新鲜度 --------------------------------------------------------
 
     @property
     def latest_manifest_cache_path(self) -> Path:
@@ -1334,8 +1334,8 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
         try:
             self.stop_local_services(ignore_clients=True)
         except Exception as exc:  # noqa: BLE001 - 卸载前停服务尽力而为，失败不阻断删除
-            # v0.41.1：记下来——随后删除若在 Windows 上撞文件锁，用户要知道是「服务没停掉」。
-            # 审计 PF-07：本来就没装 runtime 时「停不了」不是问题，不报。
+            # 记下来——随后删除若在 Windows 上撞文件锁，用户要知道是「服务没停掉」。
+            # 本来就没装 runtime 时「停不了」不是问题，不报。
             if getattr(exc, "code", None) != "runtime.not_installed":
                 stop_error = f"{type(exc).__name__}: {exc}"
         removed: list[str] = []
@@ -1457,12 +1457,12 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
             write_problem = self.runtime_root_write_problem(probe=False) if deployment != "external" else None
             if write_problem:
                 issues.append("runtime:root_not_writable")
-            # macOS Gatekeeper（v0.38.0 B6）：浏览器下载的归档解出来的二进制带 com.apple.quarantine，
+            # macOS Gatekeeper：浏览器下载的归档解出来的二进制带 com.apple.quarantine，
             # 首次执行被系统拦下时症状是「起不来 + 无日志」。只报不动：修复命令交给用户。
             quarantine = self._quarantine_report(manifest) if installed else {"checked": [], "flagged": [], "fix": None}
             if quarantine["flagged"]:
                 issues.append("quarantine:runtime_binaries")
-            # v0.38.1：Windows 上随包的 java.exe 与 Swiss Ephemeris 都用窄字符 API，runtime 根必须纯 ASCII（见 windows_runtime_path_ok）。
+            # Windows 上随包的 java.exe 与 Swiss Ephemeris 都用窄字符 API，runtime 根必须纯 ASCII（见 windows_runtime_path_ok）。
             if _host_is_windows() and not windows_runtime_path_ok(self.runtime_root):
                 issues.append("windows:runtime_root_not_ascii")
             degraded: str | None = None
@@ -1493,7 +1493,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "deployment": deployment,
                 "runtime_root_writable": {"ok": write_problem is None, "problem": write_problem},
                 "platform": host_platform,
-                # v0.38.0 A4: host vs payload — Windows on ARM runs the win32-x64 payload under emulation.
+                # host vs payload — Windows on ARM runs the win32-x64 payload under emulation.
                 "host_platform": host_platform,
                 "payload_platform": payload_platform,
                 "emulated": bool(
@@ -1510,11 +1510,11 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "current_dir": str(self.current_dir),
                 "manifest_version": manifest_version,
                 "runtime_payload_version": runtime_payload_version,
-                # v0.38.1 R4：只读缓存，不碰网络；`doctor --probe-network` 会刷新它。
+                # 只读缓存，不碰网络；`doctor --probe-network` 会刷新它。
                 "latest_version": freshness["latest_version"],
                 "freshness": freshness,
                 "previous_dir": str(previous_dir) if previous_dir.exists() else None,
-                # 审计 PF-04：升级后还没起成功过（旧副本留着，起不来会自动换回）
+                # 升级后还没起成功过（旧副本留着，起不来会自动换回）
                 "upgrade_pending": self.upgrade_pending(),
                 "manifest": manifest,
                 "manifest_issue": manifest_issue,
@@ -1536,7 +1536,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                 "group_id": trace["group_id"],
             }
 
-    # ---- 审计 PF-04：升级后旧副本留到新版第一次起成功，起不来自动换回 ------------------------------------------
+    # ---- 升级后旧副本留到新版第一次起成功，起不来自动换回 ------------------------------------------
 
     _UPGRADE_PENDING = ".upgrade-pending.json"
     _ROLLBACK_CODES = frozenset({"runtime.start_failed", "runtime.start_timeout"})
@@ -2146,7 +2146,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
     def _require_runtime(self) -> None:
         if self.current_dir.exists():
             return
-        # 🔴 A9：Intel Mac / Linux 上此前第一次工具调用报的是 runtime.not_installed，把人打发去
+        # 🔴 Intel Mac / Linux 上此前第一次工具调用报的是 runtime.not_installed，把人打发去
         # `install`，再由 install 报 install_missing_platform —— 两跳才知道「这台机器根本装不了」。
         # 没有载荷的平台在第一跳就给出路（网关模式），且 code 与 RECOVERY_TABLE 的 kind 对得上。
         platform_name = self.settings.runtime_platform or _platform_key()
@@ -2320,7 +2320,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
         expected_sha256: str | None,
     ) -> Path:
         candidates = self._mirror_candidates(source)
-        # v0.38.0 B6：慢网 / 企业代理下可调（HOROSA_RUNTIME_DOWNLOAD_TIMEOUT_SECONDS / _ATTEMPTS）。
+        # 慢网 / 企业代理下可调（HOROSA_RUNTIME_DOWNLOAD_TIMEOUT_SECONDS / _ATTEMPTS）。
         if attempts is None:
             attempts = max(1, int(getattr(self.settings, "runtime_download_attempts", 3) or 3))
         read_timeout = float(getattr(self.settings, "runtime_download_timeout_seconds", 120.0) or 120.0)
@@ -2387,7 +2387,7 @@ class HorosaRuntimeManager(EngineAssetMixin, MacLauncherPatchMixin, WindowsBootJ
                     target = temp_dir / filename
                     shutil.move(str(part_path), str(target))
                     sidecar_path.unlink(missing_ok=True)
-                    # v0.38.1 R1：真机矩阵要证明「真的下载过」——把这次传输的事实带回 install 结果。
+                    # 真机矩阵要证明「真的下载过」——把这次传输的事实带回 install 结果。
                     self._last_download = {
                         "url": candidate, "mirror_used": candidate != source, "bytes": done, "resumed_from": offset,
                         "seconds": round(time.monotonic() - download_started, 1), "attempts": len(failures) + 1,

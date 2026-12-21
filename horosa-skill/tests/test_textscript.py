@@ -526,7 +526,7 @@ def _facade_shapes(envelope: dict) -> list:
         {"ok": True, "result": {"run_id": "x", "subject": {"name": "张三"}, "tool_calls": [
             {"tool_name": "bazi_birth", "input": {"question": "事业"}, "summary": ["已排八字"], "warnings": [], "error": None}]},
          "summary": ["已读取对应 run 的本地完整记录。"]},
-        # 合参（v0.50.0）：逐技法 headline + 正文节选（evidence：text / note / 放进与没放进的段名）+ child_runs。
+        # 合参：逐技法 headline + 正文节选（evidence：text / note / 放进与没放进的段名）+ child_runs。
         {"ok": True, "question": "看看事业", "techniques": [{"tool": "bazi_birth", "technique": {"key": "bazi", "label": "八字"},
          "headline": "日主偏弱", "summary": ["日主偏弱"], "section_titles": ["起盘信息"],
          "evidence": {"text": "[起盘信息]\n日主偏弱", "note": "节选：放了 1 段", "sections_shown": ["起盘信息"],
@@ -539,7 +539,7 @@ def _facade_shapes(envelope: dict) -> list:
          "rendered_text": "[太阳]\n- 阳性", "citation": "Xingque hover knowledge · astro/planet/Sun"},
         {"mode": "search", "query": "太阳", "matches": [{"domain": "germany", "category": "手册", "key": "太阳弧",
          "title": "太阳弧", "snippet": "太阳弧叠层", "citation": "星阙操作手册"}]},
-        # horosa_place_search（v0.48.0）：地名 / 上级地区是城市库里的数据（原样），next_step / warnings 是给人读的。
+        # horosa_place_search：地名 / 上级地区是城市库里的数据（原样），next_step / warnings 是给人读的。
         {"query": "朝阳", "date": "1995-07-01", "ambiguous": True, "match": None, "next_step": "有多个同名的地点；把候选念给用户选",
          "warnings": ["没给 date：偏移按今天算"], "candidates": [{"name": "朝阳区", "region": "北京城区", "en": "", "lat": "39n55",
          "lon": "116e26", "zone": "+08:00", "iana": "Asia/Shanghai", "dst": False}]},

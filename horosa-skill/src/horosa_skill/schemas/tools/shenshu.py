@@ -13,7 +13,7 @@ class ShenShuInput(FlexibleModel):
     # horosa_agent_guidance(tool_name=…).options_keys 可查）；认不出的键不转发、回执 data.params_ignored。
     # 不在 tools/list 写键表：14 个工具共享本模型，逐工具描述会把广告层撑爆（预算见 verify_mcp_list_budget）。
     date: str
-    # v0.36.0：神数五支的性别/地点此前未声明——`_run_shenshu_tool` 原样转发，CLI 有效而 MCP 扁平面静默丢弃
+    # 神数五支的性别/地点此前未声明——`_run_shenshu_tool` 原样转发，CLI 有效而 MCP 扁平面静默丢弃
     # （PR #17 同型）。gender 五支皆用；zone/lat/lon（或 gpsLat/gpsLon）xianqin/qizhengkin/cetian 起盘需要。
     gender: int | str | None = None
     zone: str | None = None
@@ -21,7 +21,7 @@ class ShenShuInput(FlexibleModel):
     lon: str | None = None
     gpsLat: float | None = None
     gpsLon: float | None = None
-    # 出生时刻是事实，不是设置（审计 F08）：以前缺省 00:00:00，带 defaults_accepted 就按子初起时柱——铁板这类以时柱为命脉的，那是另一个人的盘。
+    # 出生时刻是事实，不是设置：以前缺省 00:00:00，带 defaults_accepted 就按子初起时柱——铁板这类以时柱为命脉的，那是另一个人的盘。
     # 缺了由 run_tool 按 place_fields_required 报 tool.missing_field（要问用户）。
     time: str | None = None
     after23NewDay: int | None = 1
@@ -35,7 +35,7 @@ class CetianInput(ShenShuInput):
         default=None,
         description="判词原文：list=目录 | all=全库（约 9 千字）| zhaodan/taiyuan/wuxing/qili/feixing/liming/yunxian/shengsi/keying/xianglun/jinjing/shenming/ruyuan 单篇。给了才产 [判词原文] 段。",
     )
-    # v0.36.0：神数五支的性别/地点此前未声明——`_run_shenshu_tool` 原样转发，CLI 有效而 MCP 扁平面静默丢弃
+    # 神数五支的性别/地点此前未声明——`_run_shenshu_tool` 原样转发，CLI 有效而 MCP 扁平面静默丢弃
     # （PR #17 同型）。gender 五支皆用；zone/lat/lon（或 gpsLat/gpsLon）xianqin/qizhengkin/cetian 起盘需要。
     gender: int | str | None = None
     zone: str | None = None
@@ -43,7 +43,7 @@ class CetianInput(ShenShuInput):
     lon: str | None = None
     gpsLat: float | None = None
     gpsLon: float | None = None
-    # 地点显示名（sync311 F16）：上游 kinastro 挂载恒带 fields.pos（kinAstroFieldsSync.js:81），策天 [起盘]
+    # 地点显示名：上游 kinastro 挂载恒带 fields.pos（kinAstroFieldsSync.js:81），策天 [起盘]
     # 「地点」行只认它（webcetiansrv.py:398，缺名不出该行）；此前扁平面未声明 → 静默丢弃。
     pos: str | None = None
 
@@ -55,7 +55,7 @@ class QizhengKinInput(ShenShuInput):
 
 class WangjiInput(ShenShuInput):
     # 皇极经世（v0.33.0 批 I-5）：+心易三法独立起卦（/wangji/xinyi；时刻法已内嵌于盘面 [心易发微]）。
-    # sync311 F15：所选之法的卦面进 [心易发微]（上游 HuangJiMain.buildSnapshotText），缺省 datetime（上游挂载缺省）。
+    # 所选之法的卦面进 [心易发微]（上游 HuangJiMain.buildSnapshotText），缺省 datetime（上游挂载缺省）。
     xinyiMethod: str | None = Field(
         default=None,
         description="心易起卦法：datetime（缺省）/number/direction/character/none。结果进 [心易发微]。",

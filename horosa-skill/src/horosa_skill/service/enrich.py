@@ -124,7 +124,7 @@ class EnrichMixin:
         if tool_name == "zr":
             return self._apply_zr_base_point(payload)
         if tool_name in ("pd", "pdchart"):
-            # F20：主限键值域闸——词表 = 上游 v3.13.0 primaryDirectionSync（13 法 / 38 度数换算 / 14 弧算法 / 12 宫制 /
+            # 主限键值域闸——词表 = 上游 v3.13.0 primaryDirectionSync（13 法 / 38 度数换算 / 14 弧算法 / 12 宫制 /
             # 方向类型 0·1·4 / 设置项登记表十键）。后端对白名单外静默回退——认不出就报错（逐项理由见 pd_zr._pd_validate_options）。
             _pd_validate_options(payload, tool_name)
             if tool_name == "pd":
@@ -171,7 +171,7 @@ class EnrichMixin:
         base_point = payload.get("basePoint")
         ai_mode = payload.get("aiMode")
         if base_point is not None:
-            # 常见写法（审计 S-21：basePoint:"Spirit" 以前先撞一次错）→ 规范值；认不出的照旧按词表报错。
+            # 常见写法（basePoint:"Spirit" 以前先撞一次错）→ 规范值；认不出的照旧按词表报错。
             alias = _ZR_BASE_ALIASES.get(str(base_point).strip().lower())
             if alias and alias != base_point:
                 base_point = alias
@@ -297,7 +297,7 @@ class EnrichMixin:
         if not isinstance(response_data, dict) or not _is_astro_chart_payload(response_data):
             return response_data
         sections: dict[str, str] = {}
-        # F15：取主法随调用方（上游读 localStorage horosa.lifespan.method，缺省 ptolemy）；太阳三态阈值由 JS 侧从
+        # 取主法随调用方（上游读 localStorage horosa.lifespan.method，缺省 ptolemy）；太阳三态阈值由 JS 侧从
         # 本盘 params 回显读取（cazimiOrb/combustOrb/underBeamsOrb，上游 astroAiSnapshot.js:1127-1132 同源）。
         lifespan_method = (payload or {}).get("lifespanMethod")
         if lifespan_method is not None:
@@ -1138,7 +1138,7 @@ class EnrichMixin:
         except Exception:  # noqa: BLE001 - 元数据失败绝不拖垮技法调用
             logger.debug("technique card build failed for %s", tool_name, exc_info=True)
             return response_data
-        # 决策层自陈（v0.39.0）：本次调用里每一条 Jev 决策（面 / 模型 / 选项 / 置信 / 是否采纳）。
+        # 决策层自陈：本次调用里每一条 Jev 决策（面 / 模型 / 选项 / 置信 / 是否采纳）。
         # 只在有记录时挂键——缺省 off 时卡片逐字节不变。
         decisions = current_decision_records()
         if decisions:

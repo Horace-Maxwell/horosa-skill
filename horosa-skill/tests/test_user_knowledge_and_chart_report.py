@@ -200,7 +200,7 @@ def test_one_resolver_for_select_read_and_remove_and_ambiguity_is_an_error(tmp_p
     _write(root, "z.md", "---\ntitle: 共同标题\n---\nz")
     _write(root, "w.md", "---\ntitle: 共同标题\n---\nw")
     settings = _settings(tmp_path)
-    # 「x」精确等于顶层的 id：选取、精读、删除都指向同一个文件（此前 remove 按排序删到了 sub/x.md）。
+    # 「x」精确等于顶层的 id：选取、精读、删除都指向同一个文件。
     assert user_knowledge.build_context(settings, "x", tool_name="chart")["entries"][0]["id"] == "x"
     assert user_knowledge.read_entry(settings, "x")["key"] == "x"
     assert user_knowledge.remove_entry(settings, "x")["id"] == "x" and (root / "sub/x.md").exists()

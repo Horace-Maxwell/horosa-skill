@@ -300,7 +300,7 @@ def _raise_js_option_error(tool: str, js_result: Any) -> None:
     )
 
 
-# 神数正传·铁算心易查询层（sync311 F14）。表键即 vendored zhengchuanXinyiLocal.js 的 XINYI_* 常量（繁体）。
+# 神数正传·铁算心易查询层。表键即 vendored zhengchuanXinyiLocal.js 的 XINYI_* 常量（繁体）。
 _ZC_XINYI_ITEMS = ("父母", "兄弟", "姻緣", "子孫", "官祿", "疾病")
 _ZC_XINYI_SOUNDS = ("日", "月", "星", "辰", "水", "火", "土", "石", "平", "上", "去", "入", "開", "發", "收", "閉")
 _ZC_XINYI_KE = ("一刻", "二刻", "三刻", "四刻", "五刻", "六刻", "七刻", "八刻")
@@ -475,7 +475,7 @@ def _qimen_effective_options(payload: dict[str, Any]) -> dict[str, Any]:
     # 布尔 True 印成「true」、缺省印成空——奇门择日的「参数」行曾因此与同一张盘的「换日」行对不上。
     options.update(_resolved_day_switches(options))
     # 排盘家缺省落成上游页面的出厂值 3（时家）：vendored snapshot 的首行「奇门遁甲方盘（${paiPanLabel}）」按严格相等查
-    # PAIPAN_OPTIONS，不传就印成「奇门遁甲方盘（）」（此前一直如此；上游页面 state 恒带 paiPanType，不会空）。
+    # PAIPAN_OPTIONS，不传就印成「奇门遁甲方盘（）」。
     if options.get("paiPanType") in (None, ""):
         options["paiPanType"] = 3
     method = options.get("qijuMethod")
@@ -688,7 +688,7 @@ def _split_birth_ymdhm(payload: dict[str, Any]) -> dict[str, int]:
     # 上游 kinAstroFieldsSync / fieldsDateTime.parseFieldsDateTime：年走 parseDateParts（带符号显示年，公元前 -500、
     # 五位年原样）。旧 strptime 只认 1–9999 年外推格里历：公元前 / 五位年整盘拒收，1582 年前的儒略历闰日（如 1500-02-29）
     # 也被拒。日期须是民用历上存在的日子（2 月 30 日、改历缺口 1582-10-05…14 仍报错）。时刻缺省 = 00:00（模型缺省
-    # '00:00:00'，留给维护者定）；**给了却认不出 / 越界的时刻报错**（v0.50.0）：旧代码把「20点48」「abc」读成 00:00 而盘头照印
+    # '00:00:00'，留给维护者定）；**给了却认不出 / 越界的时刻报错**：旧代码把「20点48」「abc」读成 00:00 而盘头照印
     # 用户原文，与 AGENTS §5.3「解析失败不许换成默认值」相反——入口的逐字段校验现在先把 20点48 读成 20:48:00，这里是第二道闸。
     date_raw = f"{payload.get('date', '')}".strip()
     time_raw = f"{payload.get('time') or ''}".strip()

@@ -102,7 +102,7 @@ def test_audit_ignores_paths_and_shell_glue() -> None:
     assert len(list(COMMAND.finditer(text))) == 1
 
 
-# ---------------------------------------------------------------- v0.38.1 C9：新机器上装完 uv，同一个 shell 里 uvx 还不在 PATH
+# ---------------------------------------------------------------- 新机器上装完 uv，同一个 shell 里 uvx 还不在 PATH
 
 _FENCE = re.compile(r"```(?:bash|powershell|sh|zsh)?\n(.*?)```", re.S)
 _UV_INSTALLER = ("astral.sh/uv/install.sh", "astral.sh/uv/install.ps1")

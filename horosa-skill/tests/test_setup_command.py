@@ -48,7 +48,7 @@ def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name in ("HOROSA_SERVER_ROOT", "HOROSA_CHART_SERVER_ROOT", "HOROSA_RUNTIME_MIRROR", "HOROSA_PORTS",
                  "HOROSA_RUNTIME_MANIFEST_URL", "HOROSA_MCP_COMPACT"):
         monkeypatch.delenv(name, raising=False)
-    # v0.41.0：setup 第 4 步会把 skill 装进 ~/.agents/skills 等目录——测试绝不能写进维护机真实的 HOME。
+    # setup 第 4 步会把 skill 装进 ~/.agents/skills 等目录——测试绝不能写进维护机真实的 HOME。
     monkeypatch.setattr("horosa_skill.skill_install.default_home", lambda: tmp_path / "home")
 
 
@@ -411,7 +411,7 @@ def test_uvx_wheel_launcher_honours_the_mirror(tmp_path: Path, monkeypatch: pyte
     report = _stdout_json(_run("--client", "cursor", "--config", str(config), "--launcher", "uvx-wheel",
                                "--dry-run", "--no-probe-network"))
     assert report["launcher"]["kind"] == "uvx-wheel"
-    # 审计 PF-02：配置里写原站地址（或本地已核过的 wheel），镜像只用来下载
+    # 配置里写原站地址（或本地已核过的 wheel），镜像只用来下载
     assert report["launcher"]["wheel_url"].startswith("https://github.com/")
     args = report["steps"]["config"]["server_block"]["horosa"]["args"]
     assert "--from" in args and args[args.index("--from") + 1] == report["launcher"]["wheel_url"]

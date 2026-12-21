@@ -29,7 +29,7 @@ _LOCATION = (("lat", "lon"), ("gpsLat", "gpsLon"), ("place",), ("location",))
 _ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
     "location": _LOCATION,
     "place": _LOCATION,
-    # 审计 F26：给了地名就不缺时区（地名按出生当日补时区）——以前给了 date + time + place 仍问「请提供出生日期、时间、时区和地点」。
+    # 给了地名就不缺时区（地名按出生当日补时区）——以前给了 date + time + place 仍问「请提供出生日期、时间、时区和地点」。
     "birth data": (("date", "time", "zone", "@location"), ("date", "time", "place")),
     "natal data": (("date", "time", "zone", "@location"), ("date", "time", "place")),
     "date-time": (("date", "time"),),
@@ -85,7 +85,7 @@ ZONE_FACT_TOOLS: frozenset[str] = frozenset({
     # webbeijisrv / webnanjisrv / webchunzisrv：timezone_to_float(zone, 8.0)）
     "xianqin", "cetian", "qizhengkin", "taixuan", "fendjing", "beiji", "nanji", "chunzi",
 })
-# 神数十四支：出生时刻是事实（审计 F08）。模型里 time 可选只因沿用基类；以前缺省 00:00:00、闸门把它问成「可选设置」，
+# 神数十四支：出生时刻是事实。模型里 time 可选只因沿用基类；以前缺省 00:00:00、闸门把它问成「可选设置」，
 # 带 defaults_accepted 就按子初起时柱。现在缺了报 tool.missing_field（ask_user），与 zhengchuan 一致。
 SHENSHU_TIME_TOOLS: frozenset[str] = frozenset({
     "wangji", "wuzhao", "taixuan", "jingjue", "shenyishu", "shaozi", "tieban", "fendjing", "beiji", "nanji", "chunzi",
@@ -109,7 +109,7 @@ ZONE_DOCUMENTED_DEFAULTS: dict[str, tuple[str, str]] = {
         ("{missing} not given: the mundane chart uses the upstream page default (MundaneMain: zone +08:00, ingress chart at "
          "116e23 / 23n26). The ingress moment is global but the houses depend on the place; give place, or zone + lat + lon, for a specific place."),
     ),
-    # 审计 S-26：万年历是查历，不起盘；农历按东八区定（与历算经度缺省 120e00 同一口径）。
+    # 万年历是查历，不起盘；农历按东八区定（与历算经度缺省 120e00 同一口径）。
     "calendar_month": (
         "没给 {missing}：万年历按东八区（+08:00）排农历与节气；要按别处的钟看节气交接时刻请给 zone。",
         "{missing} not given: the calendar uses UTC+8 for the Chinese calendar and solar terms; give zone to see term times on another clock.",
@@ -220,7 +220,7 @@ _PREDICATES = {"southern_latitude": _southern, "sidereal": _sidereal}
 _APPLIES_IF: dict[tuple[str, str], str] = {("bazi_birth", "southMonth"): "southern_latitude"}
 
 
-# 审计 F26：岁差制只在选了恒星黄道时才相关（任何技法）；没选就不问。
+# 岁差制只在选了恒星黄道时才相关（任何技法）；没选就不问。
 _FIELD_APPLIES_IF: dict[str, str] = {"siderealAyanamsa": "sidereal"}
 _ZI_SWITCHES = ("after23NewDay", "lateZiHourUseNextDay")
 TRUE_SOLAR_QUESTION_ZH = "出生 / 起盘时刻按真太阳时还是直接时间（钟表时）算？"

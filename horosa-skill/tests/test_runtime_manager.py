@@ -1251,7 +1251,7 @@ def test_repo_windows_start_template_bootstraps_python_paths() -> None:
 
     assert "runpy.run_path" in content
     assert 'Set-Content -LiteralPath $PyBootstrapPath' in content
-    assert "-ArgumentList ('\"{0}\"' -f $PyBootstrapPath)" in content  # quoted: spaced user names (v0.38.0 B1)
+    assert "-ArgumentList ('\"{0}\"' -f $PyBootstrapPath)" in content  # quoted: spaced user names
     assert "$env:HOME" in content
     assert "$env:USERPROFILE" in content
     assert "PYTHONIOENCODING" in content
@@ -1561,7 +1561,7 @@ def test_doctor_names_dead_java_and_surfaces_boot_excerpt(tmp_path: Path) -> Non
 
 
 def test_start_local_services_skips_restart_during_java_cooldown(tmp_path: Path) -> None:
-    # v0.36.0 A5：Java 挂、chart 健康、冷却期内 → 直接返回 degraded，不 stop 任何服务、不跑启动脚本。
+    # Java 挂、chart 健康、冷却期内 → 直接返回 degraded，不 stop 任何服务、不跑启动脚本。
     archive = create_runtime_archive(tmp_path)
     settings = Settings(
         runtime_root=tmp_path / "runtime-root",
@@ -1984,7 +1984,7 @@ def test_launcher_patch_write_failure_is_a_structured_error(tmp_path: Path, monk
     assert manager._patch_mac_launcher(script) is True, "同一脚本在可写时必须能打上补丁（证明合成脚本满足全部锚点）"
 
 
-# ---------------------------------------------------------------- v0.38.1 R3：升级就地
+# ---------------------------------------------------------------- 升级就地
 
 
 def _archive_of(tmp_path: Path) -> str:
@@ -2235,7 +2235,7 @@ def test_restart_failure_after_a_successful_swap_is_a_warning(tmp_path: Path, mo
     assert [w["code"] for w in result["warnings"]] == ["runtime.restart_after_upgrade_failed"]
 
 
-# ---------------------------------------------------------------- v0.38.1 B3：R1 下载证据 / R14 挂着客户端不停
+# ---------------------------------------------------------------- R1 下载证据 / R14 挂着客户端不停
 
 
 def _serve_directory(directory: Path):

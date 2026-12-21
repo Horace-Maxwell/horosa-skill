@@ -264,7 +264,7 @@ def test_wrong_tarot_reading_floods_red() -> None:
     assert report["metrics"]["contradicted"] + report["metrics"]["invented"] >= 3
 
 
-# ---- v3（v0.36.0 C3）：奇门 / 择日命中区间 / 推运时段边界 ----
+# ---- v3：奇门 / 择日命中区间 / 推运时段边界 ----
 def _qimen_envelope() -> dict:
     return {
         "tool": "qimen",

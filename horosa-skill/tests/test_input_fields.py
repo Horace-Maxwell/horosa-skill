@@ -117,7 +117,7 @@ TIME_REFUSED = [
     (8.5, "tool.invalid_time"), ("abc", "tool.invalid_time"), ("13pm", "tool.invalid_time"), ("上午15点", "tool.invalid_time"),
     ("晚上12点", "tool.invalid_time"), ("辰时", "tool.time_is_shichen"), ("子時", "tool.time_is_shichen"),
     ("unknown", "tool.time_unknown"), ("不详", "tool.time_unknown"), ("不知道", "tool.time_unknown"), ("不詳", "tool.time_unknown"),
-    # 审计 F23 / F25：口语「8点」上午下午都可能；「午夜」要问是哪一天的零点
+    # 口语「8点」上午下午都可能；「午夜」要问是哪一天的零点
     ("8点", "tool.time_ampm_unclear"), ("8點", "tool.time_ampm_unclear"), ("八点半", "tool.time_ampm_unclear"),
     ("十点一刻", "tool.time_ampm_unclear"), ("午夜", "tool.time_midnight_ambiguous"), ("midnight", "tool.time_midnight_ambiguous"),
 ]
@@ -246,7 +246,7 @@ GENDER_ACCEPTED = [
     ("坤造", 0), ("男命", 1), ("女命", 0), ("先生", 1), ("小姐", 0), ("太太", 0), ("男生", 1), ("女生", 0), ("♂", 1), ("♀", 0),
     ("男士", 1), ("女士", 0), ("乾", 1), ("坤", 0), ("１", 1),
 ]
-GENDER_REFUSED = ["其他", "x", 2, -1, "unknown", "true", "both", 0.5, "nan", "NaN", "nv"]   # 审计 F29：nan 不是性别
+GENDER_REFUSED = ["其他", "x", 2, -1, "unknown", "true", "both", 0.5, "nan", "NaN", "nv"]   # nan 不是性别
 
 
 @pytest.mark.parametrize(("value", "expected"), GENDER_ACCEPTED)
@@ -567,7 +567,7 @@ def test_dates_before_1583_say_how_they_were_read() -> None:
     assert parse_date("1990-05-03").note_zh == ""
 
 
-# 审计 F06：约数 / 时段 / 区间 → 问用户，options 给覆盖的区间；不再报「写法不对」让模型自己编一个。
+# 约数 / 时段 / 区间 → 问用户，options 给覆盖的区间；不再报「写法不对」让模型自己编一个。
 VAGUE_TIMES = [
     ("下午", ["12:00–18:00"]), ("早上", ["05:00–09:00"]), ("凌晨", ["00:00–06:00"]), ("morning", ["05:00–12:00"]),
     ("大概8点", ["08:00", "20:00"]), ("8点左右", ["08:00", "20:00"]), ("8点多", ["08:00", "20:00"]), ("下午三点左右", ["15:00"]),

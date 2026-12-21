@@ -37,7 +37,7 @@ def test_docx_metadata_language_and_font_fallback(tmp_path: Path, language: str,
     assert keywords.split(", ")[0] in {"星盘", "星盤"}
     assert set(re.findall(r'<w:lang w:val="([^"]+)" w:eastAsia="([^"]+)"', styles)) == {(lang, lang)}
     font = re.search(r'<w:rFonts [^>]*w:eastAsia="([^"]+)"', styles).group(1)
-    # 本机一款中文字体都没有时写读者最可能有的那款，不是没有中文字形的 Arial（此前 CI ubuntu 上就是 Arial，替身信息也加不进去）
+    # 本机一款中文字体都没有时写读者最可能有的那款，不是没有中文字形的 Arial
     assert font not in {"Arial", "Calibri", "Times New Roman"}, font
     entry = re.search(rf'<w:font w:name="{re.escape(font)}">(.*?)</w:font>', fonts, re.S)
     assert entry and "<w:altName " in entry.group(1)

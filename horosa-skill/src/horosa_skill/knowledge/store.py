@@ -28,7 +28,7 @@ ASTRO_LABELS = {
     "North Node": "北交",
     "South Node": "南交",
     "Pars Fortuna": "福点",
-    "Pars Spirit": "精神点",   # 上游 v3.16.0 AstroText：全站统一叫「精神点」（此前「灵点」）
+    "Pars Spirit": "精神点",   # 上游 v3.16.0 AstroText：全站统一叫「精神点」
     "Pars Venus": "爱点",
     "Pars Mercury": "弱点",
     "Pars Mars": "勇点",
@@ -857,7 +857,7 @@ CURATED_TERM_ALIASES: dict[str, str] = {
     "primary directions": "主限法", "zodiacal release": "黄道星释",
 }
 
-# 同一个东西上游两处叫法不同（审计 O-08）：工具正文 / 工具说明叫「黄道释放」（astroAiSnapshot.js），手册叫「黄道星释」。
+# 同一个东西上游两处叫法不同：工具正文 / 工具说明叫「黄道释放」（astroAiSnapshot.js），手册叫「黄道星释」。
 # 检索时把左边换成右边（右边是手册章名）；两边都是上游原文，不是 skill 编的。
 # 后两条：导出登记表的技法名 → 本技法手册名（对照层守卫 tests/test_fix314_knowledge_terms.py：每个技法名都得搜得到）。
 # 上游 v3.16.0 把希腊点叫法统一（「幸运点」→「福点」、Radix「本源点」→「光耀点」），新语料里旧名一处都没有了；用户 / AI 照旧名问时

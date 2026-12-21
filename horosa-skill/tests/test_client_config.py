@@ -108,7 +108,7 @@ def test_json_write_still_merges_mcp_servers(tmp_path: Path) -> None:
     assert set(merged["mcpServers"]) == {"other", "horosa"}
 
 
-# ---- v0.36.0 C4：PyPI 分发 → `--launcher uvx`；v0.38.0 B2：写绝对路径，找不到才退回裸名并警告 ----
+# ---- PyPI 分发 → `--launcher uvx`；v0.38.0 B2：写绝对路径，找不到才退回裸名并警告 ----
 def test_client_config_launcher_uvx_emits_absolute_command_when_found(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(client_payload, "resolve_uvx_command", lambda: ["/opt/uv/bin/uvx"])
@@ -147,7 +147,7 @@ def test_client_config_launcher_uvx_warns_when_uvx_is_missing(monkeypatch: pytes
     assert bad.exit_code != 0
 
 
-# ---- v0.38.0 B2：根键感知的安全合并（vscode/zed/claude-code 曾被整文件覆盖）----
+# ---- 根键感知的安全合并（vscode/zed/claude-code 曾被整文件覆盖）----
 def _write(fmt: str, target: Path, *extra: str) -> dict:
     return _payload("--format", fmt, "--write", str(target), *extra)
 
@@ -228,7 +228,7 @@ def test_openclaw_note_only_formats_refuse_to_write_prose_as_config(tmp_path: Pa
     assert not (tmp_path / "x.json").exists()
 
 
-# ---- v0.38.0 B2：各 OS 的真实配置路径 ----
+# ---- 各 OS 的真实配置路径 ----
 def test_client_config_locations_windows_shapes() -> None:
 
     env = {"APPDATA": r"C:\Users\张 三\AppData\Roaming"}
@@ -275,7 +275,7 @@ def test_codex_toml_round_trips_spaced_cjk_windows_paths(monkeypatch: pytest.Mon
     assert server["args"][2] == str(root.resolve())
 
 
-# ---- v0.38.0 B3：免 git / 免 PyPI 的零安装 → `--launcher uvx-wheel`（镜像感知、钉版本）----
+# ---- 免 git / 免 PyPI 的零安装 → `--launcher uvx-wheel`（镜像感知、钉版本）----
 def test_launcher_uvx_wheel_emits_pinned_release_url(monkeypatch: pytest.MonkeyPatch) -> None:
     from horosa_skill import __version__
 
@@ -350,7 +350,7 @@ def test_codex_merge_refuses_undecodable_bytes_without_a_traceback(tmp_path: Pat
     assert target.read_bytes() == garbage, "拒绝合并时用户文件必须原封不动"
 
 
-# ---- v0.38.1 B2：C1 compose / C3 占位符白名单 / C5 超时 / C6 Codex env 根 / C10 项目根 / C19 路径表 / C15 本地 wheel ----
+# ---- C1 compose / C3 占位符白名单 / C5 超时 / C6 Codex env 根 / C10 项目根 / C19 路径表 / C15 本地 wheel ----
 def test_docker_compose_gateway_declares_both_roots_and_requires_a_token() -> None:
     compose = (Path(__file__).resolve().parents[1] / "docker-compose.yml").read_text(encoding="utf-8")
     env_block = compose.split("environment:", 1)[1].split("volumes:", 1)[0]
@@ -433,7 +433,7 @@ def test_placeholders_are_judged_per_client(tmp_path: Path) -> None:
     env_args = ["run", "--directory", "${env:HOROSA_CHECKOUT:-" + str(project) + "}/horosa-skill", "horosa-skill", "serve", "--transport", "stdio"]
     assert "unexpanded_placeholder" not in [p["code"] for p in client_audit._audit_client_entry("horosa", {"command": "/opt/uv/bin/uv", "args": env_args}, client="cursor", config_dir=project / ".cursor")]
     assert "unexpanded_placeholder" not in [p["code"] for p in client_audit._audit_client_entry("horosa", {"command": "/opt/uv/bin/uv", "args": bad_args}, client="claude-code", config_dir=project)]
-    # 展开后目录不存在 → directory_missing（此前含占位符就跳过检查）
+    # 展开后目录不存在 → directory_missing
     missing = client_audit._audit_client_entry("horosa", {"command": "/opt/uv/bin/uv", "args": ["run", "--directory", "${workspaceFolder}/elsewhere", "horosa-skill", "serve", "--transport", "stdio"]}, client="cursor", config_dir=project / ".cursor")
     assert "directory_missing" in [p["code"] for p in missing]
 
@@ -492,7 +492,7 @@ def test_client_check_understands_a_local_wheel_source(tmp_path: Path) -> None:
     assert "launcher_version_drift" in [p["code"] for p in _audit_client_entry("horosa", entry, client="cursor")]
 
 
-# ---- v0.40.0：Windsurf → Devin Desktop（2026-06-02 更名；2026-09-08 v3.9.19 移除 Cascade，Devin Local 读 Devin CLI 的 mcp_config.json）----
+# ---- Windsurf → Devin Desktop（2026-06-02 更名；2026-09-08 v3.9.19 移除 Cascade，Devin Local 读 Devin CLI 的 mcp_config.json）----
 def test_windsurf_client_points_at_devin_paths_with_legacy_cascade_fallback(tmp_path: Path) -> None:
     """docs.devin.ai/cli/extensibility/mcp/configuration：用户级 ~/.config/devin/mcp_config.json（Windows %APPDATA%\\devin\\mcp_config.json）、
     项目级 .devin/mcp_config.json；根键 mcpServers。旧代码只认 ~/.codeium/windsurf/mcp_config.json —— 新装的 Devin Desktop 永远找不到 horosa。

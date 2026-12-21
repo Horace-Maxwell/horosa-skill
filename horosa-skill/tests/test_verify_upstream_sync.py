@@ -314,7 +314,7 @@ def test_skill_only_key_demoted_upstream_is_a_notice_not_a_retirement(
     assert "generic" in guard._skill_only_keys(), "generic 必须在 skill-only 集里（mirror 白名单单源）"
 
 
-# --- v0.40.1: --write-state must never record an upstream commit the public cannot fetch ------------------
+# --- --write-state must never record an upstream commit the public cannot fetch ------------------
 # preflight 原先先查「旧 pin 在公开远端」，随后 --write-state 把本地上游 HEAD（未推送的 ecd742f6，只改了
 # Horosa_Desktop_Installer/scripts/）写进 pin，收尾还提示「提交它」。现在：HEAD 已推送 → 记 HEAD；未推送且没碰
 # 本仓任何输入 → 记最近的已推送祖先；碰了输入（或输入路径上有未提交改动）→ 拒写。

@@ -100,7 +100,7 @@ def _section(text: str, title: str) -> str:
     return "\n".join(body)
 
 
-# ---------------------------------------------------------------- F1 / F2：荆诀 / 太玄 起筮种子
+# ---------------------------------------------------------------- 荆诀 / 太玄 起筮种子
 
 
 @pytest.mark.parametrize("tool", ["jingjue", "taixuan"])
@@ -120,7 +120,7 @@ def test_cast_seed_is_the_upstream_headless_minute_seed(tmp_path, tool: str) -> 
     assert card["seed"]["value"] == 0
 
 
-# ---------------------------------------------------------------- F3 / F4：五兆
+# ---------------------------------------------------------------- 五兆
 
 
 def test_wuzhao_random_cast_modes_send_a_replayable_cast_seed(tmp_path) -> None:
@@ -182,7 +182,7 @@ def test_wuzhao_gender_reaches_the_backend_as_male_female(tmp_path) -> None:
     assert client.sent("/wuzhao/pan")[-1]["gender"] == "", "未给性别 = 上游缺省「未指定」"
 
 
-# ---------------------------------------------------------------- F5 / F16：闸门
+# ---------------------------------------------------------------- 闸门
 
 
 def test_gate_asks_gender_for_beiji_nanji_chunzi() -> None:
@@ -203,13 +203,13 @@ def test_gate_asks_zone_where_year_month_pillars_depend_on_it(tmp_path) -> None:
     for tool in ("tieban", "shaozi", "chunzi", "taixuan"):
         asked = {i["field"] for i in validate_agent_preflight(tool, {"date": "1990-01-01", "time": "12:00:00"})["ask_if_missing"]}
         assert "zone" in asked, tool
-        # v0.50：问题全答了闸门就放行（结果里没有 ask_if_missing）。
+        # 问题全答了闸门就放行（结果里没有 ask_if_missing）。
         given = {i["field"] for i in validate_agent_preflight(tool, {"date": "1990-01-01", "time": "12:00:00", "zone": "+08:00"}).get("ask_if_missing", [])}
         assert "zone" not in given, tool
     assert "zone" not in {i["field"] for i in validate_agent_preflight("xianqin", {"date": "1990-01-01"}).get("ask_if_missing", [])}
 
 
-# ---------------------------------------------------------------- F6：options 键表 / 回执 / 类型
+# ---------------------------------------------------------------- options 键表 / 回执 / 类型
 
 
 def test_shenshu_unknown_options_are_receipted_and_not_forwarded(tmp_path) -> None:
@@ -264,7 +264,7 @@ def test_guidance_documents_every_shenshu_options_table() -> None:
         assert keys <= documented, (tool, keys - documented)
 
 
-# ---------------------------------------------------------------- F7 / F17：演禽演法
+# ---------------------------------------------------------------- 演禽演法
 
 
 def test_xianqin_yanfa_school_and_switches_reach_the_engine(tmp_path) -> None:
@@ -303,7 +303,7 @@ def test_xianqin_yanfa_lunar_month_comes_from_nongli_bridge(tmp_path) -> None:
     assert [p for t, p in js.calls if t == "yanqin_yanfa"][-1]["lunarMonth"] == 5
 
 
-# ---------------------------------------------------------------- F8：铁板框架推演
+# ---------------------------------------------------------------- 铁板框架推演
 
 
 def _tieban_client() -> RecordingClient:
@@ -326,7 +326,7 @@ def test_tieban_framework_reads_upstream_keys_and_defaults_ke_to_one(tmp_path) -
     assert "戌时五刻" in text and "流派:北派(洛阳/中州)" in text and "刻制:十二刻·斗宫" in text
 
 
-# ---------------------------------------------------------------- F9 / F10 / F11：塔罗
+# ---------------------------------------------------------------- 塔罗
 
 
 TAROT = {**BASE, **PLACE, "question": "事业"}
@@ -383,7 +383,7 @@ def test_tarot_spreads_are_engine_keys_and_deck_caps_are_enforced(tmp_path) -> N
         assert _run(service, "tarot", {**TAROT, "spread": key}).ok, key
 
 
-# ---------------------------------------------------------------- F10 / F11 / F12：天文地占
+# ---------------------------------------------------------------- 天文地占
 
 
 GEO = {**BASE, **PLACE, "question": "x", "questionType": "career"}
@@ -418,7 +418,7 @@ def test_geomancy_cast_numbers_and_question_types(tmp_path) -> None:
     assert qtypes == set(lawsuit.error.details["allowed"])
 
 
-# ---------------------------------------------------------------- F13：玄史参数映射
+# ---------------------------------------------------------------- 玄史参数映射
 
 
 # webxuanshisrv.py 逐端点真读的键（:114-530）；桩只认这些键——送错名字的请求当场红。
@@ -498,7 +498,7 @@ def test_xuanshi_unknown_slug_is_a_zero_hit_not_an_infinite_retry(tmp_path) -> N
     assert "命中 0 条" in result.data["snapshot_text"]
 
 
-# ---------------------------------------------------------------- F14：神数正传·铁算心易
+# ---------------------------------------------------------------- 神数正传·铁算心易
 
 
 def test_zhengchuan_xinyi_defaults_and_ke_names(tmp_path) -> None:
@@ -515,7 +515,7 @@ def test_zhengchuan_xinyi_defaults_and_ke_names(tmp_path) -> None:
     assert bad.ok is False and bad.error.code == "tool.zhengchuan_invalid_xinyi_ke"
 
 
-# ---------------------------------------------------------------- F15：皇极经世·心易发微
+# ---------------------------------------------------------------- 皇极经世·心易发微
 
 
 _WANGJI_BACKEND = (
@@ -551,7 +551,7 @@ def test_wangji_xinyi_goes_into_xinyi_fawei_with_upstream_defaults(tmp_path) -> 
     assert bad.ok is False and bad.error.code == "tool.wangji_invalid_xinyi_direction"
 
 
-# ---------------------------------------------------------------- F16：地名 / 今年缺省入卡
+# ---------------------------------------------------------------- 地名 / 今年缺省入卡
 
 
 def test_cetian_and_qizhengkin_forward_pos_and_pin_current_year(tmp_path) -> None:
@@ -576,7 +576,7 @@ def test_cetian_and_qizhengkin_forward_pos_and_pin_current_year(tmp_path) -> Non
     assert kentang.ok and "liunianYear" not in client.sent("/cetian/pan")[-1], "原法不起流年，不钉"
 
 
-# ---------------------------------------------------------------- F18：显示名对齐上游
+# ---------------------------------------------------------------- 显示名对齐上游
 
 
 def test_tool_display_names_match_upstream_labels() -> None:

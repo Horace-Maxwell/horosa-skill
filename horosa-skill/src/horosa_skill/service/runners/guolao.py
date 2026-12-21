@@ -532,7 +532,7 @@ class GuolaoRunners:
                 return None
 
         (pattern_text, patterns), dignity_text = in_parallel([_patterns, _dignity])
-        # [虚实]/[本命化曜]/[流年流曜]（v0.36.0 C1）：Java /qizheng/moira 规则层 + 流年盘二次铸盘。
+        # [虚实]/[本命化曜]/[流年流曜]：Java /qizheng/moira 规则层 + 流年盘二次铸盘。
         # Java 不可用（A5 冷却快速失败 / 降级）→ 三段缺席并进 envelope.warnings，其余段不受影响（optional 段）。
         moira_sections: dict[str, str] = {}
         # 上游 v3.16.0 [天星择日双轮]：择时时刻 = 流年时刻，借流年盘与 Moira 规则（双轮「态」列 = 规则层殿旺喜庙）

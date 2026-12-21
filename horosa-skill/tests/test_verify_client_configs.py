@@ -113,8 +113,8 @@ def test_why_the_old_checks_could_not_catch_it() -> None:
         for path in list(SCRIPTS.glob("verify_*.py")) + list((PKG_ROOT / "tests").glob("test_*.py"))
         # test_setup_command.py 读的是 tmp 里**自己写出的** .mcp.json（claude-code 项目级 scope，v0.38.0 B4），
         # 不是仓里提交的那份 —— 本测试钉的前提是「没有别的检查读提交的 .mcp.json」，那条前提仍成立。
-        # test_client_config.py（v0.38.1 C10）在 tmp 里自建 `.mcp.json` 只为测 _project_root 的向上查找，同样不读提交的那份。
-        # test_clients_extra.py（v0.41.0）提到的是别家客户端的同名文件（CodeBuddy `~/.codebuddy/.mcp.json`、Warp `~/.warp/.mcp.json`）。
+        # test_client_config.py在 tmp 里自建 `.mcp.json` 只为测 _project_root 的向上查找，同样不读提交的那份。
+        # test_clients_extra.py提到的是别家客户端的同名文件（CodeBuddy `~/.codebuddy/.mcp.json`、Warp `~/.warp/.mcp.json`）。
         if path.name not in {"verify_client_configs.py", "test_verify_client_configs.py", "test_setup_command.py", "test_client_config.py",
                              "test_clients_extra.py"}
         and ".mcp.json" in path.read_text(encoding="utf-8")
@@ -125,7 +125,7 @@ def test_why_the_old_checks_could_not_catch_it() -> None:
     )
 
 
-# ---------------------------------------------------------------- v0.38.1 C3：.cursor / .vscode 项目配置
+# ---------------------------------------------------------------- .cursor / .vscode 项目配置
 
 
 def test_editor_project_configs_pass_and_the_whitelist_is_locked_to_the_cli() -> None:

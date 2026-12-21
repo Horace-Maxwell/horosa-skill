@@ -65,7 +65,7 @@ def test_decennials_hephaistio_day_method_builds_full_order() -> None:
 
 # ───────────── [十年大运设置] 行星名照上游（v0.50.0 深审余项）─────────────
 # 上游 utils/decennials.js：得时光体括注短名（日 / 月）、起运主星 / 实际起运 / [基于X起运] / 逐期行用长名（太阳 / 木星）；
-# AI 输出模式印选项标签；「名义」区间只在 360 天口径附；宫制印名称；真太阳时只在盘上有时印。此前一律印英文 id 与内部值。
+# AI 输出模式印选项标签；「名义」区间只在 360 天口径附；宫制印名称；真太阳时只在盘上有时印。
 # 负向对照（实跑过）：start_label / node_line 改回印 id → 本用例红。
 
 @pytest.mark.parametrize("start_mode, calendar, start_line", [

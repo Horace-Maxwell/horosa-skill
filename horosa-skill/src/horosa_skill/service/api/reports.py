@@ -36,12 +36,12 @@ _RULE_LOOKUP_TOOLS = frozenset({"ziwei_rules"})
 
 
 
-# 只含引擎数据、不要 AI 解读的两种格式：PNG = 盘图本身，ICS = 结果里现成日期的日历（v0.48.0）。
+# 只含引擎数据、不要 AI 解读的两种格式：PNG = 盘图本身，ICS = 结果里现成日期的日历。
 _ENGINE_ONLY_FORMATS = frozenset({"png", "ics"})
 _REPORT_FORMATS = ("json", "docx", "pdf", "png", "ics")
 _TECHNIQUE_REPORT_FORMATS = ("markdown", "json", "docx", "pdf")
 # 一份报告里调用方写的文字（ai_report 各字段 + ai_answer_text）合计上限，单位：字符。约 120 页 PDF；实测线性渲染，
-# 这个量 PDF / DOCX 各十秒内。超过回 report.ai_report_too_large，什么都不写（评审 C-17）。
+# 这个量 PDF / DOCX 各十秒内。超过回 report.ai_report_too_large，什么都不写。
 AI_REPORT_MAX_CHARS = 200_000
 _FORMAT_NOUNS = {"png": "PNG 盘图", "ics": "ICS 日历"}
 
@@ -420,7 +420,7 @@ class ReportsAPI:
                 answer_text = self._report_ai_answer_text(normalized_ai_report) if normalized_ai_report else ""
                 stored_answer = self._run_has_report_ai(run)
                 if chart_style and stored_answer and not answer_text and request.include_answer is not True:
-                    # 排盘报告缺省只要盘（审计 O-29）：以前这条 run 写回过解读，排盘报告就把那份解读也印进去，调用方没法只要盘。
+                    # 排盘报告缺省只要盘：以前这条 run 写回过解读，排盘报告就把那份解读也印进去，调用方没法只要盘。
                     run = {key: value for key, value in run.items() if key not in ("ai_answer_text", "ai_answer_structured")}
                     stored_answer = False
                 if not chart_style and not normalized_ai_report and not stored_answer:
@@ -571,7 +571,7 @@ class ReportsAPI:
                     },
                 ) from exc
 
-            # 起盘之前把能查的都查完（v0.50.0）：格式、样式、output_path。此前这些在起盘并存档之后才查，被拒的调用白跑一次技法、
+            # 起盘之前把能查的都查完：格式、样式、output_path。此前这些在起盘并存档之后才查，被拒的调用白跑一次技法、
             # 多存一条 run，错误里还没有那条 run 的 id。
             try:
                 normalized_format = self._normalize_report_format(request.format)
@@ -593,7 +593,7 @@ class ReportsAPI:
                 save_result=True,
                 query_text=request.question,
                 group_id=trace["group_id"],
-                gate=gate,   # 审计 A-4：缺省在这次起盘时判闸；入口已过闸的传 "checked"
+                gate=gate,   # 缺省在这次起盘时判闸；入口已过闸的传 "checked"
             )
             if not result.ok:
                 # 起盘失败就报起盘失败。往下走只会在「导出契约缺失」上再失败一次，真正的错误码与恢复说明全丢。
@@ -704,7 +704,7 @@ class ReportsAPI:
             "tool_name": tool_name,
             "tool_result": tool_result,
             "report_template": template,
-            # 审计 O-23：规则、骨架只在 report_template 里给一份（以前 ai_process 再抄一遍骨架与 conversation_brief）。
+            # 规则、骨架只在 report_template 里给一份。
             "ai_process": {
                 "schema": "horosa.skill.report.ai_process.v1",
                 "process": [
@@ -723,7 +723,7 @@ class ReportsAPI:
                     },
                 },
             },
-            # 第一句给两条出路（审计 S-20）：以前只给 run_id + format 时说「已完成起盘」（report_render 并没有起盘），也不提只要盘面加 style:"chart"。
+            # 第一句给两条出路：以前只给 run_id + format 时说「已完成起盘」（report_render 并没有起盘），也不提只要盘面加 style:"chart"。
             "summary": [
                 bilingual(
                     f"还没有生成文件：只要盘面（不要 AI 解读）就加 style:\"chart\" 再调一次，立刻出 {format_name.upper()}；要解读报告就按 report_template 填 ai_report 后再调。",
@@ -996,7 +996,7 @@ class ReportsAPI:
         if answer_text and not normalized.get("answer_text"):
             normalized["answer_text"] = answer_text
         if answer_text and not normalized.get("direct_answer"):
-            # 核心结论卡 = 解读里第一句真话（v0.50.0，评审 R-06）：此前取第一个非空行，常常就是标题「## 总体结论」本身。
+            # 核心结论卡 = 解读里第一句真话：此前取第一个非空行，常常就是标题「## 总体结论」本身。
             # 标题、分隔线、表格、代码与自成一段的标签都跳过；一句都没有就不设，卡片不印。
             from horosa_skill.reports.markdown import first_statement
 
@@ -1088,7 +1088,7 @@ class ReportsAPI:
                     },
                 ) from exc
 
-            # 审计 PF-09：认不出的参数以前静默忽略，对「最近一条」出报告（{"tool":"chart"} 拿到的是之前八字的那条）。
+            # 认不出的参数以前静默忽略，对「最近一条」出报告（{"tool":"chart"} 拿到的是之前八字的那条）。
             self._refuse_unknown_report_arguments(payload, TechniqueReportInput, code="report.technique.unknown_argument")
             normalized_format = str(request.format or "markdown").lower().strip()
             if normalized_format not in _TECHNIQUE_REPORT_FORMATS:
@@ -1236,7 +1236,7 @@ class ReportsAPI:
                     continue
                 card = (payload.get("data") or {}).get("technique_card")
                 if isinstance(card, dict):
-                    # 报告里每个技法下面印起盘时刻 / 地点（评审 R-09）：取这次存档的入参，只加在报告用的副本上，不改存档里的卡。
+                    # 报告里每个技法下面印起盘时刻 / 地点：取这次存档的入参，只加在报告用的副本上，不改存档里的卡。
                     from horosa_skill.reports.source import moment_text
 
                     moment = moment_text(payload.get("input_normalized") or (payload.get("meta") or {}).get("input_normalized"))

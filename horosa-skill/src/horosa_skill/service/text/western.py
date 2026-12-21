@@ -547,8 +547,8 @@ def _build_germany_snapshot_text(
         tnp_lines.append(f"{_planet_label(item.get('id'))} {deg}˚{_msg(item.get('sign'))}{minute}分")
     if tnp_error and not hide_tnp:
         tnp_lines.append("（部分 TNP 历表不可用）")
-    # 90°中点盘 / 行星图 / 映点 / 中点列表（Witte 标准 orb=1）。上游 v3.16.0：盘基随显示口径 dialBase（此前钉死 90°）、
-    # 白羊点进折叠表（此前漏它，而行星图 / 映点 / 中点列表都算它）、开着的东点 / 宿命点（六宫框回包带了黄经才入）进点集、
+    # 90°中点盘 / 行星图 / 映点 / 中点列表（Witte 标准 orb=1）。上游 v3.16.0：盘基随显示口径 dialBase、
+    # 白羊点进折叠表、开着的东点 / 宿命点（六宫框回包带了黄经才入）进点集、
     # 聚焦因子 focusFactor 只留含它的行星图、extendedAxes 加 15° 固定星座镜轴。
     try:
         snap_base = float(payload.get("dialBase")) if payload.get("dialBase") not in (None, "") else 90.0
@@ -946,7 +946,7 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
     if outer:
         lines.append(f"星盘B：{outer.get('name') or 'B'} {outer.get('date', '')} {outer.get('time', '')}".strip())
         lines.append(f"星盘B经纬度：{outer.get('lon', '—')} {outer.get('lat', '—')}")
-    # [Q-255/T-238·AS-22⑪]（上游 AstroRelative.js:151-159）：出人话标签（此前直出数字「宫制：1」「黄道：0」），
+    # [Q-255/T-238·AS-22⑪]（上游 AstroRelative.js:151-159）：出人话标签，
     # 与主命盘快照同源表：宫制 = HouseSys 选项标签；黄道 = zodiacalDisplayText（恒星黄道带岁差名）。
     hsys_raw = payload.get("hsys")
     zodiacal_raw = payload.get("zodiacal")

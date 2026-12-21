@@ -41,7 +41,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = PKG_ROOT / "contracts" / "release_platforms.json"
-RELEASE_WINDOW = timedelta(hours=72)   # draft → matrix → publish took 4 tries over about a day at worst (v0.51.0)
+RELEASE_WINDOW = timedelta(hours=72)   # draft → matrix → publish took 4 tries over about a day at worst
 
 
 def version_tuple(value: str) -> tuple[int, ...]:

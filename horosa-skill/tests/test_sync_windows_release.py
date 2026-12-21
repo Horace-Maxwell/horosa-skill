@@ -87,7 +87,7 @@ def test_build_and_verify_preflights_before_invoking_the_builder(monkeypatch: py
     assert order == ["preflight", "build"]
 
 
-# --- v0.38.0 A3: contract-driven, per-platform completeness ------------------------------------------
+# --- contract-driven, per-platform completeness ------------------------------------------
 
 _CONTRACT = {
     "platforms": {

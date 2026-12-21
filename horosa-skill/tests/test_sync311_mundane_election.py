@@ -28,7 +28,7 @@ from horosa_skill.service import HorosaSkillService
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
 VENDOR = PKG_ROOT / "horosa-core-js" / "src" / "vendor"
-# 没设 HOROSA_SOURCE_ROOT 就跳过，绝不猜维护者的路径（曾回落到 ~/Desktop/Horosa-Public，那份是别的版本时本例直接红）。
+# 没设 HOROSA_SOURCE_ROOT 就跳过，绝不猜维护者的路径。
 UPSTREAM_AIEXPORT = upstream_path("Horosa-Web/astrostudyui/src/utils/aiExport.js")
 
 # ── 脚本化星历：日/月黄经 = 平均速率 + 周期摄动（lonspeed 为其导数），让牛顿迭代真的要走几步。 ──

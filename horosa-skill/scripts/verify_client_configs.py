@@ -134,7 +134,7 @@ def check_plugin_config(errors: list[str]) -> None:
                 errors.append(f"{PLUGIN_CONFIG.name}:{name} 用了词表外的占位符 `${{{base}}}`")
 
 
-# v0.38.1 C3：仓内提交的 Cursor / VS Code 项目配置也要过守卫（此前只看 .mcp.json 与插件那份）。
+# 仓内提交的 Cursor / VS Code 项目配置也要过守卫。
 # 占位符必须 ⊆ 该客户端**真的会展开**的词表（与 cli.CLIENT_PLACEHOLDER_WHITELIST 锁步：tests/test_verify_client_configs.py）。
 EDITOR_PROJECT_CONFIGS = {
     "cursor": REPO_ROOT / ".cursor" / "mcp.json",
@@ -185,7 +185,7 @@ def check_editor_project_configs(errors: list[str], configs: dict | None = None)
                     errors.append(f"{_label(path)}:{name} 的 --directory `{directory}` 展开后没有 pyproject.toml")
 
 
-# v0.41.0：Agent Plugins v1（agent-plugins.org，1.0.0）——VS Code / Copilot CLI / Codex / Kiro / OpenHands 读仓根的
+# Agent Plugins v1（agent-plugins.org，1.0.0）——VS Code / Copilot CLI / Codex / Kiro / OpenHands 读仓根的
 # `plugin.json` + `mcp.json`。两份 schema 都是**封闭**的：未知字段在清单里「报告并忽略」、在 server 里整条拒收；
 # `command` 是单个可执行名（不展开占位符）；Cursor 不展开 `${PLUGIN_ROOT}` / `${PLUGIN_DATA}`——所以我们一个占位符都不写。
 AGENT_PLUGIN_MANIFEST = REPO_ROOT / "plugin.json"

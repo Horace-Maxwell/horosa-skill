@@ -39,7 +39,7 @@ def test_no_fallback_font_means_byte_identical_markup(monkeypatch: pytest.Monkey
     # 上游 v3.14.0 同步：没登记进星阙罕见字表的扩展 B 字照旧一字不动（𠀀 / 𪜀 不在表里）……
     assert patch("灵𠀀𪜀") == "灵𠀀𪜀"
     # ……登记过的三个（灵棋经四库本异体字）哪款字体都画不出时换成表里的通行写法（reports/rare_chars.py，
-    # tests/test_sync314_appcharts_rare_chars.py）。此前这里断言原样不动——那正是印成方块的那条路。
+    # tests/test_sync314_appcharts_rare_chars.py）。
     assert patch(f"灵{RARE}") == "灵姻玄窗"
 
 
@@ -58,7 +58,7 @@ def test_windows_pdf_embeds_the_extb_font_for_rare_chars(tmp_path: Path) -> None
     assert b"SimSun-ExtB" not in base_fonts(tmp_path / "plain.pdf"), "没有生僻字时不嵌补字字体"
 
 
-# ---- v0.50.2-dev：基本平面以外的字（扩展 B、emoji）在 ToUnicode 里写成 UTF-16 代理对，复制 / 检索才拿得回原字 ----
+# ---- 基本平面以外的字（扩展 B、emoji）在 ToUnicode 里写成 UTF-16 代理对，复制 / 检索才拿得回原字 ----
 
 
 def test_to_unicode_cmap_writes_astral_code_points_as_surrogate_pairs() -> None:

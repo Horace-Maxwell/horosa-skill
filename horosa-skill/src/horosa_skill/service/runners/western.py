@@ -249,7 +249,7 @@ class WesternRunners:
         planets = response.get("planets") if isinstance(response.get("planets"), dict) else {}
         # 上游 locastro 是**辅盘 tab**：导出走 extractAstroContent（与 astrochart 逐字同一套本命盘段），
         # 再把地图段拼在尾巴上。这里补拉一次 /chart 并复用通用盘面渲染器；失败只是盘段不出，地图段照常。
-        # 本命盘的口径 = 页面同一套 fields（黄道/岁差/宫制/古典全局键），不是只有经纬时区（此前只传 7 键）。
+        # 本命盘的口径 = 页面同一套 fields（黄道/岁差/宫制/古典全局键），不是只有经纬时区。
         chart_body = ""
         chart_details: Any = None
         try:
@@ -694,7 +694,7 @@ class WesternRunners:
                 details={"invalid": invalid},
             )
         if isinstance(js, dict) and js.get("error") == "no_planet_positions":
-            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照（此前铺出六段空壳）。
+            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照。
             raise ToolTransportError(
                 bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
                 code="tool.babylon_chart_unavailable",

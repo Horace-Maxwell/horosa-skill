@@ -89,7 +89,7 @@ from horosa_skill.agent_guidance.questions import gender_required, place_fields_
 
 # 技法内部再调技法（择日铸展示盘、三式合一、七政分盘…）时为 True：那些载荷是代码拼的事件时刻，不是用户的命主——性别闸只拦入口调用。
 _INSIDE_TECHNIQUE: ContextVar[bool] = ContextVar("horosa_inside_technique", default=False)
-# 这次 run_tool 是否要在 service 层判设置确认闸（审计 A-4）：档案并进来之后、地名解析之前判（与入口层同一份裁决）。
+# 这次 run_tool 是否要在 service 层判设置确认闸：档案并进来之后、地名解析之前判（与入口层同一份裁决）。
 _GATE_ENFORCE: ContextVar[bool] = ContextVar("horosa_gate_enforce", default=False)
 # 这次 run_tool 是不是「出生时刻未知」模式（service/birth_time.py）：每次 run_tool 进入时置 False、退出时还原（嵌套调用互不串）。
 _BIRTH_TIME_UNKNOWN: ContextVar[bool] = ContextVar("horosa_birth_time_unknown", default=False)
@@ -469,7 +469,7 @@ class ToolsAPI:
             raise ToolValidationError(bilingual("知识检索的参数不对。", "Invalid payload for knowledge search."),
                                       code="knowledge.search.invalid_payload", details={"errors": exc.errors()}) from exc
         result = self._search_knowledge(request.model_dump())
-        # 审计 O-22：固定文字只在有用时带——全量面的工具说明已写怎么精读，只有精简面（没有 horosa_knowledge_read）与零命中才给提示；
+        # 固定文字只在有用时带——全量面的工具说明已写怎么精读，只有精简面（没有 horosa_knowledge_read）与零命中才给提示；
         # 「有 N 个文件没读入」一个进程只说一次全文，之后一句计数。
         if self.settings.mcp_compact or not result.get("matches"):
             result["how_to_read"] = self._how_to_read(bool(result.get("matches")))
@@ -539,7 +539,7 @@ class ToolsAPI:
                 details={"tool_name": "export_parse", "technique": payload.get("technique"),
                          "candidates": [{"key": i["key"], "label": i["label"]} for i in close]},
             ) from exc
-        # 每段正文以前给两遍：body + content（= "[段名]\nbody"），外加整篇 export_text（审计 O-28）。对外只留 body。
+        # 每段正文以前给两遍：body + content（= "[段名]\nbody"），外加整篇 export_text。对外只留 body。
         if isinstance(parsed, dict) and isinstance(parsed.get("sections"), list):
             parsed = {**parsed, "sections": [{k: v for k, v in row.items() if k != "content"} if isinstance(row, dict) else row
                                              for row in parsed["sections"]]}
@@ -556,7 +556,7 @@ class ToolsAPI:
 
     def _local_knowledge_read(self, payload: dict[str, Any]) -> dict[str, Any]:
         if f"{payload.get('query') or ''}".strip():
-            # 检索已有专门的门面 horosa_knowledge_search（v0.45.0）；knowledge_read 带 query 的老用法照旧可用。
+            # 检索已有专门的门面 horosa_knowledge_search；knowledge_read 带 query 的老用法照旧可用。
             return self._search_knowledge(payload)
         domain, _notes = knowledge_search.resolve_domain(payload.get("domain"))
         if domain == user_knowledge.USER_DOMAIN:
@@ -945,7 +945,7 @@ class ToolsAPI:
             summary = [*summary[:1], echo_summary_line(echo["lines"]), *summary[1:]]
         warnings: list[str] = [*call.input_notes, *call.place_caveats]
         if isinstance(response_data, dict) and isinstance(response_data.get("technique_card"), dict):
-            # 每项设置的来源（深审 F10）：用户给的 / 命主档案 / 地点推得 / 缺省。
+            # 每项设置的来源：用户给的 / 命主档案 / 地点推得 / 缺省。
             annotate_setting_sources(
                 response_data["technique_card"], explicit_paths=call.explicit_paths,
                 profile_keys={key for use in call.profile_uses if not use.slot for key in use.filled},
@@ -1056,7 +1056,7 @@ class ToolsAPI:
 
         gate_mode = _gate.effective(gate)
 
-        # 注册键 / MCP 名，或唯一的中文名（「八字」→ bazi_birth，审计 S-10）；后者在 warnings 里说明按哪个技法跑。
+        # 注册键 / MCP 名，或唯一的中文名（「八字」→ bazi_birth）；后者在 warnings 里说明按哪个技法跑。
         resolved, name_note = resolve_technique(tool_name)
         if resolved is None:
             raise ToolValidationError(
@@ -1066,7 +1066,7 @@ class ToolsAPI:
             )
         tool_name = resolved
         if save_result is None:
-            save_result = tool_name not in LOOKUP_TOOLS  # 查资料不存档（审计 S-14）；显式 True / False 照办
+            save_result = tool_name not in LOOKUP_TOOLS  # 查资料不存档；显式 True / False 照办
 
         definition = TOOL_DEFINITIONS[tool_name]
         workflow_group_id = group_id or self.tracer.new_group_id()

@@ -71,7 +71,7 @@ def server_json_problems(payload: dict, *, pyproject_text: str | None = None) ->
     if owner is None:
         errors.append("repository.url must be https://github.com/<owner>/<repo>")
     elif name.lower().startswith("io.github.") and not name.startswith(f"io.github.{owner}/"):
-        # 🔴 v0.41.0：注册表按 GitHub 原样的 owner 大小写授予 `io.github.<owner>/*`，前缀比较区分大小写——
+        # 🔴 注册表按 GitHub 原样的 owner 大小写授予 `io.github.<owner>/*`，前缀比较区分大小写——
         # 小写的 `io.github.horace-maxwell/…` 发布时 403（issue #689）。
         errors.append(
             f"name namespace must spell the GitHub owner exactly as GitHub does: expected `io.github.{owner}/…`, got {name!r} "

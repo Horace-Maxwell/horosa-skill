@@ -421,7 +421,7 @@ def _xuanshi_record_lines(rec: dict[str, Any], *, brief: bool) -> list[str]:
     return lines
 
 
-# 审计 O-14：[检索条件] 以前印「action：search / q：武则天 / limit：5」。
+# [检索条件] 以前印「action：search / q：武则天 / limit：5」。
 _XUANSHI_ACTION_LABELS = {
     "search": "全文检索", "events": "事件列表", "event": "事件详情", "celestial": "天象列表", "celestial_event": "天象详情",
     "figures": "人物列表", "figure": "人物详情", "dynasties": "朝代列表", "dynasty": "朝代详情", "techniques": "术数门类列表",

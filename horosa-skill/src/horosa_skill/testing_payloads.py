@@ -326,7 +326,7 @@ def build_sample_payloads() -> dict[str, dict]:
         "india_chart": {**chart_birth, "hsys": 0, "zodiacal": 1, "predictive": 1, "pdtype": 0, "pdMethod": "core_alchabitius", "pdTimeKey": "Ptolemy", "pdaspects": [0, 60, 90, 120, 180]},
         "ziwei_birth": {**east_birth, "gender": True, "timeAlg": 0},
         "ziwei_rules": {},
-        # v0.50.0：八字没有性别不起盘（旧样例不给 → 上游「未知(按男排)」）；样例是文档，给出性别。
+        # 八字没有性别不起盘（旧样例不给 → 上游「未知(按男排)」）；样例是文档，给出性别。
         "bazi_birth": {**east_birth, "gender": 1},
         "bazi_direct": {**east_birth, "gender": True, "timeAlg": 0, "after23NewDay": 0, "adjustJieqi": False, "byLon": False, "phaseType": 0},
         "liureng_gods": {**east_birth, "after23NewDay": False},

@@ -285,7 +285,7 @@ def resolve_tool_name(name: object) -> str | None:
     return MCP_NAME_ALIASES.get(text)
 
 
-# 查资料类工具（审计 S-14）：注册表 / 知识库 / 规则表 / 卦辞 / 名人库 / 玄史——同参数恒得同结果，不起盘。
+# 查资料类工具：注册表 / 知识库 / 规则表 / 卦辞 / 名人库 / 玄史——同参数恒得同结果，不起盘。
 # run_tool 缺省**不存档**（MCP 注解 readOnlyHint=True 因此是真的），记忆检索缺省也不列它们的旧记录。结果太长时阅读视图的续读写成
 # 「同一调用 + response_sections」（没有 run_id 时 result_view 的既有路径）。显式 save_result=True（CLI 开关、dispatch 组）照存。
 LOOKUP_TOOLS = frozenset({
@@ -301,7 +301,7 @@ FACADE_TOOL_COUNT = 15
 # 精简面工具数 = 全部门面 + horosa_tool_run。README×2 写的门面数（「N 个门面 / N facades」）由 verify_docs_sync 锁步到此常量。
 COMPACT_SURFACE_TOOL_COUNT = FACADE_TOOL_COUNT + 1
 
-# 注册了、但不单独广告成平铺 MCP 工具的技法键（审计 S-16，维护者 2026-11-14 按推荐定）：bazi_direct 与 bazi_birth 同一引擎、同一输出
+# 注册了、但不单独广告成平铺 MCP 工具的技法键（维护者 2026-11-14 按推荐定）：bazi_direct 与 bazi_birth 同一引擎、同一输出
 # （Java 回退也已统一走 /bazi/direct），两个并列工具只会让模型二选一、白占全量面 ≈2.3 KB。键名照收：horosa_tool_run / CLI / dispatch /
 # 记忆检索都还认 bazi_direct（旧存档照查）；直呼平铺名 horosa_cn_bazi_direct 的客户端要改用 horosa_cn_bazi_birth。
 UNADVERTISED_TECHNIQUES = frozenset({"bazi_direct"})
@@ -317,7 +317,7 @@ ASTRO_CHART_FAMILY_TOOLS = frozenset({"chart", "chart13", "chart12", "hellen_cha
 # 行星时/格局/分布/气质/almutem…），按需 fetch、优雅降级（失败→该段不出）。[古典]（逐曜状态/围攻/围绕）直接读 /chart 响应。
 # 🔴 只挂上游会挂的盘（钉版 pipeline.js:513-518 CLASSICAL_SKIP_KEYS / CLASSICAL_SKIP_DERIVED）：后端按常规黄道以**本命参数**
 # 重算，挂到改黄道读数框架的派生盘（十三分 chart13 / 十二分 chart12 / 希腊分 hellen_chart / 调波 harmonic / 龙盘 draconic）上
-# 就是「本命结论冒充派生盘结论」——v0.50.0 前这五张盘的 [古典格局] 与本命逐字节相同（审计 C-01）。
+# 就是「本命结论冒充派生盘结论」——v0.50.0 前这五张盘的 [古典格局] 与本命逐字节相同。
 # 重置盘保留，但**按重置后的地点**算（上游 v3.14.0：AstroRelocationLab.relocClassicalBody = { _v:'cls1', ...relocParams, 恒星轨 }，
 # 随重置盘快照进正文；pipeline.js:553-556 不再按本命出生地另补）——service/enrich._derived_section_params 换经纬。
 # 世运盘不挂（上游 mundane 不是 astrochart 族、preset 无此段；LESSONS v0.14.0）。

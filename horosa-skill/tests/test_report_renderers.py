@@ -73,7 +73,7 @@ def test_render_failure_degrades_to_txt(tmp_path: Path, monkeypatch) -> None:
     assert result["format"] == "txt"
     assert result["degraded_from"] == "pdf" and "字体炸了" in result["degrade_reason"]
     txt = Path(result["path"])
-    # 退化的 TXT 是读者那份（与 PDF 同一串块），不是机器版 plain_text（v0.50.0，评审 R-01）
+    # 退化的 TXT 是读者那份（与 PDF 同一串块），不是机器版 plain_text
     body = txt.read_text(encoding="utf-8")
     assert txt.suffix == ".txt" and body.startswith("说明：") and "流年概览" in body and "总览：命主日元戊土。" in body
     assert "备用纯文本" not in body

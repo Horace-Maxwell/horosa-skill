@@ -814,7 +814,7 @@ def wheel_drawing(spec: dict[str, Any], size: float, font: str, bold_font: str, 
             drawing.add(Line(tx2, ty2, lx, ly, strokeColor=colors.HexColor("#b8c4bf"), strokeWidth=0.4))
         x, y = point(display, label_radius)
         drawing.add(String(x, y, body["label"], fontName=bold_font, fontSize=glyph, fillColor=ink, textAnchor="middle"))
-        # 度数（及逆行 R）紧贴在星名正下方：不管在盘的哪一侧，读者都知道它属于哪颗星（此前沿径线放在内侧，左下半盘看着像邻星的）。
+        # 度数（及逆行 R）紧贴在星名正下方：不管在盘的哪一侧，读者都知道它属于哪颗星。
         degree = f"{int(body['lon'] % 30)}°" + ("R" if body.get("retro") else "")
         drawing.add(String(x, y - small - 1, degree, fontName=font, fontSize=small,
                            fillColor=colors.HexColor("#c53030") if body.get("retro") else muted, textAnchor="middle"))

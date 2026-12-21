@@ -642,7 +642,7 @@ def test_friendly_payload_for_platform_unsupported_carries_the_dead_end_advice(t
 
 
 def test_openclaw_full_check_from_a_wheel_install_explains_instead_of_a_python_traceback(monkeypatch, tmp_path: Path) -> None:
-    # v0.41.1：全量自检脚本不进 wheel；uvx / pip 装的包跑 `--full` 以前只回 Python 的 "can't open file"。
+    # 全量自检脚本不进 wheel；uvx / pip 装的包跑 `--full` 以前只回 Python 的 "can't open file"。
     from typer.testing import CliRunner
 
     workspace = tmp_path / "workspace"

@@ -372,7 +372,7 @@ def classical_backend_overrides(get_val: Callable[[str], Any]) -> dict[str, Any]
             val = _js_str(raw)
             if val == default or val in aliases:
                 continue
-        # skill 偏离（v0.50.0）：float 键（容许度）不卡档——headless 请求体可给表外的有限数，后端 /chart 与判读层都照算
+        # skill 偏离：float 键（容许度）不卡档——headless 请求体可给表外的有限数，后端 /chart 与判读层都照算
         # （上游页面只写得进表内档，所以上游这道卡档不会丢真用了的值）；卡了就成「盘按 9° 算、口径行与 [古典格局] 按缺省」。
         if value_type != "float" and options is not None and not any(
             (isinstance(o, str) and isinstance(val, str) and o == val)

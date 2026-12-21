@@ -198,7 +198,7 @@ def parse_zone(value: Any) -> Parsed:
         sign = -1 if hm.group("sign") == "-" else 1
         offset = _zone_from_minutes(value, sign * (int(hm.group("hours")) * 60 + minutes))
         if not hm.group("sign") and not raw.upper().startswith(("UTC", "GMT", "UT")):
-            # 审计 F23：「08:00」不带正负号更像是把时刻填进了 zone——照读 +08:00，但说一声
+            # 「08:00」不带正负号更像是把时刻填进了 zone——照读 +08:00，但说一声
             return Parsed(offset, f"时区「{raw}」没有正负号，按 {offset} 读；若这是时刻，请放进 time、时区写成 +08:00 或给地名。",
                           f"Zone '{raw}' has no sign and was read as {offset}; if it is a clock time, put it in `time` and give the zone as +08:00 or a place.")
         return Parsed(offset)
@@ -239,7 +239,7 @@ _TIME_CN_RE = re.compile(
 _TIME_AMPM_RE = re.compile(r"^(?:(?P<pre>[AP])\.?M\.?)?(?P<hour>\d{1,2})(?::(?P<minute>\d{2})(?::(?P<second>\d{2}))?)?(?:(?P<post>[AP])\.?M\.?)?$", re.IGNORECASE)
 _PERIOD_AM = ("凌晨", "清晨", "早晨", "早上", "上午", "午前", "早")
 _PERIOD_PM = ("下午", "午后", "午後", "傍晚", "晚上", "夜里", "夜裡", "夜晚", "晚")
-# 审计 F23：时辰的「初 / 正」是确切钟点（辰初 07:00、辰正 08:00；子初 23:00、子正 00:00、午正 12:00）。
+# 时辰的「初 / 正」是确切钟点（辰初 07:00、辰正 08:00；子初 23:00、子正 00:00、午正 12:00）。
 _SHICHEN_EXACT_RE = re.compile(r"^(?P<zhi>[子丑寅卯辰巳午未申酉戌亥])(?P<mark>初|正)(?:时|時)?$")
 _NOON_WORDS = ("正午", "中午12点", "中午十二点", "NOON", "MIDDAY")
 _MIDNIGHT_WORDS = ("午夜", "半夜12点", "半夜十二点", "子夜", "MIDNIGHT")
@@ -310,8 +310,8 @@ def _period_hour(value: Any, period: str, hour: int) -> int:
     raise _time_issue("tool.invalid_time", f"「{value}」读不通，请改传 24 小时制 HH:MM。", f"'{value}' does not parse; pass a 24-hour HH:MM instead.")
 
 
-# 审计 F06：时段词单独出现、约数（大概 / 左右 / 多 / 快 / around）、钟点区间（7点到9点、八九点）——都不是确切钟点。
-# 以前报 tool.invalid_time 且不要求问用户，弱模型会把「下午」改成 15:00 或抄示例的 08:30。现在：问用户，options 给它覆盖的钟表区间。
+# 时段词单独出现、约数（大概 / 左右 / 多 / 快 / around）、钟点区间（7点到9点、八九点）——都不是确切钟点。
+# 现在：问用户，options 给它覆盖的钟表区间。
 _PERIOD_SPANS: dict[str, tuple[str, str]] = {
     "凌晨": ("00:00", "06:00"), "清晨": ("05:00", "07:00"), "早晨": ("05:00", "09:00"), "早上": ("05:00", "09:00"), "早": ("05:00", "09:00"),
     "上午": ("08:00", "12:00"), "午前": ("08:00", "12:00"), "中午": ("11:00", "13:00"), "下午": ("12:00", "18:00"), "午后": ("12:00", "18:00"),
@@ -408,7 +408,7 @@ def parse_time(value: Any) -> Parsed:
         )
     text = raw.upper().lstrip("T") if re.match(r"^[Tt]\d", raw) else raw.upper()
     text = text.replace(" ", "")
-    # 审计 F23：8.30am / 8h30 → 8:30；正午 / noon → 12:00；午夜 / midnight 要问是哪一天的零点。
+    # 8.30am / 8h30 → 8:30；正午 / noon → 12:00；午夜 / midnight 要问是哪一天的零点。
     text = re.sub(r"^(\d{1,2})[.H](\d{2})(?=$|[AP]|:)", r"\1:\2", text)
     if text in _NOON_WORDS or raw in _NOON_WORDS:
         return Parsed("12:00:00", f"时刻「{raw}」按 12:00 读。", f"Time '{raw}' was read as 12:00.")
@@ -438,7 +438,7 @@ def parse_time(value: Any) -> Parsed:
     if shichen:
         start, end = SHICHEN_SPANS[shichen.group("zhi")]
         if shichen.group("zhi") == "子" and text[:1] in ("晚", "夜"):
-            start, end = "23:00", "24:00"   # 审计 F24：晚子时就是 23:00–24:00
+            start, end = "23:00", "24:00"   # 晚子时就是 23:00–24:00
         elif shichen.group("zhi") == "子" and text[:1] == "早":
             start, end = "00:00", "01:00"   # 早子时 = 次日 00:00–01:00
         raise _time_issue(
@@ -476,7 +476,7 @@ def parse_time(value: Any) -> Parsed:
         if period:
             hour = _period_hour(raw, period, hour)
         elif cn and hour is not None and 1 <= hour <= 12 and ("点" in body or "點" in body):   # 「8时30分」是公文式 24 小时写法，照读
-            # 审计 F25：「8点」口语里上午下午都可能——不替用户选（冒号写法 8:30 照旧按 24 小时读）。
+            # 「8点」口语里上午下午都可能——不替用户选（冒号写法 8:30 照旧按 24 小时读）。
             am, pm = (0 if hour == 12 else hour), (12 if hour == 12 else hour + 12)
             options = [f"{am:02d}:{minute:02d}", f"{pm:02d}:{minute:02d}"]
             raise _time_issue(
@@ -861,7 +861,7 @@ _HEMI_WORDS = (("北纬", "N"), ("北緯", "N"), ("南纬", "S"), ("南緯", "S"
                ("north", "N"), ("south", "S"), ("east", "E"), ("west", "W"))
 _COORD_COMPACT_RE = re.compile(r"^(?P<deg>\d{1,3})(?P<hemi>[NSEW])(?P<min>\d{1,2})(?::(?P<sec>\d{1,2}))?$")
 _COORD_NUMBER = r"\d+(?:\.\d+)?"
-# 秒的单位只能跟在秒的数字后面，且不收裸字母 s：IGNORECASE 下它会把尾随的 S（南）吃成「秒」——「33°52′S」曾读成北纬（审计 F01）。
+# 秒的单位只能跟在秒的数字后面，且不收裸字母 s：IGNORECASE 下它会把尾随的 S（南）吃成「秒」——「33°52′S」曾读成北纬。
 _COORD_DMS_RE = re.compile(
     rf"^(?P<pre>[NSEW])?(?P<sign>[+-])?(?P<deg>{_COORD_NUMBER})(?:[°度d:\s]\s*(?P<min>{_COORD_NUMBER})?(?:['′分m:\s]\s*(?:(?P<sec>{_COORD_NUMBER})(?:\"|″|''|′′|秒)?)?)?)?\s*(?P<post>[NSEW])?$",
     re.IGNORECASE,
@@ -975,7 +975,7 @@ GENDER_FEMALE_LABELS = frozenset({
 
 
 def parse_gender(value: Any) -> Parsed:
-    # 审计 F29：「nan」「nv」两个拼音别名去掉、NaN 拒绝——序列化缺失值得到的 "NaN" 以前会变成男命。
+    # 「nan」「nv」两个拼音别名去掉、NaN 拒绝——序列化缺失值得到的 "NaN" 以前会变成男命。
     # 布尔值照收（偏离审计建议）：好几个技法模型的 gender 是 bool，归一后存成 True / False，dispatch / 合参再交给 run_tool 时会再归一一次，
     # 拒绝布尔值会把这条内部链路打断；广告层 gender 的类型是 integer / string，照 schema 填的客户端本来不传布尔值。
     if isinstance(value, bool):

@@ -25,7 +25,7 @@ TEXT_KEYS = frozenset({
     "rendered_text", "export_text", "snapshot_text", "citation", "tips", "lines", "raw_title", "text",
     "titles", "section_titles", "selected_sections", "section_titles_detected", "missing_selected_sections",
     "unknown_detected_sections", "next_step",
-    # 合参（v0.50.0）：逐技法一句话 headline、正文节选的说明 note 与放进 / 没放进的段名。
+    # 合参：逐技法一句话 headline、正文节选的说明 note 与放进 / 没放进的段名。
     "headline", "note", "sections_shown", "sections_not_shown",
 })
 SKIP_KEYS = frozenset({
@@ -38,7 +38,7 @@ SKIP_KEYS = frozenset({
 DATA_KEYS = frozenset({"export_snapshot", "snapshot_text", "technique_card"})
 # 正文直接放在 `data` 里（没有导出快照）的工具：整份 data 按同一套键规则走。
 DATA_TEXT_TOOLS = frozenset({"knowledge_read"})
-# 给 AI 的协议 / 注册表 / 回显用户贴来的文本：整份不转。这是唯一一张表（v0.47.2-dev）：MCP 工具名 = `horosa_<操作>`
+# 给 AI 的协议 / 注册表 / 回显用户贴来的文本：整份不转。这是唯一一张表：MCP 工具名 = `horosa_<操作>`
 # （mcp_runner.UNLOCALIZED_TOOLS）、CLI 命令函数同名（cli.UNLOCALIZED_COMMANDS）、信封的 `tool` 字段也是它
 # ——精简面 `horosa_tool_run(tool_name="export_parse")` 走的是同一个出口，这里按信封再拦一次。
 # 命主档案（`profile`）属「回显用户给的数据」：档案名 / 别名 / 备注是用户自己写的字，AI 会原样送回（转成繁体就对不上了）。
@@ -201,7 +201,7 @@ KEEP_KEYS = frozenset({
     "question", "query", "user_question", "raw_question", "query_text", "clarification_notes", "ai_answer_text",
     "category", "domain", "name", "mode", "scope", "technique_label", "source", "format_source", "entrypoint",
     "path", "artifact_path", "role",
-    # 地名检索（v0.48.0）：城市库里的上级地区名与 name 一样是数据——原样回送 place 时要能对上库里的写法。
+    # 地名检索：城市库里的上级地区名与 name 一样是数据——原样回送 place 时要能对上库里的写法。
     "region",
 })
 

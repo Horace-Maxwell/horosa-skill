@@ -43,7 +43,7 @@ def test_release_pipeline_never_creates_a_public_release_itself() -> None:
     # release events raised with GITHUB_TOKEN start no workflows: the guard must be dispatched by the publish job itself
     assert "gh workflow run release-completeness.yml" in publish
     assert publish.index("--draft=false --latest") < publish.index("gh workflow run release-completeness.yml")
-    # after flipping, the public latest is checked again; then (v0.38.1 R1/R5) the release-mode matrix is dispatched —
+    # after flipping, the public latest is checked again; then the release-mode matrix is dispatched —
     # a real https download of the public assets — so the check is no longer the last step, but it still follows the flip
     recheck = publish.rindex("sync_windows_release.py --check\n")
     assert publish.index("--draft=false --latest") < recheck < publish.index("gh workflow run runtime-matrix.yml")
@@ -157,7 +157,7 @@ def test_the_never_run_self_hosted_release_workflow_is_gone() -> None:
     assert not (REPO_ROOT / "horosa-skill" / "scripts" / "publish_darwin_release.sh").exists()
 
 
-# ---------------------------------------------------------------- v0.38.1 B3：矩阵与 CI 覆盖
+# ---------------------------------------------------------------- 矩阵与 CI 覆盖
 
 COMPLETENESS = (WORKFLOWS / "release-completeness.yml").read_text(encoding="utf-8")
 CI = (WORKFLOWS / "ci.yml").read_text(encoding="utf-8")
@@ -182,7 +182,7 @@ def test_matrix_cron_is_off_the_hour_and_the_completeness_guard_kicks_it() -> No
     assert cron.group(1) != "0", "on-the-hour slots are delayed/dropped by GitHub (the 03:00 slot fired 5.5 h late on 2026-09-14)"
     kick = _job(COMPLETENESS, "weekly-matrix-kick")
     assert "actions: write" in kick and "scripts/matrix_watch.py --repo" in kick
-    # v0.57.1：判断住在有单测的脚本里（tests/test_matrix_watch.py）；读「没分到机器」的标注要 checks: read，跑脚本要先检出
+    # 判断住在有单测的脚本里（tests/test_matrix_watch.py）；读「没分到机器」的标注要 checks: read，跑脚本要先检出
     assert "checks: read" in kick and kick.index("actions/checkout@") < kick.index("matrix_watch.py")
     watcher = (REPO_ROOT / "horosa-skill" / "scripts" / "matrix_watch.py").read_text(encoding="utf-8")
     assert 'WORKFLOW = "runtime-matrix.yml"' in watcher, "never release-runtime.yml: re-running that one can publish"
@@ -193,7 +193,7 @@ def test_matrix_work_dir_carries_a_space_and_cjk() -> None:
     """R10：带空格 + 中文的工作目录在三台真机上过一遍（A1 编码 / A4 引号）。"""
     assert MATRIX.count("horosa 测试 lane") >= 5
     assert "horosa-lane" not in MATRIX.split("Resolve the install source", 1)[1]
-    # v0.38.1：Windows 的 runtime 根必须纯 ASCII（java.exe 的 ANSI API + Swiss Ephemeris 的 C fopen）——保留空格，不许任何非 ASCII
+    # Windows 的 runtime 根必须纯 ASCII（java.exe 的 ANSI API + Swiss Ephemeris 的 C fopen）——保留空格，不许任何非 ASCII
     windows_step = MATRIX[MATRIX.index("Live verification (Windows)"):MATRIX.index("Upload lane evidence")]
     root_line = next(line for line in windows_step.splitlines() if line.strip().startswith("$runtimeRoot ="))
     root_literal = root_line.split("'")[1]
@@ -228,7 +228,7 @@ def test_completeness_checks_digests_min_os_and_the_mcpb_bundle() -> None:
     check = _job(COMPLETENESS, "check-latest-release-complete")
     assert "verify_mcpb_manifest.py --bundle" in check, "R8: unpack the published bundle"
     assert "verify_published_release.py mcpb --tag" in check and "--pinned-at" in check, "v0.57.1: the sha check knows the release window"
-    # v0.41.1: the manifest checks moved out of an untestable heredoc into scripts/verify_published_release.py
+    # the manifest checks moved out of an untestable heredoc into scripts/verify_published_release.py
     assert "verify_published_release.py --tag" in check, "the workflow must run the tested script"
     script = (REPO_ROOT / "horosa-skill" / "scripts" / "verify_published_release.py").read_text(encoding="utf-8")
     assert ".digest" in script and "SHA256SUMS.txt says" in script, "R15: SHA256SUMS lines vs GitHub's asset digests"
@@ -254,7 +254,7 @@ def test_completeness_checks_mains_server_json_even_on_release_events() -> None:
     """v0.46.1：release(edited) 事件默认检出 tag 的提交，那里的 server.json 还是上一版 mcpb sha（回填在打 tag 之后才落 main）
     → 编辑发布说明必然误报（41144995786）。负向对照：去掉 checkout 的 ref → 红。"""
     check = _job(COMPLETENESS, "check-latest-release-complete")
-    step = check[check.index("- uses: actions/checkout@"):]   # 钉了提交号（审计 PF-18），按前缀找
+    step = check[check.index("- uses: actions/checkout@"):]   # 钉了提交号，按前缀找
     step = step[: step.index("- name:")]
     assert "ref: ${{ github.event.repository.default_branch }}" in step
 

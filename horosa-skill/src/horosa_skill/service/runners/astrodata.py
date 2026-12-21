@@ -106,7 +106,7 @@ class AstrodataRunners:
             return False
 
     # 玄史 action → 端点全路径（存字面量：端点登记守卫按字面调用点核对）与该端点**真读**的参数名。
-    # 🔴 sync311 F13：参数名逐端点对齐 webxuanshisrv.py 的 `_str/_int/_bool(d, "<键>")`——此前 figure/technique/
+    # 🔴 参数名逐端点对齐 webxuanshisrv.py 的 `_str/_int/_bool(d, "<键>")`——此前 figure/technique/
     # term/dynasty/story 发 `id` 而后端只读 `slug`（恒 null）、term_profile 要 `omen`、microchronology 发
     # dynasty/年段而后端读 history/omen_type/decade、figures/stories 发 page/page_size 而后端读 limit/offset、
     # celestial 丢了 q/has_crosswalk/in_chapter。离线桩当时对每个端点回同一份数据，所以一条都红不了。
@@ -161,7 +161,7 @@ class AstrodataRunners:
             )
         path, keys = spec
         if action == "search" and not str(payload.get("q") or "").strip():
-            # 没有检索词的全文检索恒为「命中 0 条」：以前当成功回，模型照转「没有记载」（审计 S-18）。
+            # 没有检索词的全文检索恒为「命中 0 条」：以前当成功回，模型照转「没有记载」。
             from horosa_skill.input_normalization import missing_fields_error
 
             raise missing_fields_error(["q"], tool_name="xuanshi", payload=payload)
@@ -359,7 +359,7 @@ class AstrodataRunners:
             }
         except sqlite3.Error as exc:
             # 老版本库缺 person_fts / birth_year·has_time 列，或检索式仍非法 → 优雅降级，不让整工具 ok=False。
-            # 一次失败只报一条（v0.41.1）：此前 _degrade 与旧的 `_warnings` 通道各报一次、措辞不同、去重不掉 → 调用方看到两条。
+            # 一次失败只报一条：此前 _degrade 与旧的 `_warnings` 通道各报一次、措辞不同、去重不掉 → 调用方看到两条。
             _degrade("astrodata query failed: %s", exc, note=f"名人库检索降级：{exc}")
             snapshot_text = _render_snapshot_text([
                 ("检索条件", "名人库检索未能完成（数据库版本过旧或检索式无效）；请改用英文姓名关键词，或更新离线 runtime。"),

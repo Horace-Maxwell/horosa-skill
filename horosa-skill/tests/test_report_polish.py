@@ -90,7 +90,7 @@ def test_wheel_titles_and_tradition_exclusions() -> None:
 def test_label_spreading_keeps_order_and_gap() -> None:
     lons = [6.7, 10.6, 13.4, 16.8, 29.1, 61.9, 67.1, 118.4, 150.0, 169.6, 298.4, 308.6]
     shown = figures._spread(lons, 10)
-    # 相邻显示角至少 10°、先后次序不变（此前两两推挤会把「火」推到「日」后面，标签叠在一起）。
+    # 相邻显示角至少 10°、先后次序不变。
     unwrapped = [shown[0]] + [shown[0] + (s - shown[0]) % 360 for s in shown[1:]]
     assert unwrapped == sorted(unwrapped)
     assert all((shown[(i + 1) % 12] - shown[i]) % 360 >= 10 - 1e-6 for i in range(12))
@@ -281,7 +281,7 @@ def archive_png(path: Path, name: str) -> bytes:
 def test_sentences_after_a_diamond_stay_body_text_and_emoji_do_not_become_tofu() -> None:
     kinds = [kind for kind, _, _ in renderers._md_lines("◆ 叠断\n◆ 兄弟数：3–9 人\n◆ 互见权厄孤刃并见，刑伤已定。")]
     assert kinds == ["heading", "text", "text"]
-    # emoji 换符号挪到 PDF 专用的 _pdf_symbols（v0.50.0）：DOCX 原样保留 emoji
+    # emoji 换符号挪到 PDF 专用的 _pdf_symbols：DOCX 原样保留 emoji
     assert renderers._pdf_symbols("📍掌位：寅") == "▸掌位：寅" and renderers._display_number("📍掌位：寅") == "📍掌位：寅"
 
 

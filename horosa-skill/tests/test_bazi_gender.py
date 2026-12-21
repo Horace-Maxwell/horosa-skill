@@ -14,7 +14,7 @@ def _normalized_gender(cls, payload):  # noqa: ANN001
 
 
 def test_birth_input_refuses_nan_but_keeps_booleans() -> None:
-    # 审计 F29：序列化缺失值 "nan" / NaN 以前经拼音别名变成男命。布尔值照收（模型里 gender 是 bool，dispatch / 合参会再归一一次）。
+    # 序列化缺失值 "nan" / NaN 以前经拼音别名变成男命。布尔值照收（模型里 gender 是 bool，dispatch / 合参会再归一一次）。
     import pytest
 
     from horosa_skill.errors import ToolValidationError

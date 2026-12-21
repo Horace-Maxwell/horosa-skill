@@ -102,7 +102,7 @@ def _enum_for(field: str, tool_name: str) -> dict[str, Any]:
         # 47 制的 enum 每工具 600 B × 80 工具 = 48 KB，超预算；只给常用键，全表见 guidance。
         # 只举三制：印度标准 lahiri、西方恒星派 fagan_bradley、raman（v0.46.x 预算收紧，其余见 guidance）。
         common = [k for k in ("lahiri", "fagan_bradley", "raman") if k in SIDEREAL_AYANAMSA_LABELS]
-        # 「见 guidance」不重复：工具描述末行已指 horosa_agent_guidance（v0.48.0）。
+        # 「见 guidance」不重复：工具描述末行已指 horosa_agent_guidance。
         return {"description": f"zodiacal=1 时：{'/'.join(common)}…共 {len(SIDEREAL_AYANAMSA_LABELS)} 制"}
     return {}
 
@@ -208,7 +208,7 @@ def advertised_technique_schema(tool_name: str, full_schema: dict[str, Any]) -> 
     docs = _field_docs()
     out: dict[str, Any] = {}
     # 收地名的技法：zone / lat / lon 不标 [required]——`place` 一个键就补齐三者（且按出生当日取时区，夏令时也对），
-    # 标成必填会把模型引去自填「+08:00 + 凭记忆的坐标」，1986–1991 夏令时就此静默丢掉（审计 S-06 / F20）。校验层照旧：
+    # 标成必填会把模型引去自填「+08:00 + 凭记忆的坐标」，1986–1991 夏令时就此静默丢掉。校验层照旧：
     # 三者与 place 都没给仍按字段报缺。
     place_covers = "place" in keep
     for key in keep:
@@ -239,7 +239,7 @@ def _field_docs() -> dict[str, str]:
 
 _FIELD_DOCS: dict[str, str] | None = None
 _PLACE_COVERED = frozenset({"zone", "lat", "lon"})
-# 这两个工具的 name 是卦名列表，不是当事人姓名：走它自己的字段 schema（审计 S-22：以前广告成 string「当事人姓名（透传盘头）」）。
+# 这两个工具的 name 是卦名列表，不是当事人姓名：走它自己的字段 schema（以前广告成 string「当事人姓名（透传盘头）」）。
 _HEXAGRAM_NAME_TOOLS = frozenset({"gua_desc", "gua_meiyi"})
 
 # 嵌套的一方（合盘 inner / outer）：广告成带 properties 的对象，模型才知道里面放什么（MCP-11：旧广告是一个无形状的值）。
@@ -350,7 +350,7 @@ def advertised_description(tool_name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 可移植广告层（v0.37.0）
+# 可移植广告层
 #
 # 广告层与校验层是分开的：校验走 `_signature_for_input_model` 的 `Annotated[Any, …]`（一律宽松），
 # 广告层只影响客户端**看到**什么。所以把广告层收窄到「最低公分母客户端也能吃」是**零功能损失**的：
@@ -444,7 +444,7 @@ def _with_tool_run_docs(schema: dict[str, Any]) -> dict[str, Any]:
     return {**schema, "properties": props}
 
 
-# 审计 S-30：HOROSA_OUTPUT_SCHEMA=1 时每个工具各带一份完整的 ToolEnvelope schema，tools/list 涨到 485 KB。
+# HOROSA_OUTPUT_SCHEMA=1 时每个工具各带一份完整的 ToolEnvelope schema，tools/list 涨到 485 KB。
 # 改成全体共用一个极小的 outputSchema（只约束 ok / result 外形）；服务端仍按函数的返回模型校验结构化结果（SDK 的 output_model 不动）。
 MINIMAL_OUTPUT_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": True}
 MINIMAL_WRAPPED_OUTPUT_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"result": {}}, "required": ["result"], "additionalProperties": True}

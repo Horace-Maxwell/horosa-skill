@@ -44,7 +44,7 @@ from horosa_skill.surfaces.runtime_helpers import _install_progress_printer
 from horosa_skill.winproc import NO_WINDOW
 
 # ---------------------------------------------------------------------------
-# `horosa-skill setup --client <target>`（v0.38.0 B4）：一条命令接入任意 MCP 客户端。
+# `horosa-skill setup --client <target>`：一条命令接入任意 MCP 客户端。
 # 步骤固定、逐步记录、失败包结构化：network_probe → install → vectors → config → skill → doctor → client_check → stdio_probe → next_steps。
 # 🔴 config 步之前失败保证 `config_untouched: true`；写过配置的失败包带 `backup_path`。
 # v0.41.0 第 4 步 skill：把 horosa-agent skill 装进该客户端读的 skills 目录（只建议性：装不上不让 setup 失败，next_steps 说清楚）。
@@ -116,7 +116,7 @@ def _client_probe_env(client_key: str, extra_env: dict[str, str]) -> dict[str, s
     if client_key == "codex":
         base = {key: os.environ[key] for key in _CODEX_PASSTHROUGH_ENV if key in os.environ}
         return {**base, **extra_env}
-    # v0.41.0：Copilot CLI 只转发 PATH——探针按同样的最坏形状起 server，才证明得了「env 表里写的够用」。
+    # Copilot CLI 只转发 PATH——探针按同样的最坏形状起 server，才证明得了「env 表里写的够用」。
     narrowed = clients_extra.probe_env(client_key, extra_env)
     if narrowed is not None:
         return narrowed
@@ -539,7 +539,7 @@ def _run_setup(
     state: dict[str, Any] = {"config_untouched": True, "backup_path": None}
     total = len(_SETUP_STEPS)
     vectors_on, vectors_reason = _vectors_choice(vectors, settings)
-    # 重试命令带上这次实际传入的开关（审计 PF-10：以前丢了 --skip-install / --no-probe-network 等）。
+    # 重试命令带上这次实际传入的开关。
     passed: tuple[str, ...] = tuple(flag for flag, on in (
         ("--skip-install", skip_install), ("--no-probe-network", not probe_network), ("--no-stdio-probe", not stdio_probe),
         ("--no-skill", not skill), ("--dry-run", dry_run),
@@ -662,7 +662,7 @@ def _run_setup(
         wheel_source: str | None = None
         wheel_cache_note: str | None = None
         if launcher_key == "uvx-wheel" and cache_wheel and not dry_run:
-            # v0.38.1 C15：先把 wheel 落到 ~/.horosa/wheels/，配置里写本地路径 → 客户端冷启动零网络、离线可起。
+            # 先把 wheel 落到 ~/.horosa/wheels/，配置里写本地路径 → 客户端冷启动零网络、离线可起。
             from horosa_skill.runtime.mirrors import preferred_mirror_url
 
             announce("config", "预下载 wheel 到 ~/.horosa/wheels/（配置里写本地路径；--no-cache-wheel 可跳过）…")
@@ -670,7 +670,7 @@ def _run_setup(
             cached, wheel_cache_note = _cache_wheel(preferred_mirror_url(original), sums_url=original.rsplit("/", 1)[0] + "/SHA256SUMS.txt")
             wheel_source = str(cached) if cached else None
             if cached is None and not _url_reachable(original):
-                # 审计 PF-16：预下载失败、原站也不通 → 写进去的配置客户端起不来。在写配置之前失败（config_untouched），给三条路。
+                # 预下载失败、原站也不通 → 写进去的配置客户端起不来。在写配置之前失败（config_untouched），给三条路。
                 fail("config", "setup.wheel_unreachable",
                      bilingual("wheel 取不到（预下载失败、github.com 也不通）：没有写客户端配置。",
                                "The wheel is unreachable (pre-download failed and github.com is unreachable): the client config was not written."),
@@ -735,7 +735,7 @@ def _run_setup(
             mode = "claude-mcp-add"
             add_command = claude_cli.add_command("claude", server_name, stdio_command, surface_env)
     elif target is None and payload.get("config_mode") == "printed":
-        # v0.41.0：没有文档化用户级配置文件的客户端（TRAE）——打印一键导入链接与可粘贴 JSON，不猜路径写文件。
+        # 没有文档化用户级配置文件的客户端（TRAE）——打印一键导入链接与可粘贴 JSON，不猜路径写文件。
         mode = "printed"
     elif target is None:
         target = _preferred_config_path(client_key)
@@ -856,7 +856,7 @@ def _run_setup(
         announce("stdio_probe", "用客户端将要执行的命令真起一次 MCP server（stdio，不起离线 runtime）…")
         expected = int(payload["tool_surface"]["tools"])
         probe_args = [*stdio_command[1:], "--skip-runtime-start"]
-        # 🔴 v0.38.1 C14：按**客户端的形状**起——系统变量 ∪ 配置里的 env 表，shell 里的 HOROSA_* 一个不带（见 _client_probe_env）；
+        # 🔴 按**客户端的形状**起——系统变量 ∪ 配置里的 env 表，shell 里的 HOROSA_* 一个不带（见 _client_probe_env）；
         # cwd = 项目根（uv 形态 = Codex 的 cwd）。再读 horosa://runtime/status，抓「server 算出的 runtime 根 ≠ 终端里的」。
         probe_env = _client_probe_env(client_key, configured_env)
         probe, seconds = _timed_call(

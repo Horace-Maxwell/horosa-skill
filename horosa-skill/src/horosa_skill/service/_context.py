@@ -12,7 +12,7 @@ from horosa_skill.errors import ToolTransportError, bilingual, tool_code
 
 logger = logging.getLogger("horosa_skill.service")  # 显式名：模块拆进子包后日志名不变
 
-# ---- 降级说明收集器（v0.36.0 A2）----
+# ---- 降级说明收集器----
 # 35 处「富化失败不许带崩主盘」的 except 分支此前只写 logger.warning：日志里有、信封里没有，agent 看到的是
 # ok=True + warnings=[] + 少几段——静默降级。`_degrade` 把同一句话同时写日志并投进当前 run_tool 的收集器，
 # 出信封时并入 envelope.warnings；嵌套 run_tool（三式合一/合参）的说明冒泡到外层。守卫：
@@ -31,7 +31,7 @@ def _run_query_scope(query_text: str | None) -> Iterator[None]:
         _RUN_QUERY_TEXT.reset(token)
 
 
-# ---- 调用深度与展示键（v0.50.0-dev，F4）----
+# ---- 调用深度与展示键----
 # runner 会拿自己的载荷再调一次 `run_tool` 拼子盘（择日的展示盘、三式合一的奇门 / 太乙、七政的果老盘）。
 # 「返回体长什么样」的键不是算法输入：跟着载荷进了子调用，子信封就被裁掉快照，外层读到空串（黄历择日
 # 14 段里 7 段变成占位文字）。规则只有一条、只在一处：进入嵌套的 run_tool 时摘掉这些键，视图只裁最外层的信封。
@@ -143,7 +143,7 @@ def _memory_save_failed(exc: Exception) -> str:
     return _degrade("memory save failed: %s", reason, note=note)
 
 
-# ---- 进度上报与取消检查点（v0.37.0 C6）----
+# ---- 进度上报与取消检查点----
 # 分段扫描一次可跑 60 次后端请求、几分钟墙钟；这期间客户端**什么也看不到**，只能干等或按超时掐断
 # （Codex 的 tool_timeout_sec 默认 60 秒，Cursor/VS Code 也各有默认）。ContextVar 让表层注入一个
 # tick 回调，服务层每完成一段调一次；没人注入时是 no-op（CLI/测试路径零开销、零行为变化）。
@@ -176,7 +176,7 @@ def _progress_tick(done: int, total: int, label: str) -> None:
         logger.debug("progress tick failed", exc_info=True)
 
 
-# ---- 出报告时补算盘图的旁路（v0.49.0-dev）----
+# ---- 出报告时补算盘图的旁路----
 # 报告要画的某些盘，runner 算的时候手上有、却不进结果（七政 Moira 规则全集 + 流年盘：结果只留正文用的那几键）。出报告时
 # 在这个作用域里重跑同一工具（save_result=False），runner 把那几样交到这里；作用域外是 no-op —— 工具调用的返回体与存档不变。
 _FIGURE_CAPTURE: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("horosa_figure_capture", default=None)

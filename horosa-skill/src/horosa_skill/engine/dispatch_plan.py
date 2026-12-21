@@ -220,7 +220,7 @@ def _apply_preferences(plan: ToolPlan, inputs: PlanInputs, fields: set[str]) -> 
             plan.used_keys.add(key)
 
 
-# 用户在问句里点名的设置（审计 S-12）：「凯尔特十字」以前拿到三张牌且无披露——dispatch 只从原话取年份。词表确定性匹配（不靠模型），
+# 用户在问句里点名的设置：「凯尔特十字」以前拿到三张牌且无披露——dispatch 只从原话取年份。词表确定性匹配（不靠模型），
 # 唯一命中且调用方没另给才采用，warnings 写明「取自问句」；同时提到两种不替用户挑。值必须是引擎词表里的键（tool_table options_keys）。
 QUERY_SETTINGS: dict[str, dict[str, tuple[tuple[tuple[str, ...], str, str], ...]]] = {
     "tarot": {"spread": (
@@ -345,7 +345,7 @@ def _target_for(tool: str, inputs: PlanInputs) -> tuple[dict[str, Any], dict[str
             payload["guaTime"] = time_text
         if _present(inputs.context.get("zone")):
             payload["guaZone"] = inputs.context["zone"]
-    # 目标时刻取自 context（用户「此刻」的日期 + 钟点）：钟点是用户所在地的钟面，时区必须跟着 context 走（审计 F03）——以前只透 datetime，
+    # 目标时刻取自 context（用户「此刻」的日期 + 钟点）：钟点是用户所在地的钟面，时区必须跟着 context 走——以前只透 datetime，
     # 时区落回本命（人在纽约 10:00 问，按上海 1990 年的 +09:00 起，差 14 小时）。地点不动（返照 / 流年按出生地还是现居地是流派选择）。
     if source == "context" and time_text and style in ("datetime", "targetDate") and "dirZone" in _fields(tool) \
             and _present(inputs.context.get("zone")):
@@ -370,7 +370,7 @@ def plan_tool(tool: str, inputs: PlanInputs) -> ToolPlan:
             plan.missing.append(_birth_fact(tool, missing))
 
     if role in (NATAL, NATAL_TARGET, NATAL_MOMENT):
-        # 性别是给要它的技法的（八字 / 紫微…）：西占推运不收，以前照样下发，换来一句「gender 不是本技法的参数」（审计 F27）。
+        # 性别是给要它的技法的（八字 / 紫微…）：西占推运不收，以前照样下发，换来一句「gender 不是本技法的参数」。
         plan.payload = {key: value for key, value in inputs.birth.items() if key not in ("gender", "sex") or key in fields}
         need_birth()
         plan.time_basis = {"role": role, "birth": _moment_view(inputs.birth_fields), "source": "birth"}
@@ -587,7 +587,7 @@ def inputs_from_request(
     subject = getattr(request, "subject", None)
     birth_model = request.birth or (subject.birth if subject is not None else None)
     # 只带调用方给了的字段（exclude_unset）：`birth` 是几种出生模型的联合，选中分支的缺省值（hsys / tradition / timeAlg / ad …）
-    # 曾一并下发，子技法挨个报「这些参数不是本技法的参数」（审计 S-11）——子技法自己的缺省与直调时一样由它的模型给。
+    # 曾一并下发，子技法挨个报「这些参数不是本技法的参数」——子技法自己的缺省与直调时一样由它的模型给。
     birth_fields = birth_model.model_dump(exclude_none=True, exclude_unset=True) if birth_model is not None else {}
 
     def dump(model: Any) -> dict[str, Any] | None:

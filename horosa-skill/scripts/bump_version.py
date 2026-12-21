@@ -42,7 +42,7 @@ SITES: tuple[str, ...] = (
     "server.json",
     "CITATION.cff",
     ".claude-plugin/plugin.json",
-    # v0.41.0：Agent Plugins v1 根清单 + 它的 mcp.json（钉版本的 wheel URL）。
+    # Agent Plugins v1 根清单 + 它的 mcp.json（钉版本的 wheel URL）。
     "plugin.json",
     "mcp.json",
     "README.md",
@@ -55,7 +55,7 @@ SITES: tuple[str, ...] = (
     "docs/runtime-payload-manifest.example.json",
 )
 # Lines that mention an OLD version as history and must not be rewritten.
-# "from v"（v0.46.1）：README_EN「from v0.41.0 every release is listed …」是历史起点，此前每次 bump 都被改成当前版本（0.45.1 → 0.46.0 → 0.46.1）。
+# "from v"：README_EN「from v0.41.0 every release is listed …」是历史起点，此前每次 bump 都被改成当前版本（0.45.1 → 0.46.0 → 0.46.1）。
 HISTORY_MARKERS = ("as of v", " 起", "Since v", "自 v", "v0.27.0–", "from v")
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -71,7 +71,7 @@ def _is_history(line: str, old: str) -> bool:
     return any(marker in line for marker in HISTORY_MARKERS) and f"v{old}" in line and f"本仓版本 `v{old}`" not in line
 
 
-# 逐处判（v0.52.0）：上面的整行判只认带 v 的写法，「自 0.50.0 起」「since 0.50.0」「(v0.41.0;」「before v0.41.0」「0.50.0 之前的发布」
+# 逐处判：上面的整行判只认带 v 的写法，「自 0.50.0 起」「since 0.50.0」「(v0.41.0;」「before v0.41.0」「0.50.0 之前的发布」
 # 每次 bump 都被改成当前版本——v0.52.0 发版时 README / 受限网络文档里十几处「从哪版起」全成了 0.52.0（原文是 0.50.0 / 0.41.0，已按首次写入的提交恢复）。
 # 一处出现紧跟在 自 / since / from / before / pre- / as of / 左括号 之后，或紧接 之前 / 以前 / 及以后 / 起 / on 之前，就是历史，不改。
 _HISTORY_BEFORE = re.compile(r"(?:自|[Ss]ince|[Ff]rom|[Bb]efore|[Uu]p to|pre-|[Aa]s of|（|\()\s*v?$")

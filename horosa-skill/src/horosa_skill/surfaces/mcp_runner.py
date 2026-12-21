@@ -265,7 +265,7 @@ def _compact_convert(metadata: Any, raw: Any) -> Any:
     return converted
 
 
-# 一次工具结果的线上体积上限（v0.46.1）。官方 MCP SDK（mcp 2.x）客户端走 streamable HTTP 时单条 SSE 事件上限
+# 一次工具结果的线上体积上限。官方 MCP SDK（mcp 2.x）客户端走 streamable HTTP 时单条 SSE 事件上限
 # 1 MiB（1 048 576 B），超出整条调用报「Server-sent event exceeded the 1048576 byte limit」；stdio 没有这个上限，但同样会把
 # 数百 KB 的原始引擎树塞进 AI 上下文。八字 bazi_birth 的原始盘（smallDirection / direction 整生流年·大运明细 ≈ 0.8 MB）
 # 序列化成 text 块约 2.2 MB——v0.45.1 起即如此，v0.46.0 发布后 surface_audit 的 HTTP 阶段查出。超预算时从 data 里最大的

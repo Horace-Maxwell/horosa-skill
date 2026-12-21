@@ -428,7 +428,7 @@ def test_doctor_skips_subprocess_probes_once_the_budget_is_gone(tmp_path: Path, 
     ports.clear_run_cache()
 
 
-# ---------------------------------------------------------------- v0.38.1 R4：载荷新鲜度
+# ---------------------------------------------------------------- 载荷新鲜度
 
 
 def _installed_manager(tmp_path: Path) -> HorosaRuntimeManager:

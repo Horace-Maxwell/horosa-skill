@@ -1777,7 +1777,7 @@ class FakeJsClient(HorosaJsEngineClient):
                 ),
             }
         if tool_name == "guolao_moira" and payload.get("action") == "rules_sections":
-            # v0.36.0 C1：[虚实]/[本命化曜]/[流年流曜] 三段——真渲染由 npm selfcheck 金标守；这里只回段体，
+            # [虚实]/[本命化曜]/[流年流曜] 三段——真渲染由 npm selfcheck 金标守；这里只回段体，
             # 且只在拿到 Java 规则响应时回（桩与真 builder 同语义：无数据 → 空串不产段）。
             rules = payload.get("moiraRules") or {}
             if not (rules.get("weakSolid") or rules.get("yearStars")):

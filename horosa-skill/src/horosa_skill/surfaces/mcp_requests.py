@@ -19,11 +19,11 @@ from horosa_skill.surfaces.mcp_fields import TECHNIQUE_MODELS, tool_fields
 # 一次工具调用里 `request` 与顶层参数的冲突说明：合并发生在工具函数体里，警告要等结果出门时才有地方放，
 # 所以由 `HorosaMCPServer.call_tool` 开作用域、把这张表并进 warnings。
 _REQUEST_NOTES: ContextVar[list[str] | None] = ContextVar("horosa_mcp_request_notes", default=None)
-# 客户端发来的原始参数（v0.50.0）：SDK 按签名生成的 arg model 会在函数体之前丢掉未声明的顶层键（`place`、`name`、别名键、
+# 客户端发来的原始参数：SDK 按签名生成的 arg model 会在函数体之前丢掉未声明的顶层键（`place`、`name`、别名键、
 # 嵌套 `birth`…）。`call_tool` 把原始参数放在这里，`_merge_mcp_arguments` 把签名之外的键接回来，交给归一化去认或报「未知参数」。
 _RAW_ARGUMENTS: ContextVar[dict[str, Any] | None] = ContextVar("horosa_mcp_raw_arguments", default=None)
 # 错误文案里的技法名：一个模型只服务一个技法时用它的名字（神数 14 支共用一个模型，写不出具体哪支就写「technique」）。
-# 放进函数里算（v0.52.0）：原先模块级推导式里的 `names := …` 会泄漏成模块全局 `names`，值取决于 frozenset 按对象地址的遍历顺序；
+# 放进函数里算：原先模块级推导式里的 `names := …` 会泄漏成模块全局 `names`，值取决于 frozenset 按对象地址的遍历顺序；
 # 最后一个碰上多技法共用的模型（推运 6 个 / 神数 11 个 / 星盘 3 个）时，技法普查把它当成一张登记表，Windows ARM lane 因此随机红（tests/test_no_leaked_walrus.py）。
 def _single_tool_models() -> dict[type[BaseModel], str]:
     by_model: dict[type[BaseModel], list[str]] = {}
@@ -56,7 +56,7 @@ def _normalize_mcp_request(raw_request: Any, model: type[BaseModel], *, tool_nam
             raise
         # 技法模型：与 run_tool 同一份逐字段错误（每个字段一条恢复条目），不是整份闸门问卷。
         raise tool_error_from_validation(exc, tool_name=tool_name or _MODEL_TOOL_NAMES.get(model, "technique"), payload=body) from exc
-    # dispatch / hecan：只交调用方给了的字段（审计 S-11）——`birth` 联合选中分支的缺省值（ad / byLon / hsys …）一旦在这里
+    # dispatch / hecan：只交调用方给了的字段——`birth` 联合选中分支的缺省值（ad / byLon / hsys …）一旦在这里
     # 写成显式值，就一路下发给子技法，CLI 与 MCP 的 normalized_inputs 也不一样。service 会再校验一遍，缺省值由它补。
     return normalized.model_dump(exclude_none=True, exclude_unset=model.__name__ in _GIVEN_FIELDS_ONLY)
 

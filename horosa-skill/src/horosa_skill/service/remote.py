@@ -99,7 +99,7 @@ class RemoteMixin:
         probe_endpoint = "/healthz" if use_chart_server else "/common/time"
         runtime_ready = self._chart_runtime_ready if use_chart_server else self._java_runtime_ready
         if not runtime_ready and not client.probe(probe_endpoint):
-            # 分后端就绪（v0.36.0 A5）：Java 在冷却期内快速失败，不触发会先杀健康 chart 服务的全量重启；
+            # 分后端就绪：Java 在冷却期内快速失败，不触发会先杀健康 chart 服务的全量重启；
             # chart 端点不受 Java 状态影响。
             if not use_chart_server:
                 remaining = self._java_cooldown_remaining()
@@ -172,7 +172,7 @@ class RemoteMixin:
                         "runtime_target": "python_chart" if use_chart_server else "java_backend",
                         "payload_preview": payload_preview,
                         "attempted_payloads": attempted_payloads,
-                        # v0.50.0：不再猜格式（入口的逐字段校验已经把 date / time / zone / 经纬度 判过）——如实回显发出去的是哪些
+                        # 不再猜格式（入口的逐字段校验已经把 date / time / zone / 经纬度 判过）——如实回显发出去的是哪些
                         # 已声明字段、取什么值，让调用方对照；能走到这里的多半是引擎自己的值域（报给维护者）。
                         "fields_sent": sorted(payload_preview),
                         "hint": bilingual(

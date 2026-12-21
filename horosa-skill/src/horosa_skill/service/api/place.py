@@ -186,7 +186,7 @@ def _verdict_caveats(verdict: dict[str, Any]) -> list[str]:
                 f"{f' ({alts} …)' if alts else ''} — add the country or state if another was meant.",
             ))
         elif code == "address_truncated":
-            # 审计 F18：长地址 / 医院 / 机场——库里没有末段，按上一级取坐标
+            # 长地址 / 医院 / 机场——库里没有末段，按上一级取坐标
             notes.append(bilingual(
                 f"城市库里没有「{caveat.get('dropped')}」，按上一级「{match.get('name')}」（{caveat.get('used')}）取坐标，偏差在十公里量级；"
                 "要更准请给经纬度。",
@@ -215,7 +215,7 @@ def _query_date_reference(query: Any, context: dict[str, Any]) -> dict[str, Any]
     return None
 
 
-# 审计 F15：时区库（tzdb）在一个区第一次实行标准时之前给的是该区**参考城市**的地方平时（LMT）——北京 1900 年、西安 701 年、
+# 时区库（tzdb）在一个区第一次实行标准时之前给的是该区**参考城市**的地方平时（LMT）——北京 1900 年、西安 701 年、
 # 眉山 1037 年都拿到上海的 +08:05。改按出生地经度的地方平时（经度 ÷ 15，取到分钟），这是专业图集的通行做法；披露。
 # 中国大陆 1949-10-01 前：时区库只有上海的历史，当时全国分五个时区、战时各地用时不一 → 只给 caveat + 五时区制按经度的候选（不自动套）。
 _CN_MAINLAND_ZONES = frozenset({"Asia/Shanghai", "Asia/Urumqi", "Asia/Chongqing", "Asia/Harbin", "Asia/Kashgar", "PRC"})
@@ -801,7 +801,7 @@ class PlaceAPI:
             elif match.get("zone_at_time") and self._switch_day_is_ambiguous(match, date=date, time=time or ""):
                 raise self._zone_refusal(query, match, date=date, time=time or "", tool_name=label)
             elif match.get("zone_at_time"):
-                # 审计 F14：切换日的钟点只对应一个偏移（1986-05-04 01:30 上海只能是 +08:00）——用钟点那个偏移，并说明与星阙选点正午取法不同。
+                # 切换日的钟点只对应一个偏移（1986-05-04 01:30 上海只能是 +08:00）——用钟点那个偏移，并说明与星阙选点正午取法不同。
                 out["zone"] = match["zone_at_time"]
                 zone_source = "place_and_date"
                 switch_note = self._switch_day_note(match, date=date, time=time or "")
@@ -880,7 +880,7 @@ class PlaceAPI:
         suggestions = [_compact(item) for item in verdict.get("suggestions") or []]
         pool = candidates or suggestions
         options = [_candidate_label(c) for c in pool] or list(texts.get("options") or [])
-        # 审计 S-27：表单里选了某个候选就能直接用——values 给该候选的坐标（只写回顶层 place 的技法载荷；时区按坐标 + 日期补）。
+        # 表单里选了某个候选就能直接用——values 给该候选的坐标（只写回顶层 place 的技法载荷；时区按坐标 + 日期补）。
         values = [{"lat": c.get("gpsLat"), "lon": c.get("gpsLon")} for c in pool
                   if isinstance(c.get("gpsLat"), (int, float)) and isinstance(c.get("gpsLon"), (int, float))]
         ask = [{"field": "place", "question": texts["question"], **({"options": options} if options else {}),

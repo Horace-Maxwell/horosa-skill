@@ -81,7 +81,7 @@ def listening_server():
             f"stderr tail: {(err or '').strip()[-400:]!r} (spawn/environment problem, not a port-probe bug)"
         )
     port = int(line)
-    # v0.38.1：`ports._run` 有 2 s 结果缓存 —— 监听刚起来时别让上一条用例的 netstat 快照顶掉它。
+    # `ports._run` 有 2 s 结果缓存 —— 监听刚起来时别让上一条用例的 netstat 快照顶掉它。
     from horosa_skill.runtime.ports import clear_run_cache
 
     clear_run_cache()

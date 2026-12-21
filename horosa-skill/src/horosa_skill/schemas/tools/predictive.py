@@ -329,7 +329,7 @@ class DecennialsInput(BirthInput):
     calendarType: str | None = "calendar_360"
     aiMode: str | None = "l1_all"
 
-    # v0.50.0：五个口径旋钮各一张词表（western_vocab.DECENNIAL_VOCABULARIES；上游 utils/decennials.js 常量 + AstroDecennials
+    # 五个口径旋钮各一张词表（western_vocab.DECENNIAL_VOCABULARIES；上游 utils/decennials.js 常量 + AstroDecennials
     # AI_MODE_ITEMS）。此前认不出的值静默回缺省（引擎 `x or 缺省` / `== 'chaldean' else 黄道序`），[十年大运设置] 却照抄原值。
     @field_validator("startMode", "orderType", "dayMethod", "calendarType", "aiMode", mode="before")
     @classmethod

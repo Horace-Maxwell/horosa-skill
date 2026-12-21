@@ -247,7 +247,7 @@ def test_cli_help_counts_come_from_the_registry() -> None:
 @pytest.mark.parametrize("tool_name", sorted(TOOL_DEFINITIONS))
 def test_every_tool_contract_carries_an_example_that_passes_gate_and_model(tool_name, tmp_path) -> None:
     contract = build_tool_input_contract(tool_name)
-    # 审计 S-09：对外示例不带确认位（以前 106 个带 agent_confirmed_settings + 编好的「User confirmed…」，弱模型照抄就自我确认过闸）。
+    # 对外示例不带确认位。
     # 这里像真实调用方一样：用户确认之后才加确认位；place 先换成坐标再过模型。
     assert not {"agent_confirmed_settings", "defaults_accepted", "clarification_notes"} & set(contract["example_payload"])
     example = {**contract["example_payload"], "agent_confirmed_settings": True}

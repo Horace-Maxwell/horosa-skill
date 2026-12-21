@@ -223,7 +223,7 @@ class ZeriRunners:
             moment_section = self._tianxing_selected_moment_section(payload, intervals[0])
             if moment_section:
                 snapshot_text = f"{snapshot_text}\n\n{moment_section}"
-        # [单时判读]（v0.33.0）：explainAt 时刻的逐叶判读，与扫描求值器绝对同源（/electionscan/explain
+        # [单时判读]：explainAt 时刻的逐叶判读，与扫描求值器绝对同源（/electionscan/explain
         # pass 复用微域自证）。条件段：未给 explainAt 不产段，零回归。
         explain_tree: dict[str, Any] | None = None
         explained_at: str | None = None
@@ -1176,7 +1176,7 @@ class ZeriRunners:
                 base = base_env.data
                 base_text = base.get("snapshot_text")
             else:
-                # 命中区间照常交付，但展示盘缺席必须可见（此前静默吞掉 → 基底段整段消失而无任何说明）。
+                # 命中区间照常交付，但展示盘缺席必须可见。
                 base_err = base_env.error
                 _degrade("%s 展示盘（%s）铸盘失败：%s", tool_name, spec["base_tool"],
                          (base_err.message if base_err else "") or "未知错误")

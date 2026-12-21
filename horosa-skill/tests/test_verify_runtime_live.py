@@ -125,7 +125,7 @@ def test_localize_manifest_points_urls_at_local_archives_and_keeps_hashes(tmp_pa
 def test_engine_cases_carry_the_gate_confirmation_and_cover_three_engine_families() -> None:
     assert set(live.ENGINE_CASES) == {"chart", "qimen", "nongli_time", "bazi_birth"}
     assert live.CONFIRM["agent_confirmed_settings"] is True and live.CONFIRM["clarification_notes"]
-    # v0.38.1 R17：四家 → 九家（vscode / gemini / windsurf / cline / zed 此前没有任何真机 lane 跑过 setup）；v0.41.0 → 25 家
+    # 四家 → 九家（vscode / gemini / windsurf / cline / zed 此前没有任何真机 lane 跑过 setup）；v0.41.0 → 25 家
     # （与 cli._CLIENT_NAMES 的逐项锁步在 tests/test_client_lockstep.py）
     assert {"claude-code", "codex", "cursor", "claude-desktop"} <= set(live.CLIENTS) and len(live.CLIENTS) == 25
 
@@ -166,7 +166,7 @@ def test_pytest_env_carries_origins_and_node_but_not_the_lane_port_overrides(tmp
 def test_lane_covers_every_client_the_cli_knows() -> None:
     from horosa_skill.client_config.locations import _CLIENT_NAMES
 
-    assert set(live.CLIENTS) == set(_CLIENT_NAMES) and len(live.CLIENTS) == 25  # v0.41.0：9 → 25
+    assert set(live.CLIENTS) == set(_CLIENT_NAMES) and len(live.CLIENTS) == 25  # 9 → 25
 
 
 def test_http_probe_verdict_requires_401_421_and_the_full_surface() -> None:
@@ -291,7 +291,7 @@ def test_claude_user_scope_step_never_touches_the_invoking_users_claude_config(t
 def test_pytest_budget_is_host_aware() -> None:
     """2026-09-28 schedule matrix: both Windows lanes hit the flat 1500 s pytest budget (darwin needed 583 s for the same 1771
     tests; Windows runners are 4–5× slower on this suite). The ceiling is per host, and BUDGET reads it for the current one."""
-    assert live.PYTEST_BUDGET_SECONDS["posix"] >= 3000          # v0.51.0: 1500 killed darwin at 74% of the v3.14.0 suite
+    assert live.PYTEST_BUDGET_SECONDS["posix"] >= 3000          # 1500 killed darwin at 74% of the v3.14.0 suite
     assert live.PYTEST_BUDGET_SECONDS["nt"] >= 2 * live.PYTEST_BUDGET_SECONDS["posix"]
     assert live.PYTEST_BUDGET_SECONDS["posix"] < live.PYTEST_BUDGET_SECONDS["linux"] < live.PYTEST_BUDGET_SECONDS["nt"]
     assert live.BUDGET["pytest"] == live.PYTEST_BUDGET_SECONDS[live.pytest_budget_key()]

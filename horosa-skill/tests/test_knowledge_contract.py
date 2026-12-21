@@ -281,7 +281,7 @@ def test_the_read_hint_names_a_tool_this_surface_really_exposes(tmp_path: Path, 
         async with Client(mcp) as client:
             names = {tool.name for tool in (await client.list_tools()).tools}
             found = json.loads((await client.call_tool("horosa_knowledge_search", {"query": "七杀", "domain": "user"})).content[0].text)
-            # 全量面不再每次带 how_to_read（审计 O-22，工具说明里写着）；精简面照带，指向 horosa_tool_run。
+            # 全量面不再每次带 how_to_read（工具说明里写着）；精简面照带，指向 horosa_tool_run。
             hint_tool = re.search(r"horosa_\w+", found["how_to_read"]).group(0) if compact else "horosa_knowledge_read"
             read = found["matches"][0]["read"]
             arguments = read if hint_tool == "horosa_knowledge_read" else {"tool_name": "knowledge_read", "request": read}

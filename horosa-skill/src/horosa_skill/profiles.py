@@ -281,7 +281,7 @@ def _check_zone(raw: Any) -> Any:
 def validate_birth_fields(data: dict[str, Any]) -> dict[str, Any]:
     """出生字段 → 要存的规范形（技法载荷原样可收）。用的是技法同一套归一化；认不出的值报错，绝不换默认值蒙混。"""
     raw = {key: data[key] for key in BIRTH_FIELDS if data.get(key) is not None}
-    # 与技法同一个逐字段校验器（v0.50.0）：读不懂的值在这里就报，措辞与技法一致。时区不交给它（_check_zone 单独判）——档案原样存
+    # 与技法同一个逐字段校验器：读不懂的值在这里就报，措辞与技法一致。时区不交给它（_check_zone 单独判）——档案原样存
     # IANA 名（起盘时按出生日期折算），档案可以先存时区、后补钟点。
     probe = {key: value for key, value in raw.items() if key != "zone"}
     normalized, issues = normalize_collecting_issues(probe)

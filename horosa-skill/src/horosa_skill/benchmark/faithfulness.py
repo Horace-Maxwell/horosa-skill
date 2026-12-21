@@ -96,7 +96,7 @@ _TAROT_NAME_RE = (
 )
 _TAROT_ORIENT_CLAIM = re.compile(rf"({_TAROT_NAME_RE})[^，。；\n]{{0,4}}?[（(]?(正位|逆位|横置)[)）]?")
 _TAROT_DRAWN_CLAIM = re.compile(rf"(?:抽到|抽出|翻出|出现)[了的]?[^，。；\n]{{0,6}}?({_TAROT_NAME_RE})")
-# ---- v3 三族（v0.36.0 C3）：奇门值符值使/九宫、择日命中区间、推运时段边界 ----
+# ---- v3 三族：奇门值符值使/九宫、择日命中区间、推运时段边界 ----
 _QIMEN_STARS = "蓬|芮|冲|辅|禽|心|柱|任|英"
 _QIMEN_DOORS = "休|生|伤|杜|景|死|惊|开"
 _QIMEN_PALACE = "[乾坎艮震巽离坤兑中][一二三四五六七八九]?宫"

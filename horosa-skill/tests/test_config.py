@@ -20,7 +20,7 @@ def test_settings_from_env_uses_safe_fallbacks(monkeypatch, tmp_path: Path) -> N
     monkeypatch.setenv("HOROSA_TRACE_CAPTURE_PAYLOADS", "yes")
     monkeypatch.setenv("HOROSA_TRACE_CAPTURE_AI_ANSWERS", "1")
     monkeypatch.setenv("HOROSA_TRACE_OTLP_ENDPOINT", "https://example.com/trace")
-    # v0.38.1 R11：出厂预算按宿主是否仿真取 45 / 120；这里钉成原生，让断言与跑测试的机器无关。
+    # 出厂预算按宿主是否仿真取 45 / 120；这里钉成原生，让断言与跑测试的机器无关。
     monkeypatch.setattr(config_module, "_host_runs_emulated", lambda: False)
 
     settings = Settings.from_env()

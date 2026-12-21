@@ -101,7 +101,7 @@ def _gate_elicitation_schema(gate_error: dict[str, Any] | None = None) -> type[B
             break
         description = _strip_internal(str(item.get("question") or item.get("field") or ""))
         if item.get("fact"):
-            # 审计 S-27：事实题必填（表单里留空再点「按默认」会在执行时被打回）。
+            # 事实题必填（表单里留空再点「按默认」会在执行时被打回）。
             fields[name] = (str, Field(..., description=description, json_schema_extra={"enum": options}))
         else:
             fields[name] = (str, Field(default="", description=description, json_schema_extra={"enum": [*options, ""]}))

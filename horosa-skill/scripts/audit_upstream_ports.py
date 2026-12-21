@@ -110,7 +110,7 @@ def skill_hits(changed: list[tuple[str, str]]) -> dict[str, dict]:
     return hits
 
 
-# 文件级引用（v0.47.0）：skill 手抄常写「照 utils/preciseCalcBridge.js 的 …」而不点出改动的那个内部函数名
+# 文件级引用：skill 手抄常写「照 utils/preciseCalcBridge.js 的 …」而不点出改动的那个内部函数名
 # —— v3.13.1 冬至日柱订正改的是 fillJieqiDayGanzhiFromLocal，tools/qimen.js 只提了文件名和没改的 fetchPreciseJieqiSeed，
 # 名字级扫描零信号。所以两 pin 之间改过的上游文件（Horosa-Web 下全部：前端、Python 后端、Java、flatlib），只要 skill
 # 文件提到它的文件名（或 ≥8 字的驼峰文件主名），也算一条命中，键为 `file:<Horosa-Web 下相对路径>`。

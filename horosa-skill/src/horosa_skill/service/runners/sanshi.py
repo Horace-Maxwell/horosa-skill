@@ -120,7 +120,7 @@ class SanshiRunners:
                         if year_jieqi[:1] in self._TIAN_GAN:
                             year_gan = year_jieqi[0]
                     except Exception as exc:  # noqa: BLE001 - one person's lookup must not sink the whole pan
-                        # v0.41.1：此前静默丢人——用户明说的相关人员从「八门化气大阵」护持行里消失，调用方无从知道。
+                        # 此前静默丢人——用户明说的相关人员从「八门化气大阵」护持行里消失，调用方无从知道。
                         _degrade(
                             "faRelatedPeople %s /nongli/time failed: %s", name, exc,
                             note=f"降级：相关人员「{name}」的出生年干没算出来（/nongli/time 失败：{exc}），八门化气大阵的护持行缺这一人。",
@@ -366,7 +366,7 @@ class SanshiRunners:
         time_basis = options.get("timeBasis") or "direct"
         # 路由（上游 JinKouMain.assembleJinKouData:1255-1270 + schoolsAllDefault:1288）：五项流派/盘法全缺省才用
         # ken /jinkou/pan（再由 JS 判两源日柱是否对齐），任一非缺省即本地 buildJinKouData —— ken 不认这五项，照打会
-        # 得到「按缺省流派出盘、快照却按所选解读」。此前 skill 恒用 ken 行覆盖本地脚手架，五项流派全是死开关。
+        # 得到「按缺省流派出盘、快照却按所选解读」。
         school_overrides = _jinkou_school_overrides(options)
         warnings: list[str] = []
         ken_response = None
@@ -399,7 +399,7 @@ class SanshiRunners:
                     "time": payload.get("time"),
                     # 日界 + 晚子时两开关（上游 JinKouCalc.js:2747-2748 fetchJinKouPan 两键齐发，缺省=defaultAfter23NewDay()=1）：
                     # 显式给定才发送，缺省不发 → ken 缺省 1/1（webjinkousrv.py:244-245）= 上游出厂缺省，且与六壬前置同口径
-                    # （LiuRengGodsInput.after23NewDay 缺省不再硬塞 False）。此前只发晚子时键，显式 after23NewDay=0 到不了 ken。
+                    # （LiuRengGodsInput.after23NewDay 缺省不再硬塞 False）。
                     **_day_boundary_switches(payload),
                 },
             )

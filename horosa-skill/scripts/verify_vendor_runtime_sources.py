@@ -13,7 +13,7 @@ from pathlib import Path
 
 REQUIRED_PATHS = [
     "vendor/runtime-source/runtime/mac",
-    # v0.38.0 A2: `runtime/windows` and `prepareruntime` are no longer release inputs — the Windows payload
+    # `runtime/windows` and `prepareruntime` are no longer release inputs — the Windows payload
     # is derived from the darwin-arm64 seed on a hosted runner (build_runtime_release_windows.py --seed).
     # They existed only on the maintainer's Windows box, which is why this gate was permanently red on
     # the mac maintenance machine and had to be demoted to a warning in preflight_release.py.

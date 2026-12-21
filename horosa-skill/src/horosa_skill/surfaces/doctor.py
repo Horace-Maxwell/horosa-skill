@@ -113,7 +113,7 @@ def _listener_scope_warnings(scope: dict[str, Any]) -> list[dict[str, str]]:
     return warnings
 
 
-# v0.38.0 B6：doctor 能报出的每个 issue / warning 码都要有人话（user_summary + next_action）。
+# doctor 能报出的每个 issue / warning 码都要有人话（user_summary + next_action）。
 # 码集的真值：manager.DOCTOR_ISSUE_CODES（issues）+ _DOCTOR_WARNING_CODES（warnings）；
 # tests/test_doctor_machine_conditions.py::test_every_doctor_code_has_advice 锁步，并扫源码里新增的字面量。
 _DOCTOR_WARNING_CODES = (
@@ -194,8 +194,8 @@ _DOCTOR_ADVICE: dict[str, dict[str, str]] = {
                         "能用，但新技法/新导出段可能缺失或对不上。",
         "next_action": "跑 `horosa-skill upgrade`（wheel / 插件 / MCPB 形态的完整命令见 warnings[].fix）；只想核对最新版本号可 `doctor --probe-network`。",
     },
-    # 审计 PF-12：拼错的变量名以前只在 stderr 说一句「已忽略，不影响运行」——其实想设的那一项没生效。
-    # 审计 PF-06：追踪外发到非回环的明文 http 端点——元数据也会被路上的人看到。
+    # 拼错的变量名以前只在 stderr 说一句「已忽略，不影响运行」——其实想设的那一项没生效。
+    # 追踪外发到非回环的明文 http 端点——元数据也会被路上的人看到。
     "trace:insecure_endpoint": {
         "user_summary": "追踪外发端点是非回环的明文 http：外发的追踪元数据（工具名、耗时、错误码）路上可见。",
         "next_action": "把 HOROSA_TRACE_OTLP_ENDPOINT 换成 https（或本机收集器），然后重启 AI 客户端。",
@@ -499,7 +499,7 @@ def _doctor_summary(report: dict[str, Any]) -> dict[str, Any]:
             engine_en = ("The local JS engine is in place (BaZi, Liuyao, Liuren and the other local JS techniques work)." if engine_ok else
                          f"The local JS engine is missing too: `{cli_command('install --engine-only')}` installs it (about 7 MB; "
                          "needs Node.js >= 20.10).")
-            # 引擎缺着时，本机能做的第一步就是装它：下一步先给这条命令，再说网关（此前只说网关，命令埋在结论里）。
+            # 引擎缺着时，本机能做的第一步就是装它：下一步先给这条命令，再说网关。
             first_zh = "" if engine_ok else f"先 `{cli_command('install --engine-only')}` 装本地 JS 引擎；"
             gateway_en = ("use gateway mode for the other techniques: run the runtime on a supported machine and point "
                           "HOROSA_SERVER_ROOT and HOROSA_CHART_SERVER_ROOT at it.")
@@ -586,7 +586,7 @@ def _doctor_summary(report: dict[str, Any]) -> dict[str, Any]:
         zh = "就绪：离线 runtime 已装好，本机 Horosa 服务在应答。"
         en = "Ready. The offline runtime is installed and the local Horosa endpoints are responding."
         if report.get("emulated") is True:
-            # v0.38.0 A4: Windows on ARM runs the win32-x64 payload under emulation — worth saying once.
+            # Windows on ARM runs the win32-x64 payload under emulation — worth saying once.
             zh += f"本机是 {report.get('host_platform')}，跑的是 {report.get('payload_platform')} 载荷（仿真，能用，冷启动更慢）。"
             en += (f" This host is {report.get('host_platform')} and runs the {report.get('payload_platform')} payload"
                    " under emulation (works; cold start is slower).")
@@ -775,12 +775,12 @@ def _doctor_report_unbudgeted(settings: Settings, manager: HorosaRuntimeManager,
     try:
         from horosa_skill.memory.store import MemoryStore as _MemoryStore
 
-        # 审计 PF-17(1)：体检不该有副作用——什么都没装的机器上跑一次 doctor 曾建出 memory.db / runs/ / traces/。
+        # 体检不该有副作用——什么都没装的机器上跑一次 doctor 曾建出 memory.db / runs/ / traces/。
         if not settings.db_path.exists():
             raise _MemoryAbsent
         _store = _MemoryStore(settings)
         report["memory_db"] = {"path": str(settings.db_path), **_store.integrity_check(), "usage": _store.storage_usage()}
-        # 存档健康（v0.50.0-dev）：隔离出来的坏库、没进库的 run 文件、崩溃残留、上次重建没做完——清点整棵 runs/，只报不改。
+        # 存档健康：隔离出来的坏库、没进库的 run 文件、崩溃残留、上次重建没做完——清点整棵 runs/，只报不改。
         from horosa_skill.memory.rebuild import store_health as _store_health
 
         report["memory_db"]["health"] = _store_health(_store, full=True)
@@ -800,7 +800,7 @@ def _doctor_report_unbudgeted(settings: Settings, manager: HorosaRuntimeManager,
     report["knowledge_vectors"] = {**_vectors.status(settings), "scope": "this process; the client's server may run in another environment"}
     # env 旗标审计（批 II-1）：未知 HOROSA_* 的 warn-and-ignore 结果 + 已设旗标的生命周期档 + 取值被拒的（E-10）。
     report["env_flags"] = _env_flag_audit()
-    # 可选云端决策层（v0.39.0）：模式 / 范围 / 面 / 模型 / 阈值锁 / 配置问题——**永不**含 key 的值；
+    # 可选云端决策层：模式 / 范围 / 面 / 模型 / 阈值锁 / 配置问题——**永不**含 key 的值；
     # 缺省 off 时也如实报 data_leaves_machine=False。零外网请求。
     from horosa_skill.decisions.policy import load_policy as _load_jev_policy
     from horosa_skill.decisions.policy import load_thresholds as _load_jev_thresholds
@@ -825,13 +825,13 @@ def _doctor_report_unbudgeted(settings: Settings, manager: HorosaRuntimeManager,
             with _budget.timed("port_takers"):
                 report["port_takers"] = manager._ports_taken_by_others(report["endpoints"])
     report["port_conflicts"] = _doctor_port_holders(report)
-    # 监听范围（v0.38.0 B1）：绑 0.0.0.0 的服务不是"坏"，但 Windows 上会弹防火墙、暴露到局域网 —— 进 warnings 而非 issues。
+    # 监听范围：绑 0.0.0.0 的服务不是"坏"，但 Windows 上会弹防火墙、暴露到局域网 —— 进 warnings 而非 issues。
     report["listener_scope"] = _doctor_listener_scope(settings)
     report["network_probe"] = (
         _probe_manifest_url(settings.runtime_manifest_url or settings.default_runtime_manifest_url, stop_at_first_success=False)
         if probe_network else None
     )
-    # R4：探针成功 → GET 清单刷新版本缓存 → 新鲜度按刷新后的缓存重算（默认路径零外网请求，只读缓存）。
+    # 探针成功 → GET 清单刷新版本缓存 → 新鲜度按刷新后的缓存重算（默认路径零外网请求，只读缓存）。
     if report["network_probe"] and _refresh_latest_manifest_cache(manager, report["network_probe"]):
         report["freshness"] = manager.payload_freshness(report.get("manifest"))
         report["latest_version"] = report["freshness"]["latest_version"]
@@ -855,8 +855,8 @@ def _doctor_report_unbudgeted(settings: Settings, manager: HorosaRuntimeManager,
         *_trace_endpoint_warnings(settings),
         *_toolsets_doctor_warnings(),  # MCP-07（surface 批）
     ]
-    # v0.38.0 B6：每个码一条人话（issues 与 warnings 都有），脚本用户与 agent 不用再猜码的意思。
-    # 审计 PF-17(2)：带 fix 的告警用它自己的 fix（以前 advice 给通用的 `install --engine-only`，引擎明明在）。
+    # 每个码一条人话（issues 与 warnings 都有），脚本用户与 agent 不用再猜码的意思。
+    # 带 fix 的告警用它自己的 fix。
     fixes = {w.get("code"): w.get("fix") for w in report["warnings"] if isinstance(w, dict) and w.get("fix")}
     report["advice"] = [
         {"code": code, **_advice_for(code, platform_supported=report["platform_supported"] is not False),
