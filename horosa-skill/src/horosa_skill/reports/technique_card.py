@@ -148,7 +148,7 @@ _EXTRA_LABELS = {
     "technique": "导出技法", "action": "检索动作", "category": "问事类别", "deck": "牌组", "desc": "排序", "limit": "条数上限",
     "paiPanType": "排盘方式", "options": "口径覆写", "options.timeBasis": "时间基准", "options.style": "盘式", "options.tn": "太乙扫描口径",
     "options.school": "流派", "options.wuxing": "五行口径", "options.流派五键": "流派五项", "options.castMethod": "起课法",
-    "options.timeAlg": "时间算法", "liureng_options.guirengType": "六壬贵人取法", "liureng_options.castMethod": "六壬起课法",
+    "options.timeAlg": "时间算法", "options.jian": "替卦盘（兼向）", "options.xkDeep.school": "玄空门派", "liureng_options.guirengType": "六壬贵人取法", "liureng_options.castMethod": "六壬起课法",
     "qimen_options.qijuMethod": "奇门起局法", "taiyi_options.timeBasis": "太乙时间基准",
     "taiyin": "太阴卦", "taiyang": "太阳卦", "shaoyang": "少阳卦", "shaoyin": "少阴卦",
     "doubingSu28": "二十八宿度制", "houseStartMode": "人事十二宫起法", "lines": "爻（摇卦结果）", "gua_code": "卦码",
@@ -346,7 +346,7 @@ def _settings_used(
             if isinstance(item, dict) and "value" in item:
                 # runner 替调用方钉下的值（今年、时刻派生的起筮种子…）：来源是缺省（skill 按上游规则定的）。
                 used[str(field)] = {"label": str(item.get("label") or field), "value": item["value"],
-                                    "text": setting_text(str(field), item["value"], _spec(tool_name, str(field))), "source": "default"}
+                                    "text": item.get("text") or setting_text(str(field), item["value"], _spec(tool_name, str(field))), "source": "default"}
     # 一个工具装着多种方法、每种方法只读其中几项设置时（时主轮转十二法）：runner 报出这次**没读**的键，卡上不印——
     # 指引表的 safe_defaults 是全表，照印会把「轨主走法：单轮」写在一张轮主期表的依据里。
     for field in response_data.get("settings_not_applicable") or ():

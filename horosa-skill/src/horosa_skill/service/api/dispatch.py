@@ -26,7 +26,8 @@ from horosa_skill.decisions.surfaces.routing import (
     resolve_routing,
 )
 from horosa_skill.decisions.surfaces.zhancat import build_zhan_question, resolve_zhan
-from horosa_skill.engine import dispatch_plan
+from horosa_skill.engine import dispatch_plan, intents
+from horosa_skill.engine.lookup_question import asks_meaning
 from horosa_skill.engine.registry import TOOL_DEFINITIONS, resolve_tool_name
 from horosa_skill.engine.router import route
 from horosa_skill.errors import (
@@ -38,6 +39,7 @@ from horosa_skill.errors import (
     validation_errors,
 )
 from horosa_skill.input_normalization import normalize_request_payload
+from horosa_skill.knowledge import search as knowledge_search
 from horosa_skill.reports.technique_card import build_technique_report
 from horosa_skill.schemas.common import DispatchEnvelope, ErrorInfo, ToolEnvelope
 from horosa_skill.schemas.tools import DispatchInput, HecanInput
@@ -209,7 +211,8 @@ class DispatchAPI:
                      if isinstance(card := (envelopes[name].get("data") or {}).get("technique_card"), dict)]
             succeeded = [row["tool"] for row in techniques if row["ok"]]
             failed = [row["tool"] for row in techniques if not row["ok"]]
-            cross_validation = len(succeeded) >= tpl.MIN_TECHNIQUES
+            systems = {name: tpl.systems_of(name, envelopes[name]) for name in succeeded}
+            cross_validation = sum(len(names) for names in systems.values()) >= tpl.MIN_TECHNIQUES
             if cards and cross_validation:
                 consistency = build_technique_report(cards=cards, scope="group", scope_id=group_id)["consistency"]
             else:
@@ -231,8 +234,9 @@ class DispatchAPI:
                     "instructions": tpl.instructions(),
                     "ai_fillable": {
                         "cross_validation": [
-                            {"tool": row["tool"], "label": (row["technique"] or {}).get("label"), "conclusion": "", "evidence_lines": []}
-                            for row in techniques if row["ok"]
+                            {"tool": row["tool"], "label": system if len(systems[row["tool"]]) > 1 else (row["technique"] or {}).get("label"),
+                             "conclusion": "", "evidence_lines": []}
+                            for row in techniques if row["ok"] for system in systems[row["tool"]]
                         ],
                         "convergence": "",
                         "divergence": "",
@@ -351,6 +355,25 @@ class DispatchAPI:
             logger.debug("decision surface %s failed", surface, exc_info=True)
             _degrade("决策层（%s 面）内部错误 %s，已回落确定性路径。", surface, exc.__class__.__name__)
             return fallback
+
+    def _attach_term_passages(self, error: DispatchResolutionError, query: str) -> None:
+        """问的是名词解释（「什么是空亡」）而不是起盘：带上知识库里的段落。以前只列几种排盘让用户挑，模型只好凭记忆讲。"""
+        if not asks_meaning(query):
+            return
+        found = knowledge_search.search_all(self.settings, {"query": query, "limit": 3})
+        if not found["matches"]:
+            return
+        error.details["knowledge"] = {
+            key: found[key] for key in ("query", "expanded_query", "total_matched", "untrusted_notice", "matches") if key in found
+        }
+        error.details["hint"] = bilingual(
+            "这句话在问名词的意思：按 details.knowledge.matches 里的段落回答并注明出处，全文用 horosa_knowledge_read(read) 取；要排盘再从 candidates 里选。",
+            "The request asks what a term means: answer from details.knowledge.matches and cite it (full text: horosa_knowledge_read with the match's read "
+            "object). Pick from candidates only if a chart is wanted.",
+        )
+        error.details["agent_recovery"] = {
+            "must_ask_user": False, "kind": "knowledge", "reason": "term_question", "next_action": "answer_from_knowledge_passages",
+        }
 
     def _decide_routing(
         self,
@@ -576,6 +599,8 @@ class DispatchAPI:
                 routing_error = None
         if routing_error is not None:
             exc = routing_error
+            if exc.code == intents.CODE_NO_MATCH:
+                self._attach_term_passages(exc, request.query)
             return DispatchEnvelope(
                 ok=False,
                 version=__version__,

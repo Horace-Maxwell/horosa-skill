@@ -12,7 +12,10 @@ wrong place. The mildest symptom is a silently-skipped removal; the worst is a *
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "revendor_core_js.py"
 _spec = importlib.util.spec_from_file_location("revendor_core_js", _SCRIPT)
@@ -257,3 +260,92 @@ def test_relocated_import_specifiers_use_forward_slashes() -> None:
     out, notes = rv._relocate_imports("import { civilWallMs } from './civilCalendar.js';\n", target)
     assert out == "import { civilWallMs } from '../utils/civilCalendar.js';\n", (out, notes)
     assert notes == ["relocated ./civilCalendar.js → ../utils/civilCalendar.js"]
+
+
+_SCHOOL_MODULE = """import { XQClamp } from '../../xq-ui';
+import React from 'react';
+import Disk from '../charts/Disk';
+import { calc } from '../calc';
+
+export const defaults = { yun: 9 };
+
+export function compute(p) { return calc(p); }
+
+export function Params({ p }) {
+\treturn <XQClamp>{p.yun}</XQClamp>;
+}
+
+function Chart({ result }) {
+\tif (!result) {
+\t\treturn null;
+\t}
+\treturn <Disk items={result.items} />;
+}
+
+export function snapshotLines(r) {
+\treturn [`${r.yun}运`];
+}
+
+export default { defaults, compute, Params, Chart, snapshotLines };
+"""
+
+
+def test_drop_functions_removes_named_renderers_and_keeps_what_follows_them() -> None:
+    """v0.58.0-dev 风水流派模块：纯函数 snapshotLines 排在 React 渲染函数后面，truncate_before 会把它一起砍掉。
+
+    负向对照：同一份输入用 truncate_before 剪，snapshotLines 就没了。"""
+    out, notes = rv._drop_functions(_SCHOOL_MODULE, ["Params", "Chart"])
+    out, _ = rv.transform(out)
+    assert "export function snapshotLines(r)" in out and "export function compute(p)" in out
+    assert "React" not in out and "Disk" not in out and "XQClamp" not in out, out
+    assert "export default { defaults, compute, snapshotLines };" in out
+    assert "import { calc } from '../calc.js';" in out
+    assert not [n for n in notes if n.startswith("⚠")]
+    cut, _ = rv.apply_deviations(_SCHOOL_MODULE, [{"kind": "truncate_before", "anchor": "^export function Params"}])
+    assert "function snapshotLines" not in cut
+
+
+def test_drop_functions_reports_a_name_it_cannot_find() -> None:
+    out, notes = rv._drop_functions(_SCHOOL_MODULE, ["Params", "Panel"])
+    assert [n for n in notes if n.startswith("⚠")] == ["⚠ drop_functions 命中 0 次（需恰好 1 次）: Panel"]
+    assert "function Chart" in out and "function Params" not in out
+
+
+def _relocation_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, dict], on_disk: list[str]) -> Path:
+    root = tmp_path / "vendor"
+    root.mkdir()
+    for rel in on_disk:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text("export const x = 1;\n", encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"files": files}), encoding="utf-8")
+    monkeypatch.setattr(rv, "VENDOR_ROOT", root)
+    monkeypatch.setattr(rv, "MANIFEST", manifest)
+    return root
+
+
+def test_relocation_never_rewires_to_a_namesake_while_the_sibling_is_still_unwritten(tmp_path, monkeypatch) -> None:
+    """v0.58.0-dev：同一批新文件逐个落盘，`fengshui/huasha.js` 先写、`fengshui/xuankong.js` 还没写，
+    旧逻辑把 `./xuankong.js` 改接到黄历的 `tongshu/xuankong.js`（加载得了、算的是别的东西），重跑一次又变回来。"""
+    root = _relocation_tree(tmp_path, monkeypatch, {
+        "fengshui/huasha.js": {"mode": "verbatim", "upstream": "components/fengshui/huasha.js"},
+        "fengshui/xuankong.js": {"mode": "verbatim", "upstream": "components/fengshui/xuankong.js"},
+        "tongshu/xuankong.js": {"mode": "verbatim", "upstream": "components/calendar/tongshu/xuankong.js"},
+    }, on_disk=["tongshu/xuankong.js"])
+    source = "import { xuankong } from './xuankong.js';\n"
+    out, notes = rv._relocate_imports(source, root / "fengshui/huasha.js", "components/fengshui/huasha.js")
+    assert (out, notes) == (source, [])
+
+
+def test_relocation_prefers_the_manifest_upstream_path_over_the_basename(tmp_path, monkeypatch) -> None:
+    root = _relocation_tree(tmp_path, monkeypatch, {
+        "divination/zeri/types.js": {"mode": "verbatim", "upstream": "divination/zeri/types.js"},
+        "fengshui/xuankong.js": {"mode": "verbatim", "upstream": "components/fengshui/xuankong.js"},
+        "tongshu/xuankong.js": {"mode": "verbatim", "upstream": "components/calendar/tongshu/xuankong.js"},
+    }, on_disk=["tongshu/xuankong.js", "fengshui/xuankong.js"])
+    source = "import { a } from '../../components/calendar/tongshu/xuankong.js';\n"
+    out, _ = rv._relocate_imports(source, root / "divination/zeri/types.js", "divination/zeri/types.js")
+    assert out == "import { a } from '../../tongshu/xuankong.js';\n"
+    # 不知道上游路径时两个同名候选仍然报出来，不猜
+    _, notes = rv._relocate_imports(source, root / "divination/zeri/types.js")
+    assert notes and notes[0].startswith("⚠ UNRESOLVED")

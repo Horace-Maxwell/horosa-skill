@@ -114,4 +114,3 @@ uv run python scripts/run_full_self_check.py --rounds 2
 - benchmark 目前仍以 golden corpus 为主，还不是公开 leaderboard
 - 忠实性校验只判**事实断言**，不判解读质量；断言族逐版扩，未覆盖族的断言不计入
 - Windows runtime 的进程级实机验证需要 Windows runner
-- `fengshui` 仍然刻意排除在当前主线之外

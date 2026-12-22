@@ -1215,9 +1215,98 @@
       "mode": "bespoke",
       "why": "no upstream file of this name (skill-authored)"
     },
+    "fengshui/bazhai.js": {
+      "upstream": "components/fengshui/bazhai.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/castFengshui.js": {
+      "upstream": "utils/aiTools/tools/castFengshui.js",
+      "mode": "verbatim",
+      "why": "上游 AI 工具 cast_fengshui 的流派表 / 各派读哪些键 / 按键合并。工具壳（castFengshuiTool）剪掉，入参解析在 tools/fengshui.js。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const castFengshuiTool"
+        }
+      ]
+    },
+    "fengshui/dagua.js": {
+      "upstream": "components/fengshui/dagua.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/daxuankong.js": {
+      "upstream": "components/fengshui/daxuankong.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiDaguaDeepData.js": {
+      "upstream": "components/fengshui/fengshuiDaguaDeepData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
     "fengshui/fengshuiData.js": {
       "upstream": "components/fengshui/fengshuiData.js",
       "mode": "verbatim",
+      "deviations": []
+    },
+    "fengshui/fengshuiDeclinationData.js": {
+      "upstream": "components/fengshui/fengshuiDeclinationData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiDuanyuData.js": {
+      "upstream": "components/fengshui/fengshuiDuanyuData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiHuashaData.js": {
+      "upstream": "components/fengshui/fengshuiHuashaData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiJinsuoDuanjue.js": {
+      "upstream": "components/fengshui/fengshuiJinsuoDuanjue.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiLiqiDeepData.js": {
+      "upstream": "components/fengshui/fengshuiLiqiDeepData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiLuopanData.js": {
+      "upstream": "components/fengshui/fengshuiLuopanData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiSanheShuifa.js": {
+      "upstream": "components/fengshui/fengshuiSanheShuifa.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiShuilongData.js": {
+      "upstream": "components/fengshui/fengshuiShuilongData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fengshuiXingshiData.js": {
+      "upstream": "components/fengshui/fengshuiXingshiData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
       "deviations": []
     },
     "fengshui/fengshuiZeriDeepData.js": {
@@ -1225,9 +1314,177 @@
       "mode": "verbatim",
       "deviations": []
     },
+    "fengshui/fengshuiZhaiduanData.js": {
+      "upstream": "components/fengshui/fengshuiZhaiduanData.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/fuxing.js": {
+      "upstream": "components/fengshui/fuxing.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/huasha.js": {
+      "upstream": "components/fengshui/huasha.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/jingyin.js": {
+      "upstream": "components/fengshui/jingyin.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/jinsuo.js": {
+      "upstream": "components/fengshui/jinsuo.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/liqi/daxuankongSchool.js": {
+      "upstream": "components/fengshui/liqi/daxuankongSchool.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。 左栏 / 图 / 右栏三个 React 函数按名删除，只留 defaults / compute / snapshotLines。",
+      "deviations": [
+        {
+          "kind": "drop_functions",
+          "names": [
+            "Params",
+            "Chart",
+            "Panel"
+          ]
+        }
+      ]
+    },
+    "fengshui/liqi/huashaSchool.js": {
+      "upstream": "components/fengshui/liqi/huashaSchool.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。 左栏 / 图 / 右栏三个 React 函数按名删除，只留 defaults / compute / snapshotLines。",
+      "deviations": [
+        {
+          "kind": "drop_functions",
+          "names": [
+            "Params",
+            "Chart",
+            "Panel"
+          ]
+        }
+      ]
+    },
+    "fengshui/liqi/registry.js": {
+      "upstream": "components/fengshui/liqi/registry.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/liqi/shuilongSchool.js": {
+      "upstream": "components/fengshui/liqi/shuilongSchool.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。 左栏 / 图 / 右栏三个 React 函数按名删除，只留 defaults / compute / snapshotLines。",
+      "deviations": [
+        {
+          "kind": "drop_functions",
+          "names": [
+            "Params",
+            "Chart",
+            "Panel"
+          ]
+        }
+      ]
+    },
+    "fengshui/liqi/zhaiduanSchool.js": {
+      "upstream": "components/fengshui/liqi/zhaiduanSchool.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。 左栏 / 图 / 右栏三个 React 函数按名删除，只留 defaults / compute / snapshotLines。",
+      "deviations": [
+        {
+          "kind": "drop_functions",
+          "names": [
+            "Params",
+            "Chart",
+            "Panel"
+          ]
+        }
+      ]
+    },
     "fengshui/liqiCore.js": {
       "upstream": "components/fengshui/liqiCore.js",
       "mode": "verbatim",
+      "deviations": []
+    },
+    "fengshui/liqiWorkspace/compute.js": {
+      "upstream": "components/fengshui/liqiWorkspace/compute.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/liqiWorkspace/options.js": {
+      "upstream": "components/fengshui/liqiWorkspace/options.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/liqiWorkspace/snapshot.js": {
+      "upstream": "components/fengshui/liqiWorkspace/snapshot.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/luopanTools.js": {
+      "upstream": "components/fengshui/luopanTools.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/mingli.js": {
+      "upstream": "components/fengshui/mingli.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/neijuGeometry.js": {
+      "upstream": "components/fengshui/neijuGeometry.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/qiankun.js": {
+      "upstream": "components/fengshui/qiankun.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/sanhe.js": {
+      "upstream": "components/fengshui/sanhe.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/shuilong.js": {
+      "upstream": "components/fengshui/shuilong.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/xingshi.js": {
+      "upstream": "components/fengshui/xingshi.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/xuankong.js": {
+      "upstream": "components/fengshui/xuankong.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
+      "deviations": []
+    },
+    "fengshui/xuankongLiufa.js": {
+      "upstream": "components/fengshui/xuankongLiufa.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
       "deviations": []
     },
     "fengshui/zeri.js": {
@@ -1238,6 +1495,12 @@
     "fengshui/zeriDeep.js": {
       "upstream": "components/fengshui/zeriDeep.js",
       "mode": "verbatim",
+      "deviations": []
+    },
+    "fengshui/zhaiduan.js": {
+      "upstream": "components/fengshui/zhaiduan.js",
+      "mode": "verbatim",
+      "why": "风水·理气工作台的纯计算层（上游 AI 工具 cast_fengshui 用的同一份 computeLiqi / buildSnapshot）。不含户型图画布页。",
       "deviations": []
     },
     "fengshui/zibai.js": {
@@ -3089,6 +3352,11 @@
       "upstream": "utils/pageSettingsStore.js",
       "mode": "verbatim"
     },
+    "utils/pairChineseData.js": {
+      "upstream": "utils/pairChineseData.js",
+      "mode": "verbatim",
+      "why": "双人中式合参（八字合婚 / 紫微合盘），relative 的 modes = bazi / ziwei（纯逻辑，依赖全部已 vendored）"
+    },
     "utils/perfFlags.js": {
       "upstream": "utils/perfFlags.js",
       "mode": "verbatim",
@@ -3101,15 +3369,15 @@
       "why": "外圈「星盘」行的星名后缀（落宫 / 宫主，SanShiUnitedMain.buildOuterData 的 appendPlanetHouseInfo，AI 导出口径 showHouse+showRuler）；零依赖纯函数。",
       "deviations": []
     },
-    "utils/scriptConvert/scriptMatch.js": {
-      "upstream": "utils/scriptConvert/scriptMatch.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
     "utils/scriptConvert/enGlyphText.js": {
       "upstream": "utils/scriptConvert/enGlyphText.js",
       "mode": "verbatim",
       "why": "v3.17.0 起 scriptMode.js 静态 import 它（英文界面单字术语表，GLYPH_SCOPE / BOARD_SCOPE / GLYPH_PAGES 常量）；零依赖纯数据。",
+      "deviations": []
+    },
+    "utils/scriptConvert/scriptMatch.js": {
+      "upstream": "utils/scriptConvert/scriptMatch.js",
+      "mode": "verbatim",
       "deviations": []
     },
     "utils/scriptMode.js": {

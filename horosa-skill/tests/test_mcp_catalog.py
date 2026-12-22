@@ -24,7 +24,7 @@ def test_both_surfaces_register_the_prompts(tmp_path: Path, compact: bool) -> No
         listed = await _server(tmp_path, compact=compact).list_prompts()
         return sorted(prompt.name for prompt in getattr(listed, "prompts", listed))
 
-    assert anyio.run(_names) == ["annual_fortune", "export_report", "natal_overview", "quick_cast", "single_question", "synastry"]
+    assert anyio.run(_names) == ["annual_fortune", "export_report", "natal_overview", "period_digest", "quick_cast", "single_question", "synastry"]
 
 
 @pytest.mark.parametrize("compact", [False, True], ids=["full", "compact"])
@@ -47,7 +47,7 @@ def test_a_prompt_still_renders_its_arguments(tmp_path: Path) -> None:
     assert "大六壬" in text and "问事业" in text
 
 
-@pytest.mark.parametrize("name", ["natal_overview", "annual_fortune", "synastry", "single_question"])
+@pytest.mark.parametrize("name", ["natal_overview", "annual_fortune", "period_digest", "synastry", "single_question"])
 def test_the_reading_prompts_ask_for_the_settings_used_and_the_technique_card(tmp_path: Path, name: str) -> None:
     """本命总论 / 流年 / 合盘 / 一事一卦：回答要写明所用口径，取自结果（technique_card.settings / settings_used），末尾接技法依据卡。"""
     async def _text() -> str:

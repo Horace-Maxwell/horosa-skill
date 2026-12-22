@@ -1,6 +1,6 @@
 # Horosa Skill
 
-> Local-first MCP server and JSON-first CLI that gives any AI client 119 real astrology and Chinese metaphysics techniques from the Horosa (星阙) desktop app: Western natal / predictive / horary / electional astrology, 八字 BaZi, 紫微斗数 Zi Wei Dou Shu, 大六壬 Da Liu Ren, 奇门遁甲 Qi Men Dun Jia, 太乙 Tai Yi, 金口诀, 六爻, all 14 神数 systems, tarot and more. Results are computed by the real engine on the user's machine and match the desktop app value for value; nothing is sent to a remote service.
+> Local-first MCP server and JSON-first CLI that gives any AI client 120 real astrology and Chinese metaphysics techniques from the Horosa (星阙) desktop app: Western natal / predictive / horary / electional astrology, 八字 BaZi, 紫微斗数 Zi Wei Dou Shu, 大六壬 Da Liu Ren, 奇门遁甲 Qi Men Dun Jia, 太乙 Tai Yi, 金口诀, 六爻, all 14 神数 systems, tarot and more. Results are computed by the real engine on the user's machine and match the desktop app value for value; nothing is sent to a remote service.
 
 Rules an AI must follow when it uses Horosa:
 

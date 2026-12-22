@@ -243,7 +243,9 @@ def test_service_runners_reproduce_the_upstream_goldens(tmp_path: Path, frozen: 
     # 上游 v3.15.0 起「留」的方向由速率变号定 = 真值；skill 原样转交（v0.40.0 起的方向纠正已撤，不再有 directionUpstream）
     assert [s["direction"] for s in stations] == [row["direction"] for row in sc["station_truth"]]
     assert not any("directionUpstream" in s for s in stations)
-    assert not eph.warnings
+    # 这两份样本各有一张表超过正文的 60 行（上游 cap），要说清列到哪一天；除此之外不该有任何警告。
+    over = [key for key in ("ingresses", "transitAspects") if len(eph.data["ephemeris"][key]) > 60]
+    assert len(over) == len(eph.warnings) >= 1 and all("只列到" in note for note in eph.warnings)
 
 
 def test_request_bodies_mirror_the_upstream_page_requests(tmp_path: Path, frozen: None) -> None:

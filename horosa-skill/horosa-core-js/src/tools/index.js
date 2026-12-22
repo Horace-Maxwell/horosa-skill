@@ -31,10 +31,10 @@ const TOOL_RUNNERS = {
   mundane_solunar: lazy('./mundaneSolunar.js', 'runMundaneSolunar'),
   mundane_navanayaka: lazy('./mundaneNavanayaka.js', 'runMundaneNavanayaka'),
   mundane_cards: lazy('./mundaneCards.js', 'runMundaneCards'),
-  bazi_period: lazy('./baziPeriod.js', 'runBaziPeriod'),
   bazi_local: lazy('./baziLocal.js', 'runBaziLocal'),
   ziwei_extras: lazy('./ziweiExtras.js', 'runZiweiExtras'),
   ziwei_birth: lazy('./ziweiBirth.js', 'runZiweiBirth'),
+  pair_chinese: lazy('./pairChinese.js', 'runPairChinese'),  // relative 的 modes = bazi / ziwei
   suzhan: lazy('./suzhan.js', 'runSuzhan'),
   sanshi_ziwei_sihua: lazy('./sanshiZiweiSihua.js', 'runSanshiZiweiSihua'),
   sanshiunited: lazy('./sanshiUnited.js', 'runSanshiUnited'),
@@ -61,6 +61,7 @@ const TOOL_RUNNERS = {
   lingqi: lazy('./lingqi.js', 'runLingqi'),
   tarot: lazy('./tarot.js', 'runTarot'),
   tongshefa: lazy('./tongshefa.js', 'runTongSheFa'),
+  fengshui: lazy('./fengshui.js', 'runFengshui'),   // 风水理气 18 派（上游 computeLiqi / buildSnapshot）
   canping: lazy('./canping.js', 'runCanping'),
   heluo: lazy('./heluo.js', 'runHeluo'),
   yizhangjing: lazy('./yizhangjing.js', 'runYizhangjing'),

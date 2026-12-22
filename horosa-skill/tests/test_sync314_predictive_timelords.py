@@ -477,7 +477,10 @@ def test_runner_end_to_end_with_real_engine(tmp_path: Path, frozen: None, method
     assert snap["missing_selected_sections"] == [] and snap["unknown_detected_sections"] == []
     titles = [s["title"] for s in snap["sections"]]
     preset = AI_EXPORT_PRESET_SECTIONS["timelords"]
-    assert titles == ([t for t in preset if t not in ("当前时段", "后续")] if method == "moondays" else preset)
+    # 目标时刻过了表尾：上游只印一个空的 [后续] 段头；这里不印空段头，列进 absent_conditional_sections
+    ended = {"后续"} if name == "past_end" else set()
+    assert set(snap.get("absent_conditional_sections") or []) == ended
+    assert titles == [t for t in preset if t not in ({"当前时段", "后续"} if method == "moondays" else ended)]
     assert "未返回" not in snap["export_text"], "按设计不出的段不留「未返回」占位"
     assert set(snap.get("not_requested_sections") or []) == ({"当前时段", "后续"} if method == "moondays" else set())
     assert _section(text, "方法说明").splitlines() == _PREDICTIVE_METHOD_NOTES["timelords"]   # 逐字对上游由 test_method_notes_* 守

@@ -399,6 +399,10 @@ def _chart_run(service: HorosaSkillService, **extra):
 def test_chart_style_report_renders_every_section_without_an_ai_answer(tmp_path: Path, monkeypatch, font_host: str) -> None:
     _seed(tmp_path / "kb")
     service = _service(tmp_path)
+    # 真失败的段（降级说明点了名）才占位；假后端下没触发的条件段不再列。
+    from horosa_skill.service import export as export_module
+
+    monkeypatch.setattr(export_module, "_conditional_section_failed", lambda title: title == "埃及历")
     run = _chart_run(service, knowledge="通用")
     titles = [s["title"] for s in run.data["export_snapshot"]["sections"]]
     assert len(titles) >= 10
@@ -413,7 +417,7 @@ def test_chart_style_report_renders_every_section_without_an_ai_answer(tmp_path:
     sections = run.data["export_snapshot"]["sections"]
     produced = [s["title"] for s in sections if str(s.get("body") or "").strip() not in ("", _missing_detail_text(s["title"]))]
     unproduced = [s["title"] for s in sections if s["title"] not in produced]
-    assert produced and unproduced  # 假客户端下两种都有，两条路径都验到
+    assert produced and unproduced == ["埃及历"]  # 两条路径都验到
     numbered = {s["title"]: f"E{i}" for i, s in enumerate(sections, start=1)}
     for title in produced:
         # 每个有内容的导出章节都有自己的标题块，标题前印段号（v0.45.0：与报告模板的 cite_id 同号，AI 引用 [E3] 跳到这里）

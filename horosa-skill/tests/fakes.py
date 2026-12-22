@@ -1238,6 +1238,9 @@ class FakeJsClient(HorosaJsEngineClient):
                     "[定局]\nYes/No=NO(majority,score -1) · 精华牌 17 The Star 星星"
                 ),
             }
+        if tool_name == "fengshui":
+            # 风水：真引擎对测试样例（坐子向午 / 2018 年建成 / 1990-05-03 男 / 流年 2026）的原样返回。值级真相归 tests/test_fengshui.py（跑真引擎）。
+            return json.loads((Path(__file__).resolve().parent / "fixtures" / "fengshui_engine_response.json").read_text(encoding="utf-8"))
         if tool_name == "lingqi":
             # 灵棋经：七段恒出（注家开关只影响段内行、不改段集）。离线替身给真内容，
             # 供 lingqi 导出契约 round-trip —— 禁裸「无」段、禁 generated_template 回退。

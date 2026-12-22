@@ -1998,6 +1998,25 @@
     "request": "object"
    }
   },
+  "horosa_cn_fengshui": {
+   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"风水理气：给坐向（或向首度数）+ 建成年\"}",
+   "schema": "{\"type\":\"object\"}",
+   "properties": {
+    "agent_confirmed_settings": "boolean",
+    "defaults_accepted": "boolean",
+    "clarification_notes": "string",
+    "school": "string",
+    "facing": "string",
+    "degree": "string",
+    "builtYear": "string",
+    "ownerBirth": "string",
+    "ownerGender": "string",
+    "year": "string",
+    "targetDate": "string",
+    "options": "object",
+    "request": "object"
+   }
+  },
   "horosa_cn_tarot": {
    "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"抽塔罗牌阵\"}",
    "schema": "{\"type\":\"object\"}",

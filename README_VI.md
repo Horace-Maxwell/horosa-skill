@@ -4,10 +4,10 @@
 
 <div align="center">
 
-<img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 119 phương pháp thật, mọi AI đều gọi được ngay trên máy của bạn" width="100%" />
+<img src="./docs/assets/readme/hero-en-light.svg" alt="Horosa Skill — 120 phương pháp thật, mọi AI đều gọi được ngay trên máy của bạn" width="100%" />
 
 ### 地表最强全能玄学术数Skill
-### Máy chủ MCP đưa 119 phương pháp chiêm tinh và huyền học phương Đông của Horosa (星闕) cho mọi AI, chạy ngay trên máy của bạn.
+### Máy chủ MCP đưa 120 phương pháp chiêm tinh và huyền học phương Đông của Horosa (星闕) cho mọi AI, chạy ngay trên máy của bạn.
 
 </div>
 
@@ -17,7 +17,7 @@
 
 Horosa Skill là máy chủ MCP kiêm công cụ dòng lệnh, ưu tiên chạy cục bộ. Nó không viết lại một bộ tính giản lược, mà đóng gói nguyên bộ máy tính của bản desktop Horosa cho AI dùng.
 
-- **119 phương pháp thật**: chiêm tinh phương Tây (lá số, dự báo, horary, chọn ngày), Bát Tự (Tứ Trụ), Tử Vi Đẩu Số, Đại Lục Nhâm, Kỳ Môn Độn Giáp, Thái Ất, Kim Khẩu Quyết, Tam Thức hợp nhất, Lục Hào, Hà Lạc Lý Số, đủ 14 loại Thần Số, Tarot…
+- **120 phương pháp thật**: chiêm tinh phương Tây (lá số, dự báo, horary, chọn ngày), Bát Tự (Tứ Trụ), Tử Vi Đẩu Số, Đại Lục Nhâm, Kỳ Môn Độn Giáp, Thái Ất, Kim Khẩu Quyết, Tam Thức hợp nhất, Lục Hào, Hà Lạc Lý Số, đủ 14 loại Thần Số, Tarot…
 - **Kết quả giống hệt bản desktop**: từng giá trị khớp với bản desktop Horosa, được kiểm bằng hơn 8.000 bài kiểm thử ngoại tuyến.
 - **Chạy cục bộ, miễn phí**: bộ máy chạy trên máy bạn, dữ liệu ngày sinh không gửi đến dịch vụ bên ngoài nào.
 - **AI không được tự tính**: AI chỉ luận giải dựa trên lá số do bộ máy tính ra. Khi thiếu giờ sinh, nơi sinh hay trường phái, công cụ buộc AI hỏi bạn trước.

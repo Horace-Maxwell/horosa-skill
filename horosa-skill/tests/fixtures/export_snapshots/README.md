@@ -9,6 +9,4 @@ They are intentionally text-first so `export_parse` can be regression-tested aga
 - machine-readable `export_text` output
 - memory persistence payload shape
 
-Current fixture coverage excludes `fengshui` on purpose.
-
 See [`catalog.json`](./catalog.json) for the per-fixture source references back to the original 星阙 app components.

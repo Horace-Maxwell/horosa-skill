@@ -274,7 +274,8 @@ def test_strong_reception_defaults_to_upstream_zero_for_chart_family_requests(tm
     assert [p for ep, p in client.calls if ep == "/"][0]["strongRecption"] is True
     for tool, endpoint in (("harmonic", "/astroextra/harmonic"), ("draconic", "/astroextra/draconic"), ("relocation", "/astroextra/relocation")):
         client.calls.clear()
-        assert service.run_tool(tool, dict(base), save_result=False).ok
+        extra = {"relocLat": "51n30", "relocLon": "0w07"} if tool == "relocation" else {}   # 没给新地点的重置盘一律拒绝
+        assert service.run_tool(tool, {**base, **extra}, save_result=False).ok
         sent = [payload for ep, payload in client.calls if ep == endpoint]
         assert sent and "strongRecption" not in sent[0], tool
 

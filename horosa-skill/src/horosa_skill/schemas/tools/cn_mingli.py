@@ -83,7 +83,7 @@ class ZiWeiBirthInput(FlexibleModel):
     ziweiXiaoxianYinyang: Any | None = _unadvertised()
     cnUnifiedZone: bool | None = _unadvertised()
     # [运限] / [流派叠层]：上游由界面勾选与流派开关驱动，headless 开成显式入参。
-    period: dict[str, Any] | None = Field(default=None, description="运限时段 {daxian,liunian,liuyue,liuri,liushi}")
+    period: dict[str, Any] | None = Field(default=None, description="运限时段 {from,to}公历日期，或 {daxian,liunian,liuyue,liuri,liushi}")
     schools: dict[str, Any] | None = Field(default=None, description="旧入参：流派叠层开关（键见 guidance）")
 
 
@@ -151,7 +151,7 @@ class BaZiBirthInput(FlexibleModel):
     )
     # [多运限·指定时段]：上游由界面勾选驱动，headless 开成显式入参。语义同上游 ——
     # 流年 × 流月笛卡尔各一段；流日/流时锚定到所选的第一个上层；总段数封顶 50。
-    period: dict[str, Any] | None = Field(default=None, description="多运限时段选择 {liunian:[公历年], liuyue:[月序1-12], liuri:[公历日], liushi:[时辰序0-11]}。")
+    period: dict[str, Any] | None = Field(default=None, description="运限时段 {from,to}公历日期，或 {liunian:[公历年],liuyue:[节气月1-12],liuri:[几号],liushi:[0-11]}")
     # [Q-191/T-135]（上游 v3.11.0 BaZi.js:882-888，页面 baziOpt.zodiacBoundary）：生肖岁首。
     zodiacBoundary: str | None = Field(
         default=None,
@@ -167,7 +167,7 @@ class BaZiDirectInput(BaZiBirthInput):
     adjustJieqi: bool | None = False
     # [多运限·指定时段]：上游由界面勾选驱动，headless 开成显式入参。语义同上游 ——
     # 流年 × 流月笛卡尔各一段；流日/流时锚定到所选的第一个上层；总段数封顶 50。
-    period: dict[str, Any] | None = Field(default=None, description="多运限时段选择 {liunian:[公历年], liuyue:[月序1-12], liuri:[公历日], liushi:[时辰序0-11]}。")
+    period: dict[str, Any] | None = Field(default=None, description="运限时段 {from,to}公历日期，或 {liunian:[公历年],liuyue:[节气月1-12],liuri:[几号],liushi:[0-11]}")
 
 
 class JieQiYearInput(FlexibleModel, _AscRaModeKnob):

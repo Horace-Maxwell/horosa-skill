@@ -718,7 +718,10 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
         sections.append(("二十四节气", rows24))
     # [Q-224/T-180] 分至盘未拉到时明示未纳入（上游句式逐字；行落在当时的末段——有 [二十四节气] 则随它，否则随参数段）。
     missing = [title for title in jieqis if not charts.get(title)]
-    if missing:
+    if payload.get("seedOnly"):
+        # 只要节气表（问「立春是几点」）：没起盘就别写「以下包含二分二至的星盘」「打开对应页签」。
+        meta_lines[-1] = "说明：这次只列二十四节气的交节时刻与四柱，没有起节气盘（要盘请传 jieqis，如 [\"春分\"]）。"
+    elif missing:
         sections[-1][1].append(f"说明：{'、'.join(missing)}的星盘 / 宿盘尚未拉取（打开对应页签后再导出即纳入）。")
     rendered: list[tuple[str, str]] = [(title, _join_lines(lines)) for title, lines in sections]
     inert: set[str] = set()

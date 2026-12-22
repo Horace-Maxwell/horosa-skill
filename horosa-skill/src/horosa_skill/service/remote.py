@@ -93,6 +93,9 @@ class RemoteMixin:
         # Java 层给 jieqi24 逐节气补 bazi.fourColumns，Python 端无此字段——上游页面的种子请求走的就是 Java）。
         if backend not in (None, "java"):
             raise ValueError(bilingual(f"未知的后端覆写：{backend!r}", f"unknown backend override: {backend!r}"))
+        if endpoint == "/nongli/time" and not payload.get("lat"):
+            # 农历换算只用经度（真太阳时），后端却要拆纬度字符串，缺了就 HTTP 500；0n00 是它自己换算时填的值。
+            payload = {**payload, "lat": "0n00"}
         use_chart_server = endpoint in _PYTHON_CHART_ENDPOINTS and backend != "java"
         client = self.chart_client if use_chart_server else self.client
         # /healthz（批 I-6）：chart 服务的真就绪探针（ok/warm）；老 runtime 无此路由时 404 仍算「服务在」。

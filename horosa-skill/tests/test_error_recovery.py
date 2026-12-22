@@ -33,7 +33,8 @@ def test_classification_layers() -> None:
     assert classify_code("tool.mundane_ingress_unavailable") == ("retry_or_doctor", "suffix")
     assert classify_code("runtime.install_download_failed") == ("runtime", "prefix")
     assert classify_code("runtime.state_invalid") == ("runtime", "prefix")
-    assert classify_code("transport.http_error") == ("transport", "prefix")
+    assert classify_code("transport.decrypt_failed") == ("transport", "prefix")
+    assert classify_code("transport.http_error") == ("transport", "exact")
     assert classify_code("js_engine.node_unavailable") == ("js_engine", "prefix")
     assert classify_code("report.technique.no_cards") == ("input", "exact")
     assert classify_code("client.command_timeout") == ("environment", "prefix")
@@ -49,6 +50,15 @@ def test_recovery_for_fills_kind_prompt_next_action_and_hint() -> None:
     assert rec["next_action"] == "ask_user_or_fix_input"
     assert details["hint"] == rec["prompt_to_user"] and details["next_action"] == rec["next_action"]
     assert details["tool"] == "qimenzeri"  # 原 details 保留
+
+
+def test_a_backend_that_answered_is_not_called_unreachable() -> None:
+    """后端回了 HTTP 500 = 它在运行；说「暂时不可达、稍候重试」只会让模型原样再撞一次。负向对照：删掉 errors.py 里
+    transport.http_error 那一条 → 红。"""
+    answered = recovery_for("transport.http_error", {})["agent_recovery"]
+    assert "在运行" in answered["prompt_to_user"] and "不可达" not in answered["prompt_to_user"]
+    assert answered["next_action"] == "check_input_then_doctor" and "cold start" not in answered["retry"]
+    assert "不可达" in recovery_for("transport.connection_error", {})["agent_recovery"]["prompt_to_user"]
 
 
 def test_existing_recovery_and_hint_are_not_overwritten() -> None:

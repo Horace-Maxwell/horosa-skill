@@ -1,7 +1,7 @@
 """工具注册的快路：直接构造 SDK 的 `Tool`，不替每个工具另建一个参数模型。
 
 SDK 的 `mcp.tool` 按签名 `create_model` 出一个字段全是 `Any` 的模型，再为它生成一份 JSON schema——本仓的签名一律宽松（真正的校验在
-函数体里），那份 schema 随后又被广告层整份替换。133 个工具白做一遍，占建 server 的一半时间。这里的 `LooseArguments` 对入参的处理与
+函数体里），那份 schema 随后又被广告层整份替换。每个工具都白做一遍，占建 server 的一半时间。这里的 `LooseArguments` 对入参的处理与
 SDK 的模型相同（tests/test_mcp_register.py 逐工具比对）。声明了 outputSchema 的工具照走 SDK。
 """
 from __future__ import annotations

@@ -1,5 +1,6 @@
 import { buildLocalBaziResult } from '../vendor/bazi/baziLunarLocal.js';
 import { buildBaziSnapshotText, normalizeBaziResult, alignJavaBaziAges } from '../vendor/bazi/baziSnapshot.js';
+import { baziPeriodBody, replaceSection } from '../shared/periodWindow.js';
 
 /**
  * 八字（bazi_birth / bazi_direct）本地优先起盘 + 上游整份快照。
@@ -48,7 +49,11 @@ export function runBaziLocal(payload) {
       snapshotParams[key] = extra[key];
     }
   });
-  const text = buildBaziSnapshotText(snapshotParams, result) || '';
+  // period 里按公历日期选的（liuri 日期 / from–to）：上游 builder 只认序号，先让它按任一年占住段位，再换成按日期查出来的正文。
+  const dated = baziPeriodBody(result.bazi, extra.period, snapshotParams);
+  if (dated) { snapshotParams.period = { liunian: [1] }; }
+  let text = buildBaziSnapshotText(snapshotParams, result) || '';
+  if (dated) { text = replaceSection(text, '多运限·指定时段', dated); }
   return {
     snapshot_text: text,
     data: { ok: true, local: !fromJava && !!result.local, bazi: result.bazi, gender: result.gender || result.bazi.gender },

@@ -66,7 +66,7 @@ NON_TECHNIQUE_KEYS = frozenset({
     "tool_name", "save_result", "subject", "query", "group_id", "_place_records", "zone_confirmed",
 })
 # 只有用户知道的事实：缺了要问用户，不是改写法。
-USER_FACT_FIELDS = frozenset({"date", "time", "zone", "lat", "lon", "gender", "guaDate", "guaTime", "guaZone", "guaLat", "guaLon"})
+USER_FACT_FIELDS = frozenset({"date", "time", "zone", "lat", "lon", "gender", "guaDate", "guaTime", "guaZone", "guaLat", "guaLon", "relocPlace"})
 
 
 class _Issues:
@@ -815,6 +815,7 @@ _MISSING_TEXT: dict[str, tuple[str, str, Any]] = {
     "zone": ("时区：偏移 +08:00 或 IANA 名；或传 `place`（地名，连时区一起解析）", "the time zone: an offset such as +08:00 or an IANA name; or pass `place` (a place name also resolves the zone)", "+08:00"),
     "lat": ("纬度 31n13 / 31.22；或传 `place`（地名）", "the latitude 31n13 / 31.22; or pass `place` (a place name)", "31n13"),
     "lon": ("经度 121e28 / 121.47；或传 `place`（地名）", "the longitude 121e28 / 121.47; or pass `place` (a place name)", "121e28"),
+    "relocPlace": ("重置到哪个城市：传 relocPlace（城市名），或 relocLat + relocLon", "the city to relocate to: relocPlace (a city name), or relocLat + relocLon", "纽约"),
     "gender": ("性别 1 男 / 0 女", "the gender, 1 male / 0 female", 1),
     # 卦义查询的 name 是卦名
     "name": ("卦名或卦码的列表（如 [\"乾\", \"既济\"]）", "a list of hexagram names or codes (e.g. [\"乾\", \"既济\"])", ["乾"]),

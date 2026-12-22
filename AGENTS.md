@@ -16,7 +16,7 @@ Claude Code 的薄入口是根 [`CLAUDE.md`](./CLAUDE.md)（与本文 §0 路由
 
 ## 0. 30 秒定向与路由
 
-Horosa Skill 把星阙（Horosa）的 **119 个**术数/占星技法打包成 local-first 的 **MCP server + CLI**：
+Horosa Skill 把星阙（Horosa）的 **120 个**术数/占星技法打包成 local-first 的 **MCP server + CLI**：
 算法跑在本机离线 runtime（Java 聚合层 `:9999` + Python chart 服务 `:8899`（含 ken/kentang 引擎）+
 bundled Node headless 引擎 `horosa-core-js`），每个技法输出统一 envelope + 星阙式
 `export_snapshot`/`export_format`；仓库保持轻量，重 runtime 走 GitHub Releases 分发。
@@ -137,7 +137,7 @@ bundled Node headless 引擎 `horosa-core-js`），每个技法输出统一 enve
   `agent_guidance.required` 在 stderr；两节里每条命令由 `tests/test_skill_shell_contract.py` 对到 Click 命令树。四家客户端
   先读的薄镜像（`GEMINI.md` / `.github/copilot-instructions.md` / `.windsurf/rules/` / `.clinerules/`，各 ≤ 30 行）只许
   指针 + 闸门 + 读盘 + `setup --client`，`verify_docs_sync.check_agent_mirrors` 锁；不加 Roo（不在 Works-with 矩阵）。
-- **引教义必带出处**（v0.28.0）：口径/流派/方法论先 `knowledge_read`（35 域，逐条 citation 落到
+- **引教义必带出处**（v0.28.0）：口径/流派/方法论先 `knowledge_read`（36 域，逐条 citation 落到
   上游组件文件），没有的按通则推理并明说无出处；多技法互证走 `horosa_hecan`——它产**模板**不产
   终稿，分歧必须披露不许平均（铁律在模板 instructions 里，不靠自觉）。**合参（v0.50.0）**：选技法只有 `engine/hecan_select.py` 一份
   （闸门与服务共用）——没点名按意图类缺省配一对（`IntentClass.hecan_pair`，披露），择日不配对；`tools` 可混写 run_id（复用存档、不重算）；
@@ -249,9 +249,9 @@ runner 不打 ken、`data.route.local=true`、`compute_sources` 标 `local_route
 ### 4.3 知识包与上游同步守卫
 
 **知识包（v0.28.0 起，v0.35.0 收紧）**：方法论手册域由 `scripts/gen_knowledge_packs.py` 从上游 HelpDoc 收割
-（31 域/296 条，逐条带出处；幂等 = generated_at 取上游 commit 时间；**正文读上游 HEAD blob、不读工作区**，
+（32 域/304 条，逐条带出处；幂等 = generated_at 取上游 commit 时间；**正文读上游 HEAD blob、不读工作区**，
 出处与正文同源）；store 按 schema `horosa.knowledge.helpdoc.v1` 自动发现，**新增域零代码**。
-**上游每一册 `*HelpDoc.js` 要么进 `HELPDOC_DOMAINS`、要么进 `EXCLUDED_HELPDOCS`（仅 fengshui，政策性排除），
+**上游每一册 `*HelpDoc.js` 要么进 `HELPDOC_DOMAINS`、要么进 `EXCLUDED_HELPDOCS`（逐册写理由），
 第三种状态生成器直接 FAIL**——同步新技法时把它的手册一并收进来（v0.35.0 之前六册已上架技法的手册三个版本
 没收）。上游改 HelpDoc 后重跑生成器即同步；hover 三域（astro/liureng/qimen）保持专用渲染分支不动。
 **修生成的东西，就修生成器**：hover 三包的 `source` 曾在 v0.38.1 A16 手改产物成相对路径，生成器照写绝对路径，
@@ -576,7 +576,7 @@ OpenCC 管不到、上游也没有的词组修正（复核 → 複核）在 `dat
    `gua`）必须登记进去，否则繁体报告里格位对不上（v0.43.1-dev）。
    渲染器自己写死的标签（目录 / 完整盘面 / 页脚…）一律包 `t()`（`renderers._labeler`）；**已转过的文字绝不再转**（不幂等：萬里 → 萬裡），
    所以技法依据报告交简体原文给 `render_report`，生成人读版 / markdown 后整体转一次（v0.43.0）。
-4. **新技法 / 新术语** → 用 119 技法真实输出跑一遍残差（看术数字是否被转成普通义）：术数字的普通义例外进
+4. **新技法 / 新术语** → 用 120 技法真实输出跑一遍残差（看术数字是否被转成普通义）：术数字的普通义例外进
    `horosa_char_rules.json` 该字的白名单（偏离上游要写 `deviations`），其余字的词组错进 `horosa_s2t.txt`，并补金样（`GOLDEN`）；
    `test_every_character_rule_is_well_formed_and_takes_effect` / `test_every_term_table_entry_is_well_formed_and_takes_effect` 保证每行都生效。
    **上游改了 `hantRules.js`** → 上游比对测试会红：把新规则并进来，或写进 `deviations` 说明为什么不跟。
@@ -617,8 +617,8 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 因 429 半途而废）；默认集成者串行做。确需多批时：`vendor_manifest.json` 冲突一律三方 JSON 合并（以 merge-base 判谁删了条目，
 文本合并会把被删的条目加回来）；「两边都留」解冲突后立即 `ast.parse` 每个改过的 Python 文件（冲突块边界跨语句时会吞掉 `]` / `}`）；
 每批合入后立即跑该批离线 + live 用例再合下一批；生成件（provenance、工具数、预算、镜像、语料基线）全部合完后统一重生成——
-`bump_version.py --tool-counts` 按 `mcp_list_budget.json` 的 `full_tools` 认「旧数」，**先改写工具数、后重记预算基线**，顺序反了旧数
-就留在文档里。同一处上游改动被两批各移植一遍时留一份、另一份的守卫改指留下的名字。
+`bump_version.py --tool-counts` 从 README 正文认「旧数」，并按判官的登记表（`verify_docs_sync.claim_rows`）把技法 / 平铺 / 全量 / 知识库 / 基准用例数
+一次改成真值（v0.57.1；之前从预算基线认旧数，先刷基线就一处都不改）。同一处上游改动被两批各移植一遍时留一份、另一份的守卫改指留下的名字。
 
 **四分决策树**（新技法先归类，再动手）：
 
@@ -716,7 +716,7 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 7. 测试三层：离线契约（全技法可调、export clean）+ live `@requires_chart`/`@requires_runtime` + golden/
    export-fixture。kinastro-9 无 live 测试 → 离线 + in-process srv（**中立 CWD** 跑，别 `cd $HW`——
    本地 `astropy/__init__.py` 会 shadow PyPI astropy）。
-8. 版本与文档：工具数跑 `scripts/bump_version.py --tool-counts`（改写全部声明并重渲镜像），再 `verify_mcp_list_budget.py --update-baseline`；README×2 全景表加行 + SKILL.md 工具路由加意图行
+8. 版本与文档：工具数、知识库计数、基准用例数都跑 `scripts/bump_version.py --tool-counts`（改写全部登记过的声明并重渲镜像；新写一处数字就登记进 `verify_docs_sync` 的声明表），再 `verify_mcp_list_budget.py --update-baseline`；README×2 全景表加行 + SKILL.md 工具路由加意图行
    （CI `verify_docs_sync.py` 因缺行而红）；「段补到既有工具 ≠ 新工具」——工具数徽章不动，测试数照更。
    README 的五张图（`docs/assets/readme/*.svg`，明暗两版；架构 / 一次调用是 `readme_dd.py` 画的中英同图，其余分中英）是**生成件**：技法 / 客户端 / 知识库数一变就跑
    `uv run python scripts/gen_readme_diagrams.py`（门类数取自 README.md 的技法分组表，加行进对的组）；不重跑则 `check_readme_diagrams_generated` 红。
@@ -789,15 +789,28 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
     `verify_runtime_live.CLIENTS`（全部客户端——v0.41.0 起 25 家——在真机 lane 上 `setup` 一遍）与 README×2 矩阵行。配置文件允许注释的客户端（Zed / VS Code）
     走 `jsonc.upsert_server_entry`，绝不整文件重排。
 
-**审计前置**（补「未同步技法」缺口前）：先 grep 仓内**明确排除项**（`fengshui`：canvas + 户型图上传 +
-交互点位驱动，无 birth/time 输入，无法 headless——是政策性排除不是缺口），再确认候选的
+**审计前置**（补「未同步技法」缺口前）：先 grep 仓内**明确排除项**，再确认候选的
 `buildXxxSnapshotText` 是纯 `chart/data→text`（无 canvas/DOM/上传/点击依赖），过了 headless-readiness
 闸再动手。上游有 engine 文件 ≠ 可进公开 skill。
+**反过来也要查**：排除理由会过期。`fengshui` 因「户型图 + 点位」整技法排除了二十多个版本，其实那只是页面的一半；理气 18 派
+（`computeLiqi` + `buildSnapshot`）是纯计算，上游自己的 AI 工具早就在无头调用它（v0.58.0 补上）。同步时把每条排除理由对着
+上游 `utils/aiTools/tools/` 重读一遍：上游 AI 助手能调的，就是能 headless 的。工具里的**选项**也一样：合盘早有 `modes`（八字合婚 / 紫微合盘），
+我们只接了西洋那门，路由还回「目录里没有」。
 
 17. **re-vendor 前先对 pin，`src/shared/` 只放上游没有的东西（v0.40.0 复审）**：① `git -C <Horosa-Public> branch --contains <pin>` 为空 = 上游改写了
     历史（v3.11.2 把三个修复并进发布提交），逐文件核旧内容是否保留，别信 `diff pin..HEAD` 的文件数；② `horosa-core-js/src/shared/` 只许 allowlist 里
     的自写件（`tests/test_core_js_shared_provenance.py`），basename 与 manifest 里任何上游文件同名即红——`localNongliAdapter.js` 的近似公式在那里躲了 4 个月，
     revendor 的路径推断还会把上游 import「relocate」到它身上；③ 上游 HelpDoc / 数据改了就重收割知识包（`gen_knowledge_packs.py` 读 HEAD blob）。
+
+### 5.3.1 问句里点名的东西必须到得了引擎（v0.58.0）
+
+分派不止选技法，星、时段、卦、牌组、合盘门类都要写进入参（`engine/named_in_question.py`、
+`dispatch_plan` 的 `query_window` / `_apply_luck_period` / `_apply_named_bodies` / `_apply_pair_modes`），并在 `warnings` 说明取自问句；
+显式入参优先。表被截断要说到哪为止。嵌套进别段的小标题写 `· X`：`[X]` 与 `【X】` 都会被导出解析器切成并列段。
+农历日子与节日（`engine/lunar_in_question.py`）、目的地城市（`places_in_question.py`）、史书与名人条件（`lookup_question.py`）同理。
+检索库里存什么字形就按原词 / 简 / 繁三种查。**猜测性的路由规则（「X 的出生时间」= 名人）一律放在所有点名技法之后、`not selected` 才走**。
+**schema 里标可不填的字段，要有一条不填的用例打到后端**：`nongli_time` 缺 `lat` 曾回 HTTP 500。后端回了 HTTP 错误码 = 它在运行，
+恢复话术说「查入参」，不说「没起来」。条件段没触发就不出现（名单在 `absent_conditional_sections`），「未返回」只留给真失败。
 
 ## 6. 打包不变量（offline runtime packaging — 每条都咬过人）
 
@@ -1155,7 +1168,7 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
    （`missing_selected_sections == []` 且 `unknown_detected_sections == []`；election 等条件段技法按
    optional 白名单放宽）。`section_harness.py` 的 clean 另要求依据卡 `matches_declaration` 不为 false（算源声明在
    `gen_technique_provenance.py` 的 `ENGINE_OVERRIDES` / `EXTRA_EVIDENCE` 修，不手改契约）。**service 层绿 ≠ agent 走得通**（v0.40.2 表面审计）：
-   闸门、技法名写法、参数形状、CLI 退出码、HTTP 鉴权只存在于表面层，发版前另跑 `scripts/surface_audit.py`（全 119 技法 × MCP 全量 /
+   闸门、技法名写法、参数形状、CLI 退出码、HTTP 鉴权只存在于表面层，发版前另跑 `scripts/surface_audit.py`（全 120 技法 × MCP 全量 /
    精简 / CLI / HTTP + 门面·资源·提示，failed=0）；改工具面（广告与否、改名、门面增减）的同一提交改它的期望——它不进 CI，v0.52.0 发版前才发现 `bazi_direct` 不再广告后它恒红 1 条（未广告键走 `judge_unadvertised`）；它在全新数据目录上并行起 CLI，顺带守住记忆库首建的并发迁移（`_ensure_column`）。**反向陷阱：维护机装着 runtime，会让「其实依赖 runtime」的离线测试恒绿，
    只有 CI（唯一无 runtime 的环境）才炸**——离线/线材契约测试**禁以「算成功」为判据**（那是
    `@requires_runtime` 的活）；`tests/test_mcp_contract.py` 已用 autouse fixture 把 `HOROSA_RUNTIME_ROOT`
@@ -1396,7 +1409,7 @@ A global stability pass hardened these; keep them true when you touch the releva
 - **工具结果有线上体积预算（v0.46.1）**：官方 MCP SDK 客户端 streamable HTTP 单条 SSE 事件上限 1 MiB，超出整条调用失败。
   `mcp_runner.MCP_RESULT_WIRE_BUDGET`（900 000 B）：转换后超预算时只略去 `data` 里最大的原始子树（说明占位 + `memory show` 指引），
   快照 / 导出段 / 依据卡不动（`tests/test_mcp_result_budget.py`）。加大结果的工具或字段时，用进程内 MCP 客户端量线上字节。
-- **工具面（v0.45.0；v0.50.0 计数）**：全量面 = 118 个平铺技法 + 15 门面 = 133（`FULL_SURFACE_TOOL_COUNT`；`UNADVERTISED_TECHNIQUES` 里的 bazi_direct 只作注册键别名，v0.51.0-dev），精简面 = 15 门面 + `horosa_tool_run` = 16（`FACADE_TOOL_COUNT` / `COMPACT_SURFACE_TOOL_COUNT`）。新加的非技法工具做成门面，
+- **工具面（v0.45.0；v0.50.0 计数）**：全量面 = 119 个平铺技法 + 15 门面 = 134（`FULL_SURFACE_TOOL_COUNT`；`UNADVERTISED_TECHNIQUES` 里的 bazi_direct 只作注册键别名，v0.51.0-dev），精简面 = 15 门面 + `horosa_tool_run` = 16（`FACADE_TOOL_COUNT` / `COMPACT_SURFACE_TOOL_COUNT`）。新加的非技法工具做成门面，
   **别塞进 `TOOL_DEFINITIONS`**（那里每一项都计入技法总数）。检索与精读分两个工具（`horosa_knowledge_search` / `horosa_knowledge_read`）。常驻（`anthropic/alwaysLoad`）：
   guidance / dispatch / tool_run / knowledge_search。报告结果带 `file` 文件卡；MCP 层只给协商到 2025-06-18 及以后的客户端追加
   `resource_link`（老客户端按旧联合类型校验，多一个块可能整条作废）。守卫 `tests/test_mcp_tool_design.py`。
@@ -1971,7 +1984,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   深审 C-18 十把守卫各自漏掉了自己声称防的缺陷（台账 2026-11-12「守卫红不了」）。
 - **证据只认代码**：「名字出现」不是「被调用」。旋钮接线认代码记号（`verify_schema_knob_wiring`：AST / JS 记号，注释与说明句不算，只描述旋钮的文件不算读者，
   基线每条写上游读者 `file:line`）；值金标认调用（`verify_value_goldens`）；错误码「有测试」认测试代码里的字符串字面量（docstring 不算）。
-- **期望不和被测物住一个文件**：闸门行为的整表期望在 `tests/fixtures/gate_matrix.json`（119 技法 × 四形状，`uv run python tests/test_gate_matrix.py --record`
+- **期望不和被测物住一个文件**：闸门行为的整表期望在 `tests/fixtures/gate_matrix.json`（120 技法 × 四形状，`uv run python tests/test_gate_matrix.py --record`
   重录，diff 里看清改了谁）；生成件（`contracts/jev_eval/*.jsonl` 等）由测试按生成器重算比对。
 - **跳过要说出标签**：原因以 `tests/skips.py` 的七个标签之一开头（`[upstream-checkout]` `[platform]` `[host]` `[opt-in]` `[version-skew]`
   `[not-applicable]` `[no-runtime]`）；没标签的 skip 在 conftest 变成失败，跑完打印「skipped by reason: …」计数，`test_skip_tags.py` 静态扫全部字面量

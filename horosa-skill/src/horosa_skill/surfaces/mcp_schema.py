@@ -68,7 +68,7 @@ CORE_DOC: dict[str, str] = {
     "gender": "1/男 0/女",
     "timeAlg": "0=真太阳时 1=钟表时",
     "response_view": "full=原始树",
-    "agent_confirmed_settings": "用户已确认设置→true",
+    "agent_confirmed_settings": "用户已确认→true",
     "defaults_accepted": "用户接受默认→true",
     "clarification_notes": "确认摘要",
 }
@@ -152,7 +152,7 @@ def _request_property(hidden: list[str], tool_name: str) -> dict[str, Any]:
     text = "整包载荷"
     if hidden:
         # 「见 guidance」不再重复：工具描述末行已指 horosa_agent_guidance（v0.46.x 预算）。
-        text += f"；另 {len(hidden)} 个高级旋钮可顶层按名传"
+        text += f"；另 {len(hidden)} 个旋钮可顶层传"
     return {"type": ["object", "string"], "description": text}
 
 

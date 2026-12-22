@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from horosa_skill.engine.pair_modes import PAIR_SECTIONS
 from horosa_skill.errors import bilingual
 
 HECAN_SCHEMA = "horosa.skill.hecan.v1"
@@ -68,6 +69,8 @@ FOCUS_TERMS: dict[str, tuple[str, ...]] = {
     "date_selection": ("宜", "忌", "吉", "择", "神煞"),
     "natal": ("命宫", "格局", "四柱", "十神", "宫位", "行星", "星与虚点", "命盘", "主星"),
 }
+# 问句指定了时段时技法多出来的那一段：正是要答的内容，排在其余对题的段前面。
+_WINDOW_TITLES = ("多运限·指定时段", "运限")
 _LEAD_TITLES = ("起盘", "盘头", "信息", "概览", "概要")
 
 
@@ -98,9 +101,11 @@ def _ordered(sections: list[dict[str, Any]], *, focus: tuple[str, ...], requeste
             return (0, pos)
         if any(name and (name in title or title in name) for name in requested):
             return (1, pos)
-        if any(word in title for word in focus):
+        if focus and title in _WINDOW_TITLES:
             return (2, pos)
-        return (3, pos)
+        if any(word in title for word in focus):
+            return (3, pos)
+        return (4, pos)
     return [section for _pos, section in sorted(enumerate(sections), key=rank)]
 
 
@@ -180,6 +185,16 @@ def technique_row(name: str, envelope: dict[str, Any], *, run_id: str | None, re
         "evidence_pointer": {"run_id": run_id, "read_with": "horosa_memory_show"},
     }
     return row
+
+
+def systems_of(tool: str, envelope: dict[str, Any]) -> list[str]:
+    """这个技法里互相独立的体系。合盘一次可以排西洋 / 八字 / 紫微三门（modes），各自下结论、互相印证；其余技法 = 它自己。"""
+    if tool != "relative":
+        return [tool]
+    titles = {row["title"] for row in _sections(envelope)}
+    pair = [title for title in PAIR_SECTIONS.values() if title in titles]
+    western = titles - {"关系起盘信息", *PAIR_SECTIONS.values()}
+    return [*(["西洋合盘"] if western else []), *pair] or [tool]
 
 
 def not_cross_validated_warning(succeeded: list[str]) -> str:

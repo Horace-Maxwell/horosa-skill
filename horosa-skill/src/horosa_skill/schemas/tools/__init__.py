@@ -73,6 +73,7 @@ from horosa_skill.schemas.tools.cn_mingli import (
     ZiWeiBirthInput,
     ZiWeiRulesInput,
 )
+from horosa_skill.schemas.tools.cn_fengshui import FengshuiInput
 from horosa_skill.schemas.tools.election import (
     BaziZeriInput,
     ElectionInput,
@@ -181,6 +182,7 @@ __all__ = [
     "ExportRegistryInput",
     "ExtraReturnsInput",
     "FeiGongInput",
+    "FengshuiInput",
     "FirdariaInput",
     "FlexibleModel",
     "GeomancyInput",

@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from horosa_skill.civil_calendar import _civil_jdn, _parse_date_parts
+from horosa_skill.engine.synonyms import display_name
 from horosa_skill.errors import HorosaSkillError, ToolTransportError, ToolValidationError, bilingual, tool_code
 from horosa_skill.service import _clock
 from horosa_skill.service._common import (
@@ -14,6 +16,8 @@ from horosa_skill.service._common import (
 )
 from horosa_skill.service._context import _degrade
 from horosa_skill.service.options_cn import _day_boundary_switches
+
+LUCK_WINDOW_DAYS = 62  # period 的 from–to 最长跨度：两个月；更长的看流年 / 流月
 
 
 class MingliRunners:
@@ -242,44 +246,76 @@ class MingliRunners:
                 if value is not None:
                     snapshot[key] = value
         if isinstance(payload.get("period"), dict):
-            snapshot["period"] = self._bazi_period(payload["period"])
+            snapshot["period"] = self._luck_period("bazi_birth", payload["period"])
         return params, snapshot
 
     @staticmethod
-    def _bazi_period(period: dict[str, Any]) -> dict[str, Any]:
-        """运限选择逐键校验（审计 F17）：{liunian: [公历年], liuyue: [节气月序 1–12], liuri: [YYYY-MM-DD], liushi: [时辰序 0–11]}
-        （vendored buildBaziPeriodLines 的读法）。以前 dict[str, Any] 照收，「明年」「13」原样打进正文（「流年：明年年」「第13月（）」）。
+    def _luck_period(tool: str, period: dict[str, Any]) -> dict[str, Any]:
+        """运限选择逐键校验，八字与紫微同一套（审计 F17；紫微以前照收不查，"3" / 日期都悄悄不出段）。
+
+        序号写法：liunian 公历年、liuyue 月序（八字 = 节气月 1–12，紫微 = 农历月）、liuri 几号（八字 = 锚定月里的公历几号，
+        紫微 = 农历日）、liushi 时辰序 0–11，紫微另有 daxian 宫序 / daxianOrd 第几限。日期写法：liuri 给 YYYY-MM-DD，或 from + to 起止
+        （含两端）——换成节气月 / 农历月由 JS 层查（src/shared/periodWindow.js）。
         单个值收成一项的表；认不出 → tool.invalid_option，不替用户猜。"""
         from horosa_skill import input_fields as F
 
+        name = display_name(tool)
+
         def bad(field: str, value: Any, expected_zh: str, expected_en: str) -> ToolValidationError:
             return ToolValidationError(
-                bilingual(f"八字 period.{field}={value!r} 读不懂：要 {expected_zh}。", f"BaZi period.{field}={value!r} is not understood: expected {expected_en}."),
+                bilingual(f"{name} period.{field}={value!r} 读不懂：要 {expected_zh}。", f"{tool} period.{field}={value!r} is not understood: expected {expected_en}."),
                 code="tool.invalid_option", details={"field": f"period.{field}", "value": value, "options": [expected_zh]},
             )
 
-        unknown = sorted(set(period) - {"liunian", "liuyue", "liuri", "liushi"})
+        ranges = {
+            "liunian": (-9999, 9999, "公历年（如 2027；「明年」请换成年份）", "a Gregorian year such as 2027"),
+            "liuyue": (1, 12, "月序 1–12（八字 1 = 寅月 / 立春起，紫微 1 = 农历正月）", "a month number 1–12 (BaZi: solar-term month from 立春; Zi Wei: lunar month)"),
+            "liushi": (0, 11, "时辰序 0–11（0 = 子时）", "a double-hour number 0–11 (0 = 子)"),
+        }
+        if tool == "ziwei_birth":
+            ranges |= {"daxian": (0, 11, "大限所在宫的宫序 0–11", "a palace index 0–11"),
+                       "daxianOrd": (1, 12, "第几个大限 1–12", "the n-th decade 1–12")}
+        known = [*ranges, "liuri", "from", "to"]
+        unknown = sorted(set(period) - set(known))
         if unknown:
-            raise bad(unknown[0], period[unknown[0]], "liunian / liuyue / liuri / liushi 之一", "one of liunian / liuyue / liuri / liushi")
+            raise bad(unknown[0], period[unknown[0]], " / ".join(known) + " 之一", "one of " + " / ".join(known))
+
+        def date_of(field: str, item: Any) -> str:
+            try:
+                return F.parse_date(f"{item}".strip()).value
+            except F.FieldIssue:
+                raise bad(field, item, "公历日期 YYYY-MM-DD", "a Gregorian date YYYY-MM-DD") from None
+
         out: dict[str, Any] = {}
         for key, value in period.items():
-            items = value if isinstance(value, list) else [value]
+            if value in (None, "", []):
+                continue
+            if key in ("from", "to"):
+                out[key] = date_of(key, value)
+                continue
             cleaned: list[Any] = []
-            for item in items:
+            for item in value if isinstance(value, list) else [value]:
                 text = f"{item}".strip()
+                number = text.lstrip("-").isdigit()
                 if key == "liuri":
-                    try:
-                        cleaned.append(F.parse_date(text).value)
-                    except F.FieldIssue:
-                        raise bad(key, item, "公历日期 YYYY-MM-DD", "a Gregorian date YYYY-MM-DD") from None
+                    if number and 1 <= int(text) <= 31:
+                        cleaned.append(int(text))
+                    else:
+                        cleaned.append(date_of(key, item))
                     continue
-                low, high, zh, en = {"liunian": (-9999, 9999, "公历年（如 2027；「明年」请换成年份）", "a Gregorian year such as 2027"),
-                                     "liuyue": (1, 12, "节气月序 1–12（1 = 寅月 / 立春起）", "a solar-term month number 1–12"),
-                                     "liushi": (0, 11, "时辰序 0–11（0 = 子时）", "a double-hour number 0–11 (0 = 子)")}[key]
-                if not text.lstrip("-").isdigit() or not low <= int(text) <= high:
+                low, high, zh, en = ranges[key]
+                if not number or not low <= int(text) <= high:
                     raise bad(key, item, zh, en)
                 cleaned.append(int(text))
             out[key] = cleaned
+        if ("from" in out) != ("to" in out):
+            missing = "to" if "from" in out else "from"
+            raise bad(missing, None, "起止日期要成对给（from 和 to）", "both from and to")
+        if "from" in out:
+            days = _civil_jdn(*_parse_date_parts(out["to"])) - _civil_jdn(*_parse_date_parts(out["from"]))
+            if not 0 <= days <= LUCK_WINDOW_DAYS:
+                raise bad("to", out["to"], f"不早于 from、且相隔不超过 {LUCK_WINDOW_DAYS} 天的日期（看更长的用 liunian / liuyue）",
+                          f"a date on or after `from`, at most {LUCK_WINDOW_DAYS} days later (use liunian / liuyue for longer spans)")
         return out
 
     def _run_bazi_tool(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -428,7 +464,7 @@ class MingliRunners:
             params["sihuaSchool"] = "custom"
             params["sihuaCustomTable"] = payload["sihua"]
         if isinstance(payload.get("period"), dict):
-            params["period"] = payload["period"]
+            params["period"] = self._luck_period("ziwei_birth", payload["period"])
         return params
 
     def _ziwei_warn(self, items: Any) -> None:

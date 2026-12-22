@@ -1,7 +1,8 @@
 """中国占卜与三式族输入：大六壬、卦、奇门、太乙、金口诀、小六壬、飞宫、小成图、皇极轨策、神数正传、三式合一、宿占、天文地占、塔罗、灵棋经、六爻。"""
 from __future__ import annotations
 
-from typing import Literal, Any
+import re
+from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
@@ -477,6 +478,18 @@ class TarotInput(BirthInput):
     verdictMode: str | None = "majority"
     # 生命牌：给出生年月日（+可选 refYear 流年）才产出[生命牌]段；不传则该段自然不出。
     birth: dict[str, Any] | None = None
+
+    @field_validator("birth", mode="before")
+    @classmethod
+    def _birth_as_year_month_day(cls, value: Any) -> Any:
+        """引擎只认 {year, month, day[, refYear]}；与别的技法同样写成 "1990-05-15" / {date: …} 的照收（以前报错）。"""
+        text = value if isinstance(value, str) else value.get("date") if isinstance(value, dict) and not value.get("year") else None
+        match = re.match(r"\s*(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})", str(text or ""))
+        if not match:
+            return value
+        rest = {"refYear": value["refYear"]} if isinstance(value, dict) and value.get("refYear") else {}
+        return {**dict(zip(("year", "month", "day"), map(int, match.groups()), strict=True)), **rest}
+
     # 引擎其余判读设置（sync311 F9，锚引擎 resolveSettings 键集）：meaningSystem/reversalMode/timingMethod/
     # timingUnit/majorsOverlay/sig/includeBlank/…；认不出的键回执 data.params_ignored，值不被引擎接受即报错。
     options: dict[str, Any] | None = Field(default=None, description="引擎判读设置（键表见 guidance）")

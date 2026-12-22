@@ -12,7 +12,7 @@ Can this method be called locally after `horosa-skill install`, without dependin
 
 - `Included` means the method is available through the offline runtime and the skill layer.
 - `Excluded` means it is intentionally not part of this release.
-- This release explicitly excludes `fengshui`.
+- `fengshui` covers the compass (理气) schools; floor-plan annotation stays in the desktop app.
 
 ## Coverage Matrix
 
@@ -59,7 +59,7 @@ Can this method be called locally after `horosa-skill install`, without dependin
 | Western (predictive, v2.4.0) | `distributions` | local Python chart-extra | Included | 界推运 / Distributions (分配法). `/predict/dist` — Asc primary motion through the Egyptian bounds (distributor + participants). aiExport contract `界推运（分配法 / Distributions）`. |
 | Western (mundane, v2.4.0) | `mundane` | local Python composite | Included | 世俗入宫盘. Composite: `/jieqi/year` precise ingress moment (春分/夏至/秋分/冬至) → `/chart` at that instant → `[世俗入宫]` head + astrochart snapshot (with natal extras). aiExport contract led by `世俗入宫`. |
 | Western (natal enrichment, v2.4.0) | `chart` `12分度`/`主宰星链`/`寿命格局` | local Node (vendored divination engine) | Included | The astrochart export gained Dodekatemoria / dispositor chains / Hyleg·Alcocoden 寿命格局, computed by the vendored 星阙 `divination/` engine (`src/vendor/divination/` — chartFacts + Ptolemy lifespan) via the `astroextra` JS formatter, formatted by the Python layer. |
-| Chinese Metaphysics | `fengshui` | n/a | Excluded | Explicitly excluded from this shipping scope. |
+| Chinese Metaphysics | `fengshui` | local JS engine | Included | 18 compass schools (upstream `computeLiqi` + `buildSnapshot`); floor-plan annotation needs the desktop app. |
 
 ## Runtime Layers
 

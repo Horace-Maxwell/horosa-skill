@@ -24,6 +24,16 @@ class AstroMeaningSettingInput(FlexibleModel):
     enabled: int | bool | None = 0
 
 
+def _stored_history(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    from horosa_skill.standard_histories import HISTORIES
+    from horosa_skill.textscript import fold_to_simplified
+
+    name = value.strip().strip("《》")
+    return HISTORIES.get(fold_to_simplified(name), name)
+
+
 class XuanshiInput(FlexibleModel):
     # 玄史（中国玄学史知识库）：runtime 自带两个只读 SQLite bundle（玄学事件 7900+ / 天象记录 27000+ /
     # 地名 / 人物图 2200+ 节点），由 python chart 服务的 /xuanshi/* 只读端点提供检索与结构视图。
@@ -72,6 +82,17 @@ class XuanshiInput(FlexibleModel):
         if (self.q is None or not str(self.q).strip()) and self.query and str(self.query).strip():
             self.q = self.query
         return self
+
+    @field_validator("history", mode="before")
+    @classmethod
+    def _history_as_stored(cls, value: Any) -> Any:
+        """库里的史书名是繁体：「晋书」「《后汉书》」以前恒为零命中。认不出的（野载的书）原样。"""
+        return _stored_history(value)
+
+    @field_validator("histories", mode="before")
+    @classmethod
+    def _histories_as_stored(cls, value: Any) -> Any:
+        return [_stored_history(item) for item in value] if isinstance(value, (list, tuple)) else value
 
 
 class TechniqueReportInput(FlexibleModel):

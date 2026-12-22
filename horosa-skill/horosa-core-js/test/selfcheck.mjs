@@ -36,6 +36,12 @@ import { runYizhangjing } from '../src/tools/yizhangjing.js';
 import { runDongya } from '../src/tools/dongya.js';
 import { runZhufang } from '../src/tools/zhufang.js';
 import { runTongSheFa } from '../src/tools/tongshefa.js';
+import { runFengshui, FENGSHUI_OPTION_TABLES } from '../src/tools/fengshui.js';
+import { runPairChinese } from '../src/tools/pairChinese.js';
+import { computeLiqi } from '../src/vendor/fengshui/liqiWorkspace/compute.js';
+import { buildSnapshot as buildFengshuiSnapshot } from '../src/vendor/fengshui/liqiWorkspace/snapshot.js';
+import { liqiDefaultState } from '../src/vendor/fengshui/liqiWorkspace/options.js';
+import { FENGSHUI_SCHOOLS } from '../src/vendor/fengshui/castFengshui.js';
 import { runTarot } from '../src/tools/tarot.js';
 import { runYanqinYanfa } from '../src/tools/yanqinYanfa.js';
 import { runHuangli } from '../src/tools/huangli.js';
@@ -2463,6 +2469,93 @@ check('jyotish Gochara 遮蔽标注（v3.15.0）：凶位不标、吉位写出�
   assert(moon.includes('| 木星 | 巨蟹 从月第11宫 | 吉(被火星Vedha遮) | SAV39/BAV6 |'), moon);
   assert(moon.includes('| 罗睺 | 双鱼 从月第3宫 | 吉 | SAV28 |') && !moon.includes('BAVnull'), moon);
   assert(!out['行运 Gochara（从命）'].join('\n').includes('Vedha'), out['行运 Gochara（从命）'].join('\n'));
+});
+
+const fengshui = (payload) => runFengshui({ today: '2026-12-21', ...payload });
+const fengshuiRow = (payload) => {
+  const out = fengshui(payload);
+  assert(out.data.ok === true, JSON.stringify(out.data));
+  return { ...out.data.schools[0], text: out.snapshot_text, data: out.data };
+};
+
+check('fengshui 玄空飞星 / 八宅 / 命理派 / 紫白：盘值与上游 jest 金标一致', () => {
+  // 期望值出处：上游 components/fengshui/__tests__/xuankong.test.js（9 运子午「双星到坐 + 山反吟」、壬丙「双星到向 + 山伏吟」）、
+  // bazhaiAugment.test.js（坎宅灶门主：门坎 / 主震 / 灶巽 → 天医 / 延年 / 生气）、utils/__tests__/castFengshuiTool.test.js（1990 命主）。
+  const wu = fengshuiRow({ school: '玄空飞星', facing: '午', yun: 9 });
+  assert(wu.result.ge === '双星到坐', wu.result.ge);
+  const flags = wu.result.flags.map((f) => f.key);
+  assert(flags.includes('shanFanyin') && !flags.includes('shanFuyin'), flags.join());
+  const bing = fengshuiRow({ school: 'xuankong', sitting: '壬', builtYear: 2030 });
+  assert(bing.result.xiangShan === '丙' && bing.result.ge === '双星到向' && bing.result.flags.some((f) => f.key === 'shanFuyin'), bing.result.ge);
+  const men = fengshuiRow({ school: '八宅', facing: '坐北朝南', options: { bazhaiDeep: { doorGua: '坎', mainGua: '震', stoveGua: '巽' } } });
+  assert(men.text.includes('天医') && men.text.includes('延年') && men.text.includes('生气'), men.text);
+  assert(fengshuiRow({ school: 'mingli', facing: '午', ownerBirth: 1990, ownerGender: '男' }).text.includes('命主 1990年男 · 坎命（东四命·水）'), 'mingli 1990 male');
+  // 2026 丙午年一白入中（通行年紫白表）；2027-01-20 在立春前，仍是 2026 年
+  assert(runFengshui({ school: 'zibai', today: '2027-01-20' }).snapshot_text.includes('2026年入中一白'), 'annual star before lichun');
+});
+
+check('fengshui 日常入参换成各派的键后，正文与上游 computeLiqi + buildSnapshot 逐字相同', () => {
+  const upstream = (school, state) => buildFengshuiSnapshot(school, computeLiqi(school, { ...liqiDefaultState(), ...state }, { geo: null })).trim();
+  const body = (payload) => fengshui(payload).snapshot_text.split('\n\n').slice(1).join('\n\n');
+  assert(body({ school: 'xuankong', facing: '子', yun: 8, year: 2020 }) === upstream('xuankong', { yun: 8, xiangShan: '子', year: 2020 }), 'xuankong');
+  assert(body({ school: 'xuankong', degree: 171.5, yun: 9 }) === upstream('xuankong', { yun: 9, xiangShan: '丙', year: 2026, xkDeep: { ...liqiDefaultState().xkDeep, deg: 171.5 } }), 'xuankong degree');
+  // 罗经的游标停在坐山：向 171.5° → 坐 351.5°
+  assert(body({ school: 'luopan', degree: 171.5 }) === upstream('luopan', { lp: { ...liqiDefaultState().lp, deg: 351.5, zuoShan: '壬', xiangShan: '丙' } }), 'luopan');
+  assert(body({ school: 'sanhe', facing: '午', options: { shuiKou: '辰' } }) === upstream('sanhe', { shuiKou: '辰', sanheDeep: { ...liqiDefaultState().sanheDeep, zuoShanForBosha: '子' } }), 'sanhe');
+  // 金锁玉关的应期按流年当下的运（2026 = 9 运），不按 2010 年建成的 8 运
+  assert(body({ school: 'jinsuo', builtYear: 2010, options: { sectors: { 南: 'water', north: 'sand' } } }) === upstream('jinsuo', { sectors: { 离: 'water', 坎: 'sand' }, jsDeep: { yun: 9, year: 2026, gran: 'gong8' } }), 'jinsuo');
+});
+
+check('fengshui 坐向 / 度数 / 元运互相矛盾、取值不认识、该给的没给：报出来，不拿页面初值顶', () => {
+  const issue = (payload) => { const { data } = fengshui(payload); assert(data.ok === false && data.reason === 'invalid_input', JSON.stringify(data)); return data.error.field; };
+  assert(issue({ facing: '午', sitting: '壬', yun: 9 }) === 'sitting', 'sitting vs facing');
+  assert(issue({ facing: '南', degree: 90, yun: 9 }) === 'degree', 'degree vs facing');
+  assert(issue({ facing: '午', builtYear: 2010, yun: 9 }) === 'yun', 'yun vs builtYear');
+  assert(issue({ school: '太上老君' }) === 'school', 'unknown school');
+  assert(issue({ school: 'xuankong', facing: '午', yun: 9, options: { xkDeep: { school: 'zhong' } } }) === 'options.xkDeep.school', 'bad enum');
+  assert(issue({ school: 'xingshi', options: { xs: { xueType: '随便' } } }) === 'options.xs.xueType', 'xingshi scores any truthy string');
+  assert(issue({ school: 'jinsuo', options: { sectors: { 上: 'water' } } }) === 'options.sectors', 'bad direction key');
+  assert(issue({ facing: '午', yun: 9, options: { jian: true } }) === 'options', 'flat options for two schools');
+  const lacks = (payload) => { const { data, snapshot_text } = fengshui(payload); assert(data.reason === 'missing_facts' && snapshot_text === '', JSON.stringify(data)); return data.missing.map((m) => `${m.school}:${m.field}`).join(); };
+  assert(lacks({}) === 'bazhai:facing,xuankong:facing,xuankong:builtYear', lacks({}));
+  assert(lacks({ school: 'sanhe', facing: '午' }) === 'sanhe:options.shuiKou', 'shuiKou');
+  assert(lacks({ school: 'mingli', facing: '午', ownerBirth: 1990 }) === 'mingli:ownerBirth/ownerGender', 'owner gender');
+  assert(lacks({ school: 'xingshi' }) === 'xingshi:options', 'form school');
+  assert(fengshui({ school: 'xuankong', facing: '午', yun: 9, options: { nope: 1 } }).data.params_ignored.join() === 'xuankong.nope', 'unknown key');
+  const words = JSON.stringify(FENGSHUI_OPTION_TABLES, (key, value) => { if (value === undefined) throw new Error(`undefined in option table ${key}`); return value; });
+  assert(!/\[null|,null[,\]]/.test(words), 'option tables must hold real words');
+});
+
+check('fengshui 18 派给足条件都排得出盘，正文以自己的段头开头', () => {
+  const extra = {
+    sanhe: { shuiKou: '戌' }, jinsuo: { sectors: { 坎: 'sand' } }, jingyin: { jy: { long: '乾', water: '坤' } }, xingshi: { xs: { longStar: '贪狼' } }, shuilong: { jiZi: ['环'] },
+  };
+  for (const school of FENGSHUI_SCHOOLS) {
+    const row = fengshuiRow({ school, degree: 180, yun: 9, ownerBirth: '1990-05-03', ownerGender: 1, options: extra[school] });
+    assert(row.text.includes(`【风水·${row.label}】`) && row.text.startsWith('【起盘信息】'), `${school}: ${row.text.slice(0, 80)}`);
+    assert(!/undefined|NaN|\[object/.test(row.text), `${school}: ${row.text}`);
+  }
+});
+
+// 期望值取自通行的表，不是抄本程序的输出：庚午路旁土 / 丙子涧下水（六十甲子纳音）、子午六冲、丙辛合化水、巳申六合又相刑、申子辰三合水局，
+// 生年四化「庚 日武阴同」「丙 同机昌廉」；四柱与 bazi 那条基准同一引擎。上游同名用例见 utils/__tests__/aiPairChineseData.test.js。
+check('pairChinese 八字合婚 / 紫微合盘：年命、逐柱合冲、双向四化', () => {
+  const person = (date, gender) => ({ date, time: '10:30:00', zone: '+08:00', lon: '121e28', lat: '31n14', gpsLon: 121.47, gpsLat: 31.23, ad: 1, gender, timeAlg: 1, after23NewDay: 0, lateZiHourUseNextDay: 1 });
+  const pair = { self: person('1990-05-15', 1), other: person('1996-08-20', 0) };
+  const { data, warnings } = runPairChinese({ selfName: '甲方', otherName: '乙方', bazi: pair, ziwei: pair });
+  const bazi = data.bazi.text; const ziwei = data.ziwei.text;
+  assert(data.bazi.error === null && data.ziwei.error === null && warnings.length === 0, JSON.stringify([data.bazi.error, data.ziwei.error, warnings]));
+  assert(bazi.includes('本人「甲方」:庚午年(路旁土),属马;对方「乙方」:丙子年(涧下水),属鼠'), bazi);
+  assert(bazi.includes('生肖(年支 午子):六冲') && bazi.includes('土 与 水,土克水'), bazi);
+  assert(bazi.includes('月柱 辛巳 × 丙申:天干 辛丙 五合(合化水);地支 巳申 六合、相刑'), bazi);
+  assert(bazi.includes('申子辰三合水局:本人 日支辰;对方 年支子、月支申'), bazi);
+  const flying = (who) => (ziwei.split('\n').find((line) => line.startsWith(who)).match(/[\u4e00-\u9fff]{2}化[禄权科忌]/g) || []).join();
+  assert(flying('本人「甲方」生年 庚') === '太阳化禄,武曲化权,太阴化科,天同化忌', ziwei);
+  assert(flying('对方「乙方」生年 丙') === '天同化禄,天机化权,文昌化科,廉贞化忌', ziwei);
+  assert(!/\d+\s*分/.test(bazi + ziwei), '合婚只列事实，不打分');
+  // 两人对调：合冲关系不变，主语互换
+  const swapped = runPairChinese({ selfName: '乙方', otherName: '甲方', bazi: { self: pair.other, other: pair.self } }).data.bazi.text;
+  assert(swapped.includes('月柱 丙申 × 辛巳:天干 丙辛 五合(合化水);地支 申巳 六合、相刑'), swapped);
 });
 
 if (failures > 0) {

@@ -15,6 +15,7 @@ from horosa_skill.schemas.tools.base import (
     _AscRaModeKnob,
     _ChartDayBoundaryKnobs,
     _ChartDetailKnobs,
+    _unadvertised,
 )
 
 
@@ -199,7 +200,7 @@ class RelativeInput(FlexibleModel):
     # 容许度设置随合盘走（上游 v3.14.0：AstroRelative.relativeClassicalParamsFromFields 加 chartOrbOverridesFromFields；后端
     # webmodernsrv 把 orbs / orbScale 灌进两盘、modern/chartcomp.cross_orb = 1° × 整体倍率决定跨盘相位 / 映点 / 中点接触的容许度；
     # 「关系量化」另调 /astroextra/relative，同带这两键——service/enrich._attach_relative_score）。声明而不广告（tools/list 预算）。
-    ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"orbs", "orbScale", "ashtakootaMaleSide"})
+    ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"orbs", "orbScale", "ashtakootaMaleSide", "modes", "baziOptions", "ziweiOptions"})
     orbs: dict[str, Any] | None = Field(default=None, description="逐星容许度覆盖（星体 id → 度；两盘同一套，只影响各盘盘内相位）。缺省用默认表。")
     orbScale: float | None = Field(
         default=None,
@@ -231,6 +232,23 @@ class RelativeInput(FlexibleModel):
         from horosa_skill.input_fields import parse_with
 
         return parse_with(ASHTAKOOTA_MALE_SIDE, "ashtakootaMaleSide", value)
+
+
+    # 双人中式合参（上游 AI 助手 cast_relative 的 modes；service/runners/pair.py）。
+    modes: list[str] | str | None = Field(
+        default=None,
+        description="要哪几门（可多选）：western 西洋合盘（缺省）| bazi 八字合婚对照（年命、四柱逐柱、两人地支合局、日柱夫妻宫、喜忌互补）| "
+        "ziwei 紫微合盘对照（双方生年四化与命宫 / 身宫入对方宫位、命宫 / 夫妻宫主星）。后两门只列对照事实、不打分，纯本地计算。",
+    )
+    baziOptions: dict[str, Any] | None = Field(default=None, description="八字合婚用的起盘设置（两人同用；键同 bazi_birth，如 timeAlg / school / minggongMethod）。")
+    ziweiOptions: dict[str, Any] | None = Field(default=None, description="紫微合盘用的起盘设置（两人同用；键同 ziwei_birth，如 sihuaSchool / yearBoundary / sanPan）。")
+
+    @field_validator("modes", mode="before")
+    @classmethod
+    def _modes_vocabulary(cls, value: Any) -> Any:
+        from horosa_skill.engine.pair_modes import parse_modes
+
+        return parse_modes(value)
 
 
 class GuoLaoInput(BirthInput, _AscRaModeKnob):
@@ -295,7 +313,8 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
     lsMode: str | None = "great"
     geodetic: str | None = "sepharial"
     geodeticVar: str | None = "longitude"
-    # 落点分析（v0.33.0 批 I-4，/location/acgpoint）：给 clickLat/clickLon 时加产 [落点分析] 段。
+    # 落点分析（v0.33.0 批 I-4，/location/acgpoint）：给 clickLat/clickLon（或 clickPlace 城市名，技法入口解析）时加产 [落点分析] 段。
+    clickPlace: str | None = _unadvertised()
     clickLat: float | None = Field(default=None, description="落点纬度（十进制；给了 clickLat+clickLon 才产 [落点分析] 段：该地命中线/重置四角/敏感点）")
     clickLon: float | None = Field(default=None, description="落点经度（十进制，西经为负）")
     pointOrb: float | None = Field(default=None, description="落点命中容许度（度，缺省 2.0）")
@@ -382,9 +401,11 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
         return parse_with(ACG_LAYER_VOCABULARIES[info.field_name], info.field_name, value)
 
 class AstrodataInput(FlexibleModel):
-    # 名人星盘数据库（离线只读检索）：query 走 FTS 全文（姓名/条目/出生地/维基摘要），
-    # category 按分类过滤，rodden 按可信度评级过滤（AA/A/B/C/DD/X/XX，可传多个），
-    # personTitle 精确取单人详情（含可直接转排盘的出生数据）。纯查询不改结果 → 免确认门。
+    # 名人星盘数据库（离线只读检索）：query 按姓名 / 条目 / 出生地 / 简介包含匹配，category 按分类过滤（出生地 / 生日 / 出生年 /
+    # 日月升度数），rodden 按可信度评级过滤（AA/A/B/C/DD/X/XX，可传多个），personTitle 精确取单人详情（含可直接转排盘的出生数据）。
+    # 纯查询不改结果 → 免确认门。
+    # 下面这组筛选与上游 search_celebrities 同口径；性别叫 personGender，免得把存档里用户自己的 gender 当成筛选条件。
+    ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"scope", "personGender", "birthYear", "sun", "moon", "asc", "categories", "sort"})
     query: str | None = None
     personTitle: str | None = None
     category: str | None = None
@@ -394,6 +415,22 @@ class AstrodataInput(FlexibleModel):
     hasTimeOnly: bool | None = False
     limit: int | None = 20
     offset: int | None = 0
+    scope: str | None = Field(default=None, description="query 查哪里：any 全部（缺省）/ name 只查姓名 / bio 只查简介。")
+    personGender: str | None = Field(default=None, description="名人的性别：male / female。")
+    birthYear: int | None = Field(default=None, description="出生年（恰为这一年）。")
+    sun: str | None = Field(default=None, description="太阳星座（金牛 / Taurus / tau 均可）。")
+    moon: str | None = Field(default=None, description="月亮星座。")
+    asc: str | None = Field(default=None, description="上升星座（只查有出生时刻的）。")
+    categories: list[str] | None = Field(default=None, max_length=8, description="多个分类取交集（分类全名）。")
+    sort: str | None = Field(default=None, description="relevance（缺省）/ name / birth_asc / birth_desc。")
+
+    @field_validator("scope", "personGender", "sun", "moon", "asc", "sort", mode="before")
+    @classmethod
+    def _known_filter(cls, value: Any, info: Any) -> Any:
+        from horosa_skill.input_fields import parse_with
+        from horosa_skill.western_vocab import CELEBRITY_VOCABULARIES
+
+        return parse_with(CELEBRITY_VOCABULARIES[info.field_name], info.field_name, value)
 
 
 class GermanyInput(BirthInput):
@@ -534,11 +571,12 @@ class DraconicInput(BirthInput, _ChartDayBoundaryKnobs):
 class RelocationInput(BirthInput, _ChartDayBoundaryKnobs, _ChartDetailKnobs):
     # 重置盘 (relocation)：保留出生 UT，仅用新经纬重算十二宫与上升/中天（POST /astroextra/relocation）。
     # 行星黄经由 UT 决定故不变，宫位/角点随地点变 —— 迁居占星的标准做法。
-    # relocLat/relocLon 缺省回退到出生地，等于本命盘（结果敏感：不给新地点就不是「重置」）。
+    # 新地点必给：relocPlace（城市名，技法入口解析）或 relocLat + relocLon。后端缺省回退出生地 = 本命盘，所以没给就拒绝。
+    relocPlace: str | None = _unadvertised()
     predictive: bool | None = False
     lifespanMethod: str | None = Field(default=None, description=_LIFESPAN_METHOD_DESC)
-    relocLat: Any | None = Field(default=None, description="重置地纬度（如 51n30）；缺省回退出生地。")
-    relocLon: Any | None = Field(default=None, description="重置地经度（如 0w07）；缺省回退出生地。")
+    relocLat: Any | None = Field(default=None, description="重置地纬度（如 51n30），或传 relocPlace 城市名")
+    relocLon: Any | None = Field(default=None, description="重置地经度（如 0w07）")
 
 
 class TransformChartInput(BirthInput, _ChartDayBoundaryKnobs):

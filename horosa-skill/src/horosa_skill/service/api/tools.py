@@ -23,6 +23,7 @@ from horosa_skill.engine.registry import (
 from horosa_skill.errors import HorosaSkillError, ToolValidationError, bilingual
 from horosa_skill.exports import build_export_registry, parse_export_content
 from horosa_skill import input_fields as F
+from horosa_skill.engine import dispatch_plan
 from horosa_skill.input_fields import input_notes_scope, is_blank
 from horosa_skill.input_normalization import (
     _normalize_iana_zone_value,
@@ -66,6 +67,7 @@ from horosa_skill.knowledge import search as knowledge_search
 from horosa_skill.knowledge import user as user_knowledge
 from horosa_skill.knowledge.user import build_context as build_user_knowledge_context
 from horosa_skill import profiles as birth_profiles
+from horosa_skill.engine.pair_modes import PAIR_ONLY_KEYS, WESTERN, relative_modes
 from horosa_skill.service.text.chart_family import (
     _apply_chart_request_defaults,
     _india_apply_school_presets,
@@ -166,6 +168,9 @@ def _require_result_facts(tool_name: str, payload: dict[str, Any], raw_payload: 
     # 以前缺 zone 时 /nongli/time 收到 null → HTTP 500 / KeyError，或后端悄悄按 +08:00 算（v0.50.0 深审余项）。
     legacy = payload.get("options") if isinstance(payload.get("options"), dict) else {}  # 神数旧写法：核心键写在 options 里（runner 提升）
     missing = [key for key in place_fields_required(tool_name, payload) if is_blank(payload.get(key)) and is_blank(legacy.get(key))]
+    if tool_name == "relocation" and (is_blank(payload.get("relocLat")) or is_blank(payload.get("relocLon"))):
+        # 后端缺省回退出生地 = 本命盘换个名字：以前 ok=True 照出，没有一句话说它不是迁居后的盘。
+        missing.append("relocPlace")
     if missing:
         raise missing_fields_error(missing, tool_name=tool_name, payload={**(raw_payload or {}), **payload})
     _disclose_clock_target(tool_name, payload)
@@ -730,7 +735,7 @@ class ToolsAPI:
         payload = _accept_shichen(definition, payload)
         payload = _birth_time_unknown(definition, payload)
         try:
-            payload = self._resolve_dir_place(definition, payload)
+            payload = self._resolve_second_place(definition, payload)
             # 地名 → 坐标 + 时区（v0.48.0，service/api/place.py）：lat / lon / zone 是必填，place 得在归一化与校验之前补上；
             # 有歧义 / 找不到 / 旧 runtime 都是结构化拒绝（place.*，带 agent_recovery），同样有意抛出去。
             payload = self.resolve_place_fields(apply_field_aliases(payload, model=definition.input_model), tool_name=tool_name)
@@ -786,9 +791,15 @@ class ToolsAPI:
             if tool_name == "jieqi_year":
                 # 宿盘段的两个前端设置不进后端请求（enrich._JIEQI_SNAPSHOT_ONLY_KEYS；快照 builder 从 input_normalized 读）。
                 remote_input = {k: v for k, v in remote_input.items() if k not in self._JIEQI_SNAPSHOT_ONLY_KEYS}
+                if not remote_input.get("jieqis") and not remote_input.get("seedOnly"):
+                    # 不给 jieqis 时后端只回时刻、不回盘：按上游页面的缺省要四张分至盘（以前十二段全写「未返回」）。
+                    remote_input["jieqis"] = ["春分", "夏至", "秋分", "冬至"]
             # [盘面细节] 专用键只喂 /astroextra/chartdetails（enrich._attach_chart_details 从 input_normalized 读），不进主请求。
             remote_input = {k: v for k, v in remote_input.items() if k not in CHART_DETAIL_ONLY_KEYS}
-            response_data = self._call_remote(definition.endpoint, remote_input)
+            if tool_name == "relative" and WESTERN not in relative_modes(remote_input):
+                response_data = {}   # 只要八字合婚 / 紫微合盘：纯本地 JS，不起西洋盘（runners/pair.py）
+            else:
+                response_data = self._call_remote(definition.endpoint, {k: v for k, v in remote_input.items() if tool_name != "relative" or k not in PAIR_ONLY_KEYS})
             response_data = self._attach_predictive_chart_context(tool_name, call.input_normalized, response_data)
             if tool_name == "nongli_time":
                 response_data = self._attach_nongli_civil_date(call.input_normalized, remote_input, response_data)
@@ -803,9 +814,12 @@ class ToolsAPI:
         response_data = self._attach_jyotish_sections(tool_name, response_data, input_normalized)
         response_data = self._attach_india_extra_vargas(tool_name, input_normalized, response_data)
         response_data = self._attach_calendar_extras(tool_name, input_normalized, response_data)
-        response_data = self._attach_relative_score(tool_name, input_normalized, response_data)
-        response_data = self._attach_relative_ashtakoota(tool_name, input_normalized, response_data)
-        response_data = self._attach_relative_comp_charts(tool_name, input_normalized, response_data)
+        if tool_name == "relative":
+            if WESTERN in relative_modes(input_normalized):
+                response_data = self._attach_relative_score(tool_name, input_normalized, response_data)
+                response_data = self._attach_relative_ashtakoota(tool_name, input_normalized, response_data)
+                response_data = self._attach_relative_comp_charts(tool_name, input_normalized, response_data)
+            response_data = self._attach_relative_pair(tool_name, input_normalized, response_data)
         response_data = self._attach_jieqi_year_extras(tool_name, input_normalized, response_data)
         response_data = _attach_export_contract(tool_name, input_normalized, response_data)
         if _BIRTH_TIME_UNKNOWN.get():
@@ -821,14 +835,17 @@ class ToolsAPI:
             response_data["technique_card"]["birth_time"] = response_data["birth_time"]
         return response_data
 
-    def _resolve_dir_place(self, definition: Any, payload: Any) -> Any:
-        """推运地点按地名给（审计 F19）：「我现在住纽约，看今年的太阳返照」以前 dirPlace 只换来「不是本技法的参数」，盘按出生地算。
-        dirPlace 走同一条地名解析填 dirLat / dirLon；dirZone 由 _default_target_zone 按目标时刻在该地的偏移补（显式 dirZone 照用）。"""
+    def _resolve_second_place(self, definition: Any, payload: Any) -> Any:
+        """出生地以外的第二个地点按地名给：重置盘的 relocPlace、占星地图的 clickPlace、推运地点 dirPlace，同一条地名解析填坐标。"""
         fields = getattr(definition.input_model, "model_fields", {}) or {}
-        if not isinstance(payload, dict) or "dirLat" not in fields:
+        if not isinstance(payload, dict):
             return payload
+        if definition.name in dispatch_plan.DESTINATION_FIELDS:
+            return self._resolve_destination(definition.name, payload)
+        # 推运地点（审计 F19）：「我现在住纽约，看今年的太阳返照」以前 dirPlace 只换来「不是本技法的参数」，盘按出生地算。
+        # dirZone 由 _default_target_zone 按目标时刻在该地的偏移补（显式 dirZone 照用）。
         label = payload.get("dirPlace") or payload.get("current_place")
-        if not isinstance(label, str) or not label.strip():
+        if "dirLat" not in fields or not isinstance(label, str) or not label.strip():
             return payload
         out = {key: value for key, value in payload.items() if key not in ("dirPlace", "current_place")}
         if out.get("dirLat") not in (None, "") and out.get("dirLon") not in (None, ""):
@@ -841,6 +858,22 @@ class ToolsAPI:
 
         add_input_note(f"dirPlace「{label}」读作推运地点 {resolved.get('lat')} {resolved.get('lon')}；推运时区按目标时刻在该地的偏移取。",
                        f"dirPlace '{label}' was read as the target location {resolved.get('lat')} {resolved.get('lon')}; the target zone follows that place at the target moment.")
+        return out
+
+    def _resolve_destination(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
+        """重置盘 relocPlace → relocLat / relocLon（度分写法），占星地图 clickPlace → clickLat / clickLon（十进制）。显式坐标优先。"""
+        place_key, lat_key, lon_key = dispatch_plan.DESTINATION_FIELDS[tool_name]
+        label = payload.get(place_key)
+        if not isinstance(label, str) or not label.strip():
+            return payload
+        out = {key: value for key, value in payload.items() if key != place_key}
+        if not is_blank(out.get(lat_key)) and not is_blank(out.get(lon_key)):
+            return out
+        resolved = self.resolve_place_fields({"place": label.strip()}, tool_name=tool_name)
+        source = ("gpsLat", "gpsLon") if tool_name == "acg" else ("lat", "lon")
+        out[lat_key], out[lon_key] = resolved.get(source[0]), resolved.get(source[1])
+        F.add_input_note(f"{place_key}「{label}」读作 {resolved.get('lat')} {resolved.get('lon')}（{lat_key} / {lon_key}）。",
+                         f"{place_key} '{label}' was read as {resolved.get('lat')} {resolved.get('lon')} ({lat_key} / {lon_key}).")
         return out
 
     def _default_target_zone(self, definition: Any, payload: dict[str, Any]) -> None:

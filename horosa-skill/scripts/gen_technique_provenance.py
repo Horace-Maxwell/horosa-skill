@@ -67,7 +67,7 @@ CLASS = {
     # 原生·非 ken 数算：core-js 进程内经 vendored bazi 链起四柱，再自行起数/起卦 + 条文查表。
     "native_js_numerology": {"canping", "heluo"},
     # 纯 headless JS：无后端引擎，JS 内完成计算与排版。
-    "headless_js": {"tongshefa", "tarot", "lingqi", "huangli", "tongshu", "yizhangjing"},
+    "headless_js": {"tongshefa", "tarot", "lingqi", "fengshui", "huangli", "tongshu", "yizhangjing"},
     # 复合型：多腿聚合 / 多次请求拼段（请求型 builder 一律归 Python）。
     # 择日十技法（v3.10.0）全是复合型：区间搜索一条腿 + 展示盘另一条腿（各按基底技法的原算源），
     # 两条腿算权不同，`compute_sources` 逐项写明。落到兜底会被判成 local_data「不起盘」——

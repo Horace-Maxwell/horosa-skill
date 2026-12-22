@@ -70,7 +70,7 @@ def test_advertised_schema_shape_is_flat_and_open(full_tools) -> None:
     from horosa_skill.surfaces.mcp_schema import advertised_technique_schema
     assert advertised_technique_schema("chart", {"properties": {}}).get("x-horosa-hidden-knobs", 0) >= 0
     assert not any(k.startswith("x-") for k in schema), "私有 x-* 键不该出现在广告层"
-    assert "高级旋钮" in props["request"]["description"]
+    assert "个旋钮可顶层传" in props["request"]["description"]
     # 中式技法不广告宫制/黄道，但广告性别
     qimen = full_tools["horosa_cn_qimen"]["inputSchema"]["properties"]
     assert "hsys" not in qimen and "zodiacal" not in qimen

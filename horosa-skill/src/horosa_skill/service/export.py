@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import timezone
 from typing import Any
 
+from horosa_skill.engine.pair_modes import PAIR_SECTIONS, WESTERN, relative_modes
 from horosa_skill.exports.contract import (  # noqa: F401 - 这里是这几个名字的历史出处
     _EXPORT_TECHNIQUE_OVERRIDES,
     TOOL_EXPORT_TECHNIQUE_MAP,
@@ -14,8 +15,9 @@ from horosa_skill.exports import (
     get_technique_info,
     parse_export_content,
 )
-from horosa_skill.exports.registry import MIRRORED_UPSTREAM_AIEXPORT_VERSION
+from horosa_skill.exports.registry import AI_EXPORT_OPTIONAL_SECTIONS, MIRRORED_UPSTREAM_AIEXPORT_VERSION
 from horosa_skill.service import _clock
+from horosa_skill.service._context import degrade_notes
 from horosa_skill.service._common import (
     _export_body,
     _is_astro_chart_payload,
@@ -213,6 +215,9 @@ _SOLSTICE_EQUINOX = ("春分", "夏至", "秋分", "冬至")
 _DEFAULT_OFF_REASON = "默认关段（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS：体量大 / 教义型，缺省不导出；要它请在 sections 里点名）"
 
 
+FENGSHUI_FLOOR_PLAN_SECTIONS = frozenset({"风水·纳气盘", "风水·八卦阳宅"})
+
+
 def _sections_not_requested(
     technique: str, input_normalized: dict[str, Any], preset_sections: list[str], *, tool_name: str | None = None,
     produced: set[str] | frozenset[str] = frozenset(),
@@ -220,6 +225,9 @@ def _sections_not_requested(
     """这次调用本来就不产的预设段 → {段: 理由}：不选、不占位、不算缺（以前印「本次本地计算结果未返回…」，读起来像失败）。
 
     - 节气盘：二分二至的盘段只在这次要了那个节气时才出（`jieqis` 缺省 = 四个都要；`seedOnly` = 只要节气表）。
+    - 风水：没选的流派，以及要在户型图上点位标注才有的段。
+    - 合盘：modes 没点到的那几门。
+    - 多重回归：日月返照年表、指定日期后的回归都是给了参数才出。
     - 时主轮转：月亮日一法（`tlMethod=moondays`）没有 [当前时段] / [后续]。
     - 这个工具按设计永不产出的段（exports.registry.SECTIONS_NOT_PRODUCED_BY_DESIGN，逐段带理由）——只在确实缺席时归入。
     - 默认关段缺席时（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS）。"""
@@ -237,6 +245,21 @@ def _sections_not_requested(
         # 时主轮转·月亮日：上游 buildTimeLordText 的月亮日分支只在 [时主轮转] 里逐行列生后三个时刻，本就没有这两段。
         out.update({title: "月亮日一法只列出生后三个时刻（第 3 / 7 / 40 日），不分当前段与后续"
                     for title in ("当前时段", "后续") if title in preset_sections and title not in produced})
+    if technique == "relative":
+        modes = relative_modes(input_normalized)
+        out.update({title: f"这次没要（modes 不含 {mode}）" for mode, title in PAIR_SECTIONS.items()
+                    if title in preset_sections and title not in produced and mode not in modes})
+        if WESTERN not in modes:
+            out.update({title: "这次没要西洋合盘（modes 不含 western）" for title in preset_sections
+                        if title not in produced and title not in PAIR_SECTIONS.values() and title != "关系起盘信息"})
+    if technique == "extrareturns":
+        asked = {"日月返照年表": ("timelineStartYear", "timelineCount"), "指定日期后的回归": ("erAfter",)}
+        out.update({title: f"这次没要（{' / '.join(keys)}）" for title, keys in asked.items()
+                    if title in preset_sections and title not in produced and all(input_normalized.get(key) in (None, "") for key in keys)})
+    if technique == "fengshui":
+        # 18 派选几派出几段；户型图点位标注那半边的段（标记判定 … 改运建议、纳气盘、八卦阳宅）只来自外部粘贴的导出。
+        out.update({title: "这次没选这一派" if title.startswith("风水·") and title not in FENGSHUI_FLOOR_PLAN_SECTIONS else "要在户型图上点位标注（星阙桌面版）"
+                    for title in preset_sections if title != "起盘信息" and title not in produced})
     for title, reason in SECTIONS_NOT_PRODUCED_BY_DESIGN.get(tool_name or "", {}).items():
         if title in preset_sections and title not in produced:
             out[title] = reason
@@ -244,6 +267,14 @@ def _sections_not_requested(
         if title in preset_sections and title not in produced:
             out.setdefault(title, _DEFAULT_OFF_REASON)
     return out
+
+
+ABSENT_CONDITIONAL_NOTE = "条件段：这次的盘没有触发它们，或没给它们要的参数；不是计算失败"
+
+
+def _conditional_section_failed(title: str) -> bool:
+    """这个条件段是「算了但没算出来」（降级说明点了它的名）→ 照旧占位；没人提到它 = 没触发。"""
+    return any(f"[{title}]" in note or f"「{title}」" in note for note in degrade_notes())
 
 
 def _build_generated_export_snapshot(
@@ -309,7 +340,9 @@ def _build_generated_export_snapshot(
 
     sections: list[dict[str, Any]] = []
     rendered_blocks: list[str] = []
-    for index, title in enumerate(selected_sections, start=1):
+    optional = set(AI_EXPORT_OPTIONAL_SECTIONS.get(technique, [])) if detected_titles else set()
+    absent_conditional: list[str] = []
+    for title in selected_sections:
         parsed_section = parsed_sections_by_title.get(title, {})
         body = f"{parsed_section.get('body') or ''}".strip()
         if not body:
@@ -324,6 +357,9 @@ def _build_generated_export_snapshot(
                     body = _missing_detail_text(title)
             # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
             # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
+            if not body and title in optional and not _conditional_section_failed(title):
+                absent_conditional.append(title)   # 条件段没触发：列名，不占位（以前世俗盘一份印 28 句「未返回」，读起来像算坏了）
+                continue
             if not body:
                 body = _missing_detail_text(title)
         content = parsed_section.get("content") or (f"[{title}]\n{body}".strip() if body else f"[{title}]")
@@ -332,7 +368,7 @@ def _build_generated_export_snapshot(
         # data.<key> 存一份 —— 段不再带 data 键（envelope schema 0.8.0）。
         sections.append(
             {
-                "index": index,
+                "index": len(sections) + 1,
                 "raw_title": parsed_section.get("raw_title", title),
                 "title": title,
                 "included": True,
@@ -340,6 +376,9 @@ def _build_generated_export_snapshot(
             }
         )
 
+    if absent_conditional:
+        selected_sections = [title for title in selected_sections if title not in absent_conditional]
+        settings_used["sections"][technique] = selected_sections
     export_text = "\n\n".join(block for block in rendered_blocks if block.strip()).strip()
     provenance = _build_export_provenance(technique, snapshot_text)
     citation = (
@@ -356,6 +395,7 @@ def _build_generated_export_snapshot(
         **({"not_requested_sections": [title for title in preset_sections if title in not_requested],
             "not_requested_reasons": {title: not_requested[title] for title in preset_sections if title in not_requested}}
            if not_requested else {}),
+        **({"absent_conditional_sections": absent_conditional, "absent_conditional_note": ABSENT_CONDITIONAL_NOTE} if absent_conditional else {}),
         "sections": sections,
         "export_text": export_text,
         "format_source": "snapshot_parser" if parsed_snapshot else "generated_template",

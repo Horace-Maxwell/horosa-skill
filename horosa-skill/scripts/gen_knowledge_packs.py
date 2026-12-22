@@ -80,6 +80,7 @@ HELPDOC_DOMAINS: dict[str, tuple[str, str]] = {
     "AstroHelpDoc": ("astro_manual", "西洋占星 · 操作手册"),
     "BaziHelpDoc": ("bazi", "八字四柱 · 操作手册"),
     "ZiweiHelpDoc": ("ziwei", "紫微斗数 · 操作手册"),
+    "FengshuiHelpDoc": ("fengshui", "风水 · 操作手册"),
     "DunjiaHelpDoc": ("dunjia", "奇门遁甲 · 操作手册"),
     "LiurengHelpDoc": ("liureng_manual", "大六壬 · 操作手册"),
     "GuazhanHelpDoc": ("guazhan", "六爻卦占 · 操作手册"),
@@ -114,7 +115,6 @@ HELPDOC_DOMAINS: dict[str, tuple[str, str]] = {
 
 # 明文排除的手册（政策性排除，不是缺口）——排除项台账见 docs/LESSONS.md「开源栈上不可得的段」。
 EXCLUDED_HELPDOCS: dict[str, str] = {
-    "FengshuiHelpDoc": "fengshui 是 canvas + 户型图上传 + 交互点位驱动的技法，skill 无法 headless，整技法不上架。",
     # 上游 v3.16.0 新增两页工具（非排盘技法）；维护者 2026-12-03 定本轮同步只跟技法更正，这两页另开一轮评估（书库体积、
     # CC BY-SA 署名、能否 headless）——评估定了再收手册或改写成永久排除理由。
     "DianjiHelpDoc": "「典籍」工具页（186 种公版古籍阅读 / 检索 / 批注）：v3.16.0 同步范围外，待单独评估是否上架。",

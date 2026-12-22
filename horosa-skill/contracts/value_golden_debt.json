@@ -15,7 +15,9 @@
     "egyptSection",
     "election",
     "feigong",
+    "fengshui",
     "guice",
+    "guolaoElection",
     "guolaoMoira",
     "heluo",
     "horary",
@@ -26,6 +28,7 @@
     "liureng",
     "liuyao",
     "mundaneCards",
+    "pairChinese",
     "placeSearch",
     "progextra",
     "qimen",
@@ -57,7 +60,6 @@
     }
   },
   "debt": [
-    "baziPeriod",
     "guolaoStarDignity",
     "mundaneHorary",
     "mundaneNavanayaka",

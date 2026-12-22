@@ -47,6 +47,7 @@ FAMILIES: dict[str, tuple[str, tuple[str, ...]]] = {
         "择日 / 择时：在一段日期范围里搜索合适时刻（黄历、八字、太乙、紫微、六壬、三式、奇门、七政、印度择时）",
         ("bazizeri", "huanglizeri", "indiazeri", "liurengzeri", "qimenzeri", "qizhengzeri", "sanshizeri", "taiyizeri", "ziweizeri"),
     ),
+    "fengshui": ("风水 (feng shui)：阳宅 / 阴宅坐向理气——玄空飞星、八宅、三合水法、紫白、罗经等 18 派", ("fengshui",)),
     "calendar": ("Calendar conversion and almanac：农历换算、节气、黄历宜忌、万年历、通书", ("nongli_time", "jieqi_year", "jieqi_birth", "huangli", "calendar_month", "tongshu")),
     "reference_data": ("Reference data and knowledge lookups：名人星盘库、玄史知识库、知识条目、导出契约", ("astrodata", "xuanshi", "knowledge_read", "knowledge_registry", "export_parse", "export_registry")),
 }

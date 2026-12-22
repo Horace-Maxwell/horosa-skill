@@ -30,6 +30,7 @@ import {
 } from '../vendor/ziwei/ziweiOptions.js';
 import { normalizeBrightnessCustomTable, ZWBrightnessCustom } from '../vendor/ziwei/data/ziweiTables.js';
 import { buildZiWeiSnapshotText } from '../vendor/ziwei/ziweiSnapshotText.js';
+import { replaceSection, ziweiPeriodBody } from '../shared/periodWindow.js';
 
 /**
  * 紫微 ziwei_birth：上游 buildZiweiSnapshotForParams（ZiWeiMain.js:716-822，AI 分析无头复算路径）的 headless 编排。
@@ -234,7 +235,10 @@ export function runZiweiBirth(payload) {
     }
     // ⑧' [P2a] 命主取法后处理：仅 Java 盘路径（上游 :806）
     if (!localEngine) { applyLifeMasterOption(result.chart, ZWEngineOptions.lifeMasterBy); }
-    const text = buildZiWeiSnapshotText(params, result) || '';
+    // period 里按公历日期选的：同 baziLocal，先占段位、再换成按日期查出来的正文（在单例还原之前算，口径同一份传本开关）。
+    const dated = ziweiPeriodBody(result.chart, params.period);
+    let text = buildZiWeiSnapshotText(dated ? { ...params, period: { liunian: [1] } } : params, result) || '';
+    if (dated) { text = replaceSection(text, '运限', dated); }
     return {
       data: { ok: true, chart: result.chart, patterns: result.patterns || [], school, localEngine, localApplied, localError },
       text,

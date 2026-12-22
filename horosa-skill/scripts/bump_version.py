@@ -158,12 +158,14 @@ def _load_script(name: str):
 
 def count_changes(root: Path, *, techniques: int, full: int, gated: int, exempt: int) -> tuple[dict[int, int], dict[int, int]]:
     """({old: new} for totals, {old: new} for the gated count). The stated numbers come from what the repo says today: the README badge
-    and the budget baseline, which `verify_mcp_list_budget.py --update-baseline` only moves after this step."""
+    and the README's full-surface sentence (the budget baseline only when that sentence is missing — read it first and a baseline
+    refreshed before this step makes old == new, and every 「全量 N」 stays stale)."""
     found = re.search(r"badge/(?:tools|技法|工具)-(\d+)-", (root / "README.md").read_text(encoding="utf-8"))
     assert found, "README.md: tools badge not found"
+    stated_full = re.search(r"个门面（共 (\d+)；", (root / "README.md").read_text(encoding="utf-8"))
     was = int(found.group(1))
     budget = json.loads((root / "horosa-skill" / "contracts" / "mcp_list_budget.json").read_text(encoding="utf-8"))
-    return {was: techniques, int(budget["full_tools"]): full}, {was - exempt: gated}
+    return {was: techniques, int(stated_full.group(1) if stated_full else budget["full_tools"]): full}, {was - exempt: gated}
 
 
 def run_tool_counts() -> int:
@@ -175,9 +177,11 @@ def run_tool_counts() -> int:
     touched = judge.sync_tool_counts(ROOT, totals=totals, gated=gated)
     for rel, n in touched:
         print(f"{rel}: {n} line(s)")
+    for rel in judge.sync_claims(ROOT):
+        print(f"{rel}: registered counts")
     mirrors.main([])
     print(f"bump-version: totals {totals}, gated {gated} across {len(touched)} files; now run scripts/verify_mcp_list_budget.py "
-          "--update-baseline and scripts/verify_docs_sync.py")
+          "--update-baseline, scripts/gen_readme_diagrams.py and scripts/verify_docs_sync.py")
     return 0
 
 

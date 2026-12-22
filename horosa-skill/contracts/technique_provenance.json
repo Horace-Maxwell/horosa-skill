@@ -317,6 +317,15 @@
       "export_technique": "fendjing",
       "notes": "kentang 神数引擎挂在 Python chart 服务上，后端直出 snapshot（真身在 Result.snapshot）"
     },
+    "fengshui": {
+      "compute_class": "headless_js",
+      "engines": [
+        "fengshui"
+      ],
+      "endpoints": [],
+      "export_technique": "fengshui",
+      "notes": "纯 headless JS，无后端引擎"
+    },
     "firdaria": {
       "compute_class": "python_chart_backend",
       "engines": [],

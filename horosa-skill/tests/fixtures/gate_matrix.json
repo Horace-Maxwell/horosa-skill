@@ -904,6 +904,43 @@
    "verdict": "pass"
   }
  },
+ "fengshui": {
+  "bare": {
+   "ask": [
+    "builtYear",
+    "facing",
+    "school"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "options.jian",
+    "options.xkDeep.school",
+    "school",
+    "year"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "ask": [
+    "school"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "options.jian",
+    "options.xkDeep.school",
+    "school"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
  "firdaria": {
   "bare": {
    "ask": [
@@ -2630,7 +2667,7 @@
   "bare": {
    "ask": [
     "date/time/place",
-    "relocLat/relocLon"
+    "relocPlace / relocLat + relocLon"
    ],
    "code": "agent_guidance.required",
    "defaults": [],

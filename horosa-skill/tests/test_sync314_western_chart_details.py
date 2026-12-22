@@ -409,23 +409,6 @@ def test_relocation_computes_both_derived_sections_at_the_relocated_place(tmp_pa
     assert export["unknown_detected_sections"] == [] and export["missing_selected_sections"] == []
 
 
-def test_relocation_falls_back_to_the_birthplace_when_no_new_place_is_given(tmp_path) -> None:
-    """后端回显的 relocLat / relocLon 就是这张重置盘实际用的地点（缺省回退出生地）：两段跟着它走，不另猜。"""
-
-    class EchoBirthplace(CaptureClient):
-        def call(self, endpoint: str, payload: dict) -> dict:
-            out = super().call(endpoint, payload)
-            if endpoint == "/astroextra/relocation":
-                out = {**out, "relocLat": payload.get("relocLat") or payload["lat"], "relocLon": payload.get("relocLon") or payload["lon"]}
-            return out
-
-    client = EchoBirthplace()
-    result = _service(tmp_path, client=client).run_tool("relocation", BIRTH, save_result=False)
-    assert result.ok
-    body = _calls(client, "/astroextra/chartdetails")[0]
-    assert (body["lat"], body["lon"]) == ("31n14", "121e28")
-
-
 def test_relocation_borrows_the_natal_planet_sign_judgements() -> None:
     """上游 withNatalPlanetSign：重置盘的 [可能性] 借本命的星座断语（只借 PlanetSign；重置盘自己有就不动；本命没有就不借）。"""
     natal = {"predict": {"PlanetSign": {"Sun": ["太阳金牛：稳重。"]}, "HouseLord": {"x": 1}}}

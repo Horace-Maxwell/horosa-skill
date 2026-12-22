@@ -44,6 +44,8 @@
 {"expect": "tongshefa", "query": "统摄法起卦", "source": "router_corpus"}
 {"expect": "suzhan", "query": "宿占看今天", "source": "router_corpus"}
 {"expect": "lingqi", "query": "灵棋经掷棋问事", "source": "router_corpus"}
+{"expect": "fengshui", "query": "我家坐子向午，看看风水", "source": "router_corpus"}
+{"expect": "fengshui", "query": "feng shui flying stars for a house facing south", "source": "router_corpus"}
 {"expect": "tarot", "query": "抽一个塔罗牌阵问感情", "source": "router_corpus"}
 {"expect": "geomancy", "query": "天文地占起卦", "source": "router_corpus"}
 {"expect": "huangli", "query": "今天老黄历宜忌", "source": "router_corpus"}
@@ -149,6 +151,35 @@
 {"expect": "timelords", "query": "年度分配法看今年的年主和子段", "source": "router_corpus"}
 {"expect": "timelords", "query": "我今年的轮主是哪颗星", "source": "router_corpus"}
 {"expect": "timelords", "query": "对数时标看人生节点", "source": "router_corpus"}
+{"expect": "tarot", "query": "用雷诺曼看看感情", "source": "router_corpus"}
+{"expect": "tarot", "query": "Lenormand reading about my job", "source": "router_corpus"}
+{"expect": "tarot", "query": "playing card reading for love", "source": "router_corpus"}
+{"expect": "tarot", "query": "马赛塔罗抽三张", "source": "router_corpus"}
+{"expect": "gua_desc", "query": "风水涣是什么意思", "source": "router_corpus"}
+{"expect": "gua_desc", "query": "hexagram 59 meaning", "source": "router_corpus"}
+{"expect": "gua_desc", "query": "第五十九卦怎么解", "source": "router_corpus"}
+{"expect": "india_chart", "query": "am I manglik", "source": "router_corpus"}
+{"expect": "india_chart", "query": "Sade Sati 什么时候开始", "source": "router_corpus"}
+{"expect": "india_chart", "query": "my mahadasha periods", "source": "router_corpus"}
+{"expect": "ephemeris", "query": "水星什么时候逆行", "source": "router_corpus"}
+{"expect": "ephemeris", "query": "Mercury retrograde dates 2027", "source": "router_corpus"}
+{"expect": "ephemeris", "query": "下个月有哪些行运触发我的本命盘", "source": "router_corpus"}
+{"expect": "extrareturns", "query": "金星回归是哪天", "source": "router_corpus"}
+{"expect": "extrareturns", "query": "Jupiter return date", "source": "router_corpus"}
+{"expect": "xuanshi", "query": "史书里有没有荧惑守心的记录", "source": "router_corpus"}
+{"expect": "xuanshi", "query": "唐朝的日食记录", "source": "router_corpus"}
+{"expect": "astrodata", "query": "爱因斯坦的出生时间", "source": "router_corpus"}
+{"expect": "astrodata", "query": "1960年代出生的女演员", "source": "router_corpus"}
+{"expect": "astrodata", "query": "哪些名人和我同一天生日", "source": "router_corpus"}
+{"expect": "nongli_time", "query": "今年中秋是几号", "source": "router_corpus"}
+{"expect": "nongli_time", "query": "when is chinese new year 2027", "source": "router_corpus"}
+{"expect": "huangli", "query": "端午节搬家好吗", "source": "router_corpus"}
+{"expect": "relocation", "query": "搬到东京的重置盘", "source": "router_corpus"}
+{"expect": "tarot", "query": "我的生命牌是哪张", "source": "router_corpus"}
+{"expect": "jieqi_year", "query": "今年冬至是什么时候", "source": "router_corpus"}
+{"expect": "relative", "query": "紫微合盘", "source": "router_corpus"}
+{"expect": "relative", "query": "我和女朋友的八字合婚", "source": "router_corpus"}
+{"expect": "xuanshi", "query": "唐朝日食", "source": "router_corpus"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "move-day", "query": "帮我找找下个月适合搬家的日子", "source": "gen_jev_eval_sets"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "move-day", "query": "下个月哪几天搬家比较吉利", "source": "gen_jev_eval_sets"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "open-day", "query": "想挑个好日子开业，最近一个月里有吗", "source": "gen_jev_eval_sets"}

@@ -3,7 +3,7 @@
 F17 修前：southMonth=「南半球」+ 确认位 → ok，「无法识别，已按缺省 none 起盘」——用户要南半球口径，拿到不对冲的月柱；
 period={liunian:["明年"], liuyue:[13]} → ok、无告警，正文「流年：明年年（超出大运范围）」「流月：明年年 第13月（）」。
 F10 修前：qimen / 六爻 / 小六壬 / 卜卦缺 date / time →「公历日期 YYYY-MM-DD」、example 1990-05-03、ask_user:true，让模型去问用户今天几号。
-负向对照（实跑过）：_bazi_option 的拒绝改回按缺省 → 第二个用例红；_bazi_period 改回原样透传 → 第三个红；_is_cast_tool 恒 False → 最后一个红。
+负向对照（实跑过）：_bazi_option 的拒绝改回按缺省 → 第二个用例红；_luck_period 改回原样透传 → 第三个红；_is_cast_tool 恒 False → 最后一个红。
 """
 from __future__ import annotations
 

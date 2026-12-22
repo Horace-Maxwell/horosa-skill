@@ -25,6 +25,18 @@ _NODE_DUMP = (
 )
 
 
+_NODE_KING_WEN = (
+    "import('./horosa-core-js/src/vendor/dongya/eastAsiaArts.js').then(m => process.stdout.write(JSON.stringify("
+    "Array.from({length: 64}, (_, i) => m.hexName(i + 1).replace(/^\\d+ /, '')))))"
+)
+
+
+def _js_king_wen(rows: list[list[str]]) -> dict[str, str]:
+    out = subprocess.run(["node", "-e", _NODE_KING_WEN], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True, timeout=60)
+    code = {name: bits for bits, name, _short in rows}
+    return {str(index + 1): code[name] for index, name in enumerate(json.loads(out.stdout))}
+
+
 def _js_rows() -> list[list[str]]:
     out = subprocess.run(["node", "-e", _NODE_DUMP], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", check=True, timeout=60)
     return json.loads(out.stdout)
@@ -32,7 +44,9 @@ def _js_rows() -> list[list[str]]:
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not on PATH")
 def test_table_is_the_vendored_gua64() -> None:
-    assert json.loads(TABLE.read_text(encoding="utf-8"))["rows"] == _js_rows()
+    data = json.loads(TABLE.read_text(encoding="utf-8"))
+    assert data["rows"] == _js_rows()
+    assert data["king_wen"] == _js_king_wen(data["rows"])
 
 
 @pytest.mark.parametrize("name, code", [
@@ -62,6 +76,7 @@ def test_unknown_names_are_refused_with_close_matches(bad: str) -> None:
 
 
 if __name__ == "__main__" and "--record" in sys.argv:
-    TABLE.write_text(json.dumps({**json.loads(TABLE.read_text(encoding="utf-8")), "rows": _js_rows()}, ensure_ascii=False, indent=1) + "\n",
-                     encoding="utf-8")
+    rows = _js_rows()
+    TABLE.write_text(json.dumps({**json.loads(TABLE.read_text(encoding="utf-8")), "king_wen": _js_king_wen(rows), "rows": rows},
+                                ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(f"recorded {TABLE}")
