@@ -716,6 +716,8 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
     rows24 = _build_jieqi24_table_lines(response.get("_jieqi24Seed") if isinstance(response, dict) else None)
     if rows24:
         sections.append(("二十四节气", rows24))
+    if wuyun := (response.get("_wuyun") if isinstance(response, dict) else None):
+        sections.append(("五运六气", wuyun.split("\n")[1:]))
     # [Q-224/T-180] 分至盘未拉到时明示未纳入（上游句式逐字；行落在当时的末段——有 [二十四节气] 则随它，否则随参数段）。
     missing = [title for title in jieqis if not charts.get(title)]
     if payload.get("seedOnly"):

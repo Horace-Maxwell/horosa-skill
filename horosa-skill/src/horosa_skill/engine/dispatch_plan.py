@@ -20,7 +20,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from horosa_skill.cn_vocab import CN_VOCABULARIES
 from horosa_skill.engine.fengshui_query import read_query
+from horosa_skill.engine.folk_query import OWN_NAME, WUYUN, lots_in, name_in
 from horosa_skill.engine.intents import SOLAR_TERM_NAMES
 from horosa_skill.engine.lookup_question import celebrity_lookup, history_lookup
 from horosa_skill.engine.lunar_in_question import asks_which_day, is_birthday, lunar_day_in, without_birthday
@@ -736,6 +738,8 @@ def plan_tool(tool: str, inputs: PlanInputs) -> ToolPlan:
                 ))
         elif tool == "fengshui":
             _plan_fengshui(plan, inputs)
+        elif tool in ("lingqian", "xingming"):
+            _plan_folk(plan, inputs)
         else:
             for key in fields & set(inputs.context):
                 plan.payload[key] = inputs.context[key]
@@ -870,6 +874,10 @@ _WANTS_TERM_CHART = re.compile(r"盘|运势|年运|国运|世运|怎么样|吉�
 
 def _apply_solar_terms(plan: ToolPlan, inputs: PlanInputs) -> None:
     """「2027年立春是几点」问的是交节时刻：只列二十四节气表；「春分盘」只起那一张，不把四张分至盘都摆出来。"""
+    if WUYUN.search(inputs.query or ""):   # 问某年的五运六气：只要节气表 + 运气表
+        plan.payload.setdefault("wuyun", True)
+        plan.payload.setdefault("seedOnly", True)
+        return
     if _present(plan.payload.get("jieqis")) or plan.payload.get("seedOnly"):
         return
     text = (inputs.query or "").lower()
@@ -1008,6 +1016,53 @@ _FENGSHUI_LABELS = {
     "facing": ("坐向", "facing"), "degree": ("向首度数", "facing degree"), "builtYear": ("建成 / 入住年", "year built"),
     "yun": ("元运", "period"), "school": ("流派", "schools"), "year": ("流年", "year"), "targetDate": ("拟用日期", "date"),
 }
+
+
+_FOLK_LABELS = {
+    "set": ("签谱", "set"), "no": ("签号", "lot number"), "category": ("问类", "topic"), "name": ("姓名", "name"), "candidates": ("候选名", "candidates"),
+    "surname": ("姓", "surname"), "pickLen": ("名的字数", "given-name length"), "gender": ("性别", "gender"),
+}
+
+
+def _folk_text(tool: str, key: str, value: Any) -> str:
+    if isinstance(value, list):
+        return "、".join(value)
+    vocabulary = CN_VOCABULARIES.get(tool, {}).get(key)
+    return vocabulary.labels.get(value, f"{value}").removesuffix("（缺省）") if vocabulary else f"{value}"
+
+
+def _own_name(plan: ToolPlan, inputs: PlanInputs, found: dict[str, Any], explicit: dict[str, Any]) -> None:
+    """出生数据里的姓名 / 性别是用户自己的：只有问的就是自己的名字才带上——给宝宝起名、比两个名字时套上去就错了人。"""
+    known = {"name": inputs.birth.get("name"), "gender": inputs.birth.get("gender", inputs.birth.get("sex"))}
+    own = OWN_NAME.search(inputs.query or "") or (known["name"] and known["name"] == found.get("name"))
+    if not own or "surname" in found:
+        return
+    taken = {key: value for key, value in known.items() if _present(value) and key not in found and not _present(explicit.get(key))}
+    if taken:
+        plan.payload.update(taken)
+        plan.warnings.append(bilingual(
+            f"{'、'.join(_FOLK_LABELS[key][0] for key in taken)}取自出生资料；看的是别人的名字请显式给 name / gender。",
+            f"{', '.join(_FOLK_LABELS[key][1] for key in taken)} taken from the birth data; pass name / gender if the name is someone else's.",
+        ))
+
+
+def _plan_folk(plan: ToolPlan, inputs: PlanInputs) -> None:
+    """灵签 / 姓名学：签谱、签号、问类，姓名、候选名、性别取自问句；显式给的优先。缺姓名由技法来问。"""
+    fields = _fields(plan.tool)
+    explicit = {key: value for key, value in {**inputs.context, **inputs.preferences}.items() if key in fields}
+    plan.payload.update({key: value for key, value in inputs.context.items() if key in fields - {"date", "time", "zone"} and _present(value)})
+    if plan.tool == "lingqian":
+        found = lots_in(inputs.query)
+    else:
+        found = name_in(inputs.query)
+        _own_name(plan, inputs, found, explicit)
+    taken = {key: value for key, value in found.items() if not _present(explicit.get(key))}
+    plan.payload.update(taken)
+    if taken:
+        plan.warnings.append(bilingual(
+            "取自问句：" + "，".join(f"{_FOLK_LABELS[key][0]} {_folk_text(plan.tool, key, value)}" for key, value in taken.items()) + "；不对请显式给。",
+            "Taken from the question: " + ", ".join(f"{_FOLK_LABELS[key][1]}={value}" for key, value in taken.items()) + "; pass the fields to change them.",
+        ))
 
 
 def _plan_fengshui(plan: ToolPlan, inputs: PlanInputs) -> None:

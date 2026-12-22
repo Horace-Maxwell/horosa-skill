@@ -493,7 +493,7 @@ FREE_TEXT_GATE_FIELDS: frozenset[str] = frozenset({
     "startDate/endDate", "conditions", "topic", "question", "natal data", "target time", "location", "askEvent",
     "birth data", "year", "name", "technique", "content", "category/key", "rectifyEvents", "guaDate/guaYearGanZi",
     "q", "query", "pillars", "fromYear", "nums / date-time", "qiZhi / date-time", "dayGan/dayZhi", "cast-input", "cast-input + date/time",
-    "school-params", "event", "facing", "builtYear", "relocPlace / relocLat + relocLon", "inner/outer", "zone", "target technique",
+    "school-params", "event", "facing", "builtYear", "question / no", "name / surname + pickLen", "relocPlace / relocLat + relocLon", "inner/outer", "zone", "target technique",
 })
 
 

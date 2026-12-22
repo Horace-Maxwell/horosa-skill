@@ -22,7 +22,7 @@ TOOL_SYNONYMS: dict[str, tuple[str, ...]] = {
     "heluo": ("河洛理数", "河洛", "he luo li shu", "heluo"),
     "yizhangjing": ("一掌经", "掌经", "yi zhang jing", "yizhangjing"),
     # 命 · 其他两个多子术工具（上游 v3.14.0）：每个子术的叫法都列，口语 / 英文按子术名搜得到。
-    "dongya": ("东亚诸术", "藏历", "藏占", "算命学", "九星气学", "洛书流年", "易卦星盘", "蒙古 Zurkhai", "天中杀",
+    "dongya": ("东亚诸术", "藏历", "藏占", "算命学", "九星气学", "洛书流年", "五运六气", "易卦星盘", "蒙古 Zurkhai", "天中杀",
                "tibetan calendar", "tibetan astrology", "zurkhai", "sanmeigaku", "nine star ki", "lo shu year", "i ching astrology", "dongya"),
     "zhufang": ("诸方杂术", "玛雅历", "十三月亮历", "人类图", "灵名字母", "玛雅长计历", "卓尔金历",
                 "mayan calendar", "maya long count", "tzolkin", "dreamspell", "13 moon calendar", "human design", "spirit name letters", "zhufang"),
@@ -34,6 +34,8 @@ TOOL_SYNONYMS: dict[str, tuple[str, ...]] = {
     "geomancy": ("天文地占", "地占", "geomancy", "geomantic"),
     "fengshui": ("风水", "风水理气", "阳宅风水", "玄空飞星", "八宅", "三合水法", "金锁玉关", "乾坤国宝", "紫白飞星", "罗盘",
                  "feng shui", "fengshui", "flying stars", "eight mansions", "luopan", "xuan kong"),
+    "lingqian": ("灵签", "求签", "抽签", "关帝灵签", "签诗", "解签", "ling qian", "temple lots", "fortune sticks", "kau cim"),
+    "xingming": ("姓名学", "五格剖象", "八十一数理", "三才五格", "测名", "起名", "取名", "name analysis", "chinese name", "xingming"),
     "lingqi": ("灵棋经", "灵棋", "ling qi", "lingqi"),
     "tarot": ("塔罗", "塔罗牌", "牌阵", "tarot", "tarot spread", "雷诺曼", "lenormand", "扑克牌占卜", "cartomancy", "kipper", "sibilla"),
     "gua_desc": ("卦义", "卦辞", "卦象说明", "hexagram meaning", "gua"),

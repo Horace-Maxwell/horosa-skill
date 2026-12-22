@@ -43,7 +43,7 @@ def test_second_orphaned_named_import_is_also_dropped() -> None:
         "const K = 1;\nexport function real(){ return K; }\n"
     )
     out, _ = rv._drop_orphaned_imports(src)
-    assert "kentangCache" not in out, "2nd orphaned import survived — ERR_MODULE_NOT_FOUND at load"
+    assert "kentangCache" not in out, "2nd orphaned import survived — ERR_rvNOT_FOUND at load"
     assert "export function real" in out
 
 
@@ -157,7 +157,7 @@ def test_imported_locals_covers_every_import_form() -> None:
 
 
 def test_dynamic_relative_imports_get_the_js_suffix_too() -> None:
-    """`import('./tianjiDoctrine')` loads under a bundler but not under native Node ESM (ERR_MODULE_NOT_FOUND);
+    """`import('./tianjiDoctrine')` loads under a bundler but not under native Node ESM (ERR_rvNOT_FOUND);
     it is lazy, so loadcheck stays green and only the first call explodes."""
     src = "export function load(){ return import('./tianjiDoctrine').then((m)=>m); }\n"
     out, notes = rv.transform(src)
@@ -349,3 +349,56 @@ def test_relocation_prefers_the_manifest_upstream_path_over_the_basename(tmp_pat
     # 不知道上游路径时两个同名候选仍然报出来，不猜
     _, notes = rv._relocate_imports(source, root / "divination/zeri/types.js")
     assert notes and notes[0].startswith("⚠ UNRESOLVED")
+
+
+# ── ahead_ref：只先接 pin 之后某个公开提交里的几个文件 ──
+
+def _two_commit_upstream(tmp_path: Path) -> tuple[Path, str, str]:
+    """一份 pin → ahead 两个提交的上游：x.js 在 ahead 里改过。返回 (src 根, pin, ahead)，检出停在 pin。"""
+    import subprocess
+
+    repo = tmp_path / "up"
+    (repo / "src").mkdir(parents=True)
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    commits = []
+    for body in ("export const v = 1;\n", "export const v = 2;\n"):
+        (repo / "src" / "x.js").write_text(body, encoding="utf-8", newline="\n")
+        git("add", "-A")
+        git("commit", "-qm", body)
+        commits.append(git("rev-parse", "HEAD"))
+    git("checkout", "-q", commits[0])
+    return repo / "src", commits[0], commits[1]
+
+
+def test_an_ahead_ref_entry_is_checked_against_its_own_commit(tmp_path, monkeypatch) -> None:
+    """负向对照（实跑过）：_upstream_text 忽略 ahead_ref → 读到 pin 的旧文件，本例红；ahead_ref_problem 恒 None → 过期那一条红。"""
+    import subprocess
+
+    src, pin, ahead = _two_commit_upstream(tmp_path)
+    vendor = tmp_path / "vendor"
+    vendor.mkdir()
+    (vendor / "x.js").write_text("export const v = 2;\n", encoding="utf-8", newline="\n")
+    entry = {"upstream": "x.js", "mode": "verbatim", "ahead_ref": ahead}
+    monkeypatch.setattr(rv, "VENDOR_ROOT", vendor)
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": entry})
+    assert rv.manifest_drift(src) == []
+    # 不写 ahead_ref 就是跟 pin：旧文件，报漂移
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": {"upstream": "x.js", "mode": "verbatim"}})
+    assert rv.manifest_drift(src) == ["x.js"]
+    # 检出里没有那个提交：说清要取哪个，不当成一致
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": {**entry, "ahead_ref": "f" * 40}})
+    assert "lacks ahead_ref" in rv.manifest_drift(src)[0]
+    # pin 前移到包含它：提醒删掉这个键
+    subprocess.run(["git", "-C", str(src), "checkout", "-q", ahead], check=True)
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": entry})
+    assert "drop the key" in rv.manifest_drift(src)[0]
+
+
+def test_ci_fetches_the_ahead_refs_next_to_the_pin() -> None:
+    ci = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert 'entry["ahead_ref"]' in ci and "fetch -q --depth 1 origin" in ci

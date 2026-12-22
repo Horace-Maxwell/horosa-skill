@@ -4,6 +4,7 @@
     "verbatim": "流水线输出（含 deviations）必须与 vendored 文件逐字相同",
     "curated": "蓄意子集/shim，永不自动 vendor；断言 extracts 里每个名字仍是上游顶层 export，且上游源 sha256 == upstream_sha256（最近一次人工核对的记录：源一动即红，复核后 --restamp）",
     "bespoke": "skill 自写、上游无同名文件；声明 derived_from（自上游某文件手工抽出）的，另断言该源 sha256 == derived_sha256（与 curated 同一复核纪律）；also_derived_from {上游路径: sha256} 登记另外逐字搬过的上游文件，逐个同样比戳",
+    "ahead_ref（verbatim 条目的可选键）": "这个文件取自 pin 之后的某个公开提交（只先接几个新文件、整树不前移时用）。对照时读那个提交；pin 一旦包含它就报错，删掉这个键即回到跟 pin 走",
     "needs-review": "有真实漂移，待人工分类为上面三种之一（这就是 re-vendor 工单）"
   },
   "files": {
@@ -1100,7 +1101,7 @@
     "dongya/eastAsiaSnapshot.js": {
       "upstream": "utils/eastAsiaSnapshot.js",
       "mode": "verbatim",
-      "why": "上游 v3.14.0 东亚诸术的页面 / 无头挂载共用层：eastAsiaParamsFromFields（字段 → 入参）、EAST_ASIA_PAGE_SETTINGS（口径词表与出厂值）、buildEastAsiaModel（出生资料 + 本命盘 → 整页数据）、eastAsiaSnapshotLines（七段快照）。tools/dongya.js 逐个调它们，不自排版。",
+      "why": "上游 v3.14.0 东亚诸术的页面 / 无头挂载共用层：eastAsiaParamsFromFields（字段 → 入参）、EAST_ASIA_PAGE_SETTINGS（口径词表与出厂值）、buildEastAsiaModel（出生资料 + 本命盘 → 整页数据）、eastAsiaSnapshotLines（八段快照）。tools/dongya.js 逐个调它们，不自排版。",
       "deviations": [
         {
           "kind": "stub_import",
@@ -1108,7 +1109,14 @@
           "stub": "// headless：AstroHelper 顶层 import d3 + DOM helper，不能整份载入；这两个函数只被 geoChangeFieldsPatch（页面左栏选点的字段补丁）用到。\nfunction convertLatToStr(){ throw new Error('eastAsiaSnapshot.geoChangeFieldsPatch 是页面专用（headless 没有 AstroHelper.convertLatToStr）'); }\nfunction convertLonToStr(){ throw new Error('eastAsiaSnapshot.geoChangeFieldsPatch 是页面专用（headless 没有 AstroHelper.convertLonToStr）'); }",
           "why": "上游 AstroHelper.js 顶层依赖 d3 与 DOM，headless 不可载入；convertLatToStr / convertLonToStr 只服务页面左栏选点的 geoChangeFieldsPatch（skill 的地点由 Python 侧 place 解析）。stub 定义同名函数、调到即抛明确错误（stub 审计要求）。"
         }
-      ]
+      ],
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a"
+    },
+    "dongya/wuyunLiuqi.js": {
+      "upstream": "utils/wuyunLiuqi.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "五运六气：某时刻所在的运气年与运步气步、某公历年的运气整表（大寒换年，交节取 lunar-javascript）。东亚诸术 [五运六气] 与节气年盘的同名段都调它"
     },
     "dunjia/DunJiaBaGongRules.js": {
       "upstream": "components/dunjia/DunJiaBaGongRules.js",
@@ -2085,6 +2093,38 @@
       "upstream": "components/lingqi/lingqiSnapshot.js",
       "mode": "verbatim",
       "deviations": []
+    },
+    "lingqian/core/lingqianCast.js": {
+      "upstream": "components/lingqian/core/lingqianCast.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "灵签求签：真随机记录 / 种子 → 落签 + 掷筊确认；重开只回放",
+      "deviations": [
+        {
+          "kind": "stub_import",
+          "specifier": "node-forge",
+          "stub": "// headless shim：上游只用 node-forge 取 SHA-256。改用 Node 内置 crypto —— 摘要逐字节一致，\n// 却省掉一个 npm 依赖（离线 runtime 要打包，且 loadcheck 会因缺包整棵 tarot/engine 加载失败）。\n// 保留 forge 的调用形状而不改上游函数体，是为了让本文件其余部分继续逐字 verbatim。\nimport { createHash } from 'node:crypto';\nfunction _sha256Md(){\n\tconst parts = [];\n\treturn {\n\t\tupdate(s){ parts.push(String(s)); return this; },\n\t\tdigest(){ return { toHex: () => createHash('sha256').update(parts.join(''), 'utf8').digest('hex') }; },\n\t};\n}\nconst forge = { md: { sha256: { create: _sha256Md } } };",
+          "why": "与 tarot/engine/shuffle.js 同因同治：上游只用 node-forge 取 SHA-256，headless 改用 node:crypto，摘要逐字节一致且不给离线 runtime 增依赖"
+        }
+      ]
+    },
+    "lingqian/data/lingqianSets.js": {
+      "upstream": "components/lingqian/data/lingqianSets.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "四部签谱全文（关帝 100 / 江东王 100 / 洪恩 53 / 注生堂 64），CC BY-SA 4.0，出处写在各套 source 里"
+    },
+    "lingqian/lingqianMeta.js": {
+      "upstream": "components/lingqian/lingqianMeta.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "签谱名 / 解签各段 / 问类词表"
+    },
+    "lingqian/lingqianSnapshot.js": {
+      "upstream": "components/lingqian/lingqianSnapshot.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "灵签七段快照"
     },
     "liureng/ChuangChart.js": {
       "upstream": "components/liureng/ChuangChart.js",
@@ -3508,6 +3548,42 @@
     "xiaoliuren/xiaoliurenSnapshot.js": {
       "mode": "bespoke",
       "why": "no upstream file of this name (skill-authored)"
+    },
+    "xingming/core/xingmingEngine.js": {
+      "upstream": "components/xingming/core/xingmingEngine.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "姓名学：康熙笔画、五格、逐格吉凶、按笔画选名"
+    },
+    "xingming/core/xingmingText.js": {
+      "upstream": "components/xingming/core/xingmingText.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "姓名学说明句（逐格依据、特别数提醒）"
+    },
+    "xingming/data/kangxiStrokes.js": {
+      "upstream": "components/xingming/data/kangxiStrokes.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "康熙笔画表（Unihan，Unicode License v3）与《百家姓》姓表（CC BY-SA 4.0）"
+    },
+    "xingming/data/sancai.js": {
+      "upstream": "components/xingming/data/sancai.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "三才配置（熊崎健翁原书）"
+    },
+    "xingming/data/shuli81.js": {
+      "upstream": "components/xingming/data/shuli81.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "八十一数理（熊崎健翁原书）"
+    },
+    "xingming/xingmingSnapshot.js": {
+      "upstream": "components/xingming/xingmingSnapshot.js",
+      "mode": "verbatim",
+      "ahead_ref": "82233ce26341f837f32e7eb5ef8a6e120197636a",
+      "why": "姓名学六段快照与存档内容归一"
     },
     "yanqin/chaiziEngine.js": {
       "upstream": "components/yanqin/chaiziEngine.js",

@@ -11,7 +11,7 @@ v0.49 之前 `select_tools` 的兜底是「没命中关键词 + 有出生数据 
 - `life_timing` 运势 / 什么时候 → 推运候选，让用户挑传统
 - `divination` 就一件具体的事问成不成 → 起课 / 占卜候选，不替用户选流派
 - `natal_choice` 「算命 / 命盘」这种没说流派的 → 本命候选
-- `out_of_scope` 手相 / 起名 / 个股买卖 → 目录里没有，明说，并列出目录覆盖什么
+- `out_of_scope` 手相 / 测字 / 个股买卖 → 目录里没有，明说，并列出目录覆盖什么
 
 表里的词全部写成归一形态（简体、半角、小写；见 query_text.normalize_query）。
 """
@@ -53,7 +53,6 @@ CAST_GUA_PATTERN = r"[起卜算占摇求问打测][一个支]{0,2}卦|卦占|cas
 OUT_OF_SCOPE: dict[str, tuple[tuple[str, ...], str, str]] = {
     "palmistry": (("手相", "掌纹", "palm reading", "palmistry"), "手相", "palmistry"),
     "physiognomy": (("面相", "骨相", "摸骨", "face reading", "physiognomy"), "面相", "face reading"),
-    "naming": (("起名", "取名", "改名", "姓名学", "测名", "姓名打分", "名字打分", "姓名测试", "名字测试", "五格", "三才五格", "baby name", "name analysis"), "起名 / 姓名学", "name analysis"),
     "character": (("测字", "拆字"), "测字", "character divination"),
     "dream": (("解梦", "梦见", "dream interpretation", "dreamt", "dreamed"), "解梦", "dream interpretation"),
     "finance": (
@@ -78,12 +77,10 @@ NOT_IN_CATALOGUE: dict[str, tuple[str, str, str, tuple[str, ...], str, str]] = {
                          ("chart", "zhufang", "ziwei_birth"),
                          "这类要做问卷，不是排盘。从命盘看性格可用西洋本命盘、人类图（诸方杂术）或紫微斗数。",
                          "Those are questionnaires, not charts. For character from a chart use a natal chart, Human Design (zhufang) or Zi Wei."),
-    "temple_lots": (r"灵签|靈籤|求签|求籤|抽签|抽籤|签诗|签文|解签|观音签|黄大仙|诸葛神数|诸葛神算|fortune sticks?|kau c[ih]m|temple lots?", "灵签 / 诸葛神数", "temple fortune sticks",
-                    ("lingqi", "sixyao", "xiaoliuren"),
-                    "最接近的是灵棋经（掷棋得课、逐课有占辞）；也可以用六爻或小六壬问同一件事。",
-                    "The closest is Lingqi (cast twelve pieces, read the matching oracle text); Liu Yao or Xiao Liu Ren can answer the same question."),
-    "wuyun_liuqi": (r"五运六气|五運六氣|运气学说|司天在泉", "五运六气", "Wu Yun Liu Qi (five movements and six qi)", ("jieqi_year", "tongshu"),
-                    "可以查当年二十四节气的准确时刻，或看通书的年月日神煞。", "The exact solar terms of a year and the traditional almanac are available."),
+    "temple_lots": (r"观音(?:灵)?签|观音(?:灵)?籤|黄大仙|妈祖(?:灵)?签|吕祖(?:灵)?签|月老(?:灵)?签|六十甲子签|诸葛神数|诸葛神算|guan ?yin lots?|wong tai sin", "这部签谱（观音 / 黄大仙 / 妈祖 / 诸葛神数等）",
+                    "that set of temple lots (Guanyin, Wong Tai Sin, Mazu, Zhuge …)", ("lingqian", "lingqi", "sixyao"),
+                    "灵签收有四部签谱：关帝、江东王、洪恩真君、注生堂（问生育）。各庙签文不同，不能拿一部的签号去查另一部。",
+                    "Four sets are available: Guan Di, Jiang Dong Wang, Hong En and Zhu Sheng (childbirth). Sets differ, so a number from one cannot be looked up in another."),
     "sabian": (r"萨比恩|薩比恩|莎比恩|sabian", "萨比恩度数象征", "Sabian symbols", ("chart",),
                "本命盘会给出每颗星的准确度数，但不附萨比恩的逐度象征。", "A natal chart gives every exact degree, without the Sabian text for it."),
     "biorhythm": (r"生物节律|生物節律|biorhythms?", "生物节律", "biorhythms", ("ephemeris", "profection"),
@@ -104,12 +101,13 @@ FINANCE_TICKER_PATTERN = r"\b(?:buy|sell|short|hold)\b[^.?!]*\b[A-Z]{2,5}\b"
 COVERAGE: tuple[tuple[str, str], ...] = (
     ("西洋占星：本命盘与衍生盘、二十多种推运、卜卦占星、合盘、占星地图", "Western astrology: natal and derived charts, 20+ predictive systems, horary, synastry, astrocartography"),
     ("中式命理：八字、紫微斗数、七政四余、河洛理数、一掌经、神数十四种", "Chinese natal systems: BaZi, Zi Wei Dou Shu, Qi Zheng Si Yu, He Luo Li Shu, 14 shenshu systems"),
-    ("起课占卜：大六壬、奇门遁甲、太乙、金口诀、六爻、小六壬、灵棋经、天文地占、塔罗", "Divination: Da Liu Ren, Qi Men Dun Jia, Tai Yi, Liu Yao, Xiao Liu Ren, Lingqi, geomancy, tarot"),
+    ("起课占卜：大六壬、奇门遁甲、太乙、金口诀、六爻、小六壬、灵棋经、灵签、天文地占、塔罗", "Divination: Da Liu Ren, Qi Men Dun Jia, Tai Yi, Liu Yao, Xiao Liu Ren, Lingqi, temple lots, geomancy, tarot"),
+    ("姓名学：五格数理与三才、候选名比较、按笔画起名", "Chinese name analysis: five grids, 81 numbers, three talents; comparing and finding names"),
     ("择日：十种条件搜索（天星 / 奇门 / 黄历 / 八字 / 太乙 / 紫微 / 六壬 / 三式 / 七政 / 印度）与候选时刻评估", "Date selection: ten condition searches plus single-moment election"),
     ("风水理气：玄空飞星、八宅、三合水法、金锁玉关、紫白、罗经等 18 派", "Feng shui by compass: flying stars, Eight Mansions, San He water methods and 15 more schools"),
     ("历法：黄历、通书、万年历、农历换算（公历↔农历）、节气", "Calendar: almanac, month calendar, Gregorian↔lunar conversion, solar terms"),
-    ("东亚与诸方：藏历藏占、蒙古 Zurkhai、算命学、九星气学、洛书流年、易卦星盘；玛雅历、十三月亮历、人类图、灵名字母",
-     "East Asian and world traditions: Tibetan calendar & divination, Sanmeigaku, Nine Star Ki, I Ching astrology; Maya calendar, Dreamspell, Human Design"),
+    ("东亚与诸方：藏历藏占、蒙古 Zurkhai、算命学、九星气学、洛书流年、五运六气、易卦星盘；玛雅历、十三月亮历、人类图、灵名字母",
+     "East Asian and world traditions: Tibetan calendar & divination, Sanmeigaku, Nine Star Ki, five movements and six qi, I Ching astrology; Maya calendar, Dreamspell, Human Design"),
 )
 
 RELATIONSHIP = IntentClass(
@@ -311,6 +309,8 @@ CANDIDATE_NOTES: dict[str, tuple[str, str]] = {
     "tarot": ("塔罗牌阵", "tarot spread"),
     "horary": ("卜卦占星（提问时刻盘）", "horary chart of the question moment"),
     "lingqi": ("灵棋经", "Lingqi oracle"),
+    "lingqian": ("灵签（关帝等四部签谱）", "temple lots (four sets)"),
+    "xingming": ("姓名学（五格数理）", "Chinese name analysis"),
     "geomancy": ("天文地占", "astrological geomancy"),
     "bazi_birth": ("八字（四柱 / 大运 / 流年）", "BaZi four pillars with decade and annual luck"),
     "chart": ("西洋本命盘", "Western natal chart"),

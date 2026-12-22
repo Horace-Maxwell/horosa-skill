@@ -19,7 +19,7 @@ AI_EXPORT_SECTION_MIGRATION_KEYS = [
     "yizhangjing", "acg", "astrodata", "heluo", "canping", "fengshui",
     "bazi_inverse",
     "geomancy", "xiaoliuren", "feigong", "xiaochengtu", "guice", "zhengchuan",
-    "tarot", "relative", "horary", "cetian",
+    "tarot", "relative", "horary", "cetian", "lingqian", "xingming",
     # v13 上游 v3.8.0→v3.9.1：新技法键 + 八个补段键（补段也要进迁移键，否则老客户端的
     # 段勾选存档不会被迁移到新段集上）。
     "lingqi", "wuzhao", "astrochart_like",
@@ -228,11 +228,13 @@ AI_EXPORT_TECHNIQUES = [
     {"key": "geomancy", "label": "天文地占"},
     {"key": "tarot", "label": "塔罗"},
     {"key": "lingqi", "label": "灵棋经"},
+    {"key": "lingqian", "label": "灵签"},
     {"key": "fengshui", "label": "风水"},
     {"key": "canping", "label": "邵子参评数"},
     {"key": "heluo", "label": "河洛理数"},
     {"key": "yizhangjing", "label": "一掌经"},
     {"key": "dongya", "label": "东亚诸术"},
+    {"key": "xingming", "label": "姓名学"},
     {"key": "zhufang", "label": "诸方杂术"},
     {"key": "xiaoliuren", "label": "小六壬"},
     {"key": "feigong", "label": "飞宫小奇门"},
@@ -434,7 +436,8 @@ AI_EXPORT_PRESET_SECTIONS = {
     # [X3D盘] 与 [X星盘] 是上游同一盘数据的两个页签出口：v3.11 起 [X星盘] 是全口径无头整盘、[X3D盘] 是一行指引。
     # v15（上游 [Q-224/T-180]，aiExport.js:859）：+二十四节气（全年交节时刻+四柱，种子行取 Java /jieqi/year；
     # Java 不可用时整段不出并进 warnings → 条件段双登记）。
-    "jieqi": ["节气盘参数", "二十四节气", "春分星盘", "春分宿盘", "春分3D盘", "夏至星盘", "夏至宿盘", "夏至3D盘", "秋分星盘", "秋分宿盘", "秋分3D盘", "冬至星盘", "冬至宿盘", "冬至3D盘"],
+    # 「五运六气」= skill 自加（seedOnly + wuyun=true 才出），取自上游 wuyunLiuqi.js
+    "jieqi": ["节气盘参数", "二十四节气", "五运六气", "春分星盘", "春分宿盘", "春分3D盘", "夏至星盘", "夏至宿盘", "夏至3D盘", "秋分星盘", "秋分宿盘", "秋分3D盘", "冬至星盘", "冬至宿盘", "冬至3D盘"],
     # 上游 calendar 是**页面聚合快照**（NongLi + HuangLi + Tongshu + Rizi 四子并出），
     # 不是单技法导出——单技法各自还有 huangli / tongshu 两个独立键。
     # v14（上游 v3.9.2 [E-6]）：前三段=聚合导出**子源标签**（整行【X】，非内容段，是来源分界）——
@@ -463,6 +466,8 @@ AI_EXPORT_PRESET_SECTIONS = {
     "tarot": ["牌阵综览", "逐牌详解", "综合断语", "定局", "对读", "开钥", "生命牌", "组合读法"],
     # v13 新技法（上游 v3.9.0）：七段**恒出**，注家开关只影响段内行、不改段集
     # （上游 lingqiSnapshot 的 parityAll 双向哨兵口径）——故无条件段，optional 保持空。
+    # 灵签：七段恒出（上游公开主线 v69；开关只动段内文本）
+    "lingqian": ["起盘信息", "求签", "签题", "签诗", "解签", "分类断", "典故"],
     "lingqi": ["起盘信息", "棋势", "卦象", "繇辞", "诸家注", "课断", "断诗"],
     # 风水：理气 18 派各占一段（段头 = 风水·<派名>，tools/fengshui.js 产出）；前半是户型图点位标注那半边（要在平面图上
     # 点位，无头做不了）的段，只供 export_parse 识别外部粘贴来的导出。
@@ -487,7 +492,9 @@ AI_EXPORT_PRESET_SECTIONS = {
     # 东亚诸术 / 诸方杂术（上游 v3.14.0，aiExport v64）：段名与 vendored eastAsiaSnapshot.EAST_ASIA_SNAPSHOT_SECTIONS /
     # zhufangArts.ZHUFANG_SNAPSHOT_SECTIONS 逐字一致（上游有合同测试；本仓 tests/test_sync314_mingother_contract.py 同锁）。
     # 每段无条件恒出：缺本命盘 / 后端没算出 / 公元前不排历时，段内如实写明（「未出」「未算出」「不排」）→ 严格技法，空 optional。
-    "dongya": ["藏历", "藏占", "蒙古 Zurkhai", "算命学", "九星气学", "洛书流年", "易卦星盘"],
+    "dongya": ["藏历", "藏占", "蒙古 Zurkhai", "算命学", "九星气学", "洛书流年", "五运六气", "易卦星盘"],
+    # 上游公开主线 v71（82233ce2）；[起名参考] 是 skill 把上游页面「起名」页签排成的一段，给 pickLen 才出
+    "xingming": ["姓名与笔画", "五格", "八十一数理", "三才", "提醒", "候选比较", "起名参考"],
     "zhufang": ["玛雅历", "十三月亮历", "人类图", "灵名字母"],
     # 小六壬（上游 v3.5.0）：三数起三传，6 段无条件恒出（主流六宫无五行生克，[生克] 段如实标注）→ 严格技法，空 optional。
     "xiaoliuren": ["问事", "起课", "三传", "生克", "九神", "化解"],
@@ -807,7 +814,8 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 骰子盘/天象盘相位：上游 DiceMain.buildChartAspectLines 有 normalAsp 才产段（Q-455）。
     "otherbu": ["骰子盘相位", "天象盘相位"],
     # 二十四节气：种子行来自 Java /jieqi/year（上游页面种子请求同路）；Java 不可用时不产 + warnings。
-    "jieqi": ["二十四节气"],
+    "jieqi": ["二十四节气", "五运六气"],
+    "xingming": ["姓名与笔画", "五格", "八十一数理", "三才", "提醒", "候选比较", "起名参考"],
     # 八字（v0.40 F9 起与上游页面同源：本地 lunar.js 引擎 + vendored buildBaziSnapshotText，BaZi.js:267-610）：
     # builder 自身就是条件段 —— [五行力量]/[格局·用神]/[盲派结构]/[月令司令（分野）] 只有本地引擎结果带
     # （公元前等回退 Java /bazi/* 时缺席，上游同）；[干支合冲] heCongLines 全空不产；[大运]/[流年行运概略]

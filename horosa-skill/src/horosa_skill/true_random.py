@@ -5,7 +5,7 @@
 引擎按顺序读这段字节定每一个随机决定——同一条记录传回去就是同一卦。手动整数种子、时间起卦、生辰种子、报数是确定性起法，照旧。
 
 skill 是无头起卦：后端读种子的技法（地占 / 五兆 / 荆诀 / 太玄）在这里生成记录、作种子下发并随结果回传；本机 JS 起卦的技法
-（六爻 / 灵棋 / 塔罗 / 小成图）由 vendored 上游 trueRandom.js 取 Node 的系统随机源。
+（六爻 / 灵棋 / 灵签 / 塔罗 / 小成图）由 vendored 上游 trueRandom.js 取 Node 的系统随机源。
 """
 
 from __future__ import annotations
@@ -18,11 +18,12 @@ ENTROPY_SEED_PREFIX = "tr1-"
 _ENTROPY_SEED_RE = re.compile(r"^tr1-(?:[0-9a-fA-F]{2})+$")
 
 # 每类一次随机起卦取的字节数 = 上游各页常量（tests/test_true_random_casting.py 读上游源逐个对拍）：
-#   塔罗 shuffle.js FULL_ENTROPY_BYTES（主洗牌 + 三指定牌 + 切牌 + 计时 + 开钥五操作）/ 灵棋 lingqiCast.js LINGQI_ENTROPY_BYTES /
+#   塔罗 shuffle.js FULL_ENTROPY_BYTES（主洗牌 + 三指定牌 + 切牌 + 计时 + 开钥五操作）/ 灵棋 lingqiCast.js LINGQI_ENTROPY_BYTES / 灵签 lingqianCast.js LINGQIAN_ENTROPY_BYTES /
 #   地占 geomancy/main/cast.js GEOMANCY_ENTROPY_BYTES / 五兆 WuZhaoMain.js CAST_ENTROPY_BYTES / 荆诀·太玄 各页 CAST_ENTROPY_BYTES。
 ENTROPY_BYTES: dict[str, int] = {
     "tarot": 1344,
     "lingqi": 2,
+    "lingqian": 32,
     "geomancy": 192,
     "wuzhao": 64,
     "jingjue": 32,

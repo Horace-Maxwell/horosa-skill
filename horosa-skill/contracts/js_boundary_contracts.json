@@ -600,6 +600,35 @@
         ]
       }
     ],
+    "lingqian.js": [
+      {
+        "callee": "drawLingqian",
+        "module": "../vendor/lingqian/core/lingqianCast.js",
+        "line": 48,
+        "arg": 1,
+        "keys": [
+          "count",
+          "jiao"
+        ]
+      },
+      {
+        "callee": "buildLingqianSnapshotText",
+        "module": "../vendor/lingqian/lingqianSnapshot.js",
+        "line": 58,
+        "arg": 0,
+        "keys": [
+          "category",
+          "jiao",
+          "manualPick",
+          "no",
+          "question",
+          "rounds",
+          "set",
+          "timeLines",
+          "visible"
+        ]
+      }
+    ],
     "liureng.js": [
       {
         "callee": "resolveDisplayRunYear",
@@ -1205,6 +1234,76 @@
         "keys": [
           "showOneThree",
           "timeLines"
+        ]
+      }
+    ],
+    "xingming.js": [
+      {
+        "callee": "searchStrokeCombos",
+        "module": "../vendor/xingming/core/xingmingEngine.js",
+        "line": 23,
+        "arg": 1,
+        "keys": [
+          "gender",
+          "givenLen",
+          "maxStroke",
+          "sancai"
+        ]
+      },
+      {
+        "callee": "normalizeXingmingCasePayload",
+        "module": "../vendor/xingming/xingmingSnapshot.js",
+        "line": 57,
+        "arg": 0,
+        "keys": [
+          "candidates",
+          "gender",
+          "name",
+          "options",
+          "overrides",
+          "split",
+          "trad"
+        ]
+      },
+      {
+        "callee": "splitName",
+        "module": "../vendor/xingming/xingmingSnapshot.js",
+        "line": 65,
+        "arg": 1,
+        "keys": [
+          "split",
+          "surnameMode"
+        ]
+      },
+      {
+        "callee": "normalizeXingmingCasePayload",
+        "module": "../vendor/xingming/xingmingSnapshot.js",
+        "line": 68,
+        "arg": 0,
+        "keys": [
+          "candidates"
+        ]
+      },
+      {
+        "callee": "xingmingInputFromCase",
+        "module": "../vendor/xingming/xingmingSnapshot.js",
+        "line": 71,
+        "arg": 1,
+        "via_local": "options",
+        "keys": [
+          "detail",
+          "surnameMode"
+        ]
+      },
+      {
+        "callee": "buildXingmingSnapshotText",
+        "module": "../vendor/xingming/xingmingSnapshot.js",
+        "line": 81,
+        "arg": 1,
+        "via_local": "options",
+        "keys": [
+          "detail",
+          "surnameMode"
         ]
       }
     ],

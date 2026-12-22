@@ -260,6 +260,16 @@ def test_run_ci_gates_checks_out_the_same_pinned_upstream_as_ci(tmp_path: Path, 
     assert module.ensure_upstream({}, runner=online) == str(tmp_path / "up")
     assert any(f"https://github.com/{repo}.git" in c and sha in c for c in calls), calls
     assert ["git", "config", "core.autocrlf", "false"] in calls, "Windows 的系统缺省 autocrlf=true 会检出 CRLF，与 CI 的字节不同"
+    # 单独取自 pin 之后某个公开提交的文件（vendor_manifest 的 ahead_ref）：那几个提交已在就不再取，缺了才取
+    calls.clear()
+
+    def lacking(command, **_kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=1 if "cat-file" in command else 0, stdout="")
+
+    refs = {entry["ahead_ref"] for entry in json.loads(module.VENDOR_MANIFEST.read_text(encoding="utf-8"))["files"].values() if entry.get("ahead_ref")}
+    module.fetch_ahead_refs(tmp_path / "up", "https://example.invalid/x.git", runner=lacking)
+    assert {command[-1] for command in calls if "fetch" in command} == refs
     calls.clear()
     assert module.ensure_upstream({}, runner=online) == str(tmp_path / "up") and not any("fetch" in c for c in calls), "钉子没变就复用"
     monkeypatch.setattr(module, "UPSTREAM_DIR", tmp_path / "offline")

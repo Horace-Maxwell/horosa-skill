@@ -16,7 +16,7 @@ Claude Code 的薄入口是根 [`CLAUDE.md`](./CLAUDE.md)（与本文 §0 路由
 
 ## 0. 30 秒定向与路由
 
-Horosa Skill 把星阙（Horosa）的 **120 个**术数/占星技法打包成 local-first 的 **MCP server + CLI**：
+Horosa Skill 把星阙（Horosa）的 **122 个**术数/占星技法打包成 local-first 的 **MCP server + CLI**：
 算法跑在本机离线 runtime（Java 聚合层 `:9999` + Python chart 服务 `:8899`（含 ken/kentang 引擎）+
 bundled Node headless 引擎 `horosa-core-js`），每个技法输出统一 envelope + 星阙式
 `export_snapshot`/`export_format`；仓库保持轻量，重 runtime 走 GitHub Releases 分发。
@@ -585,7 +585,7 @@ OpenCC 管不到、上游也没有的词组修正（复核 → 複核）在 `dat
    `gua`）必须登记进去，否则繁体报告里格位对不上（v0.43.1-dev）。
    渲染器自己写死的标签（目录 / 完整盘面 / 页脚…）一律包 `t()`（`renderers._labeler`）；**已转过的文字绝不再转**（不幂等：萬里 → 萬裡），
    所以技法依据报告交简体原文给 `render_report`，生成人读版 / markdown 后整体转一次（v0.43.0）。
-4. **新技法 / 新术语** → 用 120 技法真实输出跑一遍残差（看术数字是否被转成普通义）：术数字的普通义例外进
+4. **新技法 / 新术语** → 用 122 技法真实输出跑一遍残差（看术数字是否被转成普通义）：术数字的普通义例外进
    `horosa_char_rules.json` 该字的白名单（偏离上游要写 `deviations`），其余字的词组错进 `horosa_s2t.txt`，并补金样（`GOLDEN`）；
    `test_every_character_rule_is_well_formed_and_takes_effect` / `test_every_term_table_entry_is_well_formed_and_takes_effect` 保证每行都生效。
    **上游改了 `hantRules.js`** → 上游比对测试会红：把新规则并进来，或写进 `deviations` 说明为什么不跟。
@@ -812,6 +812,9 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
     revendor 的路径推断还会把上游 import「relocate」到它身上；③ 上游 HelpDoc / 数据改了就重收割知识包（`gen_knowledge_packs.py` 读 HEAD blob）。
 
 ### 5.3.1 问句里点名的东西必须到得了引擎（v0.58.0）
+
+**只想先接上游几个新文件、整树不前移**：在 `vendor_manifest.json` 那几条上写 `ahead_ref: <公开提交>`（v0.58.0 灵签 / 姓名学 / 五运六气）。pin 前移到包含它时
+对照会报错，把键删掉、`verify_export_contract_mirror.py` 白名单里对应的条目也删掉。**出生数据是用户本人的**：看别人的名字、给孩子起名时不许拿来填性别或姓名。
 
 分派不止选技法，星、时段、卦、牌组、合盘门类都要写进入参（`engine/named_in_question.py`、
 `dispatch_plan` 的 `query_window` / `_apply_luck_period` / `_apply_named_bodies` / `_apply_pair_modes`），并在 `warnings` 说明取自问句；
@@ -1177,7 +1180,7 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
    （`missing_selected_sections == []` 且 `unknown_detected_sections == []`；election 等条件段技法按
    optional 白名单放宽）。`section_harness.py` 的 clean 另要求依据卡 `matches_declaration` 不为 false（算源声明在
    `gen_technique_provenance.py` 的 `ENGINE_OVERRIDES` / `EXTRA_EVIDENCE` 修，不手改契约）。**service 层绿 ≠ agent 走得通**（v0.40.2 表面审计）：
-   闸门、技法名写法、参数形状、CLI 退出码、HTTP 鉴权只存在于表面层，发版前另跑 `scripts/surface_audit.py`（全 120 技法 × MCP 全量 /
+   闸门、技法名写法、参数形状、CLI 退出码、HTTP 鉴权只存在于表面层，发版前另跑 `scripts/surface_audit.py`（全 122 技法 × MCP 全量 /
    精简 / CLI / HTTP + 门面·资源·提示，failed=0）；改工具面（广告与否、改名、门面增减）的同一提交改它的期望——它不进 CI，v0.52.0 发版前才发现 `bazi_direct` 不再广告后它恒红 1 条（未广告键走 `judge_unadvertised`）；它在全新数据目录上并行起 CLI，顺带守住记忆库首建的并发迁移（`_ensure_column`）。**反向陷阱：维护机装着 runtime，会让「其实依赖 runtime」的离线测试恒绿，
    只有 CI（唯一无 runtime 的环境）才炸**——离线/线材契约测试**禁以「算成功」为判据**（那是
    `@requires_runtime` 的活）；`tests/test_mcp_contract.py` 已用 autouse fixture 把 `HOROSA_RUNTIME_ROOT`
@@ -1418,7 +1421,7 @@ A global stability pass hardened these; keep them true when you touch the releva
 - **工具结果有线上体积预算（v0.46.1）**：官方 MCP SDK 客户端 streamable HTTP 单条 SSE 事件上限 1 MiB，超出整条调用失败。
   `mcp_runner.MCP_RESULT_WIRE_BUDGET`（900 000 B）：转换后超预算时只略去 `data` 里最大的原始子树（说明占位 + `memory show` 指引），
   快照 / 导出段 / 依据卡不动（`tests/test_mcp_result_budget.py`）。加大结果的工具或字段时，用进程内 MCP 客户端量线上字节。
-- **工具面（v0.45.0；v0.50.0 计数）**：全量面 = 119 个平铺技法 + 15 门面 = 134（`FULL_SURFACE_TOOL_COUNT`；`UNADVERTISED_TECHNIQUES` 里的 bazi_direct 只作注册键别名，v0.51.0-dev），精简面 = 15 门面 + `horosa_tool_run` = 16（`FACADE_TOOL_COUNT` / `COMPACT_SURFACE_TOOL_COUNT`）。新加的非技法工具做成门面，
+- **工具面（v0.45.0；v0.50.0 计数）**：全量面 = 121 个平铺技法 + 15 门面 = 136（`FULL_SURFACE_TOOL_COUNT`；`UNADVERTISED_TECHNIQUES` 里的 bazi_direct 只作注册键别名，v0.51.0-dev），精简面 = 15 门面 + `horosa_tool_run` = 16（`FACADE_TOOL_COUNT` / `COMPACT_SURFACE_TOOL_COUNT`）。新加的非技法工具做成门面，
   **别塞进 `TOOL_DEFINITIONS`**（那里每一项都计入技法总数）。检索与精读分两个工具（`horosa_knowledge_search` / `horosa_knowledge_read`）。常驻（`anthropic/alwaysLoad`）：
   guidance / dispatch / tool_run / knowledge_search。报告结果带 `file` 文件卡；MCP 层只给协商到 2025-06-18 及以后的客户端追加
   `resource_link`（老客户端按旧联合类型校验，多一个块可能整条作废）。守卫 `tests/test_mcp_tool_design.py`。
@@ -1993,7 +1996,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   深审 C-18 十把守卫各自漏掉了自己声称防的缺陷（台账 2026-11-12「守卫红不了」）。
 - **证据只认代码**：「名字出现」不是「被调用」。旋钮接线认代码记号（`verify_schema_knob_wiring`：AST / JS 记号，注释与说明句不算，只描述旋钮的文件不算读者，
   基线每条写上游读者 `file:line`）；值金标认调用（`verify_value_goldens`）；错误码「有测试」认测试代码里的字符串字面量（docstring 不算）。
-- **期望不和被测物住一个文件**：闸门行为的整表期望在 `tests/fixtures/gate_matrix.json`（120 技法 × 四形状，`uv run python tests/test_gate_matrix.py --record`
+- **期望不和被测物住一个文件**：闸门行为的整表期望在 `tests/fixtures/gate_matrix.json`（122 技法 × 四形状，`uv run python tests/test_gate_matrix.py --record`
   重录，diff 里看清改了谁）；生成件（`contracts/jev_eval/*.jsonl` 等）由测试按生成器重算比对。
 - **跳过要说出标签**：原因以 `tests/skips.py` 的七个标签之一开头（`[upstream-checkout]` `[platform]` `[host]` `[opt-in]` `[version-skew]`
   `[not-applicable]` `[no-runtime]`）；没标签的 skip 在 conftest 变成失败，跑完打印「skipped by reason: …」计数，`test_skip_tags.py` 静态扫全部字面量

@@ -38,6 +38,9 @@ import { runZhufang } from '../src/tools/zhufang.js';
 import { runTongSheFa } from '../src/tools/tongshefa.js';
 import { runFengshui, FENGSHUI_OPTION_TABLES } from '../src/tools/fengshui.js';
 import { runPairChinese } from '../src/tools/pairChinese.js';
+import { runLingqian } from '../src/tools/lingqian.js';
+import { runXingming } from '../src/tools/xingming.js';
+import { runWuyunYear } from '../src/tools/wuyunYear.js';
 import { computeLiqi } from '../src/vendor/fengshui/liqiWorkspace/compute.js';
 import { buildSnapshot as buildFengshuiSnapshot } from '../src/vendor/fengshui/liqiWorkspace/snapshot.js';
 import { liqiDefaultState } from '../src/vendor/fengshui/liqiWorkspace/options.js';
@@ -2556,6 +2559,50 @@ check('pairChinese 八字合婚 / 紫微合盘：年命、逐柱合冲、双向�
   // 两人对调：合冲关系不变，主语互换
   const swapped = runPairChinese({ selfName: '乙方', otherName: '甲方', bazi: { self: pair.other, other: pair.self } }).data.bazi.text;
   assert(swapped.includes('月柱 丙申 × 辛巳:天干 丙辛 五合(合化水);地支 申巳 六合、相刑'), swapped);
+});
+
+// 期望值取自熊崎健翁原书的例子（《最新姓名学》第 53 / 71 页、《大奥義》地之卷第 65 / 71 页），不是抄本程序的输出。
+check('xingming 五格：原书四个例子逐格相同；繁简同值；头领数女命大凶', () => {
+  const grids = (name, extra) => {
+    const { data } = runXingming({ name, ...extra });
+    assert(data.ok === true, JSON.stringify(data));
+    return ['tian', 'ren', 'di', 'wai', 'zong'].map((key) => data.wuge[key].value).join();
+  };
+  assert(grids('荒木貞夫', { split: 2 }) === '16,13,13,16,29', '荒木貞夫');
+  assert(grids('九條武子', { split: 2 }) === '20,19,11,12,31', '九條武子');
+  assert(grids('滨口雄幸', { split: 2 }) === '21,15,20,26,41' && grids('濱口雄幸', { split: 2 }) === '21,15,20,26,41', '濱口雄幸');
+  assert(grids('原敬') === '11,23,14,2,23', '原敬');
+  assert(grids('欧阳修') === '32,27,11,16,42', '复姓自动认：歐 15 + 陽 17 = 天 32（只有单姓、单名才加假数 1）');
+  const grade = (gender) => runXingming({ name: '原敬', gender }).data.wuge.ren.grade;
+  assert(grade('男') === '吉' && grade('女') === '大凶', `${grade('男')} / ${grade('女')}`);
+  const compare = runXingming({ name: '张子涵', candidates: ['张子涵', '张宇轩'] }).snapshot_text;
+  assert(compare.includes('张宇轩:人 17 吉 · 地 16 吉 · 外 11 吉 · 总 27 凶'), compare);
+  const pick = runXingming({ surname: '王', pickLen: 2, pickSancai: 'noXiong' });
+  assert(pick.data.pick.shown.every((item) => item.sancai_ok) && pick.snapshot_text.startsWith('[起名参考]') && !pick.snapshot_text.includes('有凶配置'), pick.snapshot_text);
+  assert(runXingming({ name: '张' }).data.reason === 'noGiven' && runXingming({ name: '田中さくら' }).data.reason === 'foreign', '拒算');
+});
+
+check('lingqian 按签号查签文；同一记录重开同一签；签号越界与没有的签谱报出来', () => {
+  const lot = runLingqian({ set: 'guandi', no: 1, question: '事业', category: 'career' });
+  assert(lot.snapshot_text.includes('第一签 · 大吉 · 甲甲') && lot.snapshot_text.includes('巍巍獨步向雲間 / 玉殿千官第一班 / 富貴榮華天付汝 / 福如東海壽如山'), lot.snapshot_text);
+  assert(lot.snapshot_text.includes('方式:手动查签') && lot.data.seed === null, '报签号时不摇签');
+  const drawn = runLingqian({ question: '事业' });
+  const again = runLingqian({ question: '事业', seed: drawn.data.seed });
+  assert(/^tr1-[0-9a-f]{64}$/.test(drawn.data.seed) && again.snapshot_text === drawn.snapshot_text, '重开');
+  assert(drawn.data.rounds[drawn.data.rounds.length - 1].throws.join() === 'sheng', '一次圣筊才算');
+  assert(runLingqian({ jiao: 'three', seed: 'x' }).data.rounds.slice(-1)[0].throws.join() === 'sheng,sheng,sheng', '连三圣筊');
+  assert(JSON.stringify(runLingqian({ set: 'hongen', no: 54 }).data.error.allowed) === '[1,53]', '洪恩只有 53 签');
+  assert(runLingqian({ set: 'guanyin' }).data.error.field === 'set', '没有观音签');
+});
+
+// 丁未：丁壬化木、阴干不及 → 少角；丑未太阴湿土司天、太阳寒水在泉（《六元正纪大论》）；大寒时刻另由上游对香港天文台核过。
+check('wuyunYear 2027 丁未：木运不及，太阴司天、太阳在泉，大寒换年', () => {
+  const { data, snapshot_text: text } = runWuyunYear({ year: 2027, zone: '+08:00', now_ms: Date.UTC(2027, 4, 1) });
+  assert(data.ganzhi === '丁未' && text.includes('中运 少角(木运不及);司天 太阴湿土 · 在泉 太阳寒水'), text);
+  assert(text.includes('2027-01-20') && text.includes('初运（2027-01-20 15:29 起）少角 / 少角') && text.includes('三之气（2027-05-21 14:18 起）少阳相火 / 太阴湿土'), text);
+  assert(text.includes('今日所在：二运（客运 太徵）· 二之气（客气 少阴君火，同气）'), text);
+  assert(!runWuyunYear({ year: 2027, zone: '+08:00' }).snapshot_text.includes('今日所在'), '没给此刻就不标今日');
+  assert(runWuyunYear({ year: 0, zone: '+08:00' }).data.ok === false, '超出节气表');
 });
 
 if (failures > 0) {

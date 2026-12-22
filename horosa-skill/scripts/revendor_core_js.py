@@ -26,6 +26,7 @@ import json
 import os
 import posixpath
 import re
+import subprocess
 import sys
 
 # Windows 控制台默认 cp1252/cp936：脚本自己 print 的中文会抛 UnicodeEncodeError 并让脚本 exit 1
@@ -847,6 +848,10 @@ _MODES = {
         "另断言该源 sha256 == derived_sha256（与 curated 同一复核纪律）；also_derived_from {上游路径: sha256} "
         "登记另外逐字搬过的上游文件，逐个同样比戳"
     ),
+    "ahead_ref（verbatim 条目的可选键）": (
+        "这个文件取自 pin 之后的某个公开提交（只先接几个新文件、整树不前移时用）。对照时读那个提交；"
+        "pin 一旦包含它就报错，删掉这个键即回到跟 pin 走"
+    ),
     "needs-review": "有真实漂移，待人工分类为上面三种之一（这就是 re-vendor 工单）",
 }
 
@@ -898,11 +903,37 @@ def restamp(upstream_src: Path, targets: list[str] | None) -> int:
     return 0
 
 
-def render_one(upstream_src: Path, rel_upstream: str, target: Path, deviations: list[dict]) -> tuple[str, list[str]]:
-    source = upstream_src / rel_upstream
-    if not source.is_file():
-        raise SystemExit(f"upstream file not found: {source}")
-    raw = source.read_text(encoding="utf-8")
+class AheadRefUnavailable(RuntimeError):
+    """The checkout does not hold the commit an `ahead_ref` entry was taken from (shallow clone without it)."""
+
+
+def _git_out(upstream_src: Path, *args: str) -> str | None:
+    done = subprocess.run(["git", "-C", str(upstream_src), *args], capture_output=True, text=True, encoding="utf-8", errors="strict")
+    return done.stdout if done.returncode == 0 else None
+
+
+def ahead_ref_problem(upstream_src: Path, ref: str) -> str | None:
+    """`ahead_ref` is a loan against the next sync: once the pin contains that commit the entry must go back to following the pin."""
+    contained = subprocess.run(["git", "-C", str(upstream_src), "merge-base", "--is-ancestor", ref, "HEAD"], capture_output=True).returncode == 0
+    return f"ahead_ref {ref[:12]} is already contained in the checked-out upstream — drop the key so the entry follows the pin" if contained else None
+
+
+def _upstream_text(upstream_src: Path, rel_upstream: str, ahead_ref: str | None) -> str:
+    if ahead_ref is None:
+        source = upstream_src / rel_upstream
+        if not source.is_file():
+            raise SystemExit(f"upstream file not found: {source}")
+        return source.read_text(encoding="utf-8")
+    if _git_out(upstream_src, "cat-file", "-e", f"{ahead_ref}^{{commit}}") is None:
+        raise AheadRefUnavailable(ahead_ref)
+    text = _git_out(upstream_src, "show", f"{ahead_ref}:./{rel_upstream}")
+    if text is None:
+        raise SystemExit(f"upstream file not found at {ahead_ref[:12]}: {rel_upstream}")
+    return text
+
+
+def render_one(upstream_src: Path, rel_upstream: str, target: Path, deviations: list[dict], ahead_ref: str | None = None) -> tuple[str, list[str]]:
+    raw = _upstream_text(upstream_src, rel_upstream, ahead_ref)
     # 🔴 truncate_before 必须跑在 transform **之前**：孤儿 import 的判据是「符号在正文里还用不用」，
     # 而截断正是改变正文的那一步。放在后面的话，React 尾部专用的 16 个 import（LiuRengChart /
     # DateTime / QuickDockBar / perfFlags …）在判定时还“在用”，于是全部留下 → 模块加载即炸。
@@ -978,7 +1009,16 @@ def run_manifest(upstream_src: Path, only: str | None, check: bool) -> int:
             print(f"{vendor_rel}: NEEDS-REVIEW (mode={mode!r}) — classify it before this batch can go green")
             continue
 
-        new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [])
+        if entry.get("ahead_ref") and (stale := ahead_ref_problem(upstream_src, entry["ahead_ref"])):
+            problems += 1
+            print(f"{vendor_rel}: {stale}")
+            continue
+        try:
+            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [], entry.get("ahead_ref"))
+        except AheadRefUnavailable as exc:
+            problems += 1
+            print(f"{vendor_rel}: the checkout lacks ahead_ref {exc} — `git fetch origin {exc}` there first")
+            continue
         old_text = target.read_text(encoding="utf-8") if target.is_file() else ""
         unresolved = [n for n in notes if n.startswith("⚠")]
         if unresolved:
@@ -1017,8 +1057,14 @@ def manifest_drift(upstream_src: Path) -> list[str]:
                 out.append(problem)
             continue
         target = VENDOR_ROOT / vendor_rel
+        if entry.get("ahead_ref") and (stale := ahead_ref_problem(upstream_src, entry["ahead_ref"])):
+            out.append(f"{vendor_rel}: {stale}")
+            continue
         try:
-            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [])
+            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [], entry.get("ahead_ref"))
+        except AheadRefUnavailable as exc:
+            out.append(f"{vendor_rel}: the checkout lacks ahead_ref {exc} — fetch it, or this entry goes unchecked")
+            continue
         except SystemExit as exc:
             out.append(f"{vendor_rel}: {exc}")
             continue

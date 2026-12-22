@@ -6,9 +6,9 @@
   },
   "totals": {
     "missing_sections": 1,
-    "extra_sections": 36,
+    "extra_sections": 38,
     "absent_keys": 0,
-    "keys_with_debt": 24
+    "keys_with_debt": 26
   },
   "keys": {
     "acg": {
@@ -43,6 +43,12 @@
       "missing": [],
       "extra": [
         "判词原文"
+      ]
+    },
+    "dongya": {
+      "missing": [],
+      "extra": [
+        "五运六气"
       ]
     },
     "draconic": {
@@ -107,6 +113,12 @@
       "missing": [],
       "extra": [
         "未能计算"
+      ]
+    },
+    "jieqi": {
+      "missing": [],
+      "extra": [
+        "五运六气"
       ]
     },
     "persiandirected": {

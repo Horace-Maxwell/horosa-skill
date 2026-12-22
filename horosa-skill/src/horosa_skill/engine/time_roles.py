@@ -70,6 +70,8 @@ _BY_ROLE: dict[str, tuple[str, ...]] = {
     LOOKUP: (
         "export_registry", "export_parse", "knowledge_registry", "knowledge_read", "xuanshi", "bazi_inverse",
         "astrodata", "ziwei_rules", "gua_desc", "gua_meiyi", "planet_cycles", "tongshefa", "fengshui",
+        # 签按所问与签谱落签、姓名按笔画算：都不起时间盘
+        "lingqian", "xingming",
     ),
 }
 

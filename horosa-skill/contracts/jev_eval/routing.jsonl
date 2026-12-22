@@ -180,6 +180,12 @@
 {"expect": "relative", "query": "紫微合盘", "source": "router_corpus"}
 {"expect": "relative", "query": "我和女朋友的八字合婚", "source": "router_corpus"}
 {"expect": "xuanshi", "query": "唐朝日食", "source": "router_corpus"}
+{"expect": "lingqian", "query": "帮我求一支关帝灵签，问事业", "source": "router_corpus"}
+{"expect": "xingming", "query": "我叫王建国，测一下名字", "source": "router_corpus"}
+{"expect": "xingming", "query": "给宝宝起名，姓王，男孩", "source": "router_corpus"}
+{"expect": "jieqi_year", "query": "今年的五运六气", "source": "router_corpus"}
+{"expect": "xingming", "query": "chinese name analysis", "source": "router_corpus"}
+{"expect": "lingqian", "query": "temple lots", "source": "router_corpus"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "move-day", "query": "帮我找找下个月适合搬家的日子", "source": "gen_jev_eval_sets"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "move-day", "query": "下个月哪几天搬家比较吉利", "source": "gen_jev_eval_sets"}
 {"accept": ["election", "tianxing"], "expect": "huanglizeri", "group": "open-day", "query": "想挑个好日子开业，最近一个月里有吗", "source": "gen_jev_eval_sets"}

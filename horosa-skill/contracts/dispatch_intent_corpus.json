@@ -2098,16 +2098,18 @@
    "query": "给宝宝起名",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "naming"
+    "tools": [
+     "xingming"
+    ]
    }
   },
   {
    "query": "給寶寶起名",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "naming"
+    "tools": [
+     "xingming"
+    ]
    }
   },
   {
@@ -2363,7 +2365,9 @@
    "query": "今年的五运六气",
    "birth": false,
    "expect": {
-    "code": "dispatch.no_matching_tool"
+    "tools": [
+     "jieqi_year"
+    ]
    }
   },
   {
@@ -2377,8 +2381,9 @@
    "query": "给我的姓名打分",
    "birth": false,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "naming"
+    "tools": [
+     "xingming"
+    ]
    }
   },
   {
@@ -2623,6 +2628,87 @@
    "expect": {
     "tools": [
      "astrodata"
+    ]
+   }
+  },
+  {
+   "query": "帮我求一支关帝灵签，问事业",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "抽到关帝第二十三签，什么意思",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "求籤問姻緣",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "张伟这个名字好不好",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "张子涵和张宇轩哪个名字好",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "姓李女宝宝起单名",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "我出生那年的五运六气",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "dongya"
+    ]
+   }
+  },
+  {
+   "query": "2027年司天在泉",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "jieqi_year"
+    ]
+   }
+  },
+  {
+   "query": "fortune sticks about my job",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
     ]
    }
   }

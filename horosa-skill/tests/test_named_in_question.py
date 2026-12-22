@@ -36,8 +36,8 @@ def test_a_missing_technique_names_only_real_neighbours(key) -> None:
 
 
 @pytest.mark.parametrize(("query", "nearest"), [
-    ("帮我抽一支观音灵签", "lingqi"), ("算一下我的生命灵数", "zhufang"), ("what is my life path number", "zhufang"), ("称骨算命", "bazi_birth"),
-    ("cast the runes for me", "tarot"), ("今年的五运六气", "jieqi_year"), ("我的本命宿是哪一宿", "xianqin"), ("纳迪叶占星", "india_chart"),
+    ("帮我抽一支观音灵签", "lingqian"), ("诸葛神数", "lingqian"), ("算一下我的生命灵数", "zhufang"), ("what is my life path number", "zhufang"), ("称骨算命", "bazi_birth"),
+    ("cast the runes for me", "tarot"), ("我的本命宿是哪一宿", "xianqin"), ("纳迪叶占星", "india_chart"),
     ("my MBTI type", "chart"), ("看看生物节律", "ephemeris"),
 ])
 def test_a_missing_technique_is_said_plainly_with_the_nearest_ones(query, nearest) -> None:
@@ -48,9 +48,9 @@ def test_a_missing_technique_is_said_plainly_with_the_nearest_ones(query, neares
     assert nearest in candidates
 
 
-def test_naming_scores_stay_out_of_scope() -> None:
+def test_character_divination_stays_out_of_scope() -> None:
     with pytest.raises(DispatchResolutionError) as excinfo:
-        route(DispatchInput(query="给我的姓名打分"))
+        route(DispatchInput(query="测字：福"))
     assert excinfo.value.code == "dispatch.out_of_scope"
 
 

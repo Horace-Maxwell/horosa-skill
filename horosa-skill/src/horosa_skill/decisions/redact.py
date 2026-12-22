@@ -146,7 +146,7 @@ _RULES: tuple[_Rule, ...] = (
 # 地名库里与本仓技法词撞车的英文 / 拼音词：它们在技法描述里是术语而不是地点，不换（tests 守：新撞车必须在这里或下一张表里表态）。
 PLACE_TERM_EXEMPT = frozenset({
     "asia", "babylon", "bake", "best", "bradley", "converse", "date", "fortuna", "hard", "hope", "jupiter", "long",
-    "natal", "rain", "reading", "real", "roman", "same", "side", "split", "sunrise", "tara", "time",
+    "natal", "rain", "reading", "real", "roman", "same", "side", "split", "sunrise", "tara", "temple", "time",
     "guiren", "panshi", "sanhe", "sanyuan", "shiji", "suan", "wangji", "wuhe", "xiaoxian", "zhongxian",
 })
 # 只取省 / 市一级的词干：县、区、镇的词干多是普通词（平安、吉利、万年、朝阳），换掉它们只会把问题打碎。

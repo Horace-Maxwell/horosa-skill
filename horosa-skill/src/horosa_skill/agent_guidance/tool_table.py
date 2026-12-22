@@ -806,9 +806,9 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     # 命 · 其他两个「一工具多子术」（上游 v3.14.0）。每段一个子术；只要其中几段用通用的 response_sections（段名或序号）。
     "dongya": _policy(
         intent=(
-            "东亚诸术：一次出七段，每段一个子术——[藏历]（浦派时轮历：出生藏历日 / 年五行生肖 / 胜生周）、[藏占]（流年八卦 Parkha · "
+            "东亚诸术：一次出八段，每段一个子术——[藏历]（浦派时轮历：出生藏历日 / 年五行生肖 / 胜生周）、[藏占]（流年八卦 Parkha · "
             "九宫 Mewa · 魂命煞）、[蒙古 Zurkhai]（年支月支相位）、[算命学]（三柱 / 藏干 / 天中杀）、[九星气学]（本命星 / 月命星 / 日命星）、"
-            "[洛书流年]、[易卦星盘]（七政度卦 / 座卦 / 宫卦与合卦，另出易卦推运）。前六段只读出生资料、本机算；易卦星盘另读本命盘七政的黄经与宫位。"
+            "[洛书流年]、[五运六气]（出生那一运气年与所在运步气步、流年的中运 / 司天在泉；大寒换年）、[易卦星盘]（七政度卦 / 座卦 / 宫卦与合卦，另出易卦推运）。前七段只读出生资料、本机算；易卦星盘另读本命盘七政的黄经与宫位。"
             "\n只要其中几段：response_sections=[\"藏历\", \"九星气学\"]（段名或序号）。问藏历 / 九星气学 / 算命学 / 易卦星盘中的任何一个都用本工具。"
             "\n干支历按直接时间、0 点换日、年按立春月按节（技法定义，不随 timeAlg / 日界设置）；藏历民用日从当地平太阳时 5 点起算（随经度变）。"
             "流年缺省 = 今年（藏占按藏历年、洛书 / 天中杀按盘时区的公历年），易卦推运的环位按今天算——同一张盘隔天 / 隔年再排，这几行会变。"
@@ -1054,6 +1054,44 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "deck", "value": "rws", "meaning": "默认韦特-史密斯牌（RWS 78 张）"},
         ],
         do_not_assume=["起卦时刻（随盘记录，须真实）", "所问内容", "不要替用户编种子：要重开同一副牌只能用上次回传的 seed"],
+    ),
+    "lingqian": _policy(
+        intent=(
+            "灵签 / 求签 lingqian：缺省由软件以系统随机源摇签、掷筊确认（不得圣筊就放回重求），落一支签，出签题、签诗、解签（圣意 / 东坡解 / 碧仙注 / 解曰 / 释义）、"
+            "分类断、典故。四部签谱：guandi 关帝灵签（100 签，注解最全，缺省）、jiangdong 江东王灵签（100）、hongen 洪恩真君灵签（53，只有签诗）、"
+            "zhusheng 注生堂灵签（64，专问生育，只有签诗）。用户在庙里已求得签：传 no（签号）+ set，只查签文、不再摇签。观音、黄大仙、妈祖等签谱没有，不要拿关帝签号去顶替。"
+        ),
+        required_context=["所问 question（求签先说事）", "签谱 set", "已求得签时的签号 no"],
+        ask_if_missing=[
+            {"field": "question / no", "question": "想求什么事？（心里默念一件具体的事；已经在庙里求到签，就告诉我是哪家的第几签）"},
+            {"field": "set", "question": "用哪一部签谱？", "options": ["关帝灵签 guandi（默认）", "江东王灵签 jiangdong", "洪恩真君灵签 hongen", "注生堂灵签 zhusheng（只问生育）"]},
+        ],
+        safe_defaults=[
+            {"field": "set", "value": "guandi", "meaning": "关帝灵签"},
+            {"field": "jiao", "value": "one", "meaning": "掷得一次圣筊即算数；three = 连三圣筊，none = 不掷"},
+            {"field": "category", "value": "general", "meaning": "通用；问类只决定 [分类断] 里先列哪一条"},
+        ],
+        do_not_assume=["所问之事", "签号（只有用户报出来的才填 no）", "不要替用户编 seed：重看同一签用上次回传的 seed"],
+        output_contract="七段恒出：起盘信息 / 求签 / 签题 / 签诗 / 解签 / 分类断 / 典故；签文是繁体原书文字，讲解时照原文引、再用白话说。原书没有的部分段内会写明。",
+    ),
+    "xingming": _policy(
+        intent=(
+            "姓名学 xingming（熊崎健翁五格剖象法）：按康熙字典笔画（简体先换繁体）算天 / 人 / 地 / 外 / 总五格、八十一数理、三才，逐句注原书页码。"
+            "三种用法：看一个名字（name + gender）；几个候选名并排（name + candidates）；还没定名、只给姓（surname + pickLen 1/2），列出四格全吉的笔画组合与每个笔画的常用字。"
+            "只算笔画数理，不看字义读音、不结合八字喜用；只收中文姓名。"
+        ),
+        required_context=["中文姓名（含姓），或起名时的姓 + 名几个字", "性别"],
+        ask_if_missing=[
+            {"field": "name / surname + pickLen", "question": "要看哪个名字？请给中文姓名（含姓）。还没定名、想起名就告诉我姓什么、名要一个字还是两个字。"},
+            {"field": "gender", "question": "是男孩 / 男士，还是女孩 / 女士？（有几个「头领数」原书判男命吉、女命大凶）", "options": ["男", "女", "未定（按男命判，并提醒哪几格会变）"]},
+        ],
+        safe_defaults=[
+            {"field": "surnameMode", "value": "auto", "meaning": "自动认《百家姓》复姓；single = 一律按单姓"},
+            {"field": "detail", "value": "brief", "meaning": "简要；full = 逐格附吉凶依据与特别数"},
+            {"field": "pickSancai", "value": "any", "meaning": "起名只要求四格全吉；noXiong = 三才也不落凶"},
+        ],
+        do_not_assume=["姓名用字（同音字不能代填）", "性别", "一简对多繁的字按哪个繁体数（正文 [提醒] 会列出来，请用户确认后用 trad 指定）"],
+        output_contract="[姓名与笔画] [五格] [八十一数理] [三才] [提醒]；给了 candidates 加 [候选比较]，给了 pickLen 加 [起名参考]。同一个名字各派说法不同，这里只是熊崎一派。",
     ),
     "fengshui": _policy(
         intent=(
@@ -1612,6 +1650,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
     "jieqi_year": {
+        "wuyun": "true = 加 [五运六气]：那一年（大寒换年）的中运、司天在泉、五步运、六步气与客主加临；只看它就同时传 seedOnly=true。问自己出生那年的运气用东亚诸术 dongya",
         "doubingSu28": "0–8（缺省 0；同 suzhan）",
         "siderealAyanamsa": "zodiacal=1 时生效：逐节气 /chart 重排分至盘（Python /jieqi/year 不读此键）",
         "after23NewDay": "不适用：[二十四节气] 四柱由 Java 以 after23NewDay=false 硬编码起算（上游同）",
@@ -1708,6 +1747,18 @@ _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
         "options.<其余>": "showCorrespondences/sig/suitElementSwap/ookTable/reversalGen/crossingUpright/quintMode/showBottomCard/edVersion/astroModern/majorsOverlay/showCutCard/includeBlank/courtElementSystem/courtZodiacSystem（引擎 resolveSettings 键集；值不被接受即报错）",
         "birth": "生命牌 / 流年牌用的出生日期：1990-05-15，或 {year, month, day, refYear 哪一年的流年牌} → [生命牌] 段；不给就没有这一段",
         "seed": "显式种子；缺省 = name|date|time|lat|lon（上游「生辰」种子）",
+    },
+    "lingqian": {
+        "category": "general 通用 / career 功名 / wealth 求财 / marriage 婚姻 / child 六甲 / health 疾病 / lawsuit 官司 / travel 出行 / lost 失物 / home 家宅 / farm 农牧 / fortune 时运",
+        "seedMode": "random 真随机（缺省）/ time_seed 按求签时刻派生（要给 date + time；同一分钟同签）",
+        "show": "{shengyi, dongpo, bixian, jieyue, shiyi, zhanyan, fenlei, gushi: true/false}：解签各段显示开关，缺省全开",
+    },
+    "xingming": {
+        "surnameLength": "1 / 2：手动指定姓几个字",
+        "trad": "{\"g:叶\": \"葉\"}：指定按哪个繁体数笔画；s: 是姓里的字，g: 是名里的字",
+        "strokes": "{\"g:某\": 12}：查不到笔画或原书另有数法时手填（1–99）",
+        "pickFrom": "只从这些字里挑（一串汉字）；缺省是国标一级常用字",
+        "pickSancai": "any / noXiong", "surnameMode": "auto / single", "detail": "brief / full",
     },
     "fengshui": {
         "options": "单选一派时直接写该派的键；一次多派时按派分开写：{\"xuankong\": {…}, \"bazhai\": {…}}。方位写八方 / 卦名 / 宫号都行，山写二十四山。坐向、元运、流年、命主走顶层字段，这里不用重复",

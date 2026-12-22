@@ -1,6 +1,6 @@
 {
   "_comment": "Router corpus ratchet (v0.36.0 B2): natural-language queries (zh + en) → the technique tool(s) horosa_dispatch must pick, verified by scripts/verify_router_corpus.py. `min_pass` may only go up; refresh with --update-baseline after improving the router. Expected values are what a user would mean, not what the router happens to do.",
-  "min_pass": 182,
+  "min_pass": 188,
   "cases": [
     {
       "query": "帮我起一个奇门遁甲盘看出行",
@@ -1092,6 +1092,42 @@
       "query": "唐朝日食",
       "expect": [
         "xuanshi"
+      ]
+    },
+    {
+      "query": "帮我求一支关帝灵签，问事业",
+      "expect": [
+        "lingqian"
+      ]
+    },
+    {
+      "query": "我叫王建国，测一下名字",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "给宝宝起名，姓王，男孩",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "今年的五运六气",
+      "expect": [
+        "jieqi_year"
+      ]
+    },
+    {
+      "query": "chinese name analysis",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "temple lots",
+      "expect": [
+        "lingqian"
       ]
     }
   ]

@@ -690,7 +690,7 @@ class MingliRunners:
         return int(_clock.now().astimezone().timestamp() * 1000)
 
     def _run_dongya_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        # 东亚诸术：藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 易卦星盘，七段全在 JS 进程内算
+        # 东亚诸术：藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气 / 易卦星盘，八段全在 JS 进程内算
         # （上游 buildEastAsiaModel + eastAsiaSnapshotLines）。只有易卦星盘读本命盘七政的黄经与宫位——上游页面读当前盘
         # （props.value），无头挂载 fetchChartResultForRecord(record)：这里按同一份出生资料取 /chart（宫制 / 黄道随入参）。
         chart_payload = {key: payload[key] for key in self._DONGYA_CHART_KEYS if payload.get(key) is not None}
@@ -721,7 +721,7 @@ class MingliRunners:
             "input_normalized": js_result.get("input_normalized", {}),
             "chart": (chart_response or {}).get("chart") if isinstance(chart_response, dict) else None,
             "now_ms": js_payload["now_ms"],
-            # 这一次实际由谁算（技法依据卡据此标注）：六段恒为本地 JS；易卦星盘的本命盘取到了才是 chart 服务。
+            # 这一次实际由谁算（技法依据卡据此标注）：七段恒为本地 JS；易卦星盘的本命盘取到了才是 chart 服务。
             "compute_sources": {"arts": "dongya", "natal_chart": "chart_service" if has_chart else "unavailable"},
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="dongya", snapshot_text=snapshot_text),
@@ -740,10 +740,10 @@ class MingliRunners:
         warnings: list[str] = []
         if chart_error is not None:
             warnings.append(bilingual(
-                f"东亚诸术：没取到本命盘（{chart_error.code}），[易卦星盘] 只出推运一行、七政合卦未出；其余六段是本机算的、不受影响。"
+                f"东亚诸术：没取到本命盘（{chart_error.code}），[易卦星盘] 只出推运一行、七政合卦未出；其余七段是本机算的、不受影响。"
                 "装好并启动离线 runtime 后重跑即可补上。",
                 f"dongya: the natal chart could not be fetched ({chart_error.code}); [易卦星盘] has only the progression line "
-                "(no planet hexagrams). The other six sections are computed locally and are unaffected. Re-run once the offline runtime is up.",
+                "(no planet hexagrams). The other seven sections are computed locally and are unaffected. Re-run once the offline runtime is up.",
             ))
         elif not has_chart:
             warnings.append(bilingual(

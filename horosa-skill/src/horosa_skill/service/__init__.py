@@ -61,6 +61,7 @@ from horosa_skill.service.runners.astrodata import AstrodataRunners
 from horosa_skill.service.runners.auxlabs import AuxLabRunners
 from horosa_skill.service.runners.cn_divination import CnDivinationRunners
 from horosa_skill.service.runners.fengshui import FengshuiRunners
+from horosa_skill.service.runners.folk import FolkRunners
 from horosa_skill.service.runners.guolao import GuolaoRunners
 from horosa_skill.service.runners.horary_election import HoraryElectionRunners
 from horosa_skill.service.runners.mingli import MingliRunners
@@ -137,6 +138,7 @@ class HorosaSkillService(
     MingliRunners,
     CnDivinationRunners,
     FengshuiRunners,
+    FolkRunners,
     WesternRunners,
     AstrodataRunners,
     AuxLabRunners,

@@ -36,11 +36,11 @@ FAMILIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "liureng": ("大六壬 (Da Liu Ren)：起课四课三传、行年", ("liureng_gods", "liureng_runyear")),
     "sanshi": ("奇门遁甲 / 太乙神数 / 金口诀 / 三式合一 / 飞宫小奇门", ("qimen", "taiyi", "jinkou", "sanshiunited", "feigong")),
     "yijing_divination": (
-        "易占与杂占：六爻、卦辞与梅花易、鬼谷、小六壬、小成图、统摄法、灵棋经、宿占、地占、塔罗、其他卜术",
-        ("sixyao", "gua_desc", "gua_meiyi", "guice", "xiaoliuren", "xiaochengtu", "tongshefa", "lingqi", "suzhan", "geomancy", "tarot", "otherbu"),
+        "易占与杂占：六爻、卦辞与梅花易、鬼谷、小六壬、小成图、统摄法、灵棋经、灵签、宿占、地占、塔罗、其他卜术",
+        ("sixyao", "gua_desc", "gua_meiyi", "guice", "xiaoliuren", "xiaochengtu", "tongshefa", "lingqi", "lingqian", "suzhan", "geomancy", "tarot", "otherbu"),
     ),
     "numerology_shenshu": (
-        "神数与数算（以干支起数）：铁板、邵子、皇极、河洛理数、参评、一掌经、神数正传、五兆、太玄、京氏易等；另含东亚诸术（藏历、算命学、九星气学、易卦星盘）与诸方杂术（玛雅历、十三月亮历、人类图）",
+        "神数与数算（以干支起数）：铁板、邵子、皇极、河洛理数、参评、一掌经、神数正传、五兆、太玄、京氏易等；另含东亚诸术（藏历、算命学、九星气学、五运六气、易卦星盘）与诸方杂术（玛雅历、十三月亮历、人类图）",
         ("beiji", "cetian", "chunzi", "fendjing", "jingjue", "nanji", "qizhengkin", "shaozi", "shenyishu", "taixuan", "tieban", "wangji", "wuzhao", "xianqin", "zhengchuan", "heluo", "canping", "yizhangjing", "dongya", "zhufang"),
     ),
     "zeri": (
@@ -48,6 +48,7 @@ FAMILIES: dict[str, tuple[str, tuple[str, ...]]] = {
         ("bazizeri", "huanglizeri", "indiazeri", "liurengzeri", "qimenzeri", "qizhengzeri", "sanshizeri", "taiyizeri", "ziweizeri"),
     ),
     "fengshui": ("风水 (feng shui)：阳宅 / 阴宅坐向理气——玄空飞星、八宅、三合水法、紫白、罗经等 18 派", ("fengshui",)),
+    "name": ("姓名学 (Chinese name analysis)：五格数理、三才、候选名比较、起名", ("xingming",)),
     "calendar": ("Calendar conversion and almanac：农历换算、节气、黄历宜忌、万年历、通书", ("nongli_time", "jieqi_year", "jieqi_birth", "huangli", "calendar_month", "tongshu")),
     "reference_data": ("Reference data and knowledge lookups：名人星盘库、玄史知识库、知识条目、导出契约", ("astrodata", "xuanshi", "knowledge_read", "knowledge_registry", "export_parse", "export_registry")),
 }

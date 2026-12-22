@@ -195,6 +195,7 @@ class JieQiYearInput(FlexibleModel, _AscRaModeKnob):
     doubingSu28: int | None = Field(default=0, description="宿度制 0–8")
     southchart: bool | None = False
     seedOnly: bool | None = False
+    wuyun: bool | None = _unadvertised()   # true = 加 [五运六气]：那一年（大寒换年）的中运、司天在泉、五步运、六步气
     zodiacal: int | None = 0
     # 恒星黄道岁差（zodiacal=1 生效）：Python /jieqi/year 的分至盘不读它（YearJieQi.params 无此键），
     # 给了就按上游 loadJieqiChart 逐节气 /chart 重排（JieQiChartsMain.js:524-553 buildChartRequestParams）。
@@ -396,7 +397,7 @@ class YizhangjingInput(FlexibleModel):
 
 
 class DongyaInput(FlexibleModel):
-    # 东亚诸术（上游 v3.14.0「命 · 其他 · 东亚」）：一个工具七段——藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 /
+    # 东亚诸术（上游 v3.14.0「命 · 其他 · 东亚」）：一个工具八段——藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气 /
     # 易卦星盘。全部进程内算（vendored eastAsiaArts / eastAsiaSnapshot）；干支历按直接时间、0 点换日、年按立春月按节
     # （技法定义，不随 timeAlg / 日界设置——所以这里不声明 timeAlg）。藏历民用日从当地平太阳时 5 点起算 → 经度必填。
     # 易卦星盘读本命盘七政的黄经与宫位（/chart）：只有宫制 / 黄道（+ 岁差）改它，声明这三项；不继承 BirthInput——

@@ -937,7 +937,7 @@ class EnrichMixin:
     # 上游页面种子请求的参数面（JieQiChartsMain.genParams(false) → Java JieQiController.getYearParams 白名单）：
     # 不带 jieqis（= 全年 24 节气）、不带 seedOnly（= 走 setupBazi 逐节气补四柱）。
     # v3.14.0：[X宿盘] 的人事十二宫起法 / 上升取法是前端设置（宿盘段 builder 读），上游两条 /jieqi/year 请求都不带 → 不下发。
-    _JIEQI_SNAPSHOT_ONLY_KEYS = frozenset({"houseStartMode", "ascRaMode"})
+    _JIEQI_SNAPSHOT_ONLY_KEYS = frozenset({"houseStartMode", "ascRaMode", "wuyun"})
     _JIEQI_SEED_DROP_KEYS = frozenset({"jieqis", "seedOnly"}) | _JIEQI_SNAPSHOT_ONLY_KEYS
 
     def _attach_jieqi_year_extras(self, tool_name: str, input_normalized: dict[str, Any], response_data: dict[str, Any]) -> dict[str, Any]:
@@ -962,11 +962,29 @@ class EnrichMixin:
                 _degrade("jieqi_year [二十四节气] seed (Java /jieqi/year) returned no jieqi24 rows")
         except Exception as exc:  # noqa: BLE001 — 种子段失败不许带崩分至四盘
             _degrade("jieqi_year [二十四节气] seed (Java /jieqi/year) failed: %s", exc)
+        if input_normalized.get("wuyun"):
+            enriched["_wuyun"] = self._wuyun_year(input_normalized)
         charts = response_data.get("charts")
         if isinstance(charts, dict):
             charts = self._jieqi_sidereal_recharts(input_normalized, charts)
             enriched["charts"] = self._enrich_embedded_astro_charts(charts)
         return enriched
+
+    def _wuyun_year(self, payload: dict[str, Any]) -> str:
+        """[五运六气]（给 wuyun=true 才出）：那一公历年的运气表，本机 JS 算（上游 utils/wuyunLiuqi.js，大寒换年）。"""
+        from horosa_skill.service import _clock
+
+        try:
+            result = self.js_client.run("wuyun_year", {"year": int(payload["year"]), "zone": payload.get("zone"), "now_ms": int(_clock.now().timestamp() * 1000)})
+        except Exception as exc:  # noqa: BLE001 — 附加段失败不带崩节气表
+            _degrade("jieqi_year [五运六气] failed: %s", exc, note=bilingual("[五运六气] 这次没有算出来（本地 JS 引擎失败），节气表不受影响。",
+                                                                       "[五运六气] was not computed (local JS engine failure); the solar-term table is unaffected."))
+            return ""
+        text = f"{result.get('snapshot_text') or ''}"
+        if not text:
+            _degrade("jieqi_year [五运六气] out of range: %s", payload.get("year"), note=bilingual(
+                "[五运六气] 只能排公元 1 年大寒到 9999 年大寒之间。", "[五运六气] covers the years 1 to 9999 only."))
+        return text
 
     def _jieqi_sidereal_recharts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:
         """F16：恒星黄道岁差逐节气重排（上游 JieQiChartsMain.js:524-553 loadJieqiChart → buildChartRequestParams）。

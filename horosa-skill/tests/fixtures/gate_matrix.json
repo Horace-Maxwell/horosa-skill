@@ -1734,6 +1734,40 @@
    "verdict": "pass"
   }
  },
+ "lingqian": {
+  "bare": {
+   "ask": [
+    "question / no",
+    "set"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "category",
+    "jiao",
+    "set"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "ask": [
+    "set"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "jiao",
+    "set"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
  "liureng_gods": {
   "bare": {
    "ask": [
@@ -3554,6 +3588,31 @@
    "code": "agent_guidance.required",
    "defaults": [
     "school"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "verdict": "pass"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
+ "xingming": {
+  "bare": {
+   "ask": [
+    "gender",
+    "name / surname + pickLen"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "detail",
+    "pickSancai",
+    "surnameMode"
    ],
    "facts": [],
    "verdict": "block"

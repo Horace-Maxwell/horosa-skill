@@ -4,8 +4,11 @@
 所以本例在瘦身之后仍绿 = 每个工具的属性名集合、每个属性的 type / enum / items / 嵌套字段、标题、注解、`_meta` 都没动。
 唯一许可的减项登记在 `mcp_schema.unadvertised_by_design`，每一类各有一条「不广告也不亏」的机检（见下）。
 
+v0.58.0 有意去掉的两处 enum：`hsys`（说明已逐项列出「0=整宫 1=Alcabitus …」）与 `ad`（说明「-1=公元前」）——同一组数在几十个工具上写两遍；
+test_mcp_list_budget 核对说明列全了校验层收的每一个宫制。
+
 负向对照（逐条实跑过，括号里是红在哪）：
-- `_enum_for` 里把 `ad` 的 enum 拿掉 → test_shape_matches_the_baseline：82 处 `….ad 变了：integer enum=[1,-1] → integer`；
+- `_enum_for` 里把 `zodiacal` 的 enum 拿掉 → test_shape_matches_the_baseline：每个带它的工具各一处 `….zodiacal 变了：integer enum=[0,1] → integer`；
 - `CORE_TYPE["time"]` 改成 integer → 同一条：99 处 `….time 变了：string → integer`；
 - `GATE_KEYS` 去掉 `clarification_notes` → 同一条：81 处（过闸技法「不再广告」；不过闸的门面反而「新广告」——摘门面三键用的就是这张表）；
 - 登记了、广告层却没摘（`advertised_technique_schema` 里 `silent = frozenset()`）→ 三条都红：30 处「新广告」、

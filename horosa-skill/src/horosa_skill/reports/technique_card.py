@@ -145,7 +145,7 @@ _EXTRA_LABELS = {
     "transformVariant": "变换口径", "zodiacVersion": "黄道版本",
     "nodeMode": "罗计南北",   # 上游 v3.16.0 七政择日扫描 / 七政择日动盘
     # 字段说明里取不到叫法的设置键（含 options 里的嵌套键），逐个按闸门问题与引擎词表的含义写。
-    "technique": "导出技法", "action": "检索动作", "category": "问事类别", "deck": "牌组", "desc": "排序", "limit": "条数上限",
+    "technique": "导出技法", "action": "检索动作", "category": "问事类别", "surnameMode": "复姓识别", "detail": "释义详略", "pickSancai": "起名三才", "deck": "牌组", "desc": "排序", "limit": "条数上限",
     "paiPanType": "排盘方式", "options": "口径覆写", "options.timeBasis": "时间基准", "options.style": "盘式", "options.tn": "太乙扫描口径",
     "options.school": "流派", "options.wuxing": "五行口径", "options.流派五键": "流派五项", "options.castMethod": "起课法",
     "options.timeAlg": "时间算法", "options.jian": "替卦盘（兼向）", "options.xkDeep.school": "玄空门派", "liureng_options.guirengType": "六壬贵人取法", "liureng_options.castMethod": "六壬起课法",

@@ -855,6 +855,21 @@
    "reports.figures:_APP_ONLY",
    "true_random:ENTROPY_BYTES"
   ],
+  "lingqian": [
+   "agent_guidance.catalog:TOOL_DEFINITIONS",
+   "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
+   "decisions.surfaces.routing:_FAMILY_OF",
+   "engine.intents:CANDIDATE_NOTES",
+   "engine.time_roles:TIME_ROLES",
+   "engine.time_roles:_tools",
+   "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_PRESET_SECTIONS",
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
+   "true_random:ENTROPY_BYTES"
+  ],
   "liureng_gods": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
@@ -1685,6 +1700,21 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY"
+  ],
+  "xingming": [
+   "agent_guidance.catalog:TOOL_DEFINITIONS",
+   "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
+   "decisions.surfaces.routing:_FAMILY_OF",
+   "engine.intents:CANDIDATE_NOTES",
+   "engine.time_roles:TIME_ROLES",
+   "engine.time_roles:_tools",
+   "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
+   "exports.registry:AI_EXPORT_PRESET_SECTIONS",
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS"
   ],
   "xuanshi": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",

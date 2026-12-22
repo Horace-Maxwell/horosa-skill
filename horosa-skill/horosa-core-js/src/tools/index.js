@@ -59,6 +59,9 @@ const TOOL_RUNNERS = {
   bazi_geju: lazy('./baziGeju.js', 'runBaziGeju'),
   classical_derived: lazy('./classicalDerived.js', 'runClassicalDerived'),
   lingqi: lazy('./lingqi.js', 'runLingqi'),
+  lingqian: lazy('./lingqian.js', 'runLingqian'),
+  xingming: lazy('./xingming.js', 'runXingming'),
+  wuyun_year: lazy('./wuyunYear.js', 'runWuyunYear'),
   tarot: lazy('./tarot.js', 'runTarot'),
   tongshefa: lazy('./tongshefa.js', 'runTongSheFa'),
   fengshui: lazy('./fengshui.js', 'runFengshui'),   // 风水理气 18 派（上游 computeLiqi / buildSnapshot）

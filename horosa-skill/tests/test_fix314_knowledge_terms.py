@@ -16,8 +16,8 @@ from horosa_skill.exports.registry import AI_EXPORT_TECHNIQUES
 from horosa_skill.knowledge import store
 from horosa_skill.reports.source import report_technique_name
 
-# 没有手册的：玄史是一个独立的检索工具（horosa_knowledge_xuanshi），它自己就是那份知识。
-NO_MANUAL = {"玄史知识库"}
+# 灵签的手册在上游 pin 之后的提交里，随下次同步来（同 vendor_manifest 的 ahead_ref）。没有手册的：玄史是一个独立的检索工具（horosa_knowledge_xuanshi），它自己就是那份知识。
+NO_MANUAL = {"灵签", "玄史知识库"}
 
 
 def test_the_tool_name_for_zodiacal_releasing_finds_the_manual() -> None:

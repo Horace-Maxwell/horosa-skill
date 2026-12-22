@@ -1,7 +1,7 @@
 ---
 name: horosa-agent
 description: >-
-  Call Horosa (星阙) local metaphysics tools correctly over MCP or CLI — 120 real techniques: Western
+  Call Horosa (星阙) local metaphysics tools correctly over MCP or CLI — 122 real techniques: Western
   natal/predictive astrology (returns, progressions, primary directions, horary 卜卦, election 择日),
   八字, 紫微, 大六壬, 奇门遁甲, 太乙, 金口诀, 三式合一, 河洛理数, 邵子参评数, 六爻, 天文地占, 塔罗, and
   the full 14 神数. Use whenever a user asks to 起盘 / 排盘 / 起课 / 起卦 / 算命 / 推运 / 看盘 / 合盘 /
@@ -217,7 +217,7 @@ answer as if `ok: false` meant "this technique has no such item".
   only when the words name or clearly imply one (「起一卦」 → 六爻, and `warnings` say it was a default). It
   does not guess for vague requests: 「今年运势」「帮我算算」 → `dispatch.technique_choice_required` with
   `details.candidate_tools`: ask the user which one. 「我和他合不合」 → 合盘 (Western + 八字合婚 + 紫微合盘; naming one system
-  runs only that), and it asks for the other person (`subject.inner` = the user, `subject.outer` = the other). 手相 / 起名 / stocks → `dispatch.out_of_scope`
+  runs only that), and it asks for the other person (`subject.inner` = the user, `subject.outer` = the other). 手相 / 测字 / stocks → `dispatch.out_of_scope`
   (`details.covers` lists what Horosa does). Results are under `results.<tool>`, each a reading view.
 
 ```call
@@ -315,7 +315,7 @@ horosa_knowledge_search {"query": "空亡是什么意思？"}
 ## 12. Compact surface (15 facades + `horosa_tool_run`)
 
 Every client except Claude Code gets the compact surface by default (`HOROSA_MCP_COMPACT=1`; Claude Code defers tools
-behind tool search and gets the full surface, 全量 134; `setup --surface full|compact` overrides; the `.mcpb` bundle has a
+behind tool search and gets the full surface, 全量 136; `setup --surface full|compact` overrides; the `.mcpb` bundle has a
 "Compact tool surface" checkbox, ticked by default). It has the 15 facades —
 `horosa_dispatch`, `horosa_agent_guidance`, `horosa_hecan`, `horosa_place_search`, `horosa_sky_at`, `horosa_profile`,
 `horosa_knowledge_search`, `horosa_memory_query`, `horosa_memory_show`, `horosa_memory_record_answer`, `horosa_memory_manage`,
@@ -360,7 +360,7 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   times; candidates repeat every 60 years, let the user pick), `ziwei_birth`, `ziwei_rules`, `heluo`, `canping`,
   `yizhangjing`, `suzhan`, `liureng_runyear`.
 - **Several arts in one tool** (natal; each art is one `[段名]` section, pick with `response_sections`):
-  `dongya` — 藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 易卦星盘 (Tibetan calendar, Sanmeigaku,
+  `dongya` — 藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气 / 易卦星盘 (Tibetan calendar, Sanmeigaku,
   Nine Star Ki, I Ching astrology …; needs gender; `flowYear` picks the year, default this year);
   `zhufang` — 玛雅历 / 十三月亮历 / 人类图 / 灵名字母 (Maya calendar, Dreamspell, Human Design, spirit-name letters).
 - **Chinese casting** (moment): `qimen`, `liureng_gods`, `taiyi`, `jinkou`, `sanshiunited`, `sixyao` (六爻),
@@ -371,15 +371,22 @@ Keys below are `tool_name` values (MCP name = `horosa_<group>_<key>`; `horosa_ag
   plus `builtYear`; default = 八宅 + 玄空飞星, `school` picks among 18 (`紫白飞星` for this year's stars needs neither). Add
   `ownerBirth` + `ownerGender` for the life trigram. Never assume the facing or the year; schools disagree by nature, so report
   each one separately. Floor-plan markup is only in the desktop app.
+- **灵签** (temple lots): `lingqian` — `question` first, then the server draws one lot (true random, confirmed with moon blocks);
+  `set` = `guandi` (default, richest notes) / `jiangdong` / `hongen` / `zhusheng` (childbirth only). If the user already drew a lot at a
+  temple pass `no` + `set`: it is looked up, nothing is drawn. 观音 / 黄大仙 / 妈祖 sets are not available; never look their number up
+  in another set. One question, one draw — to show the same lot again pass back `seed`.
+- **姓名学** (names): `xingming` — `name` (Chinese, with surname) + `gender`; `candidates` compares names side by side; only a
+  `surname` + `pickLen` 1/2 lists stroke patterns and characters for a new name. It counts Kangxi strokes only: it says nothing
+  about meaning, sound or the BaZi. The user's own birth data belongs to the user, not to the baby being named.
 - **卦义 lookup**: `gua_desc`, `gua_meiyi`.
 - **神数**: `zhengchuan` (神数正传, `school`), `wangji`, `wuzhao`, `taixuan`, `jingjue`, `shenyishu`, `shaozi`,
   `tieban`, `fendjing`, `beiji`, `nanji`, `chunzi`, `xianqin`, `cetian`, `qizhengkin`.
 - **Calendar**: `huangli` (one day's almanac), `tongshu` (needs `school`), `calendar_month` (a month with 农历
-  dates), `nongli_time`, `jieqi_year`, `jieqi_birth`.
+  dates), `nongli_time`, `jieqi_year` (`wuyun: true` adds that year's 五运六气; the birth-year reading is in `dongya`), `jieqi_birth`.
 - **Reference (no chart, no technique card)**: `knowledge_read`, `knowledge_registry`, `xuanshi` (玄史),
   `export_registry`, `export_parse`, `otherbu` (astrology dice).
 
-Fengshui and palmistry are not offered.
+Palmistry, face reading, 测字 and dream interpretation are not offered.
 
 **Answering.** Lead with the direct answer, then the sections that support it (quote them), then timing /
 risk / advice, then limits (defaults used, uncertain birth time, sections not returned). With no specific

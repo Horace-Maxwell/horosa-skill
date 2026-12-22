@@ -1241,6 +1241,9 @@ class FakeJsClient(HorosaJsEngineClient):
         if tool_name == "fengshui":
             # 风水：真引擎对测试样例（坐子向午 / 2018 年建成 / 1990-05-03 男 / 流年 2026）的原样返回。值级真相归 tests/test_fengshui.py（跑真引擎）。
             return json.loads((Path(__file__).resolve().parent / "fixtures" / "fengshui_engine_response.json").read_text(encoding="utf-8"))
+        if tool_name in ("lingqian", "xingming", "wuyun_year"):
+            # 灵签 / 姓名学 / 某年五运六气：真引擎对测试样例的原样返回（灵签钉种子）。值级真相归 selfcheck.mjs 与 tests/test_folk_techniques.py（跑真引擎）。
+            return json.loads((Path(__file__).resolve().parent / "fixtures" / "folk_engine_responses.json").read_text(encoding="utf-8"))[tool_name]
         if tool_name == "lingqi":
             # 灵棋经：七段恒出（注家开关只影响段内行、不改段集）。离线替身给真内容，
             # 供 lingqi 导出契约 round-trip —— 禁裸「无」段、禁 generated_template 回退。

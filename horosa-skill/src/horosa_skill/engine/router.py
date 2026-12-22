@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from horosa_skill.engine import intents
 from horosa_skill.engine.fengshui_query import is_fengshui_query
+from horosa_skill.engine.folk_query import LOTS, NAMING, OTHER_SETS, WUYUN, WUYUN_PERSONAL, lots_in
 from horosa_skill.engine.lookup_question import asks_celebrity, asks_history
 from horosa_skill.engine.lunar_in_question import asks_which_day, is_birthday, names_lunar_day
 from horosa_skill.engine.named_in_question import (
@@ -230,6 +231,11 @@ def route(request: DispatchInput) -> RouteResult:
     # （皇极经世/一掌经/太玄经全在射程内）。互斥检查：本词不与任何既有分派词重叠。
     if _contains_any(text, ["灵棋", "lingqi"]):
         add("lingqi")
+    # 灵签：有四部签谱；点名观音 / 黄大仙 / 诸葛神数这些没有的，照「目录里没有」说明，不拿关帝签顶替。
+    if LOTS.search(text) and (not OTHER_SETS.search(text) or "set" in lots_in(text)):
+        add("lingqian")
+    if NAMING.search(text):
+        add("xingming")
     # 坐向写法（坐北朝南 / 子山午向 / 大门朝东）与派名都算点名风水；「风水涣」是卦名，不算。
     if is_fengshui_query(text):
         add("fengshui")
@@ -247,6 +253,9 @@ def route(request: DispatchInput) -> RouteResult:
         text, ["出生节气", "节气窗", "哪个节气出生", "哪个节气", "jieqi_birth", "jieqi birth"]
     ):
         add("jieqi_year")
+    # 五运六气：问某一年 → 节气年盘里的运气表（不要出生资料）；问自己出生那年 → 东亚诸术
+    if WUYUN.search(text):
+        add("dongya" if WUYUN_PERSONAL.search(text) else "jieqi_year")
     # 「农历八月十五适合搬家吗」「我农历四月廿一生，看八字」：农历只是日子的写法，不是要换算。
     if _contains_any(text, ["农历", "nongli", "阴历", "lunar date", "chinese calendar date", "chinese date"]) and not (names_lunar_day(text) or is_birthday(text)):
         add("nongli_time")
@@ -638,6 +647,8 @@ _CANDIDATE_POOL: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("sixyao", ("六爻", "卦", "起卦", "周易")),
     ("tarot", ("塔罗", "tarot", "牌")),
     ("lingqi", ("灵棋", "灵棋经", "lingqi")),
+    ("lingqian", ("灵签", "签诗", "签文", "fortune stick")),
+    ("xingming", ("姓名学", "五格", "起名", "测名", "name analysis")),
     ("fengshui", ("风水", "阳宅", "坐向", "朝向", "feng shui")),
     ("horary", ("卜卦占星", "horary", "问事")),
     ("election", ("择日", "择吉", "election")),
@@ -653,7 +664,7 @@ _CANDIDATE_POOL: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("acg", ("地图", "acg", "迁移", "行星线")),
     ("relative", ("合盘", "关系", "synastry", "配对")),
     ("yizhangjing", ("一掌经", "掌经")),
-    ("dongya", ("藏历", "藏占", "算命学", "九星气学", "洛书", "易卦星盘", "zurkhai")),
+    ("dongya", ("藏历", "藏占", "算命学", "九星气学", "洛书", "五运六气", "易卦星盘", "zurkhai")),
     ("zhufang", ("玛雅", "月亮历", "人类图", "灵名", "human design")),
     ("taiyi", ("太乙", "taiyi")),
 )
