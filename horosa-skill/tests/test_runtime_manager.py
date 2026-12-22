@@ -1192,7 +1192,7 @@ def test_start_runtime_serializes_concurrent_calls(tmp_path: Path) -> None:
     ) -> tuple[subprocess.CompletedProcess[str], dict[str, object]]:
         run_start_calls.append("start")
         entered.set()
-        release.wait(timeout=2)
+        release.wait(timeout=60)
         service_state["running"] = True
         return (
             subprocess.CompletedProcess(args=command, returncode=0, stdout="ok", stderr=""),
@@ -1215,7 +1215,7 @@ def test_start_runtime_serializes_concurrent_calls(tmp_path: Path) -> None:
 
     thread = threading.Thread(target=_background_start)
     thread.start()
-    assert entered.wait(timeout=1)
+    assert entered.wait(timeout=60)
 
     foreground_done = threading.Event()
     foreground_result: dict[str, object] = {}
@@ -1229,8 +1229,9 @@ def test_start_runtime_serializes_concurrent_calls(tmp_path: Path) -> None:
     assert not foreground_done.wait(timeout=0.1)
 
     release.set()
-    thread.join(timeout=2)
-    waiter.join(timeout=2)
+    # 上限只防挂死：机器忙时线程排队就要几秒，按 2 秒收会误红（结果字典还是空的 → KeyError: 'ok'）
+    thread.join(timeout=60)
+    waiter.join(timeout=60)
 
     assert background_result["ok"] is True
     assert foreground_result["ok"] is True

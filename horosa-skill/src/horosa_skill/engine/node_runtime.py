@@ -65,7 +65,7 @@ def version_is_too_old(version: str | None) -> bool:
 
 
 def probe_version(path: Path) -> str | None:
-    """`node --version`，按文件身份缓存。任何失败都是 None —— 这只是诊断，不能自己变成故障。
+    """`node --version`，按文件身份缓存。任何失败都是 None —— 这只是诊断，不能自己变成故障。超时不缓存：机器忙过那一阵就该读得到。
 
     用 Popen 而不是 subprocess.run：测试替身常把 `subprocess.run` 整个换掉，版本探针不该吃到那些替身。
     """
@@ -91,7 +91,7 @@ def probe_version(path: Path) -> str | None:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.communicate()
-                out = ""
+                return None
             if proc.returncode == 0 and parse_version(out):
                 version = out.strip().splitlines()[0][:40]
     except OSError:

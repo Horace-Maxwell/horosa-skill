@@ -327,6 +327,8 @@ Windows 侧离线 runtime 发布的逐版本经验台账。这里是**为什么*
   问历法的问题（「中秋是几号」）按东八区正午算，不再问用户在哪个城市、几点。
 - **自己加的规则又惹出一处**：「X 的出生时间」= 查名人，写成了普通关键词规则，于是「八字反查出生时间」「藏历生日」都多派一个名人库。旧问题集当场变红。
   现在只有没点名任何技法时才走这条。
+- **机器忙时的误红**（负载 90 以上）：三条测试靠秒表或几秒的等待上限判断，node 光启动就超时。出图进程改看 `node --trace-exit` 的记录，等待上限只防挂死。
+  其中一条带出产品缺陷：`node --version` 探针超时后把「未知」缓存住，长期运行的服务要重启才读得到版本；现在超时不缓存。
 - **守卫**：`test_lunar_in_question.py`、`test_lookup_questions.py`、`test_places_and_events_in_question.py`、`test_error_recovery.py`；24 条负向对照全部变红；
   新问法进 `router_corpus.json` 与 `dispatch_intent_corpus.json`。
 

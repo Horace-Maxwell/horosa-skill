@@ -229,10 +229,12 @@ def test_a_ready_gateway_without_the_js_engine_says_what_will_fail(tmp_path: Pat
     assert "js_engine:unavailable" in [w["code"] for w in report["warnings"]]
 
 
-def test_the_real_js_engine_block_in_this_checkout_is_ready(tmp_path: Path) -> None:
+def test_the_real_js_engine_block_in_this_checkout_is_ready(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """本仓（conftest 钉了 HOROSA_CORE_JS_ROOT）有引擎、PATH 上有够新的 node：ready，来源与版本都报出来。"""
+    from horosa_skill.engine import node_runtime
     from horosa_skill.engine.js_client import HorosaJsEngineClient
 
+    monkeypatch.setattr(node_runtime, "_VERSION_PROBE_TIMEOUT_SECONDS", 60.0)   # 机器忙时 `node --version` 会超过产品的探针上限（版本就是 None）
     block = HorosaJsEngineClient(_settings(tmp_path)).diagnose()
     assert block["state"] == "ready" and block["engine_root"] and block["node"]["version"]
 
@@ -266,3 +268,19 @@ def test_selfcheck_runs_a_js_technique_and_fails_without_the_engine(tmp_path: Pa
     monkeypatch.setattr(cli_module.HorosaSkillService, "place_search", lambda self, payload: {"match": {"name": "上海"}})
     passed = json.loads(CliRunner().invoke(cli_module.app, ["selfcheck"]).stdout)
     assert passed["ok"] is True and passed["steps"]["js_engine"]["ok"] is True and "全部通过" in passed["next_action"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="[host] POSIX shell script stands in for node")
+def test_a_version_probe_that_timed_out_is_tried_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """机器忙时探针超时，以前把「未知」按文件身份记住，长期运行的服务要重启才读得到。负向对照（实跑过）：超时后照旧写缓存 → 红。"""
+    from horosa_skill.engine import node_runtime
+
+    node = tmp_path / "node"
+    node.write_text(f'#!/bin/sh\n[ -e "{tmp_path}/busy" ] && exec sleep 30\necho v22.11.0\n', encoding="utf-8")
+    node.chmod(0o755)
+    (tmp_path / "busy").touch()
+    monkeypatch.setattr(node_runtime, "_VERSION_PROBE_TIMEOUT_SECONDS", 0.2)
+    assert node_runtime.probe_version(node) is None
+    (tmp_path / "busy").unlink()
+    monkeypatch.setattr(node_runtime, "_VERSION_PROBE_TIMEOUT_SECONDS", 60.0)
+    assert node_runtime.probe_version(node) == "v22.11.0"
