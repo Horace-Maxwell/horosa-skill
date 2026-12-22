@@ -18,7 +18,7 @@ from horosa_skill.engine.dispatch_plan import PlanInputs, plan_tool
 from horosa_skill.engine.lookup_question import asks_celebrity, asks_history, asks_meaning, celebrity_lookup, history_lookup
 from horosa_skill.engine.query_text import normalize_query
 from horosa_skill.engine.router import select_tools
-from horosa_skill.errors import DispatchResolutionError, ToolValidationError
+from horosa_skill.errors import DispatchResolutionError, ToolTransportError, ToolValidationError
 from horosa_skill.schemas.tools import DispatchInput
 from horosa_skill.schemas.tools.facades import XuanshiInput
 
@@ -223,6 +223,35 @@ def test_a_term_question_brings_the_passages(tmp_path: Path) -> None:
 def test_other_misses_still_ask_which_technique(tmp_path: Path, query: str) -> None:
     out = _service(tmp_path).dispatch({"query": query, "save_result": False})
     assert "knowledge" not in out.details and out.details["agent_recovery"]["must_ask_user"] is True
+
+
+def test_a_question_about_a_classic_brings_its_text(tmp_path: Path, monkeypatch) -> None:
+    """「三命通会怎么讲七杀」以前回「没有匹配的技法」、列几种排盘。负向对照（实跑过）：_attach_classics 直接 return False → 红。"""
+    from test_knowledge_classics import Shelf
+
+    service, shelf = _service(tmp_path), Shelf({"smth": ["七煞有制化為權", "偏官論"]})
+    monkeypatch.setattr(service, "_call_remote", shelf)
+    monkeypatch.setattr(service.chart_client, "probe", lambda _endpoint: True)
+    out = service.dispatch({"query": "三命通会怎么讲七煞", "save_result": False})
+    assert out.code == "dispatch.no_matching_tool" and out.details["agent_recovery"]["reason"] == "classics_question"
+    assert out.details["classics"]["matches"][0]["title"].startswith("《三命通會》") and "classics" in out.details["hint"]
+    # 没点名书、也没说古籍：不去书库里找，照旧让用户选技法
+    assert "classics" not in service.dispatch({"query": "帮我写一首诗", "save_result": False}).details
+
+
+def test_a_closed_engine_does_not_break_an_unmatched_question(tmp_path: Path, monkeypatch) -> None:
+    """引擎没开：不为了认书名去启动它；直接说了「古籍」就把取不到的原因说出来。"""
+    def closed(endpoint: str, _payload: dict) -> dict:
+        assert endpoint.startswith("/dianji/")
+        asked_engine.append(endpoint)
+        raise ToolTransportError("engine is closed", code="transport.connection_error", details={"endpoint": endpoint})
+
+    service, asked_engine = _service(tmp_path), []
+    monkeypatch.setattr(service, "_call_remote", closed)
+    monkeypatch.setattr(service.chart_client, "probe", lambda _endpoint: False)
+    assert "classics" not in service.dispatch({"query": "三命通会怎么讲七煞", "save_result": False}).details and asked_engine == []
+    asked = service.dispatch({"query": "古籍里怎么说天乙贵人", "save_result": False}).details
+    assert asked["classics"]["matches"] == [] and asked["classics"]["warnings"]
 
 
 def test_routing_errors_from_the_router_are_untouched() -> None:

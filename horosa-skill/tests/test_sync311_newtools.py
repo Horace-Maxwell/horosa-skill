@@ -436,6 +436,26 @@ def _assert_same_stations(got: list[tuple[int, str, str, str]], want: list[tuple
     assert all(abs(d) <= _STATION_TIME_SLACK_S for _, d in drift), f"停滞时刻超出噪声窗口（秒）：{drift}"
 
 
+# 逆行退回上一座：上游恒写当日 0 点的采样时刻（最多晚一天，位置离交界还差一截），v0.58.0 起这里校到分秒
+# （predictive._exact_retrograde_ingresses）。金标仍是上游原文，只有这种行按「更正后」比，其余逐字。
+_INGRESS_ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \| (\S+) \| (\S+) \| (\S+) (\d+\.\d+)° \|$")
+
+
+def _lift_corrected_ingresses(got: str, want: str) -> tuple[str, str, int]:
+    """逐行对：金标是「0 点 + 15°–29.98°」的入座行，且我们给的是同星同座、早不过一天、贴着 30° 的时刻 → 两边都换成占位行。"""
+    left, right, fixed = got.split("\n"), want.split("\n"), 0
+    for at, (mine, theirs) in enumerate(zip(left, right)):
+        ours, golden = _INGRESS_ROW.match(mine), _INGRESS_ROW.match(theirs)
+        if mine == theirs or not ours or not golden or not golden.group(1).endswith("00:00:00") or not 15.0 < float(golden.group(5)) < 29.99:
+            continue
+        earlier = datetime.fromisoformat(golden.group(1)) - datetime.fromisoformat(ours.group(1))
+        assert ours.group(2, 3, 4) == golden.group(2, 3, 4) and 0 < earlier.total_seconds() < 86400, (mine, theirs)
+        assert float(ours.group(5)) >= 29.99, mine
+        left[at] = right[at] = "| <corrected ingress> |"
+        fixed += 1
+    return "\n".join(left), "\n".join(right), fixed
+
+
 @requires_current_runtime_contract
 @requires_chart
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -457,6 +477,7 @@ def test_live_chart_service_reproduces_the_upstream_goldens(tmp_path: Path, froz
             (got, got_rows), (want, want_rows) = _lift_station_rows(got), _lift_station_rows(want)
             assert want_rows, "金标里应有停滞行"
             _assert_same_stations(got_rows, want_rows)
+            got, want, _fixed = _lift_corrected_ingresses(got, want)
         assert got == want, tool
 
 

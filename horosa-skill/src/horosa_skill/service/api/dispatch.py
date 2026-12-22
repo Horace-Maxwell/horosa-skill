@@ -32,6 +32,7 @@ from horosa_skill.engine.registry import TOOL_DEFINITIONS, resolve_tool_name
 from horosa_skill.engine.router import route
 from horosa_skill.errors import (
     DispatchResolutionError,
+    HorosaSkillError,
     ToolValidationError,
     bilingual,
     lift_failures,
@@ -39,16 +40,17 @@ from horosa_skill.errors import (
     validation_errors,
 )
 from horosa_skill.input_normalization import normalize_request_payload
+from horosa_skill.knowledge import classics
 from horosa_skill.knowledge import search as knowledge_search
 from horosa_skill.reports.technique_card import build_technique_report
 from horosa_skill.schemas.common import DispatchEnvelope, ErrorInfo, ToolEnvelope
 from horosa_skill.schemas.tools import DispatchInput, HecanInput
 from horosa_skill.service._context import (
-    _RUN_QUERY_TEXT,
     _degrade,
+    logger,
     _memory_save_failed,
     _progress_tick,
-    logger,
+    _RUN_QUERY_TEXT,
 )
 from horosa_skill.service.envelope import (
     _build_dispatch_export_contract,
@@ -356,9 +358,33 @@ class DispatchAPI:
             _degrade("决策层（%s 面）内部错误 %s，已回落确定性路径。", surface, exc.__class__.__name__)
             return fallback
 
+    def _attach_classics(self, error: DispatchResolutionError, query: str) -> bool:
+        """「三命通会怎么讲七杀」「古籍里怎么说空亡」：带上典籍原文的前几段。没直接说古籍的，引擎开着且点名了一本有的书才算。"""
+        try:
+            if not classics.asked_for(query) and not (
+                self.chart_client.probe("/healthz") and classics.books_named(classics.catalog(self._call_remote), query)[0]
+            ):
+                return False
+        except HorosaSkillError as exc:   # 只是在认书名：书库没答就当没点名，照常让用户选技法
+            logger.info("classics titles not checked: %s", exc)
+            return False
+        found = classics.aside(self._call_remote, query)
+        error.details["classics"] = found
+        if not found["matches"]:
+            return False
+        error.details["hint"] = bilingual(
+            "这句话在问古籍：按 details.classics.matches 的原文回答，写明书名与卷次；更多用 horosa_knowledge_search(query, domain=\"classics\")，整卷用 horosa_knowledge_read(read)。",
+            "The request asks what a classic text says: answer from details.classics.matches and cite book and chapter. More: horosa_knowledge_search with "
+            "domain=\"classics\"; whole chapters: horosa_knowledge_read with the match's read object.",
+        )
+        error.details["agent_recovery"] = {
+            "must_ask_user": False, "kind": "knowledge", "reason": "classics_question", "next_action": "answer_from_classics_passages",
+        }
+        return True
+
     def _attach_term_passages(self, error: DispatchResolutionError, query: str) -> None:
         """问的是名词解释（「什么是空亡」）而不是起盘：带上知识库里的段落。以前只列几种排盘让用户挑，模型只好凭记忆讲。"""
-        if not asks_meaning(query):
+        if self._attach_classics(error, query) or not asks_meaning(query):
             return
         found = knowledge_search.search_all(self.settings, {"query": query, "limit": 3})
         if not found["matches"]:

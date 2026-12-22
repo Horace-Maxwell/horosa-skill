@@ -218,7 +218,8 @@ answer as if `ok: false` meant "this technique has no such item".
   does not guess for vague requests: 「今年运势」「帮我算算」 → `dispatch.technique_choice_required` with
   `details.candidate_tools`: ask the user which one. 「我和他合不合」 → 合盘 (Western + 八字合婚 + 紫微合盘; naming one system
   runs only that), and it asks for the other person (`subject.inner` = the user, `subject.outer` = the other). 手相 / 测字 / stocks → `dispatch.out_of_scope`
-  (`details.covers` lists what Horosa does). Results are under `results.<tool>`, each a reading view.
+  (`details.covers` lists what Horosa does). A question about a term (「什么是空亡」) or a classic (「三命通会怎么讲七杀」) comes back with the passages in
+  `details.knowledge` / `details.classics`: answer from them and cite them, do not ask the user to pick a chart. Results are under `results.<tool>`, each a reading view.
 
 ```call
 horosa_dispatch {"query": "起一卦，这个项目能不能成", "context": {"date": "2026-11-12", "time": "16:40", "place": "上海"}, "defaults_accepted": true, "clarification_notes": "用户接受默认，按此刻起卦"}
