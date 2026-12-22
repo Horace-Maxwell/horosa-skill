@@ -170,7 +170,7 @@ def test_options_doc_lists_every_key_the_engine_reads(service) -> None:
         " out[s] = impl ? Object.keys(impl.defaults) : v.LIQI_SCHOOL_KEYS[s].flatMap((k) => d[k] && typeof d[k] === 'object' && !Array.isArray(d[k]) && Object.keys(d[k]).length ? [k, ...Object.keys(d[k])] : [k]); }"
         "console.log(JSON.stringify({ keys: out, values: t.FENGSHUI_OPTION_TABLES }));"
     )
-    engine = json.loads(run_node_esm(script, str(CORE_JS.parents[2]), timeout=60))
+    engine = json.loads(run_node_esm(script, CORE_JS.parents[2], timeout=60))
     docs = {re.search(r"（(\w+) ", key).group(1): text for key, text in _EXTRA_OPTIONS_DOC["fengshui"].items() if key.startswith("options（")}
     assert set(docs) == set(engine["keys"])
     undocumented, invented = {}, {}

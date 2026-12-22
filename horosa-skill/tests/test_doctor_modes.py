@@ -272,7 +272,8 @@ def test_selfcheck_runs_a_js_technique_and_fails_without_the_engine(tmp_path: Pa
 
 @pytest.mark.skipif(os.name == "nt", reason="[host] POSIX shell script stands in for node")
 def test_a_version_probe_that_timed_out_is_tried_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """机器忙时探针超时，以前把「未知」按文件身份记住，长期运行的服务要重启才读得到。负向对照（实跑过）：超时后照旧写缓存 → 红。"""
+    """机器忙时探针超时，以前把「未知」按文件身份记住，长期运行的服务要重启才读得到。隔一阵再探；隔的这段里不再花时间探
+    （每次 JS 调用前都要问版本，次次等满 5 秒比记错更糟）。负向对照（实跑过）：超时后照旧写缓存 → 红；不设间隔 → 红。"""
     from horosa_skill.engine import node_runtime
 
     node = tmp_path / "node"
@@ -283,4 +284,7 @@ def test_a_version_probe_that_timed_out_is_tried_again(tmp_path: Path, monkeypat
     assert node_runtime.probe_version(node) is None
     (tmp_path / "busy").unlink()
     monkeypatch.setattr(node_runtime, "_VERSION_PROBE_TIMEOUT_SECONDS", 60.0)
+    assert node_runtime.probe_version(node) is None, "刚超时：先不再探"
+    later = node_runtime.time.monotonic() + node_runtime._VERSION_PROBE_RETRY_SECONDS + 1
+    monkeypatch.setattr(node_runtime, "time", SimpleNamespace(monotonic=lambda: later))
     assert node_runtime.probe_version(node) == "v22.11.0"
