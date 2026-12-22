@@ -408,6 +408,16 @@ Python 原样转给展示盘，不手抄键表。**缺省翻转**：金标 / sel
   - **笔记原文出服务器只经 `user.untrusted()`（v0.50.0-dev，K-U2）**：`untrusted: true` 排在正文字段之前、正文夹在固定双语围栏里、笔记自带的 ⟦⟧ 换掉；
     检索摘要 / 精读 / knowledge_context 三处；内置知识不标。新加一处带笔记原文的输出，先走它（MCP 工具体一层有测试）。
 
+### 4.3.2 典籍（古籍原文，v0.57.1-dev）
+
+- **`domain="classics"`（`knowledge/classics.py`）**：上游 chart 服务的 `/dianji/*`（186 本，只读 SQLite，随 runtime 走）。检索与正文全由上游出，本仓只拆句、整形、
+  带出处；不加新工具。缺省检索**不碰引擎**：只有点名 `classics`、写了《书名》或问「古籍 / 原文」才查，结果单独放在 `classics` 一格，查不成也不带累内置结果。
+- 库里简繁混存、羊刃 / 阳刃并用：每个词都连同 `classics.spellings()` 一起发。几个词没有同段时，留下能同段的最大一组、一样多时留少见的（`_loosen`），并说出丢了哪个；
+  别放宽成「任一词」，「奇门」这类满篇都是的词会淹掉要找的。
+- 文本是 CC BY-SA 4.0：检索与精读的结果都要带 `source_note`，精读另带来源地址。
+- **引擎有、skill 没用的地址要有交代**：`tests/test_engine_routes_are_known.py` 把上游 chart 服务的每个地址对一遍，没接的写进 `UNUSED` 并写理由。
+  典籍库就是这样在用户机器上闲了四个版本。re-vendor 后这条红，先想「是不是该接」，再写理由。
+
 ### 4.4 MCP 面、决策层与错误信封
 
 **MCP 服务器面法则**（`surfaces/mcp_server.py` 注册工具；注解 / 工具集在 `mcp_surface.py`、入参归一在 `mcp_requests.py`、错误信封在 `mcp_errors.py`、并发与兜底在 `mcp_runner.py`、elicitation 在 `mcp_elicitation.py`、资源与提示词在 `mcp_catalog.py`）：全部工具带 **tool annotations**（口径：openWorldHint
@@ -543,6 +553,9 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 的 AppBridge 加 `srcdoc` iframe，标准与 ChatGPT 两种给法）；上线后还要在真 ChatGPT 里点一次。
 **改功能（v0.57.1-dev）**：页面只查看、不推算（三方四正只看宫位在盘上的位置）；每个功能在 `tests/mcp_app_card_page.mjs` 有一条用例和一处改坏的对照，加功能就加这两样。
 能点的字必须有释义或正文提到，点了空白算错。释义表 `data/mcp_apps/notes.json` 由 `scripts/gen_mcp_app_notes.py` 生成（换上游 pin 要重生成），英文只用上游整句，不逐词拼。
+**存成网页（报告 `format="html"`，`reports/web_page.py`）用的是同一页**：数据写在页面自己带的 `<script id="horosa-file">` 里，`FILE` 有值就不握手、不发任何消息。
+改卡片页要想到两边：文件里只有内嵌的图（塔罗牌面）留得下，别的图照去；任意文字里的 `<` 都转义，`</script>` 关不掉数据。文件是用户自己的，姓名照印（与 PDF 同）。
+**补全（`surfaces/mcp_completion.py`）只读，也不许启动引擎**：典籍书名先 `probe`，没在跑就不给候选。提示词加了参数，`test_every_fill_in_of_every_prompt_is_known_to_completion` 会要一份候选或一句「自由文本」。
 `_meta` 里不许有用户写的字：姓名、地名先由 `_without_user_text` 去掉；新绑一种盘，`test_what_the_user_wrote_never_reaches_the_card` 会拿假名字去试。
 
 ### 4.5 输出文字：简体（缺省）/ 繁体（v0.42.0，`src/horosa_skill/textscript/`）——**以后加东西必须同步**

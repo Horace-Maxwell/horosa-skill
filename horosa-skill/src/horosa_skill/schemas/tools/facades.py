@@ -246,8 +246,8 @@ class KnowledgeReadInput(FlexibleModel):
     limit: int | None = None
     offset: int | None = Field(default=None, description="Skip this many search matches (legacy query mode; page with next_offset).")
     # domain="user"（自备知识库）按原文件行号翻页；行号与检索结果 / 计算时带入段落的「第几行」一致。
-    from_line: int | None = Field(default=None, description='domain="user" only: first line to read, as a line number of the original file (search hits give it in read.from_line).')
-    max_lines: int | None = Field(default=None, description='domain="user" only: at most this many lines; the result says next_from_line when more remain.')
+    from_line: int | None = Field(default=None, description='user / classics: first line (paragraph) to read; search hits give it in read.from_line.')
+    max_lines: int | None = Field(default=None, description='user / classics: at most this many lines; next_from_line says where to go on.')
     aspect_degree: int | str | None = None
     object_a: str | None = None
     object_b: str | None = None
@@ -260,7 +260,7 @@ class KnowledgeSearchInput(FlexibleModel):
     """horosa_knowledge_search（v0.45.0）：检索与精读分开（qmd query→get、OpenAI search→fetch、Context7 两步式）。"""
 
     query: str = Field(description="Words separated by spaces, e.g. 七杀 羊刃; two-character Chinese terms work and 繁/简 match each other.")
-    domain: str = Field(default="", description='Empty = bundled knowledge AND the user\'s notes; "user" = only the user\'s notes; or one bundled domain.')
+    domain: str = Field(default="", description='Empty = bundled + the user\'s notes; "user" = only the notes; "classics" = 古籍全文; or one bundled domain.')
     limit: int | None = Field(default=None, description="Matches per page (default 8, max 20).")
     offset: int | None = Field(default=None, description="Skip this many matches; pass the previous result's next_offset.")
     # 检索不过澄清闸：基类的三个闸门字段对它没有意义，不进广告层（照样能传，不报错）。
@@ -404,7 +404,7 @@ class ReportTemplateInput(FlexibleModel):
 class ReportRenderInput(FlexibleModel):
     run_id: str
     tool_name: str | None = None
-    format: str = "pdf"  # pdf / docx / json；png = 盘图、ics = 日历（只含引擎数据，不要 ai_report）
+    format: str = "pdf"  # pdf / docx / json；html = 能点的盘面网页（可带 ai_report）；png = 盘图、ics = 日历（只含引擎数据）
     style: str = Field(
         default="analysis",
         description="analysis=AI 解盘报告（缺省）；chart=完整排盘报告，无需 AI 解读",
@@ -423,7 +423,7 @@ class ReportRenderInput(FlexibleModel):
 class ReportFromToolInput(FlexibleModel):
     tool_name: str
     payload: dict[str, Any]
-    format: str = "pdf"  # pdf / docx / json；png = 盘图、ics = 日历（只含引擎数据，不要 ai_report）
+    format: str = "pdf"  # pdf / docx / json；html = 能点的盘面网页（可带 ai_report）；png = 盘图、ics = 日历（只含引擎数据）
     style: str = Field(
         default="analysis",
         description="analysis=AI 解盘报告（缺省）；chart=完整排盘报告，无需 AI 解读",

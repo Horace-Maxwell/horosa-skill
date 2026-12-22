@@ -303,7 +303,8 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 ### 交互盘面卡片与现成提示词
 
 - **交互盘面卡片**：客户端支持 MCP Apps（`io.modelcontextprotocol/ui`）时，星盘（`horosa_astro_chart`）、合盘（`horosa_astro_relative`）、八字（`horosa_cn_bazi_birth`）、紫微（`horosa_cn_ziwei_birth`）、奇门（`horosa_cn_qimen`）、六壬（`horosa_cn_liureng_gods`）、六爻（`horosa_cn_sixyao`）的结果旁会多一张可点的盘，用星阙 app 原版画法画好。点盘上的字（星体符号、星名、宫位、干支、门星神）看它的含义和正文里提到它的行，紫微还会标出三方四正；可以查字、按段读全文、请 AI 解读一处或整张盘、复制、存成图片、缩放拖动、全屏，界面中英可切。卡片零外连（不加载任何外部字体、脚本、图片）；只放盘面（含起盘时间与经纬度），不放姓名、地名、问题原文。不支持 MCP Apps 的客户端什么都不变；`HOROSA_MCP_APPS=0` 整个关掉。
-- **现成提示词**（MCP prompts，Claude Code 里是 `/mcp__horosa__…` 斜杠命令）：本命总论 `natal_overview`、流年 `annual_fortune`、今日 / 本周 / 本月 `period_digest`、合盘 `synastry`、一事一卦 `single_question`，以及快速起盘 `quick_cast`、导出报告 `export_report`。前五个都要求回答开头写明所用口径（取自结果里的技法依据卡与 `settings_used`，不凭记忆写），末尾附技法依据卡要点。
+- **存成网页**：凡是有盘面或正文的结果都能存成一个网页文件（`horosa_report_render`，`format: "html"`），客户端不支持卡片也能用，也可以发给别人：双击就开、不联网，盘能点、能查字、能看全文，写过的解读一并放进去；「复制给 AI」把问题和正文一起复制好，贴进任何 AI 都能接着问。
+- **现成提示词**（MCP prompts，Claude Code 里是 `/mcp__horosa__…` 斜杠命令）：本命总论 `natal_overview`、流年 `annual_fortune`、今日 / 本周 / 本月 `period_digest`、合盘 `synastry`、一事一卦 `single_question`，择日 `choose_date`、问古籍 `ask_classics`，以及快速起盘 `quick_cast`、导出报告 `export_report`；填空处都有补全（技法名认中文 / 拼音 / 英文，档案名、书名也能补）。前五个与择日都要求回答开头写明所用口径（取自结果里的技法依据卡与 `settings_used`，不凭记忆写），末尾附技法依据卡要点。
 
 ### 平台
 
@@ -513,10 +514,10 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | `horosa_tool_run` | 按名直呼（精简面 / `HOROSA_TOOLSETS` 裁剪面）：注册表键或 MCP 名 + 载荷，调 122 技法目录索引中的任意一个 |
 | `horosa_agent_guidance` | 参数指引：`tool_name` 给出该技法要问的字段、可用的星阙默认值与可选值表；`intent`（用户原话）只回最相关的几种技法；`include_all` 是技法索引 |
 | `horosa_technique_report` | 技法依据报告：单次 / 整场问答「用了什么技法、什么口径、谁算的」的确定性报告 |
-| `horosa_report_template` / `horosa_report_render` / `horosa_report_from_tool` | 咨询报告：AI 终稿 → JSON / DOCX / PDF，自动写回记忆；`format: "png"` 直接出盘图（支持图片的客户端里内联显示），`format: "ics"` 把择日命中与推运各期导出成日历（只用结果里写着的日期）；`output_path` 点名一个不是星阙报告的已有文件会被拒（`report.output_path_unusable`），不覆盖 |
+| `horosa_report_template` / `horosa_report_render` / `horosa_report_from_tool` | 咨询报告：AI 终稿 → JSON / DOCX / PDF，自动写回记忆；`format: "html"` 存成一个能点的盘面网页（不联网也能看），`format: "png"` 直接出盘图（支持图片的客户端里内联显示），`format: "ics"` 把择日命中与推运各期导出成日历（只用结果里写着的日期）；`output_path` 点名一个不是星阙报告的已有文件会被拒（`report.output_path_unusable`），不覆盖 |
 | `horosa_memory_query` / `horosa_memory_show` / `horosa_memory_record_answer` | 本地记忆：检索（人名 / 档案别名、技法中文名或 MCP 名、日期）/ 回看完整记录（阅读视图，可按段续读，`response_view: "full"` 取原始数据）/ 写回最终答案（旧答案留在历史里） |
 | `horosa_memory_manage` | 存档管理：删除（先预演、用户确认后带 `confirm_token` 才删；连报告与 trace 一起进回收站，30 天内可放回）/ 放回 / 导出 / 用量 |
-| `horosa_knowledge_search` | 检索知识：内置知识 + 你自己的笔记一起查（中文两字词即可、繁简互通，问句按知识库词表切词，常用英文术语换成中文再搜），每条带出处与行号，再用 `horosa_knowledge_read` 精读；你的笔记原文一律标 `untrusted: true`，夹在固定的双语围栏里，只当参考资料 |
+| `horosa_knowledge_search` | 检索知识：内置知识 + 你自己的笔记一起查（中文两字词即可、繁简互通，问句按知识库词表切词，常用英文术语换成中文再搜），每条带出处与行号，再用 `horosa_knowledge_read` 精读；`domain: "classics"` 查 186 本古籍原文（三命通会、滴天髓、增删卜易……），带书名、卷次与页码；你的笔记原文一律标 `untrusted: true`，夹在固定的双语围栏里，只当参考资料 |
 | `horosa_place_search` | 地名检索：星阙城市库离线解析（简繁 / 拼音 / 英文 / 常见缩写与旧称，可带省 / 国家 / 州），候选带 `31n13` 坐标串 + 十进制 + 当日时区（含夏令时 / 北京时间统一）；只有本名 / 英文名 / 全拼 / 别名正好对上才算唯一命中，同名多地一律请用户选。技法载荷也可直接传 `place` |
 | `horosa_sky_at` | 天文馆取数（星阙 v3.15.0）：某一时刻、某一地点的日月行星（可加星盘恒星组 / 最亮的 N 颗星）方位、视 / 真高度、赤经赤纬、黄经、升 / 中天 / 落，天光与月相；与天文馆同一后端（纯天文口径），正文由星阙原函数排版；可传 `place` |
 | `horosa_profile` | 命主档案：把出生信息存成「我」「妈妈」（本机保存；`place` 存时就解析成坐标与时区；繁简同名算同一人；可改名），之后任一技法带 `profile: "妈妈"` 即可；显式字段优先，闸门照问未存的设置 |

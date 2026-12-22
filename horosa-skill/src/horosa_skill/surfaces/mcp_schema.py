@@ -536,7 +536,7 @@ UNGATED_FACADES = frozenset({
     "horosa_report_render", "horosa_technique_report", "horosa_report_from_tool",
 })
 # 闭集取值进 enum（MCP-11）：模型照着 enum 填，不用从描述里猜。
-_REPORT_FORMATS = ["json", "docx", "pdf", "png", "ics"]
+_REPORT_FORMATS = ["json", "docx", "pdf", "html", "png", "ics"]
 _CLOSED_SETS: dict[tuple[str, str], list[Any]] = {
     ("horosa_report_render", "format"): _REPORT_FORMATS,
     ("horosa_report_from_tool", "format"): _REPORT_FORMATS,

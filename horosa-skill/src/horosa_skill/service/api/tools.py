@@ -63,6 +63,7 @@ from horosa_skill.service.envelope import (
     _with_operational_recovery,
 )
 from horosa_skill.service.export import TOOL_EXPORT_TECHNIQUE_MAP, _attach_export_contract
+from horosa_skill.knowledge import classics
 from horosa_skill.knowledge import search as knowledge_search
 from horosa_skill.knowledge import user as user_knowledge
 from horosa_skill.knowledge.user import build_context as build_user_knowledge_context
@@ -514,7 +515,16 @@ class ToolsAPI:
         )
 
     def _search_knowledge(self, payload: dict[str, Any]) -> dict[str, Any]:
-        return knowledge_search.search_all(self.settings, payload)
+        query = f"{payload.get('query') or ''}".strip()
+        domain, _notes = knowledge_search.resolve_domain(payload.get("domain"))
+        if domain == classics.DOMAIN and query:
+            limit, offset, page_notes = knowledge_search.page_arguments(payload)
+            found = classics.search(self._call_remote, query, limit=limit, offset=offset)
+            return {**found, "warnings": [*page_notes, *found.get("warnings", [])]} if page_notes else found
+        result = knowledge_search.search_all(self.settings, payload)
+        if not domain and classics.asked_for(query):
+            result["classics"] = classics.aside(self._call_remote, query)
+        return result
 
     def _local_export_registry(self, payload: dict[str, Any]) -> dict[str, Any]:
         return build_export_registry(technique=payload.get("technique"))
@@ -554,9 +564,14 @@ class ToolsAPI:
         domain, _notes = knowledge_search.resolve_domain(payload.get("domain"))
         if domain == user_knowledge.USER_DOMAIN:
             return {"domain": user_knowledge.USER_DOMAIN, "user_knowledge": self._user_knowledge_summary()}
+        if domain == classics.DOMAIN:
+            return classics.registry(self._call_remote)
         registry = build_knowledge_registry(domain=domain or None)
         if not domain:
-            registry = {**registry, "user_knowledge": self._user_knowledge_summary()}
+            registry = {**registry, "user_knowledge": self._user_knowledge_summary(),
+                        "classics": {"domain": classics.DOMAIN, "label": classics.LABEL, "supports": ["search", "read"],
+                                     "how_to_use": "八字、六爻、奇门、六壬、堪舆等古籍全文：horosa_knowledge_search(domain=\"classics\", query=…) 检索，"
+                                                   "书目见 horosa_knowledge_registry(domain=\"classics\")；要本地引擎。"}}
         return registry
 
     def _local_knowledge_read(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -567,6 +582,8 @@ class ToolsAPI:
         if domain == user_knowledge.USER_DOMAIN:
             return user_knowledge.read_entry(self.settings, payload.get("key") or payload.get("category") or "",
                                              from_line=payload.get("from_line"), max_lines=payload.get("max_lines"))
+        if domain == classics.DOMAIN:
+            return classics.read(self._call_remote, payload)
         return read_knowledge_entry(payload)
 
     def _local_runner(self, name: str) -> Callable[[dict[str, Any]], dict[str, Any]] | None:

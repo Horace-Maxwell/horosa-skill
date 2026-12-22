@@ -1139,8 +1139,8 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
     "report.format_unsupported": {
         "kind": "input",
         "prompt_to_user": bilingual(
-            "报告格式不支持：从 details.accepted 里选一个（json / docx / pdf / png / ics）。",
-            "Unsupported report format: pick one of details.accepted (json / docx / pdf / png / ics).",
+            "报告格式不支持：从 details.accepted 里选一个（json / docx / pdf / html / png / ics）。",
+            "Unsupported report format: pick one of details.accepted (json / docx / pdf / html / png / ics).",
         ),
         "next_action": "pick_supported_format",
     },
@@ -1151,6 +1151,31 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
             "Missing or unknown knowledge domain: pick one of details.accepted (\"user\" = your own notes); unsure? use horosa_knowledge_search first.",
         ),
         "next_action": "pick_domain_from_accepted",
+    },
+    # 典籍（domain="classics"）：书名 / 卷名对不上时候选都在 details.candidates；库不在 = runtime 太旧
+    "knowledge.classics_unknown_book": {
+        "kind": "input",
+        "prompt_to_user": bilingual(
+            "典籍库里没有这本书：换个书名，或用 horosa_knowledge_search（domain=\"classics\"）按词查。",
+            "That book is not in the classics library: try another title, or search by term with horosa_knowledge_search (domain=\"classics\").",
+        ),
+        "next_action": "search_classics_or_pick_title",
+    },
+    "knowledge.classics_ambiguous_book": {
+        "kind": "input",
+        "prompt_to_user": bilingual("书名对得上好几本：从 details.candidates 里选一个 key。", "Several books match that title: pick a key from details.candidates."),
+        "next_action": "pick_key_from_candidates",
+    },
+    "knowledge.classics_unknown_chapter": {
+        "kind": "input",
+        "prompt_to_user": bilingual("这本书没有这一卷：从 details.candidates 里选一个 key。", "That book has no such volume: pick a key from details.candidates."),
+        "next_action": "pick_key_from_candidates",
+    },
+    "knowledge.classics_unavailable": {
+        "kind": "retry_or_doctor",
+        "prompt_to_user": bilingual("典籍库现在取不到：先升级离线引擎（horosa-skill upgrade），仍不行就看 horosa-skill doctor。",
+                                    "The classics library is not reachable: upgrade the offline engine (horosa-skill upgrade); if it still fails, run horosa-skill doctor."),
+        "next_action": "upgrade_runtime_or_doctor",
     },
     # dispatch 选中的技法全部 / 部分失败：顶层给一个码，恢复说明沿用第一个失败技法的（见 lift_failures）。
     "dispatch.tools_failed": {"kind": "retry_or_doctor", "next_action": "see_failed_tools"},
