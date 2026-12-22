@@ -60,6 +60,11 @@ class _RecordingJs(FakeJsClient):
         return super().run(tool_name, payload)
 
 
+class _EgyptJs(FakeJsClient):
+    def run(self, tool_name: str, payload: dict) -> dict:
+        return {"text": "[埃及历]\n日：第 3 旬"} if tool_name == "egypt_section" else super().run(tool_name, payload)
+
+
 def _service(tmp_path: Path, client: FakeClient | None = None, js: FakeJsClient | None = None) -> HorosaSkillService:
     settings = Settings(server_root="http://127.0.0.1:9", db_path=tmp_path / "m.db", output_dir=tmp_path / "runs")
     return HorosaSkillService(settings, client=client or FakeClient(), store=MemoryStore(settings), js_client=js or FakeJsClient())
@@ -78,14 +83,15 @@ def _text(result: Any) -> str:
 
 @pytest.mark.parametrize("tool", sorted(_DERIVED))
 def test_derived_charts_get_no_natal_analysis(tmp_path: Path, tool: str) -> None:
-    client = _Recording()
-    result = _service(tmp_path, client).run_tool(tool, {**_BIRTH, **_DERIVED[tool]}, save_result=False)
+    client, js = _Recording(), _EgyptJs()
+    result = _service(tmp_path, client, js).run_tool(tool, {**_BIRTH, **_DERIVED[tool]}, save_result=False)
     assert result.ok, result.error
     assert client.sent("/astroextra/analysis") == [], f"{tool} 不该再拉本命口径的派生分析"
     body = _section(_text(result), "古典格局")
     # 十三分盘的导出键 astrochart_like 上游 preset 列着该段（为重置盘 / 占星地图）→ 只剩「未返回」护栏句；其余四键段单里已删。
     assert body is None or body.startswith("本次本地计算结果未返回「古典格局」"), (tool, body[:80] if body else body)
-    assert _section(_text(result), "埃及历"), f"{tool} 的 [埃及历] 吃本盘，照挂"
+    # 比正文，不比段头：假引擎没给内容时，旧断言靠「未返回」占位句也能过。
+    assert _section(_text(result), "埃及历") == "日：第 3 旬", f"{tool} 的 [埃及历] 吃本盘，照挂"
 
 
 @pytest.mark.parametrize("tool", ["chart", "relocation"])

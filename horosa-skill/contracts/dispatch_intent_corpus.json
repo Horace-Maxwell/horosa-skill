@@ -1318,8 +1318,7 @@
    "expect": {
     "tools": [
      "relative"
-    ],
-    "warn": true
+    ]
    }
   },
   {
@@ -1692,8 +1691,9 @@
    "query": "transits this month",
    "birth": true,
    "expect": {
-    "code": "dispatch.technique_choice_required",
-    "intent_class": "life_timing"
+    "tools": [
+     "ephemeris"
+    ]
    }
   },
   {
@@ -2028,40 +2028,88 @@
    "query": "我家风水怎么样",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "fengshui"
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
    }
   },
   {
    "query": "我家風水怎麼樣",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "fengshui"
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
    }
   },
   {
    "query": "feng shui for my bedroom",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "fengshui"
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
+   }
+  },
+  {
+   "query": "我家坐北朝南，2018年建成，好不好",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
+   }
+  },
+  {
+   "query": "玄空飛星八運坐子向午",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
+   }
+  },
+  {
+   "query": "My house faces southeast, flying stars please",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
+   }
+  },
+  {
+   "query": "八宅怎么摆床",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "fengshui"
+    ],
+    "warn": false
    }
   },
   {
    "query": "给宝宝起名",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "naming"
+    "tools": [
+     "xingming"
+    ]
    }
   },
   {
    "query": "給寶寶起名",
    "birth": true,
    "expect": {
-    "code": "dispatch.out_of_scope",
-    "category": "naming"
+    "tools": [
+     "xingming"
+    ]
    }
   },
   {
@@ -2132,96 +2180,108 @@
    "query": "测一下我们的八字合婚",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "relative"
+    ]
    }
   },
   {
    "query": "測一下我們的八字合婚",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "relative"
+    ]
    }
   },
   {
    "query": "八字合婚",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "relative"
+    ]
    }
   },
   {
    "query": "bazi compatibility for two people",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "relative"
+    ]
    }
   },
   {
    "query": "农历八月十五是哪天",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "農曆八月十五是哪天",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "农历正月初一是公历几号",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "when is chinese new year 2027",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "阴历三月初三是哪天",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "2027年中秋节是哪天",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "2027年中秋節是哪天",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
    "query": "which Gregorian date is the 15th day of the 8th lunar month",
    "birth": true,
    "expect": {
-    "code": "dispatch.no_matching_tool",
-    "reason": "not_in_catalogue"
+    "tools": [
+     "nongli_time"
+    ]
    }
   },
   {
@@ -2271,6 +2331,385 @@
    "birth": false,
    "expect": {
     "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "帮我抽一支观音灵签",
+   "birth": true,
+   "expect": {
+    "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "算算我的生命灵数",
+   "birth": true,
+   "expect": {
+    "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "what is my life path number",
+   "birth": false,
+   "expect": {
+    "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "cast the runes for me",
+   "birth": false,
+   "expect": {
+    "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "今年的五运六气",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "jieqi_year"
+    ]
+   }
+  },
+  {
+   "query": "我的本命宿是哪一宿",
+   "birth": true,
+   "expect": {
+    "code": "dispatch.no_matching_tool"
+   }
+  },
+  {
+   "query": "给我的姓名打分",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "用雷诺曼看感情",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "tarot"
+    ]
+   }
+  },
+  {
+   "query": "晋卦什么意思",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "gua_desc"
+    ]
+   }
+  },
+  {
+   "query": "水星什么时候逆行",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "ephemeris"
+    ]
+   }
+  },
+  {
+   "query": "am I manglik",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "india_chart"
+    ]
+   }
+  },
+  {
+   "query": "本周运势",
+   "birth": true,
+   "expect": {
+    "code": "dispatch.technique_choice_required",
+    "intent_class": "life_timing"
+   }
+  },
+  {
+   "query": "weekly horoscope",
+   "birth": true,
+   "expect": {
+    "code": "dispatch.technique_choice_required",
+    "intent_class": "life_timing"
+   }
+  },
+  {
+   "query": "下周八字运势",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "bazi_birth"
+    ]
+   }
+  },
+  {
+   "query": "下周三适合搬家吗",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "huangli"
+    ],
+    "warn": true
+   }
+  },
+  {
+   "query": "紫微合盘",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "relative"
+    ]
+   }
+  },
+  {
+   "query": "紫微斗数合婚",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "relative"
+    ]
+   }
+  },
+  {
+   "query": "我和男朋友的八字合不合",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "relative"
+    ]
+   }
+  },
+  {
+   "query": "ziwei compatibility for me and my wife",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "relative"
+    ]
+   }
+  },
+  {
+   "query": "今年中秋是几号",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "nongli_time"
+    ]
+   }
+  },
+  {
+   "query": "除夕是哪天",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "nongli_time"
+    ]
+   }
+  },
+  {
+   "query": "春节还有几天",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "nongli_time"
+    ]
+   }
+  },
+  {
+   "query": "chinese new year's eve 2027 when",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "nongli_time"
+    ]
+   }
+  },
+  {
+   "query": "端午节搬家好吗",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "huangli"
+    ],
+    "warn": true
+   }
+  },
+  {
+   "query": "农历八月十五适合搬家吗",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "huangli"
+    ],
+    "warn": true
+   }
+  },
+  {
+   "query": "明天搬家好吗",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "huangli"
+    ],
+    "warn": true
+   }
+  },
+  {
+   "query": "我农历1990年四月廿一上午十点生，看八字",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "bazi_birth"
+    ]
+   }
+  },
+  {
+   "query": "史书里有没有荧惑守心的记录",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xuanshi"
+    ]
+   }
+  },
+  {
+   "query": "唐朝的日食记录",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xuanshi"
+    ]
+   }
+  },
+  {
+   "query": "晋书里的荧惑守心",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xuanshi"
+    ]
+   }
+  },
+  {
+   "query": "爱因斯坦的出生时间",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "astrodata"
+    ]
+   }
+  },
+  {
+   "query": "物理学家里有谁和我一样太阳金牛",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "astrodata"
+    ]
+   }
+  },
+  {
+   "query": "1960年代出生的女演员",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "astrodata"
+    ]
+   }
+  },
+  {
+   "query": "哪些名人和我同一天生日",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "astrodata"
+    ]
+   }
+  },
+  {
+   "query": "帮我求一支关帝灵签，问事业",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "抽到关帝第二十三签，什么意思",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "求籤問姻緣",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
+   }
+  },
+  {
+   "query": "张伟这个名字好不好",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "张子涵和张宇轩哪个名字好",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "姓李女宝宝起单名",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "xingming"
+    ]
+   }
+  },
+  {
+   "query": "我出生那年的五运六气",
+   "birth": true,
+   "expect": {
+    "tools": [
+     "dongya"
+    ]
+   }
+  },
+  {
+   "query": "2027年司天在泉",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "jieqi_year"
+    ]
+   }
+  },
+  {
+   "query": "fortune sticks about my job",
+   "birth": false,
+   "expect": {
+    "tools": [
+     "lingqian"
+    ]
    }
   }
  ]

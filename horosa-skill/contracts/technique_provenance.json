@@ -236,7 +236,7 @@
         "/chart"
       ],
       "export_technique": "dongya",
-      "notes": "藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年六段由 vendored 星阙前端 eastAsiaArts（horosa-core-js dongya）进程内算；[易卦星盘] 读 chart 服务 /chart 本命盘七政的黄经与宫位后同样在 JS 内合卦（取不到本命盘时该段只出推运一行并进 warnings）；整份快照由 vendored eastAsiaSnapshotLines 排版"
+      "notes": "藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气七段由 vendored 星阙前端 eastAsiaArts（horosa-core-js dongya）进程内算；[易卦星盘] 读 chart 服务 /chart 本命盘七政的黄经与宫位后同样在 JS 内合卦（取不到本命盘时该段只出推运一行并进 warnings）；整份快照由 vendored eastAsiaSnapshotLines 排版"
     },
     "draconic": {
       "compute_class": "python_chart_backend",
@@ -316,6 +316,15 @@
       ],
       "export_technique": "fendjing",
       "notes": "kentang 神数引擎挂在 Python chart 服务上，后端直出 snapshot（真身在 Result.snapshot）"
+    },
+    "fengshui": {
+      "compute_class": "headless_js",
+      "engines": [
+        "fengshui"
+      ],
+      "endpoints": [],
+      "export_technique": "fengshui",
+      "notes": "纯 headless JS，无后端引擎"
     },
     "firdaria": {
       "compute_class": "python_chart_backend",
@@ -580,6 +589,15 @@
       ],
       "endpoints": [],
       "export_technique": "lingqi",
+      "notes": "纯 headless JS，无后端引擎"
+    },
+    "lingqian": {
+      "compute_class": "headless_js",
+      "engines": [
+        "lingqian"
+      ],
+      "endpoints": [],
+      "export_technique": "lingqian",
       "notes": "纯 headless JS，无后端引擎"
     },
     "liureng_gods": {
@@ -1155,6 +1173,15 @@
         "/nongli/time"
       ],
       "export_technique": "xiaoliuren",
+      "notes": "纯 headless JS，无后端引擎"
+    },
+    "xingming": {
+      "compute_class": "headless_js",
+      "engines": [
+        "xingming"
+      ],
+      "endpoints": [],
+      "export_technique": "xingming",
       "notes": "纯 headless JS，无后端引擎"
     },
     "xuanshi": {

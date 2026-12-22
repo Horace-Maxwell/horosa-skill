@@ -72,6 +72,11 @@ def _degrade(fmt: str, *args: Any, note: str | None = None) -> str:
     return text
 
 
+def degrade_notes() -> tuple[str, ...]:
+    """这次调用到目前为止的降级说明（导出层据此分清「条件段没触发」与「算了但没算出来」）。"""
+    return tuple(_DEGRADE_NOTES.get() or ())
+
+
 # 一次调用最多同时等几件事：多为 node 子进程，再多只是互相抢核。
 PARALLEL_LIMIT = 4
 

@@ -527,3 +527,20 @@ def parse_harmonic(value: Any) -> Parsed:
         expected_zh=f"{HARMONIC_MIN}–{HARMONIC_MAX} 的整数（星阙缺省 9）", expected_en=f"a whole number {HARMONIC_MIN}–{HARMONIC_MAX} (Horosa default 9)",
         example=9,
     )
+
+
+# ───────────── 名人库筛选（上游 utils/astrodata/celebrityDb.js：SIGNS / normalizeSign / searchCelebrities 的 scope · sort）─────────────
+SIGN_CODES: dict[str, tuple[str, ...]] = {
+    "ari": ("白羊", "牡羊", "aries"), "tau": ("金牛", "taurus"), "gem": ("双子", "gemini"), "can": ("巨蟹", "cancer"), "leo": ("狮子", "leo"),
+    "vir": ("处女", "室女", "virgo"), "lib": ("天秤", "天平", "libra"), "sco": ("天蝎", "scorpio"), "sag": ("射手", "人马", "sagittarius"),
+    "cap": ("摩羯", "山羊", "capricorn"), "aqu": ("水瓶", "宝瓶", "aquarius"), "pis": ("双鱼", "pisces"),
+}
+SIGN_CODE_LABELS = {code: names[0] for code, names in SIGN_CODES.items()}
+_SIGN_CHOICES = {code: tuple(form for name in names for form in ((name, f"{name}座") if not name.isascii() else (name,))) for code, names in SIGN_CODES.items()}
+CELEBRITY_VOCABULARIES: dict[str, Vocabulary] = {
+    **{name: Vocabulary(name, _SIGN_CHOICES, labels=SIGN_CODE_LABELS) for name in ("sun", "moon", "asc")},
+    "personGender": Vocabulary("personGender", {"male": ("男", "男性", "1", "m"), "female": ("女", "女性", "0", "f")}, labels={"male": "男", "female": "女"}),
+    "scope": Vocabulary("scope", {"any": ("全部", "all"), "name": ("姓名", "名字"), "bio": ("简介", "biography")}, labels={"any": "姓名 / 出生地 / 简介都查（缺省）", "name": "只查姓名", "bio": "只查简介"}),
+    "sort": Vocabulary("sort", {"relevance": ("相关", "default"), "name": ("姓名",), "birth_asc": ("出生年升序",), "birth_desc": ("出生年降序",)},
+                       labels={"relevance": "姓名命中在前、有简介的在前（缺省）", "name": "按姓名", "birth_asc": "出生年从早到晚", "birth_desc": "出生年从晚到早"}),
+}

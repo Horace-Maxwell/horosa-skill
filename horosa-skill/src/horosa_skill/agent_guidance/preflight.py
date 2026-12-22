@@ -145,6 +145,8 @@ def _unanswered_defaults(defaults: list[dict[str, Any]], payload: dict[str, Any]
             return gate_questions._southern(payload)
         if field in ("after23NewDay", "lateZiHourUseNextDay"):
             return gate_questions.near_zi_hour(payload)
+        if field == "relative":
+            return gate_questions.wants_western(payload)
         return True
     return [item for item in defaults if not isinstance(item, dict)
             or (payload.get(str(item.get("field") or "")) in (None, "") and relevant(str(item.get("field") or "")))]

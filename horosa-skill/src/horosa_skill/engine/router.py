@@ -4,6 +4,22 @@ import re
 from dataclasses import dataclass, field
 
 from horosa_skill.engine import intents
+from horosa_skill.engine.fengshui_query import is_fengshui_query
+from horosa_skill.engine.folk_query import LOTS, NAMING, OTHER_SETS, WUYUN, WUYUN_PERSONAL, lots_in
+from horosa_skill.engine.lookup_question import asks_celebrity, asks_history
+from horosa_skill.engine.lunar_in_question import asks_which_day, is_birthday, names_lunar_day
+from horosa_skill.engine.named_in_question import (
+    ECLIPSE,
+    PLANET_RETURN,
+    RETROGRADE,
+    SHARED_WITH_FAMOUS,
+    TRANSIT,
+    VEDIC_TERMS,
+    asks_hexagram_meaning,
+    decks_in,
+)
+from horosa_skill.engine.pair_modes import WESTERN, modes_in
+from horosa_skill.engine.places_in_question import destinations_in
 from horosa_skill.engine.query_text import normalize_query
 from horosa_skill.engine.synonyms import display_name, synonym_scores
 from horosa_skill.errors import DispatchResolutionError, bilingual
@@ -133,25 +149,12 @@ def route(request: DispatchInput) -> RouteResult:
             f"{why_en}. Name another technique to use it instead.",
         ))
 
-    # 八字合婚：目录里没有「两份八字对合」的技法——明说，不要退到单人八字或西洋合盘假装做了。
-    if _contains_any(text, intents.BAZI_WORDS) and _contains_any(text, intents.MATCHING_WORDS):
-        _refuse_not_in_catalogue(
-            text,
-            what_zh="八字合婚（两份八字对合）", what_en="BaZi marriage matching (two BaZi charts compared)",
-            nearest=["bazi_birth", "relative"],
-            note_zh="可以分别给两个人各排一张八字（八字排盘 ×2）再对照，或改用西洋合盘（合盘）。",
-            note_en="Run a BaZi chart for each person and compare them, or use Western synastry (relative) instead.",
-        )
-    # 农历 → 公历：目录只有公历 → 农历（农历换算）和整月对照（万年历）。
-    if re.search(intents.LUNAR_TO_SOLAR_PATTERN, text):
-        _refuse_not_in_catalogue(
-            text,
-            what_zh="农历 → 公历换算（某个农历日是公历哪天）", what_en="lunar → Gregorian lookup (which Gregorian day a lunar date falls on)",
-            nearest=["calendar_month", "nongli_time"],
-            note_zh="可以用万年历（calendar_month）查那个月逐日的公历 / 农历对照，自己找到对应的那一天；农历换算只做公历 → 农历。",
-            note_en="Use the month calendar (calendar_month) for the month in question and find the day in its per-day "
-                    "Gregorian / lunar table; nongli_time only converts Gregorian → lunar.",
-        )
+    # 八字合婚 / 紫微合盘：合盘工具的 modes（engine/pair_modes.py；哪几门由 dispatch_plan 按问句填），不是单人盘。
+    if not is_zeri and _contains_any(text, intents.MATCHING_WORDS) and any(mode != WESTERN for mode in modes_in(text)):
+        return RouteResult(["relative"], warnings, "relationship")
+    # 「今年中秋是几号」「农历八月十五是哪天」：日子由 dispatch_plan 按农历月表换成公历，再交给农历换算（引擎自己算的农历可核对）。
+    if asks_which_day(text):
+        return RouteResult(["nongli_time"], warnings, "calendar")
 
     if _contains_any(text, ["紫微", "ziwei", "zi wei", "purple star", "斗数"]) and not is_zeri and not _contains_any(
         text, ["紫微规则", "斗数规则", "格局规则", "ziwei rules", "ziwei_rules", "策天", "飞星紫微", "cetian"]
@@ -189,7 +192,9 @@ def route(request: DispatchInput) -> RouteResult:
     if _contains_any(text, ["天星择日", "征象搜索", "tianxing"]):
         add("tianxing")
     # 七政择日动盘：单时刻十一曜山位/方位 + 日月食/方位搜索（与「窗口搜时刻」的 tianxing 两回事）。
-    if _contains_any(text, ["七政择日", "择日动盘", "择日双轮", "方位搜索", "日食", "月食", "二十四山方位", "qizhengelection"]):
+    if _contains_any(text, ["七政择日", "择日动盘", "择日双轮", "方位搜索", "二十四山方位", "qizhengelection"]) or (
+        ECLIPSE.search(text) and not _contains_any(text, ["占星地图", "astrocartography", "acg", "行星线"]) and not asks_history(text)
+    ):
         add("qizhengelection")
     # 生时校正：KP 法扫描候选出生时刻（与「出生时间不确定要不要校正」一类问法都指这里）。
     if _contains_any(text, ["生时校正", "出生时间校正", "校时", "rectify", "rectification", "不知道几点出生", "出生时间不准"]):
@@ -215,7 +220,10 @@ def route(request: DispatchInput) -> RouteResult:
     if _contains_any(text, ["宿占", "宿盘", "suzhan"]):
         add("suzhan")
     # 「易卦星盘 / i ching astrology」是东亚诸术的子术（七政合卦），不是起六爻：把它从文本里摘掉再判六爻词。
-    if _contains_any(_without(text, _DONGYA_ICHING_WORDS), ["六爻", "易卦", "sixyao", "guazhan", "liuyao", "liu yao", "i ching", "yi jing", "周易", "摇卦", "铜钱卦", "金钱卦"]):
+    # 点名了一个卦、问它的意思（「周易第五十九卦是什么意思」）是查卦义，不是起卦：只说「周易」不再点亮六爻。
+    asks_named_gua = asks_hexagram_meaning(raw_query) and not re.search(intents.CAST_GUA_PATTERN, text)
+    book_words = [] if asks_named_gua else ["易卦", "i ching", "yi jing", "周易"]
+    if _contains_any(_without(text, _DONGYA_ICHING_WORDS), ["六爻", "sixyao", "guazhan", "liuyao", "liu yao", "摇卦", "铜钱卦", "金钱卦", *book_words]):
         add("sixyao")
     if _contains_any(text, ["统摄法", "tongshefa"]):
         add("tongshefa")
@@ -223,6 +231,14 @@ def route(request: DispatchInput) -> RouteResult:
     # （皇极经世/一掌经/太玄经全在射程内）。互斥检查：本词不与任何既有分派词重叠。
     if _contains_any(text, ["灵棋", "lingqi"]):
         add("lingqi")
+    # 灵签：有四部签谱；点名观音 / 黄大仙 / 诸葛神数这些没有的，照「目录里没有」说明，不拿关帝签顶替。
+    if LOTS.search(text) and (not OTHER_SETS.search(text) or "set" in lots_in(text)):
+        add("lingqian")
+    if NAMING.search(text):
+        add("xingming")
+    # 坐向写法（坐北朝南 / 子山午向 / 大门朝东）与派名都算点名风水；「风水涣」是卦名，不算。
+    if is_fengshui_query(text):
+        add("fengshui")
     if _contains_any(text, ["参评数", "邵子", "金锁银匙", "canping"]) and not _contains_any(
         text, ["正传", "zhengchuan", "邵子神数", "邵子数", "shaozi"]
     ):
@@ -237,13 +253,17 @@ def route(request: DispatchInput) -> RouteResult:
         text, ["出生节气", "节气窗", "哪个节气出生", "哪个节气", "jieqi_birth", "jieqi birth"]
     ):
         add("jieqi_year")
-    if _contains_any(text, ["农历", "nongli", "阴历", "lunar date", "chinese calendar date", "chinese date"]):
+    # 五运六气：问某一年 → 节气年盘里的运气表（不要出生资料）；问自己出生那年 → 东亚诸术
+    if WUYUN.search(text):
+        add("dongya" if WUYUN_PERSONAL.search(text) else "jieqi_year")
+    # 「农历八月十五适合搬家吗」「我农历四月廿一生，看八字」：农历只是日子的写法，不是要换算。
+    if _contains_any(text, ["农历", "nongli", "阴历", "lunar date", "chinese calendar date", "chinese date"]) and not (names_lunar_day(text) or is_birthday(text)):
         add("nongli_time")
     # 梅花易数：目录里的「梅花易数」是按卦名查梅易断语（gua_meiyi），不是起卦；载荷规划缺卦名时会明说并指向六爻。
     if _contains_any(text, ["梅花易数", "梅花易", "梅易", "梅花", "meiyi", "meihua", "mei hua"]):
         add("gua_meiyi")
     # 卦义查询：只在「问卦的意思」时；「起一卦 / 卜一卦」是起卦，不是查卦辞（v0.49 前会落到 gua_desc 或西洋卜卦）。
-    elif (_contains_any(_without(text, _DONGYA_ICHING_WORDS), ["卦"]) or re.search(r"\b(gua|hexagram)\b", _without(text, _DONGYA_ICHING_WORDS))) and _contains_any(
+    elif asks_named_gua and "sixyao" not in selected or (_contains_any(_without(text, _DONGYA_ICHING_WORDS), ["卦"]) or re.search(r"\b(gua|hexagram)\b", _without(text, _DONGYA_ICHING_WORDS))) and _contains_any(
         text, ["卦义", "卦辞", "爻辞", "卦象", "什么意思", "含义", "意思", "解释", "meaning", "what does"]
     ) and not re.search(intents.CAST_GUA_PATTERN, text):
         add("gua_desc")
@@ -273,7 +293,7 @@ def route(request: DispatchInput) -> RouteResult:
         add("givenyear")
     if _contains_any(text, ["zodiacal release", "zr"]):
         add("zr")
-    if _contains_any(text, ["印度", "india", "vedic", "jyotish", "kundli", "吠陀"]) and not is_zeri and not _contains_any(
+    if (_contains_any(text, ["印度", "india", "vedic", "jyotish", "kundli", "吠陀"]) or VEDIC_TERMS.search(text)) and not is_zeri and not _contains_any(
         text, ["恒星推运", "印度推运", "vedicprog", "vedic progression", "sidereal progression", "生时校正", "rectif", "校时"]
     ):
         add("india_chart")
@@ -394,8 +414,10 @@ def route(request: DispatchInput) -> RouteResult:
         add("zhufang")
     if _contains_any(text, ["占星地图", "astrocartography", "astro-cartography", "行星线", "acg"]):
         add("acg")
-    if _contains_any(text, ["名人星盘", "名人库", "名人出生", "celebrity", "astrodata", "famous birth"]):
+    if _contains_any(text, ["名人星盘", "名人库", "名人出生", "celebrity", "astrodata", "famous birth"]) or SHARED_WITH_FAMOUS.search(text):
         add("astrodata")
+    if asks_history(text):
+        add("xuanshi")
     if _contains_any(text, ["巴比伦", "babylon"]):
         add("babylon")
     if _contains_any(text, ["十二分盘", "dwadasamsa", "dwad", "chart12"]):
@@ -414,11 +436,11 @@ def route(request: DispatchInput) -> RouteResult:
         add("keypoints")
     if _contains_any(text, ["月相推运", "次限月相", "lunation phase", "lunationphase", "progressed lunation"]):
         add("lunationphase")
-    if _contains_any(text, ["多重回归", "行星回归", "土星回归", "木星回归", "saturn return", "jupiter return", "extrareturns", "月交返照"]):
+    if _contains_any(text, ["多重回归", "行星回归", "extrareturns", "月交返照"]) or PLANET_RETURN.search(text):
         add("extrareturns")
     if _contains_any(text, ["地占", "geomancy", "geomantic"]):
         add("geomancy")
-    if _contains_any(text, ["塔罗", "tarot", "牌阵"]):
+    if _contains_any(text, ["塔罗", "tarot", "牌阵", "生命牌", "灵魂牌", "birth card", "soul card"]) or decks_in(text):
         add("tarot")
     if _contains_any(text, ["通书", "通胜", "董公", "tongshu"]) and not _contains_any(text, ["通书择日", "黄历择"]):
         add("tongshu")
@@ -438,7 +460,21 @@ def route(request: DispatchInput) -> RouteResult:
     # 明说本命盘的说法：只在没有更具体的技法命中时兜底（避免「紫微星盘」双点）。
     if not selected and _contains_any(text, ["natal chart", "birth chart", "本命盘", "西洋星盘", "本命星盘", "western astrology", "占星盘"]):
         add("chart")
+    # 「哪些行运触发我的本命盘」：本命盘是被触发的一方，要的是星历里的行运表。
+    if selected == ["chart"] and TRANSIT.search(text) and _contains_any(text, ["触发", "触动", "to my natal", "to my chart", "to my birth chart"]):
+        selected[:] = ["ephemeris"]
+    # 「爱因斯坦的出生时间」：没点名别的技法才算查名人（「八字反查出生时间」「藏历生日」不是）。
+    if not selected and asks_celebrity(text):
+        add("astrodata")
+    # 逆行 / 换座 / 行运是星历里的事件；和别的技法一起出现时是在说那个技法里的内容，不另起星历。
+    if not selected and not is_zeri and (RETROGRADE.search(text) or TRANSIT.search(text)):
+        add("ephemeris")
     if selected:
+        absent = intents.missing_technique(text)
+        if absent is not None:
+            _words, zh, en, *_rest = absent
+            warnings.append(bilingual(f"目录里没有{zh}，这一项没有做；其余照点名的技法起。",
+                                      f"The catalogue has no {en}, so that part was not done; the other named techniques were run."))
         if "bezzafigure" in selected and not _contains_any(text, _BEZZA_WORDS):
             disclose("bezzafigure", "推运图", "a directed-figure question")
         return RouteResult(selected, warnings)
@@ -456,6 +492,10 @@ def _route_by_intent(request: DispatchInput, text: str, raw_query: str, warnings
         ))
         return RouteResult([tool], warnings, intent_key)
 
+    absent = intents.missing_technique(text)
+    if absent is not None:
+        _words, zh, en, nearest, note_zh, note_en = absent
+        _refuse_not_in_catalogue(text, what_zh=zh, what_en=en, nearest=list(nearest), note_zh=note_zh, note_en=note_en)
     category = intents.out_of_scope_category(text, raw_query)
     if category is not None:
         key, zh, en = category
@@ -497,6 +537,8 @@ def _route_by_intent(request: DispatchInput, text: str, raw_query: str, warnings
                 "pick, name a date-selection method.",
             ))
         return result
+    if intents.RELOCATING.matches(text) or (intents.SUITS_ME.search(text) and destinations_in(raw_query)):
+        _refuse_choice(intents.RELOCATING, text)
     if intents.DATE_SELECTION.matches(text):
         _refuse_choice(intents.DATE_SELECTION, text)
     if _contains_any(text, intents.LIFE_TIMING_STRONG):
@@ -605,6 +647,9 @@ _CANDIDATE_POOL: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("sixyao", ("六爻", "卦", "起卦", "周易")),
     ("tarot", ("塔罗", "tarot", "牌")),
     ("lingqi", ("灵棋", "灵棋经", "lingqi")),
+    ("lingqian", ("灵签", "签诗", "签文", "fortune stick")),
+    ("xingming", ("姓名学", "五格", "起名", "测名", "name analysis")),
+    ("fengshui", ("风水", "阳宅", "坐向", "朝向", "feng shui")),
     ("horary", ("卜卦占星", "horary", "问事")),
     ("election", ("择日", "择吉", "election")),
     ("tianxing", ("天星择日", "征象搜索", "tianxing")),
@@ -619,7 +664,7 @@ _CANDIDATE_POOL: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("acg", ("地图", "acg", "迁移", "行星线")),
     ("relative", ("合盘", "关系", "synastry", "配对")),
     ("yizhangjing", ("一掌经", "掌经")),
-    ("dongya", ("藏历", "藏占", "算命学", "九星气学", "洛书", "易卦星盘", "zurkhai")),
+    ("dongya", ("藏历", "藏占", "算命学", "九星气学", "洛书", "五运六气", "易卦星盘", "zurkhai")),
     ("zhufang", ("玛雅", "月亮历", "人类图", "灵名", "human design")),
     ("taiyi", ("太乙", "taiyi")),
 )

@@ -795,6 +795,18 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         "next_action": "retry_same_call_after_delay",
     },
     "transport.connection_error": {"kind": "transport"},
+    # 后端答了话（HTTP 4xx / 5xx），不是「没起来」：以前照「暂时不可达、稍候重试」说，模型原样重试还是同一个错。
+    "transport.http_error": {
+        "kind": "transport",
+        "prompt_to_user": bilingual(
+            "本地后端在运行，但这一次没能算出来。多半与传进去的某个值有关：先核对日期、时间、地点和改过的设置，去掉不必要的设置再试；"
+            f"都没问题仍失败，请执行 `{DOCTOR_CMD}`。",
+            "The local backend is running but could not compute this request, usually because of one of the values sent: check the date, time, "
+            f"place and any changed setting, drop optional settings and try again; if it still fails run `{DOCTOR_CMD}`.",
+        ),
+        "retry": "repeating the same values normally gives the same error; change or drop a value first",
+        "next_action": "check_input_then_doctor",
+    },
     "report.run_not_found": {
         "kind": "input",
         "prompt_to_user": bilingual(

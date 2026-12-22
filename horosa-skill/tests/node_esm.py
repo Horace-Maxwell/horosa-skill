@@ -11,7 +11,8 @@ import re
 import subprocess
 from pathlib import Path, PurePath
 
-_ABS_MODULE_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\/]).*\.(?:m?js)$")
+_ABS_PATH = re.compile(r"^(?:/|[A-Za-z]:[\\/])")
+_ABS_MODULE_PATH = re.compile(_ABS_PATH.pattern + r".*\.(?:m?js)$")
 # Windows 命令行总长上限 32 767 字符；整盘 JSON 塞进 argv 只在 windows-smoke 报 WinError 206（v0.46.0 实红过），本机全绿。
 # 在所有平台上提前拦：大载荷写临时文件、只传路径。
 ARGV_CHAR_LIMIT = 24_000
@@ -24,12 +25,14 @@ def module_url(path: PurePath | str) -> str:
 
 def esm_argv(script: str, *args: PurePath | str) -> list[str]:
     argv = ["node", "--input-type=module", "-e", script]
-    for arg in args:
+    for index, arg in enumerate(args, start=1):
         if isinstance(arg, PurePath):
             argv.append(module_url(arg))
             continue
         text = f"{arg}"
-        if _ABS_MODULE_PATH.match(text):
+        # 目录也一样：`import(process.argv[1] + '/src/x.js')` 拼出来还是盘符路径（v0.58.0 首推 windows-smoke 红）
+        imported = _ABS_PATH.match(text) and re.search(rf"import\(\s*process\.argv\[{index}\]", script)
+        if imported or _ABS_MODULE_PATH.match(text):
             raise ValueError(f"pass module paths as Path objects, not strings ({text!r}): Windows ESM needs file:// URLs")
         argv.append(text)
     total = sum(len(part) for part in argv)

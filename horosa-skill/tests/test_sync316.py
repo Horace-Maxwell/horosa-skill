@@ -397,7 +397,7 @@ def test_xuanshi_events_forward_the_multi_value_filters(tmp_path) -> None:
     svc.run_tool("xuanshi", {"action": "events", "dynasties": ["唐", "宋"], "techniques": ["占星"], "histories": ["新唐书"],
                              "agent_confirmed_settings": True}, save_result=False)
     body = [p for e, p in client.calls if e == "/xuanshi/events"][-1]
-    assert (body["dynasties"], body["techniques"], body["histories"]) == (["唐", "宋"], ["占星"], ["新唐书"])
+    assert (body["dynasties"], body["techniques"], body["histories"]) == (["唐", "宋"], ["占星"], ["新唐書"])   # 史书名库里存繁体
 
 
 @requires_node

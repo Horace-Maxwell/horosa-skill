@@ -49,9 +49,9 @@ def test_whitelist_and_packs_on_disk_are_the_same_set() -> None:
 
 def test_unlisted_manual_detector_only_forgives_explicit_exclusions() -> None:
     """上游每一册手册要么收割、要么明文排除；第三种状态（默默漏掉）是生成器的 FAIL 条件。"""
-    present = ["ZeriHelpDoc.js", "FengshuiHelpDoc.js", "HelpDocTwoLevel.js", "helpDocStyle.js", "BrandNewHelpDoc.js"]
+    present = ["ZeriHelpDoc.js", "FengshuiHelpDoc.js", "DianjiHelpDoc.js", "HelpDocTwoLevel.js", "helpDocStyle.js", "BrandNewHelpDoc.js"]
     assert gen.unlisted_helpdocs(present) == ["BrandNewHelpDoc"]
-    assert "FengshuiHelpDoc" in gen.EXCLUDED_HELPDOCS and "headless" in gen.EXCLUDED_HELPDOCS["FengshuiHelpDoc"]
+    assert "FengshuiHelpDoc" in gen.HELPDOC_DOMAINS and "DianjiHelpDoc" in gen.EXCLUDED_HELPDOCS
     assert not set(gen.EXCLUDED_HELPDOCS) & set(gen.HELPDOC_DOMAINS), "一册手册不能既收割又排除"
 
 

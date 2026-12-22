@@ -164,6 +164,13 @@ def test_node_esm_helper_turns_module_paths_into_file_urls_and_rejects_bare_stri
     for bad in ("/Users/x/vendor/GuaZhanMain.js", "D:\\a\\horosa-skill\\x.js", "C:/a/b.mjs"):
         with pytest.raises(ValueError):
             node_esm.esm_argv("import(process.argv[1])", bad)
+    # 目录拼进 import 同样会炸（v0.58.0 首推 windows-smoke 红）；只当数据读的目录 / 文件照常放行。
+    joined = "import(process.argv[2] + '/src/x.js')"
+    for bad in ("/Users/x/horosa-core-js", "D:\\a\\horosa-core-js"):
+        with pytest.raises(ValueError):
+            node_esm.esm_argv(joined, "plain", bad)
+        assert node_esm.esm_argv(joined, bad, "plain")[4:] == [bad, "plain"]
+    assert node_esm.esm_argv(joined, "plain", tmp_path)[5] == tmp_path.resolve().as_uri()
 
 
 

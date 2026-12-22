@@ -12,7 +12,10 @@ wrong place. The mildest symptom is a silently-skipped removal; the worst is a *
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "revendor_core_js.py"
 _spec = importlib.util.spec_from_file_location("revendor_core_js", _SCRIPT)
@@ -40,7 +43,7 @@ def test_second_orphaned_named_import_is_also_dropped() -> None:
         "const K = 1;\nexport function real(){ return K; }\n"
     )
     out, _ = rv._drop_orphaned_imports(src)
-    assert "kentangCache" not in out, "2nd orphaned import survived — ERR_MODULE_NOT_FOUND at load"
+    assert "kentangCache" not in out, "2nd orphaned import survived — ERR_rvNOT_FOUND at load"
     assert "export function real" in out
 
 
@@ -154,7 +157,7 @@ def test_imported_locals_covers_every_import_form() -> None:
 
 
 def test_dynamic_relative_imports_get_the_js_suffix_too() -> None:
-    """`import('./tianjiDoctrine')` loads under a bundler but not under native Node ESM (ERR_MODULE_NOT_FOUND);
+    """`import('./tianjiDoctrine')` loads under a bundler but not under native Node ESM (ERR_rvNOT_FOUND);
     it is lazy, so loadcheck stays green and only the first call explodes."""
     src = "export function load(){ return import('./tianjiDoctrine').then((m)=>m); }\n"
     out, notes = rv.transform(src)
@@ -257,3 +260,145 @@ def test_relocated_import_specifiers_use_forward_slashes() -> None:
     out, notes = rv._relocate_imports("import { civilWallMs } from './civilCalendar.js';\n", target)
     assert out == "import { civilWallMs } from '../utils/civilCalendar.js';\n", (out, notes)
     assert notes == ["relocated ./civilCalendar.js → ../utils/civilCalendar.js"]
+
+
+_SCHOOL_MODULE = """import { XQClamp } from '../../xq-ui';
+import React from 'react';
+import Disk from '../charts/Disk';
+import { calc } from '../calc';
+
+export const defaults = { yun: 9 };
+
+export function compute(p) { return calc(p); }
+
+export function Params({ p }) {
+\treturn <XQClamp>{p.yun}</XQClamp>;
+}
+
+function Chart({ result }) {
+\tif (!result) {
+\t\treturn null;
+\t}
+\treturn <Disk items={result.items} />;
+}
+
+export function snapshotLines(r) {
+\treturn [`${r.yun}运`];
+}
+
+export default { defaults, compute, Params, Chart, snapshotLines };
+"""
+
+
+def test_drop_functions_removes_named_renderers_and_keeps_what_follows_them() -> None:
+    """v0.58.0-dev 风水流派模块：纯函数 snapshotLines 排在 React 渲染函数后面，truncate_before 会把它一起砍掉。
+
+    负向对照：同一份输入用 truncate_before 剪，snapshotLines 就没了。"""
+    out, notes = rv._drop_functions(_SCHOOL_MODULE, ["Params", "Chart"])
+    out, _ = rv.transform(out)
+    assert "export function snapshotLines(r)" in out and "export function compute(p)" in out
+    assert "React" not in out and "Disk" not in out and "XQClamp" not in out, out
+    assert "export default { defaults, compute, snapshotLines };" in out
+    assert "import { calc } from '../calc.js';" in out
+    assert not [n for n in notes if n.startswith("⚠")]
+    cut, _ = rv.apply_deviations(_SCHOOL_MODULE, [{"kind": "truncate_before", "anchor": "^export function Params"}])
+    assert "function snapshotLines" not in cut
+
+
+def test_drop_functions_reports_a_name_it_cannot_find() -> None:
+    out, notes = rv._drop_functions(_SCHOOL_MODULE, ["Params", "Panel"])
+    assert [n for n in notes if n.startswith("⚠")] == ["⚠ drop_functions 命中 0 次（需恰好 1 次）: Panel"]
+    assert "function Chart" in out and "function Params" not in out
+
+
+def _relocation_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, dict], on_disk: list[str]) -> Path:
+    root = tmp_path / "vendor"
+    root.mkdir()
+    for rel in on_disk:
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text("export const x = 1;\n", encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"files": files}), encoding="utf-8")
+    monkeypatch.setattr(rv, "VENDOR_ROOT", root)
+    monkeypatch.setattr(rv, "MANIFEST", manifest)
+    return root
+
+
+def test_relocation_never_rewires_to_a_namesake_while_the_sibling_is_still_unwritten(tmp_path, monkeypatch) -> None:
+    """v0.58.0-dev：同一批新文件逐个落盘，`fengshui/huasha.js` 先写、`fengshui/xuankong.js` 还没写，
+    旧逻辑把 `./xuankong.js` 改接到黄历的 `tongshu/xuankong.js`（加载得了、算的是别的东西），重跑一次又变回来。"""
+    root = _relocation_tree(tmp_path, monkeypatch, {
+        "fengshui/huasha.js": {"mode": "verbatim", "upstream": "components/fengshui/huasha.js"},
+        "fengshui/xuankong.js": {"mode": "verbatim", "upstream": "components/fengshui/xuankong.js"},
+        "tongshu/xuankong.js": {"mode": "verbatim", "upstream": "components/calendar/tongshu/xuankong.js"},
+    }, on_disk=["tongshu/xuankong.js"])
+    source = "import { xuankong } from './xuankong.js';\n"
+    out, notes = rv._relocate_imports(source, root / "fengshui/huasha.js", "components/fengshui/huasha.js")
+    assert (out, notes) == (source, [])
+
+
+def test_relocation_prefers_the_manifest_upstream_path_over_the_basename(tmp_path, monkeypatch) -> None:
+    root = _relocation_tree(tmp_path, monkeypatch, {
+        "divination/zeri/types.js": {"mode": "verbatim", "upstream": "divination/zeri/types.js"},
+        "fengshui/xuankong.js": {"mode": "verbatim", "upstream": "components/fengshui/xuankong.js"},
+        "tongshu/xuankong.js": {"mode": "verbatim", "upstream": "components/calendar/tongshu/xuankong.js"},
+    }, on_disk=["tongshu/xuankong.js", "fengshui/xuankong.js"])
+    source = "import { a } from '../../components/calendar/tongshu/xuankong.js';\n"
+    out, _ = rv._relocate_imports(source, root / "divination/zeri/types.js", "divination/zeri/types.js")
+    assert out == "import { a } from '../../tongshu/xuankong.js';\n"
+    # 不知道上游路径时两个同名候选仍然报出来，不猜
+    _, notes = rv._relocate_imports(source, root / "divination/zeri/types.js")
+    assert notes and notes[0].startswith("⚠ UNRESOLVED")
+
+
+# ── ahead_ref：只先接 pin 之后某个公开提交里的几个文件 ──
+
+def _two_commit_upstream(tmp_path: Path) -> tuple[Path, str, str]:
+    """一份 pin → ahead 两个提交的上游：x.js 在 ahead 里改过。返回 (src 根, pin, ahead)，检出停在 pin。"""
+    import subprocess
+
+    repo = tmp_path / "up"
+    (repo / "src").mkdir(parents=True)
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", *args],
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    git("init", "-q")
+    commits = []
+    for body in ("export const v = 1;\n", "export const v = 2;\n"):
+        (repo / "src" / "x.js").write_text(body, encoding="utf-8", newline="\n")
+        git("add", "-A")
+        git("commit", "-qm", body)
+        commits.append(git("rev-parse", "HEAD"))
+    git("checkout", "-q", commits[0])
+    return repo / "src", commits[0], commits[1]
+
+
+def test_an_ahead_ref_entry_is_checked_against_its_own_commit(tmp_path, monkeypatch) -> None:
+    """负向对照（实跑过）：_upstream_text 忽略 ahead_ref → 读到 pin 的旧文件，本例红；ahead_ref_problem 恒 None → 过期那一条红。"""
+    import subprocess
+
+    src, pin, ahead = _two_commit_upstream(tmp_path)
+    vendor = tmp_path / "vendor"
+    vendor.mkdir()
+    (vendor / "x.js").write_text("export const v = 2;\n", encoding="utf-8", newline="\n")
+    entry = {"upstream": "x.js", "mode": "verbatim", "ahead_ref": ahead}
+    monkeypatch.setattr(rv, "VENDOR_ROOT", vendor)
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": entry})
+    assert rv.manifest_drift(src) == []
+    # 不写 ahead_ref 就是跟 pin：旧文件，报漂移
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": {"upstream": "x.js", "mode": "verbatim"}})
+    assert rv.manifest_drift(src) == ["x.js"]
+    # 检出里没有那个提交：说清要取哪个，不当成一致
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": {**entry, "ahead_ref": "f" * 40}})
+    assert "lacks ahead_ref" in rv.manifest_drift(src)[0]
+    # pin 前移到包含它：提醒删掉这个键
+    subprocess.run(["git", "-C", str(src), "checkout", "-q", ahead], check=True)
+    monkeypatch.setattr(rv, "load_manifest", lambda: {"x.js": entry})
+    assert "drop the key" in rv.manifest_drift(src)[0]
+
+
+def test_ci_fetches_the_ahead_refs_next_to_the_pin() -> None:
+    ci = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert 'entry["ahead_ref"]' in ci and "fetch -q --depth 1 origin" in ci

@@ -6,7 +6,9 @@ import {
 } from './eastAsiaArts.js';
 import { parseGeoDegrees } from '../bazi/baziLunarLocal.js';
 import { parseZoneHours } from '../utils/beijingTimeShift.js';
+import { wuyunAt, wuyunYear, beijingJdOf, LIUQI, YUN_STEP_NAMES, QI_STEP_NAMES } from './wuyunLiuqi.js';
 import { definePageSettings } from '../utils/pageSettingsStore.js';
+import { datePartOf } from '../bazi/dateStrSafe.js';
 import { normBinaryGender } from '../utils/kinAstroFieldsSync.js';
 import { resolveGeoZone } from '../utils/timezone.js';
 import { geoNameFieldPatch } from '../utils/geoName.js';
@@ -57,11 +59,12 @@ export function eastAsiaParamsFromFields(fields){
 
 // label 是右栏页签上的短名(六个页签在 1440 宽窗口的右栏也要一排放下,不收进「…」);full 是全名(悬停提示)
 export const EAST_ASIA_TABS = [
-	{ key: 'tibetan', label: '藏历藏占', full: '藏历藏占' },
+	{ key: 'tibetan', label: '藏历', full: '藏历藏占' },
 	{ key: 'zurkhai', label: '蒙古', full: '蒙古 Zurkhai' },
 	{ key: 'sanmei', label: '算命学', full: '算命学' },
 	{ key: 'ninestar', label: '九星', full: '九星气学' },
 	{ key: 'loshu', label: '洛书', full: '洛书流年' },
+	{ key: 'wuyun', label: '运气', full: '五运六气' },
 	{ key: 'iching', label: '易卦', full: '易卦星盘' },
 ];
 
@@ -79,7 +82,7 @@ export const EAST_ASIA_PAGE_SETTINGS = definePageSettings('horosa.dongya.setting
 	ichingMerge: { label: '易卦星盘·星卦合入(地平上下 / 恒合上卦 / 恒合下卦)', def: 'horizon', oneOf: ['horizon', 'upper', 'lower'] },
 });
 
-const SECTION_TITLES = ['藏历', '藏占', '蒙古 Zurkhai', '算命学', '九星气学', '洛书流年', '易卦星盘'];
+const SECTION_TITLES = ['藏历', '藏占', '蒙古 Zurkhai', '算命学', '九星气学', '洛书流年', '五运六气', '易卦星盘'];
 export const EAST_ASIA_SNAPSHOT_SECTIONS = SECTION_TITLES;
 
 function planetCn(id){
@@ -130,6 +133,17 @@ export function buildEastAsiaModel(params, chartObj, settings, nowMs){
 	const planets = chartPlanets(chartObj);
 	const iching = planets.length ? ichingRows(planets, opts.ichingMerge) : [];
 	const todayJd = (Number(nowMs) || Date.now()) / 86400000 + 2440587.5;
+	// 五运六气:出生时刻所在的运气年(大寒换年)与运步气步;流年按公历年整表,「今天」落在其中就标当下所在步
+	// 流年没手填时取「今天所在的运气年」:元旦到大寒这二十来天,今天还在上一个运气年里
+	const birthBj = beijingJdOf(p.date, p.time, p.zone);
+	const nowBj = todayJd + 8 / 24;
+	const nowWy = userYear ? null : wuyunAt(nowBj, civilNow, p.zone);
+	const wuyunFlowYear = userYear || (nowWy ? nowWy.year : civilNow);
+	const wuyun = {
+		birth: wuyunAt(birthBj, facts.civil.year, p.zone),
+		flow: wuyunYear(wuyunFlowYear, p.zone, nowBj),
+		flowYear: wuyunFlowYear,
+	};
 	return {
 		facts,
 		male,
@@ -151,10 +165,47 @@ export function buildEastAsiaModel(params, chartObj, settings, nowMs){
 		ninestar: nineStarKi(facts),
 		loshu: Array.from({ length: 9 }, (_, i)=>loshuTransit(facts.civil.year, civilFlowYear + i)),
 		iching: { rows: iching, merge: opts.ichingMerge || 'horizon', progression: ichingProgression(todayJd - jdUt) },
+		wuyun,
 	};
 }
 
 const mewaText = (v)=>`${v}${MEWA_COLOR[v] || ''}`;
+
+// 五运六气一年的概要(中运 / 司天在泉 / 运气格 / 同化 / 平气)—— 页面右栏与快照同一句
+export function wuyunYearSummary(info){
+	if(!info){ return ''; }
+	const tags = [];
+	if(info.tonghua.length){ tags.push(`同化:${info.tonghua.join('、')}`); }
+	tags.push(info.pingqi ? `平气(${info.pingqi})` : `非平气`);
+	return `中运 ${info.zhongyun.label}(${info.zhongyun.text});司天 ${LIUQI[info.sitian].full} · 在泉 ${LIUQI[info.zaiquan].full};运气 ${info.yunqi.label};${tags.join(';')}`;
+}
+
+function wuyunLines(w){
+	const out = [];
+	const b = w && w.birth;
+	if(!b){
+		out.push('出生时刻不在节气表覆盖范围内(公元 1 年大寒至 9999 年大寒),五运六气未排。');
+	}else{
+		const info = b.info;
+		out.push(`出生运气年:${b.gz} 年(${b.timeline.start.at} 大寒起);${wuyunYearSummary(info)}`);
+		out.push(`主运:${info.zhuyun.map((s, i)=>`${YUN_STEP_NAMES[i]} ${s.label}`).join(' · ')}`);
+		out.push(`客运:${info.keyun.map((s, i)=>`${YUN_STEP_NAMES[i]} ${s.label}`).join(' · ')}`);
+		out.push(`六气(主 / 客 · 客主加临):${info.zhuqi.map((z, i)=>`${QI_STEP_NAMES[i]}(${datePartOf(b.timeline.qi[i].at)} 起)主 ${LIUQI[z].full} / 客 ${LIUQI[info.keqi[i]].full} · ${info.jialin[i].label}`).join(';')}`);
+		if(b.yunIndex >= 0 && b.qiIndex >= 0){
+			out.push(`出生落在:${YUN_STEP_NAMES[b.yunIndex]}(主运 ${info.zhuyun[b.yunIndex].label} / 客运 ${info.keyun[b.yunIndex].label})· ${QI_STEP_NAMES[b.qiIndex]}(主气 ${LIUQI[info.zhuqi[b.qiIndex]].full} / 客气 ${LIUQI[info.keqi[b.qiIndex]].full},${info.jialin[b.qiIndex].label})`);
+		}
+	}
+	const f = w && w.flow;
+	if(f){
+		out.push(`流年 ${f.year} 年运气(${f.gz},${f.timeline.start.at} 大寒起至 ${f.timeline.end.at}):${wuyunYearSummary(f.info)}`);
+		if(f.qiIndex >= 0 && f.yunIndex >= 0){
+			out.push(`今日所在:${YUN_STEP_NAMES[f.yunIndex]}(客运 ${f.info.keyun[f.yunIndex].label})· ${QI_STEP_NAMES[f.qiIndex]}(客气 ${LIUQI[f.info.keqi[f.qiIndex]].full},${f.info.jialin[f.qiIndex].label})`);
+		}
+	}else if(w && w.flowYear){
+		out.push(`流年 ${w.flowYear} 年运气不在节气表覆盖范围内(公元 1 年大寒至 9999 年大寒),未排。`);
+	}
+	return out;
+}
 const parkhaText = (pk)=>(pk ? `${pk.gua}(${pk.tib},${pk.dir},${pk.element})` : '—');
 const MERGE_CN = { horizon: '地平上合上卦、地平下合下卦', upper: '恒合上卦', lower: '恒合下卦' };
 
@@ -197,6 +248,8 @@ export function eastAsiaSnapshotLines(model){
 		out.push(`${ls.year} 年(${ls.age} 岁):中宫 ${ls.center},当年数 ${ls.active};${ls.cells.map((c)=>`${c.label} ${c.value}${c.active ? '★' : ''}`).join(' ')}`);
 		out.push(`其后八年当年数:${model.loshu.slice(1).map((r)=>`${r.year} ${r.active}`).join('、')}`);
 	}
+	out.push('[五运六气]');
+	wuyunLines(model.wuyun).forEach((l)=>out.push(l));
 	out.push('[易卦星盘]');
 	const ic = model.iching;
 	if(ic.rows.length){

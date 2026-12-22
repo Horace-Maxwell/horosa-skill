@@ -100,6 +100,7 @@ back (with the full `tr1-…` record) to reopen the same cast, no local memory n
 | --- | --- | --- | --- |
 | `sixyao` | `castMethod` yarrow (or coins) | `time`, `lines`, `gua_code` | `lines` |
 | `lingqi` | `seedMode` random | `time_seed` | `seed` or `counts` |
+| `lingqian` | `seedMode` random | `time_seed` | `set` + `jiao` + `seed`, or `set` + `no` |
 | `tarot` | `seedMode` random (1344-byte record) | `birth`, manual `seed` | `seed` |
 | `geomancy` | `seedMode` random (192-byte record; dice/coins/sand/tablets same source) | `time_seed`, `seed`, `castNumbers` | `seed` |
 | `jingjue` / `taixuan` | random (32-byte record) | `options.seedMode` `time_seed`, `options.seed` | `options.seed` |

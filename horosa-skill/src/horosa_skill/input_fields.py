@@ -582,6 +582,8 @@ def _checked_date(value: Any, year: int, month: int, day: int) -> str:
 # ── 农历日期（审计 F02 / F07 / 待决项 2：直接收农历，按 lunar-javascript 换算；表外年份照旧拒）──
 _CN_DIGITS = {"〇": 0, "零": 0, "○": 0, "一": 1, "二": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
 _LUNAR_PREFIX_RE = re.compile(r"^(?:农历|農曆|阴历|陰曆|旧历|舊曆|lunar)\s*[:：]?\s*", re.IGNORECASE)
+# 「1990年农历四月廿一」：年写在「农历」前面，和「农历1990年四月廿一」是一回事。
+_LUNAR_MARK_AFTER_YEAR = re.compile(r"^(?P<year>(?:-?\d{1,4}|[〇零○一二三四五六七八九]{4})\s*年)\s*的?\s*(?P<mark>农历|農曆|阴历|陰曆|旧历|舊曆)\s*")
 _LUNAR_MONTH_WORDS = {"正": 1, "冬": 11, "腊": 12, "臘": 12, "元": 1}
 _FESTIVALS = {"春节": (1, 1), "春節": (1, 1), "元宵": (1, 15), "上元": (1, 15), "龙抬头": (2, 2), "龍抬頭": (2, 2), "端午": (5, 5),
               "七夕": (7, 7), "中元": (7, 15), "中秋": (8, 15), "重阳": (9, 9), "重陽": (9, 9), "腊八": (12, 8), "臘八": (12, 8),
@@ -590,21 +592,23 @@ _LUNAR_TEXT_RE = re.compile(
     r"^(?:(?P<year>-?\d{1,4}|[〇零○一二三四五六七八九]{4})\s*年)?\s*"
     r"(?:(?P<festival>春节|春節|元宵|上元|龙抬头|龍抬頭|端午|七夕|中元|中秋|重阳|重陽|腊八|臘八|除夕)(?:节|節)?"
     r"|(?P<leap>闰|閏)?(?P<month>正|冬|腊|臘|元|十[一二]?|[一二三四五六七八九]|\d{1,2})\s*月\s*"
-    r"(?P<day>初[一二三四五六七八九十]|十[一二三四五六七八九]?|二十|廿[一二三四五六七八九]|三十|卅|[一二三四五六七八九]|\d{1,2})\s*[日号號]?)$"
+    r"(?P<day>初[一二三四五六七八九十]|二?十[一二三四五六七八九]?|廿[一二三四五六七八九]?|三十|卅|[一二三四五六七八九]|\d{1,2})\s*[日号號]?)$"
 )
 _LUNAR_ISO_RE = re.compile(r"^(?P<year>-?\d{1,4})[-/.](?P<leap>闰|閏|L|l)?(?P<month>\d{1,2})[-/.](?P<day>\d{1,2})$")
 
 
-def _cn_lunar_number(text: str) -> int:
+def lunar_number(text: str) -> int:
     """农历月日的中文数字（初九、十五、廿三、卅）。与上面钟点用的 _cn_number 分开命名——同名时这一个会把那一个顶掉，「二十三点」曾因此 KeyError。"""
     if text.isdigit():
         return int(text)
     if text in ("十",):
         return 10
     if text.startswith("初"):
-        return _cn_lunar_number(text[1:]) if text[1:] != "十" else 10
-    if text in ("二十",):
+        return lunar_number(text[1:]) if text[1:] != "十" else 10
+    if text in ("二十", "廿"):
         return 20
+    if text.startswith("二十"):   # 「四月二十一」与「四月廿一」是同一天；以前前一种写法被拒
+        return 20 + _CN_DIGITS[text[2]]
     if text in ("三十", "卅"):
         return 30
     if text.startswith("廿"):
@@ -621,8 +625,9 @@ def _cn_year(text: str) -> int:
 def _lunar_parts(raw: str, *, forced: bool) -> tuple[int | None, int, int, bool | None, str] | None:
     """认得出农历写法 → (年, 月, 日, 闰?, 原文)；不是农历返回 None。forced = 结构化地说了「这是农历」（calendar: lunar 等）。"""
     text = clean_text(raw)
-    marked = bool(_LUNAR_PREFIX_RE.match(text))
-    body = _LUNAR_PREFIX_RE.sub("", text).strip()
+    fronted = _LUNAR_MARK_AFTER_YEAR.sub(lambda m: m.group("mark") + m.group("year"), text)
+    marked = bool(_LUNAR_PREFIX_RE.match(fronted))
+    body = _LUNAR_PREFIX_RE.sub("", fronted).strip()
     iso = _LUNAR_ISO_RE.match(body)
     if iso and (marked or forced):
         leap = True if iso.group("leap") else None
@@ -638,8 +643,8 @@ def _lunar_parts(raw: str, *, forced: bool) -> tuple[int | None, int, int, bool 
         month, day = _FESTIVALS[match.group("festival")]
         return year, month, day, False, text
     month_text, day_text = match.group("month"), match.group("day")
-    month = _LUNAR_MONTH_WORDS.get(month_text) or _cn_lunar_number(month_text)
-    day = _cn_lunar_number(day_text)
+    month = _LUNAR_MONTH_WORDS.get(month_text) or lunar_number(month_text)
+    day = lunar_number(day_text)
     chinese_numerals = not month_text.isdigit() or not day_text.isdigit()
     if not (marked or forced or chinese_numerals or match.group("leap")):
         return None  # 「1990年5月3日」——阿拉伯数字月日不带农历标记 = 公历，交给下面的公历规则

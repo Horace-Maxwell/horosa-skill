@@ -596,6 +596,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "pan 键为后端原始动盘数据（十一曜/宫位系/28宿界/日月出没）；快照 [择日动盘] 每行 = "
             "星：黄道地支度 | 山分度±地平 | 方位/高度 | 顺逆。升殿失垣列依赖 /qizheng/moira——开源栈"
             "无此路由（排除台账），故不产。eclipses/hits 为搜索行表，附 [日月食搜索]/[方位搜索] 段。"
+            "问「下一次日食 / 某年有几次月食」：action=eclipses + kind=solar/lunar，date 填从哪天搜起（不必问用事和地点）；时刻是全球食甚，不代表当地可见。"
             "方位搜索行自带实测 azimuth 列——上游粗扫在与目标差 180° 的对冲方位也会报行（±180 回绕），"
             "取用时以 azimuth 列为准。"
             "紫炁与天海冥不在默认十一曜内，需经 extraBodies 透传（照上游从流年盘取黄经）。"
@@ -805,9 +806,9 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     # 命 · 其他两个「一工具多子术」（上游 v3.14.0）。每段一个子术；只要其中几段用通用的 response_sections（段名或序号）。
     "dongya": _policy(
         intent=(
-            "东亚诸术：一次出七段，每段一个子术——[藏历]（浦派时轮历：出生藏历日 / 年五行生肖 / 胜生周）、[藏占]（流年八卦 Parkha · "
+            "东亚诸术：一次出八段，每段一个子术——[藏历]（浦派时轮历：出生藏历日 / 年五行生肖 / 胜生周）、[藏占]（流年八卦 Parkha · "
             "九宫 Mewa · 魂命煞）、[蒙古 Zurkhai]（年支月支相位）、[算命学]（三柱 / 藏干 / 天中杀）、[九星气学]（本命星 / 月命星 / 日命星）、"
-            "[洛书流年]、[易卦星盘]（七政度卦 / 座卦 / 宫卦与合卦，另出易卦推运）。前六段只读出生资料、本机算；易卦星盘另读本命盘七政的黄经与宫位。"
+            "[洛书流年]、[五运六气]（出生那一运气年与所在运步气步、流年的中运 / 司天在泉；大寒换年）、[易卦星盘]（七政度卦 / 座卦 / 宫卦与合卦，另出易卦推运）。前七段只读出生资料、本机算；易卦星盘另读本命盘七政的黄经与宫位。"
             "\n只要其中几段：response_sections=[\"藏历\", \"九星气学\"]（段名或序号）。问藏历 / 九星气学 / 算命学 / 易卦星盘中的任何一个都用本工具。"
             "\n干支历按直接时间、0 点换日、年按立春月按节（技法定义，不随 timeAlg / 日界设置）；藏历民用日从当地平太阳时 5 点起算（随经度变）。"
             "流年缺省 = 今年（藏占按藏历年、洛书 / 天中杀按盘时区的公历年），易卦推运的环位按今天算——同一张盘隔天 / 隔年再排，这几行会变。"
@@ -869,13 +870,13 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "pointOrb", "value": 2.0, "meaning": "落点命中容许度（上游缺省）"},
         ],
         output_contract=(
-            "问「某城市对我如何」时传 clickLat/clickLon（十进制，西经为负）→ [落点分析] 段给该地"
+            "问「某城市对我如何」时传 clickPlace（城市名，自动换成坐标）或 clickLat/clickLon（十进制，西经为负）→ [落点分析] 段给该地"
             "命中线（临角的星+距离）/重置四角/敏感点（宿命点/东升点/共升点/极地上升/映点）。"
             "传 eventKind（日月食/朔望/四至入境）→ [事件时刻] 段给 UTC 时刻（CCG 事件线用）。"
             "传 eclipse=prenatal/postnatal（可配 eclipseFilter=central）→ [占星地图] 加「◆ 日食路径」（出生前 / 后最近一次日食的"
             "食甚时刻、地点、食分、食带宽、中心线起止）；传 climes=klimata/parallels（可配 climesObliquity）→ 加「◆ 七气候带 / 托勒密纬圈」。"
             "两层缺省都关。上游 v3.16.0 另有两块：showLots=true →「◆ 阿拉伯点线」（福点 / 精神点 / 古典点 / lotsCustom 自定义点的中天 / 天底经线）；"
-            "showTreasure=true（须 clickLat/clickLon 落点）→「◆ 寻宝图评分」（离线 8° 内行星线的透明加权分）。缺省都关。"
+            "showTreasure=true（须 clickPlace 或 clickLat/clickLon 落点）→「◆ 寻宝图评分」（离线 8° 内行星线的透明加权分）。缺省都关。"
         ),
     ),
     "xuanshi": _policy(
@@ -888,6 +889,11 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "action", "value": "search", "meaning": "缺省走全文检索"},
             {"field": "limit", "value": 30, "meaning": "默认返回前 30 条"},
         ],
+        output_contract=(
+            "q 是短词（人名 / 天象 / 术数名），不是整句话：整句恒为 0 条。查某朝某类天象用 action=celestial：omen（日食 / 月食 / 彗孛 / 流星 / 客星 / 五星 / 月犯 / 云气）"
+            "+ dynasty（天象按单个朝代：西汉、东汉、西晋、唐、北宋…）或 history（晋书、宋史…，简繁都认）或 year_from / year_to（公元前为负），可再加 q（如 荧惑守心）。"
+            "查玄学事件用 action=events：dynasty 是大段（先秦两汉、东汉、三国、两晋、南北朝、隋、唐、五代、宋、辽金、元、明）+ technique / q。"
+        ),
     ),
     "bazi_inverse": _policy(
         intent="八字反查：四柱干支 → 候选公历出生时刻（逐年回推）。纯反查，无结果敏感设置。",
@@ -902,14 +908,21 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         ],
     ),
     "astrodata": _policy(
-        intent="名人星盘数据库（离线只读检索）：FTS 全文/分类/Rodden 评级过滤，单人详情含可直接排盘的出生数据。",
-        required_context=["query 或 personTitle"],
+        intent="名人星盘数据库（离线只读检索，5.9 万人）：按姓名 / 简介（职业等）/ 太阳·月亮·上升星座 / 性别 / 出生年 / 生日 / 出生地 / Rodden 评级筛选；"
+        "单人详情含可直接排盘的出生数据、生平事件与人际关系。",
+        required_context=["query、personTitle 或任一筛选条件"],
         ask_if_missing=[
             {"field": "query", "question": "要检索哪位名人或哪个关键词？（库内条目以英文为主）"},
         ],
         safe_defaults=[
             {"field": "limit", "value": 20, "meaning": "默认返回前 20 条"},
         ],
+        output_contract=(
+            "筛选可以叠加：sun / moon / asc（星座中英文都认；asc 只查有出生时刻的）、personGender（male / female）、birthYear 或 birthYearFrom / birthYearTo、"
+            "category（库里的分类只有几种：「生日:5月15日」「出生地:巴黎」「1947年出生」「太阳 5° 双鱼座」）、categories（多个分类取交集）、rodden、hasTimeOnly。"
+            "职业不是分类：写进 query 并传 scope=bio（只查简介），如 query=物理学家。scope=name 只查姓名。sort：relevance（缺省）/ name / birth_asc / birth_desc。"
+            "给用户看人时带上 Rodden 评级；要排这个人的盘，用 personTitle 取详情里的「排盘入参」。"
+        ),
     ),
     "suzhan": _policy(
         intent="宿占/宿盘（人事十二宫缺省按八字公式起盘，读 Java /chart 农历时支；ASC 档不需要）。",
@@ -1041,6 +1054,69 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "deck", "value": "rws", "meaning": "默认韦特-史密斯牌（RWS 78 张）"},
         ],
         do_not_assume=["起卦时刻（随盘记录，须真实）", "所问内容", "不要替用户编种子：要重开同一副牌只能用上次回传的 seed"],
+    ),
+    "lingqian": _policy(
+        intent=(
+            "灵签 / 求签 lingqian：缺省由软件以系统随机源摇签、掷筊确认（不得圣筊就放回重求），落一支签，出签题、签诗、解签（圣意 / 东坡解 / 碧仙注 / 解曰 / 释义）、"
+            "分类断、典故。四部签谱：guandi 关帝灵签（100 签，注解最全，缺省）、jiangdong 江东王灵签（100）、hongen 洪恩真君灵签（53，只有签诗）、"
+            "zhusheng 注生堂灵签（64，专问生育，只有签诗）。用户在庙里已求得签：传 no（签号）+ set，只查签文、不再摇签。观音、黄大仙、妈祖等签谱没有，不要拿关帝签号去顶替。"
+        ),
+        required_context=["所问 question（求签先说事）", "签谱 set", "已求得签时的签号 no"],
+        ask_if_missing=[
+            {"field": "question / no", "question": "想求什么事？（心里默念一件具体的事；已经在庙里求到签，就告诉我是哪家的第几签）"},
+            {"field": "set", "question": "用哪一部签谱？", "options": ["关帝灵签 guandi（默认）", "江东王灵签 jiangdong", "洪恩真君灵签 hongen", "注生堂灵签 zhusheng（只问生育）"]},
+        ],
+        safe_defaults=[
+            {"field": "set", "value": "guandi", "meaning": "关帝灵签"},
+            {"field": "jiao", "value": "one", "meaning": "掷得一次圣筊即算数；three = 连三圣筊，none = 不掷"},
+            {"field": "category", "value": "general", "meaning": "通用；问类只决定 [分类断] 里先列哪一条"},
+        ],
+        do_not_assume=["所问之事", "签号（只有用户报出来的才填 no）", "不要替用户编 seed：重看同一签用上次回传的 seed"],
+        output_contract="七段恒出：起盘信息 / 求签 / 签题 / 签诗 / 解签 / 分类断 / 典故；签文是繁体原书文字，讲解时照原文引、再用白话说。原书没有的部分段内会写明。",
+    ),
+    "xingming": _policy(
+        intent=(
+            "姓名学 xingming（熊崎健翁五格剖象法）：按康熙字典笔画（简体先换繁体）算天 / 人 / 地 / 外 / 总五格、八十一数理、三才，逐句注原书页码。"
+            "三种用法：看一个名字（name + gender）；几个候选名并排（name + candidates）；还没定名、只给姓（surname + pickLen 1/2），列出四格全吉的笔画组合与每个笔画的常用字。"
+            "只算笔画数理，不看字义读音、不结合八字喜用；只收中文姓名。"
+        ),
+        required_context=["中文姓名（含姓），或起名时的姓 + 名几个字", "性别"],
+        ask_if_missing=[
+            {"field": "name / surname + pickLen", "question": "要看哪个名字？请给中文姓名（含姓）。还没定名、想起名就告诉我姓什么、名要一个字还是两个字。"},
+            {"field": "gender", "question": "是男孩 / 男士，还是女孩 / 女士？（有几个「头领数」原书判男命吉、女命大凶）", "options": ["男", "女", "未定（按男命判，并提醒哪几格会变）"]},
+        ],
+        safe_defaults=[
+            {"field": "surnameMode", "value": "auto", "meaning": "自动认《百家姓》复姓；single = 一律按单姓"},
+            {"field": "detail", "value": "brief", "meaning": "简要；full = 逐格附吉凶依据与特别数"},
+            {"field": "pickSancai", "value": "any", "meaning": "起名只要求四格全吉；noXiong = 三才也不落凶"},
+        ],
+        do_not_assume=["姓名用字（同音字不能代填）", "性别", "一简对多繁的字按哪个繁体数（正文 [提醒] 会列出来，请用户确认后用 trad 指定）"],
+        output_contract="[姓名与笔画] [五格] [八十一数理] [三才] [提醒]；给了 candidates 加 [候选比较]，给了 pickLen 加 [起名参考]。同一个名字各派说法不同，这里只是熊崎一派。",
+    ),
+    "fengshui": _policy(
+        intent=(
+            "风水理气（看房子 / 店铺 / 坟墓的坐向）：给坐向或向首罗盘度数 + 建成（入住）年，按所选流派起盘。18 派：玄空飞星、八宅、三合水法、"
+            "金锁玉关、乾坤国宝、紫白飞星、辅星水法、净阴净阳、玄空大卦、形势峦头、择日选择、玄空六法、命理派、综合罗经、大玄空、水龙平洋、"
+            "改造化煞、阳宅判断；可一次多派。各派互不相同是常态，分开讲、不要平均。形势类（形势峦头 / 水龙 / 化煞 / 阳宅判断）只评用户亲口描述的"
+            "现场。在户型图上点位标注的那半边（纳气盘 / 八卦阳宅）要在星阙桌面版做。"
+        ),
+        required_context=["坐向或向首度数", "建成 / 入住年（玄空各派）", "流派"],
+        ask_if_missing=[
+            {"field": "facing", "question": "房子坐向是什么？最好报大门 / 阳台向外的罗盘度数（0–360），或二十四山（如坐子向午）；只知道朝南朝东也可以先起。"},
+            {"field": "builtYear", "question": "房子哪一年建成或入住（大修过按大修年）？玄空各派按这一年定元运。实在不知道可以只看八宅。"},
+            {"field": "school", "question": "想看哪一派？可多选。", "options": ["八宅 + 玄空飞星（默认）", "三合水法", "金锁玉关", "紫白飞星（流年 / 流月）", "综合罗经", "其它（18 派全表见说明）"]},
+        ],
+        safe_defaults=[
+            {"field": "school", "value": ["bazhai", "xuankong"], "meaning": "八宅 + 玄空飞星（最常用的两派）；给了命主生年和性别再加命理派（以命配宅）"},
+            {"field": "year", "value": None, "meaning": "流年缺省 = 今年（立春换年）；给 targetDate 就按那一天"},
+            {"field": "options.xkDeep.school", "value": "shen", "meaning": "玄空门派沈氏（无锡）；另有 wuchang 无常 / zhongzhou 中州 / guangdong 广东"},
+            {"field": "options.jian", "value": False, "meaning": "下卦盘；向首偏离山心属兼向时会提示，要替卦盘传 options.jian=true"},
+        ],
+        do_not_assume=["坐向（不要拿「一般都朝南」代填）", "建成年", "命主性别", "现场形势（水口、砂水、煞、门灶床位）"],
+        output_contract=(
+            "一派一段【风水·<派名>】，前面【起盘信息】写明坐向 / 元运 / 流年 / 命主的来历。只给八方时按该方正中一山起，warnings 会提醒量度数；"
+            "参数对结果没有影响、或这一派不读，也在 warnings 里说明。"
+        ),
     ),
     "lingqi": _policy(
         intent=(
@@ -1239,12 +1315,12 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "draconic": ASTRO_CHART_POLICY,
     "relocation": _policy(
         intent="重置盘(relocation)：保留出生时刻，按新居住地重算十二宫与上升/中天（行星黄经不变）。",
-        required_context=COMMON_BIRTH_FIELDS + ["relocLat", "relocLon"],
+        required_context=COMMON_BIRTH_FIELDS + ["relocPlace（城市名；或 relocLat + relocLon）"],
         ask_if_missing=[
             {"field": "date/time/place", "question": "请提供出生日期、时间和出生地点（城市即可）。"},
             {
-                "field": "relocLat/relocLon",
-                "question": "重置到哪个地点？（迁居/旅居地的经纬度，如伦敦 51n30 / 0w07）",
+                "field": "relocPlace / relocLat + relocLon",
+                "question": "重置到哪个城市？（说城市名就行，如 伦敦；也可给经纬度 relocLat / relocLon，如 51n30 / 0w07）",
             },
         ],
         output_contract=["起盘信息", "宫位宫头", "星与虚点", "相位"],
@@ -1460,9 +1536,9 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         ask_if_missing=[
             {"field": "year", "question": "要生成哪一年的节气盘？"},
             {"field": "location", "question": "地点/经纬度用哪里？"},
-            {"field": "jieqis", "question": "要全部节气还是指定节气？", "options": ["全部", "指定节气"]},
+            {"field": "jieqis", "question": "要哪几个节气的盘？", "options": ["春分 / 夏至 / 秋分 / 冬至（默认）", "指定节气", "不要盘，只要二十四节气时刻表"]},
         ],
-        safe_defaults=[{"field": "jieqis", "value": None, "meaning": "all configured/default jieqis"}],
+        safe_defaults=[{"field": "jieqis", "value": ["春分", "夏至", "秋分", "冬至"], "meaning": "四张分至盘；只要交节时刻表就传 seedOnly=true"}],
     ),
     "nongli_time": _policy(
         intent="农历/干支时间。",
@@ -1539,7 +1615,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）",
         "taijiPalace": "活盘太极点（配 huoPan=1）：宫名如 官禄 / 财帛，以该宫为新命宫逆布十二人事宫名（星曜不动）",
         "taiSuiRelatives": "「午:母:female 子」或 [{branch,role,sex}]（配 taiSuiRuGua=1）",
-        "period": "{daxian:[宫序0–11], liunian:[公历年], liuyue:[1–12], liuri:[1–31], liushi:[0–11]} → [运限] 段",
+        "period": "公历日期 {from:'2027-03-01', to:'2027-03-07'} 或 {liuri:['2027-03-15']}（自动换成农历的年月日）；也可按序号 {daxian:[宫序0–11], daxianOrd:[第几限1–12], liunian:[公历年], liuyue:[农历月1–12], liuri:[农历日1–30], liushi:[0–11]} → [运限] 段",
         "规则": "任一传本开关非缺省（亮度/命主/流月/流年四化/小限/叠层开关除外）即本地 ZiweiCalc 重排盘并重算格局（同星阙）；旧入参 schools{…} 仍收，平铺键优先",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
@@ -1561,7 +1637,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "timeAlg": "0 真太阳时（缺省）| 1 直接时间 | 3 平太阳时（2 春分定卯时上游未实现，报错）",
         "byLon": "true → 整盘走 Java /bazi/*（本地引擎不实现；五行力量等本地派生段随之不出）",
         "adjustJieqi": "节气按纬度调整：0 不调整（缺省）| 1 以南北纬 35° 为准每度平移 2 天（纬度 23.5°–66.5° 之间才动），年柱、月柱、起运随之；[起盘信息] 写实际平移天数",
-        "period": "{liunian:[公历年], liuyue:[1–12], liuri:[公历日], liushi:[0–11]} → [多运限·指定时段]",
+        "period": "公历日期 {from:'2027-03-01', to:'2027-03-07'} 或 {liuri:['2027-03-15']}（自动换成节气月）；也可按序号 {liunian:[公历年], liuyue:[节气月1–12], liuri:[公历几号], liushi:[0–11]} → [多运限·指定时段]",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
     "suzhan": {
@@ -1574,6 +1650,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
     "jieqi_year": {
+        "wuyun": "true = 加 [五运六气]：那一年（大寒换年）的中运、司天在泉、五步运、六步气与客主加临；只看它就同时传 seedOnly=true。问自己出生那年的运气用东亚诸术 dongya",
         "doubingSu28": "0–8（缺省 0；同 suzhan）",
         "siderealAyanamsa": "zodiacal=1 时生效：逐节气 /chart 重排分至盘（Python /jieqi/year 不读此键）",
         "after23NewDay": "不适用：[二十四节气] 四柱由 Java 以 after23NewDay=false 硬编码起算（上游同）",
@@ -1608,10 +1685,16 @@ for _tool, _keys in _MINGLI_OPTIONS_KEYS.items():
 
 # 星阙 v3.15.0 新挂载设置里 skill 以隐藏键接上的（不进 tools/list，键表只在这里）。与已有 options_keys 合并，不覆盖。
 _V315_OPTIONS_KEYS: dict[str, dict[str, str]] = {
+    "ephemeris": {
+        "planets": "入座 / 留逆 / 行运只列这些星（列表；缺省十颗全列）：Sun 太阳 | Moon 月亮 | Mercury 水星 | Venus 金星 | Mars 火星 | Jupiter 木星 | "
+                   "Saturn 土星 | Uranus 天王星 | Neptune 海王星 | Pluto 冥王星。每张表最多 60 行：超过一个月的区间建议去掉 Moon",
+        "transitPlanets": "只给「行运触发本命」另定星体（同一词表；缺省同 planets）。看一整年时给 Mars 到 Pluto 六颗，全年都能列完",
+    },
     "extrareturns": {
         "erBodies": "返照星体（列表；缺省土星 / 木星 / 月交三体）：Saturn 土星 | Jupiter 木星 | Node 月交 | Sun 太阳 | Moon 月亮 | "
                     "Mercury 水星 | Venus 金星 | Mars 火星 | Uranus 天王星 | Neptune 海王星 | Pluto 冥王星；按此表顺序出，认不出报错",
-        "erCount": "每体取前几回：1 | 2 | 3 | 4 | 5（缺省）| 6 | 8 | 10 | 12",
+        "erCount": "每体取前几回（从出生数起）：1 | 2 | 3 | 4 | 5（缺省）| 6 | 8 | 10 | 12",
+        "erAfter": "YYYY-MM-DD：另列从这一天起两年内的回归时刻（问「下一次金星 / 太阳 / 火星回归」时给今天的日期），加 [指定日期后的回归] 段",
     },
     "election": {
         "scanMode": "择优扫描（用户问「今天几点最好 / 这两周哪天好」时给）：hours = date 当日 6–22 点逐时 | days = 从 date 起 14 日的同一 time；"
@@ -1662,7 +1745,41 @@ _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
         "options.meaningSystem": "manual/waite/degrees", "options.reversalMode": "stored/blocked/internal/opposite/reduced/excess/delayed/projection/misuse/negation/breakthrough/re_words/retreat",
         "options.timingMethod": "suit_unit/major_number/major_zodiac/decan_full/ace_hunt", "options.timingUnit": "天/周/月",
         "options.<其余>": "showCorrespondences/sig/suitElementSwap/ookTable/reversalGen/crossingUpright/quintMode/showBottomCard/edVersion/astroModern/majorsOverlay/showCutCard/includeBlank/courtElementSystem/courtZodiacSystem（引擎 resolveSettings 键集；值不被接受即报错）",
+        "birth": "生命牌 / 流年牌用的出生日期：1990-05-15，或 {year, month, day, refYear 哪一年的流年牌} → [生命牌] 段；不给就没有这一段",
         "seed": "显式种子；缺省 = name|date|time|lat|lon（上游「生辰」种子）",
+    },
+    "lingqian": {
+        "category": "general 通用 / career 功名 / wealth 求财 / marriage 婚姻 / child 六甲 / health 疾病 / lawsuit 官司 / travel 出行 / lost 失物 / home 家宅 / farm 农牧 / fortune 时运",
+        "seedMode": "random 真随机（缺省）/ time_seed 按求签时刻派生（要给 date + time；同一分钟同签）",
+        "show": "{shengyi, dongpo, bixian, jieyue, shiyi, zhanyan, fenlei, gushi: true/false}：解签各段显示开关，缺省全开",
+    },
+    "xingming": {
+        "surnameLength": "1 / 2：手动指定姓几个字",
+        "trad": "{\"g:叶\": \"葉\"}：指定按哪个繁体数笔画；s: 是姓里的字，g: 是名里的字",
+        "strokes": "{\"g:某\": 12}：查不到笔画或原书另有数法时手填（1–99）",
+        "pickFrom": "只从这些字里挑（一串汉字）；缺省是国标一级常用字",
+        "pickSancai": "any / noXiong", "surnameMode": "auto / single", "detail": "brief / full",
+    },
+    "fengshui": {
+        "options": "单选一派时直接写该派的键；一次多派时按派分开写：{\"xuankong\": {…}, \"bazhai\": {…}}。方位写八方 / 卦名 / 宫号都行，山写二十四山。坐向、元运、流年、命主走顶层字段，这里不用重复",
+        "options（xuankong 玄空飞星）": "jian 替卦盘 true/false · tiVariant 替星诀 shen/youbi/bengong（只在 jian=true 时有用）· xkDeep{school 门派 shen 沈氏/wuchang 无常/zhongzhou 中州/guangdong 广东 · jianBoundary 兼向度界 3/4.5/6 · wuHuangSplit 五黄运 xiagua/liangyuan · yinYangZhai yang/yin · shousha 八方实况 {方位: shan 山/shui 水/kong 空/gao 高}（给了才判收山出煞）}",
+        "options（bazhai 八宅）": "zhaiMode 按 zhai 宅卦 / ming 命卦 · bazhaiDeep{doorGua 门 · mainGua 主 · stoveGua 灶（八卦名）· zhaiType jing 静/dong 动/bian 变/hua 化 · faMai 发脉 zuoshan/menshang/sanyuan · lunMing 论不论命卦 true/false}",
+        "options（sanhe 三合水法）": "shuiKou 水口（必填：辛戌乾癸丑艮乙辰巽丁未坤）· waterFlow leftToRight/rightToLeft · sands {八方: sand/water/flat} · sanheDeep{boshaVariant 拨砂 shuangshan/zuo/laigong · xiangFaType 立向取法（正生向 / 正旺向 …）· zuoDeg 坐山度数 · laiLong 来龙山}",
+        "options（jinsuo 金锁玉关）": "sectors {八方: sand 高/water 低/flat 平}（与 jsShans 至少给一样）· jsShans {二十四山: sand/water/flat} · jsXings {二十四山: 形态名}",
+        "options（qiankun 乾坤国宝）": "waters {xianTian 先天位/houTian 后天位/anJie 案劫/tianJie 天劫/diXing 地刑/bin 宾/ke 客/fu 辅卦/zhengQiao 正窍: come 来/go 去}",
+        "options（zibai 紫白飞星）": "zbDate{hour 钟点 0–23}：要时盘才给，须同时给 targetDate；年 / 月 / 日盘由 year、month、targetDate 定",
+        "options（fuxing 辅星水法）": "fx{qiFrom 起辅弼 xiang/zuo/shuikou · benGua 缺省取向卦} · fxWaters {八方: come/go}",
+        "options（jingyin 净阴净阳）": "jy{long 来龙山 · water 水山（两项必填）· xiang 缺省取坐向}",
+        "options（dagua 玄空大卦）": "dg{lower/upper 向首六十四卦的下 / 上卦（没有精确度数时用）· yunScheme 卦运 struct/input · xiangYun/zuoYun 自报卦运 1–9（yunScheme=input）· longLower/longUpper 来龙卦 · chouYao 抽爻 1–6}",
+        "options（xingshi 形势峦头）": "xs{longSheng 生龙 true/false（缺省 true）· longStar 龙星九星 · boHuan 剥换 · guoXiaGood 过峡束气 · xueType 窝穴/钳穴/乳穴/突穴 · dingXue 定穴法 · zhengXue [证穴] · daoZhang 倒杖 · shaYouQing 砂有情 true/false · guiSha [贵砂] · xiongSha [凶砂] · shuiCheng 金城/水城/木城/火城/土城 · laiShuiKai 天门开 · quShuiGuan 地户闭 · xiangChaoJi 向朝迎吉 · xiangChongSha 向冲煞}（至少一项）",
+        "options（zeri 择日选择）": "zr{yongShi 用事 dongtu 动土/xingqiang 行墙/anmen 安门/zuozao 作灶/ruzhai 入宅/yixi 移徙/xiuzheng 修整/fangshui 放水/kaishan 开山/potu 破土/anzang 安葬/libei 立碑/qizan 启攒/jimu 祭墓 · hourGanZhi 时柱 · laiLong 来龙山 · zibaiA/zibaiB 紫白两星 1–9 · chongFuStar/chongFuGong 重复星与宫 · dongCombo 动处凶组合（21 / 51 / 57 / 79 …）}；日期给 targetDate",
+        "options（liufa 玄空六法）": "无：坐向 + 元运即可",
+        "options（mingli 命理派）": "无：坐向 + ownerBirth + ownerGender",
+        "options（luopan 综合罗经）": "lp{panType sanhe 三合盘/sanyuan 三元盘/zonghe 综合盘 · layers 要读的层 · jianShan 兼山 · jianDeg 兼出度数 0–15 · jianSchool xuankong/sanhe · trueDeg 地图量的真方位角 + city 城市（换算磁方位）· decSource book/wmm · 定向：isDanyuan 单元住宅 · hasWater 前有真水 · hasMingtang 前有明堂 · mingtangDominant · fourSidesSimilar 四面相当 · innerOuterMatch 内外一致 · outerStrong 外局强（均 true/false）}；最好给 degree",
+        "options（daxuankong 大玄空）": "wuYunHalf 五运 first/second · zhaiType yang/yin · envs {八方: man 满实/kong 空/lai 来水/qu 去水}",
+        "options（shuilong 水龙平洋）": "dixing 山区/丘陵/平冈/平原/水乡 · pingGangJianShui 平冈见水 true/false · ji 大干龙/小干龙/大枝龙/小支流 · xuanwu rao 绕/ge 割 · chanRao 缠护重数 · jiZi [眷恋廻环交锁织结] · xiongZi [穿牵割射反直斜冲] · xueXing 节苞珠乳窝钳 · geKey zuoshui 坐水/xielong 挟龙/xiangshui 向水 · xidao 漏道/息道/开洋/胎息 · huanbao 环抱面数 · zhuanzhe 转折数 · xiuchi 秀龙/痴龙 · houKong 穴后空 true/false · zhaoshen 照神 · jiGe / xiongGe 吉凶格键 · wuxing 金水土木火（至少一项）",
+        "options（huasha 改造化煞）": "zhaiType yang/yin · env {八方: jing 静/dong 动/eshan 恶山恶水} · xingSha [{key: qiang 枪煞/tianqian 天斩/fangong 反弓/jianshe 剪刀 …, gong: 方位}] · lingXingUse zao 灶/wei 厕/chu 储藏 · lingXingShangShan 令星上山 true/false · lishiGong 力士 / duTianGong 都天 / anJianGong 暗建 所在方位 · zuoShanForRike 日课所论坐山（缺省取坐向）",
+        "options（zhaiduan 阳宅判断）": "isCity 城市 true/false · waiJu {八方: shan 山/shui 水} · qiaoGong 桥 / 路口方位 · neiJu {menhu 门/wofang 卧/chufang 厨/keting 厅/yuce 厕: 方位} · xiongGe [外形凶格键] · neiXiong {内形凶格键: [条目序号]}",
     },
     "geomancy": {
         "options.housePlacement": "图形入宫：sequential/angular/golden_dawn",

@@ -1,6 +1,6 @@
 {
   "_comment": "Router corpus ratchet (v0.36.0 B2): natural-language queries (zh + en) → the technique tool(s) horosa_dispatch must pick, verified by scripts/verify_router_corpus.py. `min_pass` may only go up; refresh with --update-baseline after improving the router. Expected values are what a user would mean, not what the router happens to do.",
-  "min_pass": 151,
+  "min_pass": 188,
   "cases": [
     {
       "query": "帮我起一个奇门遁甲盘看出行",
@@ -276,6 +276,18 @@
       "query": "灵棋经掷棋问事",
       "expect": [
         "lingqi"
+      ]
+    },
+    {
+      "query": "我家坐子向午，看看风水",
+      "expect": [
+        "fengshui"
+      ]
+    },
+    {
+      "query": "feng shui flying stars for a house facing south",
+      "expect": [
+        "fengshui"
       ]
     },
     {
@@ -906,6 +918,216 @@
       "query": "对数时标看人生节点",
       "expect": [
         "timelords"
+      ]
+    },
+    {
+      "query": "用雷诺曼看看感情",
+      "expect": [
+        "tarot"
+      ]
+    },
+    {
+      "query": "Lenormand reading about my job",
+      "expect": [
+        "tarot"
+      ]
+    },
+    {
+      "query": "playing card reading for love",
+      "expect": [
+        "tarot"
+      ]
+    },
+    {
+      "query": "马赛塔罗抽三张",
+      "expect": [
+        "tarot"
+      ]
+    },
+    {
+      "query": "风水涣是什么意思",
+      "expect": [
+        "gua_desc"
+      ]
+    },
+    {
+      "query": "hexagram 59 meaning",
+      "expect": [
+        "gua_desc"
+      ]
+    },
+    {
+      "query": "第五十九卦怎么解",
+      "expect": [
+        "gua_desc"
+      ]
+    },
+    {
+      "query": "am I manglik",
+      "expect": [
+        "india_chart"
+      ]
+    },
+    {
+      "query": "Sade Sati 什么时候开始",
+      "expect": [
+        "india_chart"
+      ]
+    },
+    {
+      "query": "my mahadasha periods",
+      "expect": [
+        "india_chart"
+      ]
+    },
+    {
+      "query": "水星什么时候逆行",
+      "expect": [
+        "ephemeris"
+      ]
+    },
+    {
+      "query": "Mercury retrograde dates 2027",
+      "expect": [
+        "ephemeris"
+      ]
+    },
+    {
+      "query": "下个月有哪些行运触发我的本命盘",
+      "expect": [
+        "ephemeris"
+      ]
+    },
+    {
+      "query": "金星回归是哪天",
+      "expect": [
+        "extrareturns"
+      ]
+    },
+    {
+      "query": "Jupiter return date",
+      "expect": [
+        "extrareturns"
+      ]
+    },
+    {
+      "query": "史书里有没有荧惑守心的记录",
+      "expect": [
+        "xuanshi"
+      ]
+    },
+    {
+      "query": "唐朝的日食记录",
+      "expect": [
+        "xuanshi"
+      ]
+    },
+    {
+      "query": "爱因斯坦的出生时间",
+      "expect": [
+        "astrodata"
+      ]
+    },
+    {
+      "query": "1960年代出生的女演员",
+      "expect": [
+        "astrodata"
+      ]
+    },
+    {
+      "query": "哪些名人和我同一天生日",
+      "expect": [
+        "astrodata"
+      ]
+    },
+    {
+      "query": "今年中秋是几号",
+      "expect": [
+        "nongli_time"
+      ]
+    },
+    {
+      "query": "when is chinese new year 2027",
+      "expect": [
+        "nongli_time"
+      ]
+    },
+    {
+      "query": "端午节搬家好吗",
+      "expect": [
+        "huangli"
+      ]
+    },
+    {
+      "query": "搬到东京的重置盘",
+      "expect": [
+        "relocation"
+      ]
+    },
+    {
+      "query": "我的生命牌是哪张",
+      "expect": [
+        "tarot"
+      ]
+    },
+    {
+      "query": "今年冬至是什么时候",
+      "expect": [
+        "jieqi_year"
+      ]
+    },
+    {
+      "query": "紫微合盘",
+      "expect": [
+        "relative"
+      ]
+    },
+    {
+      "query": "我和女朋友的八字合婚",
+      "expect": [
+        "relative"
+      ]
+    },
+    {
+      "query": "唐朝日食",
+      "expect": [
+        "xuanshi"
+      ]
+    },
+    {
+      "query": "帮我求一支关帝灵签，问事业",
+      "expect": [
+        "lingqian"
+      ]
+    },
+    {
+      "query": "我叫王建国，测一下名字",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "给宝宝起名，姓王，男孩",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "今年的五运六气",
+      "expect": [
+        "jieqi_year"
+      ]
+    },
+    {
+      "query": "chinese name analysis",
+      "expect": [
+        "xingming"
+      ]
+    },
+    {
+      "query": "temple lots",
+      "expect": [
+        "lingqian"
       ]
     }
   ]

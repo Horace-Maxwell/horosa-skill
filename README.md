@@ -6,11 +6,11 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Horace-Maxwell/horosa-skill/main/docs/assets/readme/hero-zh-dark.svg" />
-  <img src="./docs/assets/readme/hero-zh-light.svg" alt="Horosa Skill — 把星阙 119 个术数 / 占星技法做成任何 AI 都能本地调用的 MCP server 与 CLI" width="100%" />
+  <img src="./docs/assets/readme/hero-zh-light.svg" alt="Horosa Skill — 把星阙 122 个术数 / 占星技法做成任何 AI 都能本地调用的 MCP server 与 CLI" width="100%" />
 </picture>
 
 ### 地表最强全能玄学术数Skill
-### A local-first MCP server & CLI that exposes 119 real astrology & Chinese metaphysics techniques from Horosa (星阙) to any AI client.
+### A local-first MCP server & CLI that exposes 122 real astrology & Chinese metaphysics techniques from Horosa (星阙) to any AI client.
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Horace-Maxwell/horosa-skill/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI)](https://github.com/Horace-Maxwell/horosa-skill/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-a87c38?style=for-the-badge&logo=gnu&logoColor=white)](./LICENSE)
@@ -18,8 +18,8 @@
 [![MCP](https://img.shields.io/badge/MCP-server%20%C2%B7%20CLI-1c1917?style=for-the-badge&logo=anthropic&logoColor=white)](#接入-ai-客户端)
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
-<img src="https://img.shields.io/badge/技法-119-1c1917?style=flat-square" alt="119 tools" />
-<img src="https://img.shields.io/badge/测试-8488_passed-3e7c6f?style=flat-square" alt="8488 passed" />
+<img src="https://img.shields.io/badge/技法-122-1c1917?style=flat-square" alt="122 tools" />
+<img src="https://img.shields.io/badge/测试-8942_passed-3e7c6f?style=flat-square" alt="8942 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -46,19 +46,19 @@
 
 ---
 
-**Horosa Skill 把星阙 Horosa 的 119 个真实术数 / 占星技法，做成任何 AI 都能本地调用的 MCP server 与 CLI。** 克隆仓库、装一次离线 runtime，Claude Code / Claude Desktop / Codex / Cursor / Open WebUI 等客户端就能通过 **MCP** 或 **JSON-first CLI** 直接调用真实的星阙方法：西洋本命 / 推运 / 卜卦 / 择日，八字 / 紫微 / 大六壬 / 奇门 / 太乙 / 金口诀 / 三式合一，六爻 / 塔罗 / 天文地占 / 灵棋经 / 小六壬 / 飞宫小奇门 / 小成图 / 皇极轨策 / 神数正传，以及全 14 路神数。
+**Horosa Skill 把星阙 Horosa 的 122 个真实术数 / 占星技法，做成任何 AI 都能本地调用的 MCP server 与 CLI。** 克隆仓库、装一次离线 runtime，Claude Code / Claude Desktop / Codex / Cursor / Open WebUI 等客户端就能通过 **MCP** 或 **JSON-first CLI** 直接调用真实的星阙方法：西洋本命 / 推运 / 卜卦 / 择日，八字 / 紫微 / 大六壬 / 奇门 / 太乙 / 金口诀 / 三式合一，六爻 / 塔罗 / 天文地占 / 灵棋经 / 小六壬 / 飞宫小奇门 / 小成图 / 皇极轨策 / 神数正传，以及全 14 路神数。
 
 算法在本机运行，断网可用；每个技法返回统一 envelope 与星阙式导出结构，并附一张确定性的**技法依据卡**；每次调用自动落成可检索的本地记录。与星阙桌面端共用同一套后端、逐值同源（导出契约 v18 镜像桌面端 aiExport v68）。
 
 <table>
   <tr>
-    <td width="33%" valign="top"><b>119 技法一次装齐</b><br/><sub>西洋全链路、中文术数主干、全 14 路神数、十路择日，一次安装全部到位。</sub></td>
+    <td width="33%" valign="top"><b>122 技法一次装齐</b><br/><sub>西洋全链路、中文术数主干、全 14 路神数、十路择日，一次安装全部到位。</sub></td>
     <td width="33%" valign="top"><b>算法本机跑 · 断网可用</b><br/><sub>Java / Python / Node 离线 runtime 在你的机器上计算，不联网、不上传。</sub></td>
     <td width="33%" valign="top"><b>AI 不许乱补参数</b><br/><sub>缺生辰、地点、时区、流派时，澄清闸先拦下并给出可直接转给用户的追问。</sub></td>
   </tr>
   <tr>
     <td valign="top"><b>结论可溯源</b><br/><sub>每次起盘附技法依据卡：用了什么技法、什么口径（每项设置从哪来）、谁算的、段落全不全、版本链。</sub></td>
-    <td valign="top"><b>35 域知识库 · 引必带出处</b><br/><sub>hover 知识 + 技法操作手册 + 八字断语库，逐条带上游文件与版本出处。</sub></td>
+    <td valign="top"><b>36 域知识库 · 引必带出处</b><br/><sub>hover 知识 + 技法操作手册 + 八字断语库，逐条带上游文件与版本出处。</sub></td>
     <td valign="top"><b>忠实性评测 · 幻觉判红</b><br/><sub>确定性校验器把解读逐句对盘面真值；喂错盘、诱导复述一律判红。</sub></td>
   </tr>
   <tr>
@@ -72,7 +72,7 @@
 > 它不是又造一个简化占算器，而是把星阙已有的本地算法、星历与导出协议，整理成一层**适合 GitHub 分发、适合 AI 调用、适合长期本地管理**的接口。桌面端算出来是什么，这里就是什么——而且每个结论都能回答「这盘怎么来的」。
 
 > [!TIP]
-> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。其他支持远程 MCP（Streamable HTTP）的客户端也能直接连同一个服务：地址填 `https://mcp.horosa.org/mcp`，不用装任何东西。完整 119 技法、本地记忆和报告导出仍需安装本仓。
+> **不想安装？** 在 ChatGPT 里直接用托管版：[Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)。免费、免注册、匿名，输入和结果不写入磁盘；包含 23 个常用计算工具（[服务源码](https://github.com/Horace-Maxwell/horosa-public-service)）。其他支持远程 MCP（Streamable HTTP）的客户端也能直接连同一个服务：地址填 `https://mcp.horosa.org/mcp`，不用装任何东西。完整 122 技法、本地记忆和报告导出仍需安装本仓。
 
 ## 截图
 
@@ -102,12 +102,12 @@
 <details>
 <summary><b>完整特性清单</b></summary>
 
-- **119 个真实技法，一次安装，全程离线。** 覆盖西洋占星全链路、中文术数主干、数算与卜法、全 14 路神数；算法在本机运行，不联网、不上传。
+- **122 个真实技法，一次安装，全程离线。** 覆盖西洋占星全链路、中文术数主干、数算与卜法、全 14 路神数；算法在本机运行，不联网、不上传。
 - **为 AI 消费而设计的稳定契约。** 每次调用返回统一 envelope，接入导出协议的技法附带 `export_snapshot`（段结构化正文）。同一技法连续调用得到同一套字段，落库后结构不丢。
 - **调用前的硬性澄清闸。** 只要技法受时间 / 地点 / 时区 / 性别 / 事项 / 宫制 / 历法 / 起局方式影响，agent 在用户回答前会被结构化拦截，并收到可直接转发给用户的追问文本；只问还没回答的，钟点、性别这类事实不能用「确认」代替；读不懂的入参按字段说清楚，不再算出另一张盘。
 - **每个结论可溯源。** 响应自带技法依据卡（技法 / 流派口径 / 谁算的 / 段落全不全 / 版本链），`horosa_technique_report` 一键出方法报告，会话级自动检出跨技法口径冲突。
-- **35 域方法论知识库，引必带出处。** 星阙 app 内 hover 知识三域 + 31 份技法操作手册 + 八字断语库（21 类口诀）共 469 条，逐条带上游文件与版本出处；没有出处的解读必须明说是通则推理。
-- **盘面事实忠实性评测。** 确定性校验器把 AI 解读逐句对盘面机读真值，判 supported / invented / contradicted；喂错盘与诱导复述判红；125 条基准用例与工具注册表锁步。
+- **36 域方法论知识库，引必带出处。** 星阙 app 内 hover 知识三域 + 32 份技法操作手册 + 八字断语库（21 类口诀）共 477 条，逐条带上游文件与版本出处；没有出处的解读必须明说是通则推理。
+- **盘面事实忠实性评测。** 确定性校验器把 AI 解读逐句对盘面机读真值，判 supported / invented / contradicted；喂错盘与诱导复述判红；128 条基准用例与工具注册表锁步。
 - **一问多技法合参。** `horosa_hecan` 至少两种技法交叉印证（可复用此前的 `run_id`）+ 合参模板（带各技法正文节选）：每条结论必须绑定真实段落，收敛与分歧分开填，**分歧必须披露、不许平均**。
 - **精简的响应体量。** MCP 结果缺省是阅读视图：正文一遍 + 段索引 + 技法依据卡，不带引擎原始树；正文过长按段裁，`warnings` 写明续读调用。`response_view=sections|titles|full` 改取分段正文 / 只要段标题 / 带原始树，完整结果始终已归档。
 - **主限法可推至 3000 年。** 逐位核验的核5方位法 + 22 项时间钥匙 + In Zodiaco / In Mundo + 宿命点(Vertex)应星 + 映点 / 界作迫星，多圈复发行。
@@ -128,7 +128,7 @@
   <img src="./docs/assets/readme/architecture-light.svg" alt="Horosa Skill 架构图（中英对照）：AI 客户端经 MCP 服务或命令行进入本地进程，过澄清闸与调度，由各技法调用离线 runtime（Java 后端、Python 起盘服务、horosa-core-js），每次调用归档到本地存储" width="100%" />
 </picture>
 
-AI 客户端经 MCP（stdio / streamable-http）或 JSON-first CLI 接入 **Horosa Skill（本地进程 · 119 工具 · 澄清闸 · 统一 envelope）**；
+AI 客户端经 MCP（stdio / streamable-http）或 JSON-first CLI 接入 **Horosa Skill（本地进程 · 122 工具 · 澄清闸 · 统一 envelope）**；
 它在本机调起离线 runtime——Java 后端（农历 / 八字 / 紫微 / 六壬）、Python chart 服务（西洋星盘、ken 三式引擎、kentang 神数引擎）与
 headless JS 层 horosa-core-js（把结果重排成 `aiExport.js` 段结构）——再把每次调用写进本地 SQLite 与 JSON 归档。
 上游星阙只单向同步进本仓，runtime 随 GitHub Releases 分发。
@@ -263,11 +263,11 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 | 客户端 | 传输 | 一行接入 | 默认工具面 | 注意 |
 | :-- | :-- | :-- | :-- | :-- |
-| **Claude Code** | stdio | `setup --client claude-code`（CWD 有 `.mcp.json` 写项目级，否则自动 `claude mcp add --scope user`） | 全量 133 | 项目内直接用仓根 `.mcp.json`；[说明](./horosa-skill/examples/clients/claude-code.md) |
-| **Claude Code Plugin** | stdio | `/plugin marketplace add Horace-Maxwell/horosa-skill` → `/plugin install horosa@horosa-skill` | 全量 133 | skill + MCP 一步到位；插件装在 `~/.claude/plugins/cache/horosa-skill/horosa/<version>/horosa-skill`，首次运行 `uv run --directory "<那个目录>" horosa-skill install` 装离线 runtime（工具报 `runtime.not_installed` 时会给出带真实路径的这条命令） |
+| **Claude Code** | stdio | `setup --client claude-code`（CWD 有 `.mcp.json` 写项目级，否则自动 `claude mcp add --scope user`） | 全量 136 | 项目内直接用仓根 `.mcp.json`；[说明](./horosa-skill/examples/clients/claude-code.md) |
+| **Claude Code Plugin** | stdio | `/plugin marketplace add Horace-Maxwell/horosa-skill` → `/plugin install horosa@horosa-skill` | 全量 136 | skill + MCP 一步到位；插件装在 `~/.claude/plugins/cache/horosa-skill/horosa/<version>/horosa-skill`，首次运行 `uv run --directory "<那个目录>" horosa-skill install` 装离线 runtime（工具报 `runtime.not_installed` 时会给出带真实路径的这条命令） |
 | **Agent Plugins v1**（VS Code · Copilot CLI · Codex · Kiro · OpenHands · Qwen Code） | stdio | `copilot plugin install Horace-Maxwell/horosa-skill`；VS Code「Chat: Install Plugin From Source」填仓库地址；`qwen extensions install Horace-Maxwell/horosa-skill`；Kiro「Import power from GitHub」 | 精简 14 | 仓根 `plugin.json` + `mcp.json`（规范 1.0.0）：命令是 `uvx` + 钉当前版本的 wheel，**需先装 uv**；首次调用前 `uvx --from <wheel> horosa-skill install` 装离线 runtime。Codex 经 `codex plugin marketplace add Horace-Maxwell/horosa-skill` 读同一份清单（未实测）；OpenClaw / Claude Code 仍走 `.claude-plugin/` |
-| **MCP 官方注册中心** | stdio（`.mcpb`） | 在支持注册中心的客户端里搜 `horosa`（Goose、Junie、Copilot `/mcp search`、PulseMCP、Glama 都从这里取） | 全量 133 | 条目 `io.github.Horace-Maxwell/horosa-skill`，只登记每个 release 的 `.mcpb`（带 sha256，客户端装前校验）；v0.41.0 起每次发版翻公开后自动登记 |
-| **Claude Desktop** | stdio | `setup --client claude-desktop`，或安装 `.mcpb` 一键包 | 精简 16（取消勾选「精简工具面」/ `--surface full` 得全量 133） | `.mcpb` 在每个 release 的资产里 |
+| **MCP 官方注册中心** | stdio（`.mcpb`） | 在支持注册中心的客户端里搜 `horosa`（Goose、Junie、Copilot `/mcp search`、PulseMCP、Glama 都从这里取） | 全量 136 | 条目 `io.github.Horace-Maxwell/horosa-skill`，只登记每个 release 的 `.mcpb`（带 sha256，客户端装前校验）；v0.41.0 起每次发版翻公开后自动登记 |
+| **Claude Desktop** | stdio | `setup --client claude-desktop`，或安装 `.mcpb` 一键包 | 精简 16（取消勾选「精简工具面」/ `--surface full` 得全量 136） | `.mcpb` 在每个 release 的资产里 |
 | **Cursor** | stdio | `setup --client cursor`（或 `client config --format cursor` 拿官方 deep link 点击即装） | 精简 14 | Cursor 全局约 40 工具上限，**超出静默丢弃** |
 | **VS Code (Copilot)** | stdio | `setup --client vscode`（写用户级 `mcp.json`；或 `client config --format vscode` 拿 `vscode:mcp/install` 链接） | 精简 14 | 跨所有 server 共 128 工具上限；仓内已带 `.vscode/mcp.json` |
 | **Codex** | stdio | `setup --client codex`（原位合并 `~/.codex/config.toml`，含超时） | 精简 14 | 必须调高 `startup_timeout_sec`（默认 10 s）与 `tool_timeout_sec`（默认 60 s）；每工具 inputSchema ≤ 5000 B（0.158 缺省预算，本仓守卫） |
@@ -291,9 +291,9 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | **Augment Auggie CLI** | stdio | `setup --client augment`（写 `~/.augment/settings.json`（保留注释）） | 精简 14 | IDE 扩展用自己的设置面板，不读这个文件 |
 | **Deep Code** | stdio | `setup --client deepcode`（写 `~/.deepcode/settings.json`（严格 JSON；文件有注释则拒写——它会把整份连 API key 一起丢掉）） | 精简 14 | 单次工具调用固定 60 s 上限，长任务会超时；启动超时用 `DEEPCODE_MCP_TIMEOUT` |
 | **DeepSeek Harness（dsh）** | stdio | `setup --client dsh`（生成独立补丁 `~/.horosa/clients/dsh/horosa.cordis.yml`，`dsh web --patch <它>` 启用；不改你的 `cordis.patch.yml`） | 精简 14 | 开发者预览版，格式可能变 |
-| **OpenClaw / mcporter** | stdio | `client openclaw-setup --workspace ~/.openclaw/workspace` | 全量 133 | — |
-| **Open WebUI · n8n · Dify** | streamable-http | `horosa-skill serve --host 0.0.0.0 --token <随机串>` | 全量 133 | [接入说明](./horosa-skill/examples/clients/openwebui-streamable-http.md)；跨机必须带令牌，且**没有 TLS**，请放反代后面 |
-| **ChatGPT / claude.ai 远程连接器** | streamable-http | 同上，再套一层**终结 OAuth 的 HTTPS 网关**（Cloudflare Access / oauth2-proxy）——两家连接器只接 OAuth，本 server 只提供静态 Bearer，网关负责把 OAuth 换成注入 `Authorization: Bearer <HOROSA_MCP_TOKEN>` | 全量 133 | **没有托管端点**；配方见 [说明](./horosa-skill/examples/clients/remote-connectors-oauth-gateway.md) |
+| **OpenClaw / mcporter** | stdio | `client openclaw-setup --workspace ~/.openclaw/workspace` | 全量 136 | — |
+| **Open WebUI · n8n · Dify** | streamable-http | `horosa-skill serve --host 0.0.0.0 --token <随机串>` | 全量 136 | [接入说明](./horosa-skill/examples/clients/openwebui-streamable-http.md)；跨机必须带令牌，且**没有 TLS**，请放反代后面 |
+| **ChatGPT / claude.ai 远程连接器** | streamable-http | 同上，再套一层**终结 OAuth 的 HTTPS 网关**（Cloudflare Access / oauth2-proxy）——两家连接器只接 OAuth，本 server 只提供静态 Bearer，网关负责把 OAuth 换成注入 `Authorization: Bearer <HOROSA_MCP_TOKEN>` | 全量 136 | **没有托管端点**；配方见 [说明](./horosa-skill/examples/clients/remote-connectors-oauth-gateway.md) |
 
 </details>
 
@@ -304,7 +304,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 - **交互盘面卡片**：客户端支持 MCP Apps（`io.modelcontextprotocol/ui`）时，星盘（`horosa_astro_chart`）、合盘（`horosa_astro_relative`）、八字（`horosa_cn_bazi_birth`）、紫微（`horosa_cn_ziwei_birth`）、奇门（`horosa_cn_qimen`）、六壬（`horosa_cn_liureng_gods`）、六爻（`horosa_cn_sixyao`）的结果旁会多一张可点的盘，用星阙 app 原版画法画好。点盘上的字（星体符号、星名、宫位、干支、门星神）看它的含义和正文里提到它的行，紫微还会标出三方四正；可以查字、按段读全文、请 AI 解读一处或整张盘、复制、存成图片、缩放拖动、全屏，界面中英可切。卡片零外连（不加载任何外部字体、脚本、图片）；只放盘面（含起盘时间与经纬度），不放姓名、地名、问题原文。不支持 MCP Apps 的客户端什么都不变；`HOROSA_MCP_APPS=0` 整个关掉。
 - **存成网页**：凡是有盘面或正文的结果都能存成一个网页文件（`horosa_report_render`，`format: "html"`），客户端不支持卡片也能用，也可以发给别人：双击就开、不联网，盘能点、能查字、能看全文，写过的解读一并放进去；「复制给 AI」把问题和正文一起复制好，贴进任何 AI 都能接着问。
-- **现成提示词**（MCP prompts，Claude Code 里是 `/mcp__horosa__…` 斜杠命令）：本命总论 `natal_overview`、流年 `annual_fortune`、合盘 `synastry`、一事一卦 `single_question`，择日 `choose_date`、问古籍 `ask_classics`，以及快速起盘 `quick_cast`、导出报告 `export_report`；填空处都有补全（技法名认中文 / 拼音 / 英文，档案名、书名也能补）。前四个与择日都要求回答开头写明所用口径（取自结果里的技法依据卡与 `settings_used`，不凭记忆写），末尾附技法依据卡要点。
+- **现成提示词**（MCP prompts，Claude Code 里是 `/mcp__horosa__…` 斜杠命令）：本命总论 `natal_overview`、流年 `annual_fortune`、今日 / 本周 / 本月 `period_digest`、合盘 `synastry`、一事一卦 `single_question`，择日 `choose_date`、问古籍 `ask_classics`，以及快速起盘 `quick_cast`、导出报告 `export_report`；填空处都有补全（技法名认中文 / 拼音 / 英文，档案名、书名也能补）。前五个与择日都要求回答开头写明所用口径（取自结果里的技法依据卡与 `settings_used`，不凭记忆写），末尾附技法依据卡要点。
 
 ### 平台
 
@@ -317,7 +317,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | Intel Mac | ❌ 不支持载荷；JS 引擎可装（自 0.50.0） | arm64 载荷**不能**在 Rosetta 下跑（内含 JDK/Python 是原生 arm64）；本轮明确不做 x86_64 载荷。`install` 自动只装 JS 引擎（需 Node.js ≥ 20.10），其余技法走网关模式 |
 
 > [!TIP]
-> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，119 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，`glama.json` 声明 [Glama 目录条目](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill)的维护者，普通用户都无需手改。
+> 上下文预算受限的客户端可设 `HOROSA_MCP_COMPACT=1`，只暴露 16 个门面工具（含按名直调的 `horosa_tool_run`，122 个技法仍可按名到达），澄清闸照常生效。或用 `HOROSA_TOOLSETS=astro,cn` 按域裁剪平铺面（合法域 astro/predict/chart/cn/shenshu/other/export/knowledge，别名 western/chinese/reference/all/none；认不出的值会被忽略，问题写在 stderr、`horosa_agent_guidance` 的 `server_profile` 与 `doctor` 里；一个合法值都没有时只注册门面工具 + `horosa_tool_run`，不会悄悄变成全量；只要裁剪生效就注册 `horosa_tool_run` 直呼通道；门面工具恒在）。根目录 `server.json` 为 MCP Registry 元数据，`glama.json` 声明 [Glama 目录条目](https://glama.ai/mcp/servers/Horace-Maxwell/horosa-skill)的维护者，普通用户都无需手改。
 
 > [!TIP]
 > **繁体输出**：在 Claude Desktop 扩展设置 / Claude Code 插件设置里勾「繁體中文輸出」，或设 `HOROSA_OUTPUT_SCRIPT=zh-Hant`（香港字形用 `zh-Hant-HK`；`setup --client <名> --output-script zh-Hant` 直接写进客户端配置）。排盘正文、段名、提示与报告转成繁体；回显的入参、设置值、选项、错误码保持原样（AI 原样送回也对得上），不设就是简体、与原来逐字相同。术数用字按 `沖 / 剋 / 曆` 而非 `衝 / 克 / 歷`。
@@ -352,7 +352,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | `hellen_chart` ⓟ | 希腊星盘 | 希腊占星取向盘面 |
 | `india_chart` ⓟ | 印度盘 | 分宫 4→24 制、岁差 6→47 制；Yoga 判定表（111 条）/ 补充表（Samaya · Dirah · Sphuta）/ 穿界时刻表 |
 | `guolao_chart` ⓟ | 七政四余盘 | 七政四余 / 果老法盘面 |
-| `relative` ⓟ | 合盘 / 关系盘 | 双人关系、合盘、关系量化评分、八重合（Ashtakoota 36 分） |
+| `relative` ⓟ | 合盘 / 关系盘 | 双人关系、合盘、关系量化评分、八重合（Ashtakoota 36 分）；`modes` 可加八字合婚、紫微合盘对照 |
 | `germany` ⓟ | 量化盘 / 汉堡学派 | 90° 拨盘 + 8 颗 TNP + 中点树 / 相位 / 列表 |
 
 </details>
@@ -440,7 +440,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 </details>
 
 <details>
-<summary><b>本地术数 · 数算 · 占卜（18）</b></summary>
+<summary><b>本地术数 · 数算 · 占卜（21）</b></summary>
 
 | 工具 ID | 名称 | 说明 |
 | --- | --- | --- |
@@ -448,7 +448,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | `canping` ⓟ | 邵子参评数 / 金锁银匙 | 四柱起数 + 本命 / 大运歲運条文 |
 | `heluo` ⓟ | 河洛理数 | 先后天卦 + 元堂爻辞 + 大限岁运断验 |
 | `yizhangjing` ⓟ | 一掌经 | 十二支六道 + 十二宫 + 大限流年十二神 + 神煞合参 |
-| `dongya` ⓟ | 东亚诸术 | 一次出七段：藏历 / 藏占（八卦九宫魂命煞）/ 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 易卦星盘与推运；流年可指定 |
+| `dongya` ⓟ | 东亚诸术 | 一次出八段：藏历 / 藏占（八卦九宫魂命煞）/ 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气 / 易卦星盘与推运；流年可指定 |
 | `zhufang` ⓟ | 诸方杂术 | 一次出四段：玛雅历（关联常数可调）/ 十三月亮历 / 人类图 / 灵名字母 |
 | `zhengchuan` ⓟ | 神数正传 | 铁板 / 邵子 / 大定 / 六亲 / 铁算心易 五流派·四柱起数 + 条文 + 大运死月 |
 | `xiaoliuren` ⓟ | 小六壬 | 三数起三传·主流六宫 / 道门九宫 + 生克 + 九神 + 拜解 |
@@ -461,6 +461,9 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | `geomancy` ⓟ | 天文地占 | 4 母卦 → 16 图形 + 十二宫入宫 + 判官 / 见证 |
 | `tarot` ⓟ | 塔罗 | 78 牌确定性洗牌 + 牌阵直断 / 细论 / 综合建议 |
 | `lingqi` ⓟ | 灵棋经 | 十二棋一时掷之（上四中四下四）→ 六十四卦 + 棋势三才 / 繇辞 / 诸家注 / 课断 / 断诗 |
+| `lingqian` | 灵签 | 真随机摇签 + 掷筊确认，或报庙里求得的签号；关帝 / 江东王 / 洪恩真君 / 注生堂四部签谱 → 签诗 / 解签 / 分类断 / 典故 |
+| `xingming` | 姓名学 | 康熙笔画 → 五格 / 八十一数理 / 三才（逐句注原书页码）；候选名并排比较；只给姓时列四格全吉的笔画与字 |
+| `fengshui` | 风水理气 | 坐向（或向首度数）+ 建成年 → 玄空飞星 / 八宅 / 三合水法 / 金锁玉关 / 乾坤国宝 / 紫白 / 罗经等 18 派，可一次多派；命主生日给了再配命卦 |
 | `otherbu` ⓟ | 占星骰子 | 星骰与对应解读结构 |
 
 </details>
@@ -500,15 +503,15 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | --- | --- | --- |
 | `gua_desc` / `gua_meiyi` | 卦义 / 梅易卦义 | 卦名卦辞 / 梅花易数卦义 |
 | `export_registry` / `export_parse` | 导出协议注册表 / 正文解析器 | 机器可读导出总表 / 把导出文本解析回 JSON |
-| `knowledge_registry` / `knowledge_read` | 知识目录 / 读取器 | 35 域（hover 知识 + 技法操作手册 + 八字断语库）列出 / 读取 / `query` 跨域全文检索，逐条带出处 |
+| `knowledge_registry` / `knowledge_read` | 知识目录 / 读取器 | 36 域（hover 知识 + 技法操作手册 + 八字断语库）列出 / 读取 / `query` 跨域全文检索，逐条带出处 |
 
-计算工具之外是门面工具：全量面 = 118 个平铺技法 + 15 个门面（共 133；119 个技法里 `bazi_direct` 与 `bazi_birth` 同一输出，只作注册键别名、经 `horosa_tool_run` 可调）；精简面（`HOROSA_MCP_COMPACT=1`）只给 16 个门面工具 = 这 15 个 + 按名直呼的 `horosa_tool_run`（精简面没有平铺的知识 / 导出工具，`knowledge_read` 等也经 `horosa_tool_run` 到达）：
+计算工具之外是门面工具：全量面 = 121 个平铺技法 + 15 个门面（共 136；122 个技法里 `bazi_direct` 与 `bazi_birth` 同一输出，只作注册键别名、经 `horosa_tool_run` 可调）；精简面（`HOROSA_MCP_COMPACT=1`）只给 16 个门面工具 = 这 15 个 + 按名直呼的 `horosa_tool_run`（精简面没有平铺的知识 / 导出工具，`knowledge_read` 等也经 `horosa_tool_run` 到达）：
 
 | 门面 | 作用 |
 | --- | --- |
 | `horosa_dispatch` | 总调度：按问句意图选技法（繁体、全角、英文、拼音说法同样路由）。起课类（奇门 / 六壬 / 六爻 / 塔罗 / 黄历…）按 `context` 里的「此刻」起盘，缺了就问（服务端不拿自己的时钟当你的此刻、也不拿出生时刻顶替），每个技法用了哪个时刻写在 `time_basis`；几种技法都合适时回 `dispatch.technique_choice_required` 请你挑，目录里没有的（手相、风水…）回 `dispatch.out_of_scope` |
 | `horosa_hecan` | 合参：一问多技法交叉印证。`tools` 点名技法或写此前的 `run_id`（原样复用、不重算）；不给时按问题领域缺省配一对（如命理 八字 + 紫微）并在 `warnings` 说明；少于两个技法算成会明说「这不是交叉印证」；返回带各技法正文节选与结论槽的合参模板 |
-| `horosa_tool_run` | 按名直呼（精简面 / `HOROSA_TOOLSETS` 裁剪面）：注册表键或 MCP 名 + 载荷，调 119 技法目录索引中的任意一个 |
+| `horosa_tool_run` | 按名直呼（精简面 / `HOROSA_TOOLSETS` 裁剪面）：注册表键或 MCP 名 + 载荷，调 122 技法目录索引中的任意一个 |
 | `horosa_agent_guidance` | 参数指引：`tool_name` 给出该技法要问的字段、可用的星阙默认值与可选值表；`intent`（用户原话）只回最相关的几种技法；`include_all` 是技法索引 |
 | `horosa_technique_report` | 技法依据报告：单次 / 整场问答「用了什么技法、什么口径、谁算的」的确定性报告 |
 | `horosa_report_template` / `horosa_report_render` / `horosa_report_from_tool` | 咨询报告：AI 终稿 → JSON / DOCX / PDF，自动写回记忆；`format: "html"` 存成一个能点的盘面网页（不联网也能看），`format: "png"` 直接出盘图（支持图片的客户端里内联显示），`format: "ics"` 把择日命中与推运各期导出成日历（只用结果里写着的日期）；`output_path` 点名一个不是星阙报告的已有文件会被拒（`report.output_path_unusable`），不覆盖 |
@@ -522,7 +525,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 </details>
 
 > [!NOTE]
-> 明确排除项：`fengshui`（风水尚未完成 headless 化，不作为可发布能力）。
+> 风水只做理气（按坐向、年份起盘的 18 派）；在户型图上点位标注的那一半要在星阙桌面版做。
 
 <div align="right"><a href="#readme-top">⬆ 回到顶部</a></div>
 
@@ -595,13 +598,13 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 uv run horosa-skill report technique --group-id <group_id> --format markdown
 ```
 
-### 2. 35 域方法论知识库 · 引必带出处
+### 2. 36 域方法论知识库 · 引必带出处
 
-`knowledge_registry` / `knowledge_read` 覆盖 35 域 = 星阙 app 内 hover 知识三域 + 31 份技法操作手册 + 八字断语库 21 类（共 469 条：各设置项取值与差别、流派分歧、算法与口径、八字口诀），逐条带「星阙操作手册 · 域 · 条目（源文件 @ 上游版本）」出处。配套策略写进 [SKILL.md](./skills/horosa-agent/SKILL.md)：**引教义必带出处；没有出处的解读必须明说是通则推理**——反 Barnum 效应的第一机制。
+`knowledge_registry` / `knowledge_read` 覆盖 36 域 = 星阙 app 内 hover 知识三域 + 32 份技法操作手册 + 八字断语库 21 类（共 477 条：各设置项取值与差别、流派分歧、算法与口径、八字口诀），逐条带「星阙操作手册 · 域 · 条目（源文件 @ 上游版本）」出处。配套策略写进 [SKILL.md](./skills/horosa-agent/SKILL.md)：**引教义必带出处；没有出处的解读必须明说是通则推理**——反 Barnum 效应的第一机制。
 
 ### 3. 盘面事实忠实性评测
 
-`horosa-skill benchmark faithfulness` 用**确定性校验器**（非 LLM 打分）把 AI 解读中的事实断言逐条对盘面机读真值：四柱干支 / 行星落座 / 紫微主星落宫与身宫 / 大六壬三传 / 六爻卦名与动爻 / 塔罗牌名正逆……三通道判 **supported / invented / contradicted**。喂错盘的答案、诱导复述（「我月亮在天蝎对吧」「我抽到的月亮是逆位吧」而实际不是）都会判红。HorosaBench 125 条基准用例（手写用例 + 每个导出技法一条由工具注册表生成的用例）与工具集锁步——新增技法没有用例直接红。
+`horosa-skill benchmark faithfulness` 用**确定性校验器**（非 LLM 打分）把 AI 解读中的事实断言逐条对盘面机读真值：四柱干支 / 行星落座 / 紫微主星落宫与身宫 / 大六壬三传 / 六爻卦名与动爻 / 塔罗牌名正逆……三通道判 **supported / invented / contradicted**。喂错盘的答案、诱导复述（「我月亮在天蝎对吧」「我抽到的月亮是逆位吧」而实际不是）都会判红。HorosaBench 128 条基准用例（手写用例 + 每个导出技法一条由工具注册表生成的用例）与工具集锁步——新增技法没有用例直接红。
 
 ### 4. 一问多技法合参
 
@@ -674,14 +677,14 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 
 | 检查项 | 结果 |
 | --- | --- |
-| 可调用工具 | 119 / 119 `ok=true` |
-| 工程测试 | **8488 / 8488 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
-| 未确认参数时强制追问 | 108 个技法工具触发 `must_ask_user=true` |
+| 可调用工具 | 122 / 122 `ok=true` |
+| 工程测试 | **8942 / 8942 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 未确认参数时强制追问 | 111 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
-| 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
+| 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 119 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
 | 技法依据卡 | 每个起盘技法的响应附 `data.technique_card`（知识 / 导出注册表类不附），逐项设置带人读值与来源；算源声明与运行实测不符时显式亮警 |
-| 知识库 | 35 域；技法操作手册 296 条逐条带出处（生成器幂等，随上游版本重收割） |
-| HorosaBench | 125 条基准用例与工具注册表锁步 + 盘面事实忠实性评测（喂错盘 / 诱导复述判红的对抗用例全过） |
+| 知识库 | 36 域；技法操作手册 304 条逐条带出处（生成器幂等，随上游版本重收割） |
+| HorosaBench | 128 条基准用例与工具注册表锁步 + 盘面事实忠实性评测（喂错盘 / 诱导复述判红的对抗用例全过） |
 | 本地 memory / report | 每次技法调用写 1 条本地 run 记录 + 1 份 JSON artifact |
 | GitHub CI | Linux 单测 + JS golden 自检 + Windows OpenClaw smoke（**不覆盖跨树上游校验**——那两闸需要上游 checkout，只能在维护机跑 `preflight_release.py`） |
 | Release runtime | macOS (arm64) + Windows (x64) 随每个 release 打包并校验（本仓版本 `v0.57.0`；公开 latest 以 Releases 页为准）——Windows 半从 darwin 种子在托管流水线派生、清单只在两半齐了才上线、三台真机（macOS / Windows x64 / Windows ARM）装起跑过；Windows ARM 自动走 x64 仿真；Linux（x64，glibc 2.28+）自 0.56.0 起有从种子派生的载荷；Intel Mac / 其它 Linux 架构安装时只装平台无关的 JS 引擎资产（自 0.50.0，本地 JS 技法可用），其余技法指向网关模式 |
@@ -691,7 +694,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8488 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8942 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 
@@ -723,7 +726,7 @@ macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64
 <details>
 <summary><b>不想安装可以用吗？</b></summary>
 
-可以用 ChatGPT 里的 [Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)：免费、免注册，含 23 个常用计算工具。完整 119 技法、本地记忆和报告导出要装本仓。
+可以用 ChatGPT 里的 [Horosa 星阙插件](https://chatgpt.com/plugins/plugin_asdk_app_6aee791ab12481918a546e97d0d69a2b)：免费、免注册，含 23 个常用计算工具。完整 122 技法、本地记忆和报告导出要装本仓。
 </details>
 
 <details>
@@ -742,7 +745,7 @@ macOS（Apple 芯片）、Windows（x64），以及自 0.56.0 起的 Linux（x64
 
 ## 路线图
 
-- [x] 119 个技法离线可用，MCP 与 CLI 两种接入
+- [x] 122 个技法离线可用，MCP 与 CLI 两种接入
 - [x] 官方 MCP Registry 收录；ChatGPT 托管插件上线
 - [ ] 跟随星阙上游每个新版本同步（持续进行）
 - [x] PyPI 上架（`uvx horosa-skill …`，自 0.53.1）

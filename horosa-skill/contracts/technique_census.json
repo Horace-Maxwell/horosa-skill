@@ -1,6 +1,6 @@
 {
  "_comment": "技法登记普查（审计 A-1 第 0 期 / PF-21）：一个技法散在几十张表里，新增 / 改名时漏一张没人知道。",
- "tables": 62,
+ "tables": 63,
  "techniques": {
   "acg": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -350,6 +350,7 @@
   "election": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.tool_table:_V315_OPTIONS_KEYS",
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.intents:CANDIDATE_NOTES",
@@ -364,6 +365,7 @@
   "ephemeris": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.tool_table:_V315_OPTIONS_KEYS",
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.dispatch_plan:TARGET_STYLE",
@@ -404,6 +406,7 @@
   "extrareturns": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.tool_table:_V315_OPTIONS_KEYS",
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.dispatch_plan:TARGET_STYLE",
@@ -445,6 +448,19 @@
    "service.runners.shenshu:SHENSHU_OPTION_KNOBS",
    "service:_SHENSHU_ENDPOINTS",
    "shenshu_options:_RAW_KNOBS"
+  ],
+  "fengshui": [
+   "agent_guidance.catalog:TOOL_DEFINITIONS",
+   "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance:TOOL_GUIDANCE",
+   "decisions.surfaces.routing:_FAMILY_OF",
+   "engine.time_roles:TIME_ROLES",
+   "engine.time_roles:_tools",
+   "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
+   "exports.registry:AI_EXPORT_PRESET_SECTIONS",
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS"
   ],
   "firdaria": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -837,6 +853,22 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
+   "true_random:ENTROPY_BYTES"
+  ],
+  "lingqian": [
+   "agent_guidance.catalog:TOOL_DEFINITIONS",
+   "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance.questions:ZONE_FREE_TOOLS",
+   "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
+   "decisions.surfaces.routing:_FAMILY_OF",
+   "engine.intents:CANDIDATE_NOTES",
+   "engine.time_roles:TIME_ROLES",
+   "engine.time_roles:_tools",
+   "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_PRESET_SECTIONS",
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "true_random:ENTROPY_BYTES"
   ],
   "liureng_gods": [
@@ -1632,6 +1664,7 @@
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
@@ -1668,6 +1701,21 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY"
+  ],
+  "xingming": [
+   "agent_guidance.catalog:TOOL_DEFINITIONS",
+   "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
+   "decisions.surfaces.routing:_FAMILY_OF",
+   "engine.intents:CANDIDATE_NOTES",
+   "engine.time_roles:TIME_ROLES",
+   "engine.time_roles:_tools",
+   "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
+   "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
+   "exports.registry:AI_EXPORT_PRESET_SECTIONS",
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS"
   ],
   "xuanshi": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",

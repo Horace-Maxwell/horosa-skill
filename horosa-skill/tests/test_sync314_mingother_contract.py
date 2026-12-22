@@ -68,7 +68,7 @@ CHART = "/"  # chart 服务上的 /chart（service/endpoints._chart_server_endpo
 BIRTH = {"date": "1975-02-10", "time": "21:15:00", "zone": "-08:00", "lat": "47n36", "lon": "122w20"}
 DONGYA = {**CONFIRMED, **BIRTH, "gender": 0}
 ZHUFANG = {**CONFIRMED, **BIRTH, "hsys": 3}
-DONGYA_SECTIONS = ["藏历", "藏占", "蒙古 Zurkhai", "算命学", "九星气学", "洛书流年", "易卦星盘"]
+DONGYA_SECTIONS = ["藏历", "藏占", "蒙古 Zurkhai", "算命学", "九星气学", "洛书流年", "五运六气", "易卦星盘"]
 ZHUFANG_SECTIONS = ["玛雅历", "十三月亮历", "人类图", "灵名字母"]
 NOW_UTC = datetime(2026, 11, 7, 12, 0, 0, tzinfo=timezone.utc)  # 上游 eastAsiaSnapshot.test.js 的 NOW
 NOW_LOCAL = datetime.fromtimestamp(NOW_UTC.timestamp())

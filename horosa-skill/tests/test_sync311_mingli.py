@@ -339,7 +339,7 @@ def test_ziwei_option_fields_are_accepted_but_not_advertised(tmp_path) -> None:
     assert "nongliTimeAlg" not in suzhan_props and "houseStartMode" in suzhan_props
     assert "nongliTimeAlg" in SuZhanInput.model_fields
     assert "daxianSpan" in ZiWeiBirthInput.model_fields and "minggongMethod" in BaZiBirthInput.model_fields
-    assert "个高级旋钮" in ziwei.input_schema["properties"]["request"]["description"]
+    assert "个旋钮可顶层传" in ziwei.input_schema["properties"]["request"]["description"]
     # 键表经 horosa_agent_guidance（按 MCP 名查）到达 agent —— 广告层不列、guidance 必须列。
     keys = build_agent_guidance(tool_name="horosa_cn_ziwei_birth")["tools"]["ziwei_birth"]["options_keys"]
     assert "daxianSpan" in keys and "sihuaSchool" in keys

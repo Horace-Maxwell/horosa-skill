@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import gzip
+import json
 import os
 import shutil
 import sqlite3
@@ -14,6 +15,8 @@ from horosa_skill.errors import ToolValidationError
 from horosa_skill.service._common import _REPO_ROOT, _render_snapshot_text
 from horosa_skill.service._context import _degrade
 from horosa_skill.service.text.divination import _build_xuanshi_snapshot_text
+from horosa_skill.textscript import TRADITIONAL, fold_to_simplified, to_traditional
+from horosa_skill.western_vocab import SIGN_CODE_LABELS
 
 
 class AstrodataRunners:
@@ -92,11 +95,110 @@ class AstrodataRunners:
             "rodden": g(row, "rodden"),
             "sun": g(row, "sun"),
             "moon": g(row, "moon"),
-            "asc": g(row, "asc"),
+            # 没有出生时刻的人，库里的上升是按正午补的，不能当真（上游同样留空）。
+            "asc": g(row, "asc") if g(row, "has_time", 0) else None,
             "pos": g(row, "pos"),
             "posDisplay": pos_zh or g(row, "pos"),
             "hasTime": bool(g(row, "has_time", 0)),
         }
+
+    @staticmethod
+    def _astrodata_sign(code: Any) -> str:
+        return SIGN_CODE_LABELS.get(f"{code or ''}", f"{code or '—'}")
+
+    @classmethod
+    def _astrodata_json(cls, row: sqlite3.Row, key: str) -> list[dict[str, Any]]:
+        try:
+            value = json.loads(cls._astrodata_row_get(row, key) or "[]")
+        except (TypeError, ValueError):
+            return []
+        return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+    @staticmethod
+    def _astrodata_patterns(text: str) -> list[str]:
+        """检索词的各种写法（原词 / 简体 / 繁体）：库里简繁混存，任一写法命中即算（上游 queryAlternates）。"""
+        forms = dict.fromkeys((text, fold_to_simplified(text), to_traditional(text, TRADITIONAL)))
+        return ["%" + form.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" for form in forms]
+
+    @staticmethod
+    def _astrodata_any_like(columns: list[str], patterns: list[str]) -> tuple[str, list[str]]:
+        sql = " OR ".join(f"{column} LIKE ? ESCAPE '\\' COLLATE NOCASE" for _ in patterns for column in columns)
+        return f"({sql})", [pattern for pattern in patterns for _ in columns]
+
+    def _astrodata_name_columns(self, con: sqlite3.Connection) -> list[str]:
+        return ["p.name_zh", "p.name", "p.title"] if self._astrodata_has_column(con, "person", "name_zh") else ["p.name", "p.title"]
+
+    def _astrodata_filters(self, con: sqlite3.Connection, payload: dict[str, Any]) -> tuple[list[str], list[Any], list[str]]:
+        """筛选条件 → (WHERE 子句, 绑定参数, 给人看的条件)。规则与上游 searchCelebrities 同口径；用户输入只走绑定参数。"""
+        where: list[str] = []
+        params: list[Any] = []
+        shown: list[str] = []
+
+        def add(sql: str, values: list[Any], label: str) -> None:
+            where.append(sql)
+            params.extend(values)
+            shown.append(label)
+
+        has_zh = self._astrodata_has_column(con, "person", "name_zh")
+        query = f"{payload.get('query') or ''}".strip()
+        if query:
+            # 多列 LIKE：FTS 只索引英文列，中文查询会静默返回空（离线库规模可承受）。
+            scope = payload.get("scope") or "any"
+            names = self._astrodata_name_columns(con)
+            bio = ["p.summary_zh", "p.wiki_summary"] if has_zh else ["p.wiki_summary"]
+            places = ["p.pos_zh", "p.pos"] if has_zh else ["p.pos"]
+            columns = {"name": names, "bio": bio}.get(scope, [*names, *places, *bio])
+            sql, values = self._astrodata_any_like(columns, self._astrodata_patterns(query))
+            add(sql, values, {"name": "姓名", "bio": "简介"}.get(scope, "全文") + f"：{query}")
+        for key, label in (("sun", "太阳"), ("moon", "月亮"), ("asc", "上升")):
+            if payload.get(key):
+                add(f"p.{key} = ?" + (" AND p.has_time = 1" if key == "asc" else ""), [payload[key]], f"{label}{self._astrodata_sign(payload[key])}")
+        if payload.get("personGender"):
+            add("p.gender = ?", [1 if payload["personGender"] == "male" else 0], "男" if payload["personGender"] == "male" else "女")
+        # 先在译名表里找到分类原名，再按索引取人：直接 JOIN 两张大表要扫全表，每次三四秒。
+        has_catzh = self._astrodata_has_column(con, "category_zh", "en")
+        category = f"{payload.get('category') or ''}".strip()
+        if category:
+            sql, values = self._astrodata_any_like(["category"], self._astrodata_patterns(category))
+            known = "SELECT DISTINCT category FROM category"
+            if has_catzh:
+                zh_sql, zh_values = self._astrodata_any_like(["zh"], self._astrodata_patterns(category))
+                sql, values = f"{sql} OR category IN (SELECT en FROM category_zh WHERE {zh_sql})", [*values, *zh_values]
+            add(f"p.title IN (SELECT person_title FROM category WHERE category IN ({known} WHERE {sql}))", values, f"分类：{category}")
+        for name in [f"{c}".strip() for c in payload.get("categories") or [] if f"{c}".strip()]:
+            alias = " OR category IN (SELECT en FROM category_zh WHERE zh = ?)" if has_catzh else ""
+            add(f"p.title IN (SELECT person_title FROM category WHERE category = ?{alias})", [name] * (2 if has_catzh else 1), f"分类＝{name}")
+        rodden_raw = payload.get("rodden")
+        rodden = [f"{r}".strip().upper() for r in ([rodden_raw] if isinstance(rodden_raw, str) else (rodden_raw or [])) if f"{r}".strip()]
+        if rodden:
+            add(f"p.rodden IN ({','.join('?' for _ in rodden)})", rodden, f"评级：{'/'.join(rodden)}")
+        if payload.get("birthYear") is not None:
+            add("p.birth_year = ?", [int(payload["birthYear"])], f"生年：{int(payload['birthYear'])}")
+        first, last = payload.get("birthYearFrom"), payload.get("birthYearTo")
+        if first is not None:
+            where.append("p.birth_year >= ?")
+            params.append(int(first))
+        if last is not None:
+            where.append("p.birth_year <= ?")
+            params.append(int(last))
+        if first is not None or last is not None:
+            shown.append(f"生年：{first if first is not None else '…'}–{last if last is not None else '…'}")
+        if payload.get("hasTimeOnly"):
+            add("p.has_time = 1", [], "仅含出生时刻")
+        return where, params, shown
+
+    def _astrodata_order(self, con: sqlite3.Connection, payload: dict[str, Any]) -> tuple[str, list[Any]]:
+        """缺省排序（上游 ORDER.relevance）：姓名命中的在前（简介里提到某人的排在本人之后），有简介的在前，再按姓名。"""
+        by_name = "p.name COLLATE NOCASE"
+        sort = payload.get("sort") or "relevance"
+        if sort != "relevance":
+            return {"name": f" ORDER BY {by_name}", "birth_asc": f" ORDER BY p.birth_year, {by_name}", "birth_desc": f" ORDER BY p.birth_year DESC, {by_name}"}[sort], []
+        order = f"(p.wiki_summary <> '') DESC, {by_name}"
+        query = f"{payload.get('query') or ''}".strip()
+        if not query:
+            return f" ORDER BY {order}", []
+        sql, values = self._astrodata_any_like(self._astrodata_name_columns(con), self._astrodata_patterns(query))
+        return f" ORDER BY CASE WHEN {sql} THEN 0 ELSE 1 END, {order}", values
 
     @classmethod
     def _astrodata_has_column(cls, con: sqlite3.Connection, table: str, column: str) -> bool:
@@ -243,10 +345,20 @@ class AstrodataRunners:
                     f"出生：{born_disp or '—'}　评级（Rodden）：{g(row, 'rodden') or '—'}　时刻精度：{g(row, 'time_accuracy') or '—'}",
                     f"地点：{pos_disp or '—'}　坐标：{g(row, 'lat')} / {g(row, 'lon')}　时区：{g(row, 'zone')}",
                     f"排盘入参：date={birth_date or '—'} time={birth_time or '—'} zone={g(row, 'zone')} lat={g(row, 'lat')} lon={g(row, 'lon')}",
-                    f"星盘三要：日 {g(row, 'sun') or '—'} / 月 {g(row, 'moon') or '—'} / 升 {g(row, 'asc') or '—'}",
+                    "星盘三要：" + " / ".join(f"{label} {self._astrodata_sign(person[key])}" for label, key in (("日", "sun"), ("月", "moon"), ("升", "asc"))),
                 ]
                 if cats:
                     detail_lines.append("分类：" + "；".join(cats[:12]) + ("…" if len(cats) > 12 else ""))
+                events, relations = self._astrodata_json(row, "evt_json"), self._astrodata_json(row, "rel_json")
+                person["events"], person["relations"] = events[:20], relations[:20]
+                if events:
+                    detail_lines.append("生平事件：" + "；".join(
+                        " ".join(f"{part}" for part in (e.get("date"), e.get("type"), e.get("notes")) if part) for e in events[:12]
+                    ) + (f"（另有 {len(events) - 12} 件）" if len(events) > 12 else ""))
+                if relations:
+                    detail_lines.append("人际关系：" + "；".join(
+                        f"{r.get('rel') or r.get('cat') or ''} {r.get('name') or r.get('title') or ''}".strip() for r in relations[:8]
+                    ) + (f"（另有 {len(relations) - 8} 人）" if len(relations) > 8 else ""))
                 wiki = f"{summary_disp or ''}".strip()
                 sections = [
                     ("检索条件", f"条目：{person_title}"),
@@ -266,10 +378,6 @@ class AstrodataRunners:
                     "export_snapshot": self._augment_export_payload(technique="astrodata", snapshot_text=snapshot_text),
                 }
 
-            query = f"{payload.get('query') or ''}".strip()
-            category = f"{payload.get('category') or ''}".strip()
-            rodden_raw = payload.get("rodden")
-            rodden = [r for r in ([rodden_raw] if isinstance(rodden_raw, str) else (rodden_raw or [])) if f"{r}".strip()]
             try:
                 limit = max(1, min(100, int(payload.get("limit") or 20)))
             except (TypeError, ValueError):
@@ -278,76 +386,29 @@ class AstrodataRunners:
                 offset = max(0, int(payload.get("offset") or 0))
             except (TypeError, ValueError):
                 offset = 0
-
-            def _like_escape(text: str) -> str:
-                return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-            where: list[str] = []
-            params: list[Any] = []
             base = "FROM person p"
-            has_zh = self._astrodata_has_column(con, "person", "name_zh")
-            has_catzh = self._astrodata_has_column(con, "category_zh", "en")
-            if query:
-                # 多列 LIKE 检索（对齐 v3.3.2 前端：name_zh/name/title/pos_zh/summary_zh），支持中文名/
-                # 中文地点；FTS 只索引英文列，中文查询会静默返回空，故不用 FTS 走 LIKE（离线库规模可承受）。
-                cols = ["p.name", "p.title", "p.pos"]
-                if has_zh:
-                    cols = ["p.name_zh", "p.name", "p.title", "p.pos_zh", "p.summary_zh"]
-                pat = f"%{_like_escape(query)}%"
-                where.append("(" + " OR ".join(f"{c} LIKE ? ESCAPE '\\' COLLATE NOCASE" for c in cols) + ")")
-                params.extend(pat for _ in cols)
-            if category:
-                safe_cat = _like_escape(category)
-                if has_catzh:
-                    # 中文分类：category_zh(en→zh) 映射，匹配 zh 或英文原名（对齐前端 LEFT JOIN category_zh）。
-                    where.append(
-                        "p.title IN (SELECT c.person_title FROM category c "
-                        "LEFT JOIN category_zh z ON z.en = c.category "
-                        "WHERE z.zh LIKE ? ESCAPE '\\' COLLATE NOCASE OR c.category LIKE ? ESCAPE '\\' COLLATE NOCASE)"
-                    )
-                    params.extend([f"%{safe_cat}%", f"%{safe_cat}%"])
-                else:
-                    where.append("p.title IN (SELECT person_title FROM category WHERE category LIKE ? ESCAPE '\\')")
-                    params.append(f"%{safe_cat}%")
-            if rodden:
-                where.append(f"p.rodden IN ({','.join('?' for _ in rodden)})")
-                params.extend(str(r).upper() for r in rodden)
-            if payload.get("birthYearFrom") is not None:
-                where.append("p.birth_year >= ?")
-                params.append(int(payload["birthYearFrom"]))
-            if payload.get("birthYearTo") is not None:
-                where.append("p.birth_year <= ?")
-                params.append(int(payload["birthYearTo"]))
-            if payload.get("hasTimeOnly"):
-                where.append("p.has_time = 1")
+            where, params, shown = self._astrodata_filters(con, payload)
             where_sql = (" WHERE " + " AND ".join(where)) if where else ""
-            order_sql = " ORDER BY p.name_zh, p.name" if has_zh else " ORDER BY p.name"
+            order_sql, order_params = self._astrodata_order(con, payload)
             total = con.execute(f"SELECT COUNT(*) {base}{where_sql}", params).fetchone()[0]
             rows = con.execute(
-                f"SELECT p.* {base}{where_sql}{order_sql} LIMIT ? OFFSET ?", [*params, limit, offset]
+                f"SELECT p.* {base}{where_sql}{order_sql} LIMIT ? OFFSET ?", [*params, *order_params, limit, offset]
             ).fetchall()
             results = [self._astrodata_person_brief(r) for r in rows]
-            cond_bits = [bit for bit in (
-                f"全文：{query}" if query else "",
-                f"分类：{category}" if category else "",
-                f"评级：{'/'.join(str(r).upper() for r in rodden)}" if rodden else "",
-                f"生年：{payload.get('birthYearFrom') or '…'}–{payload.get('birthYearTo') or '…'}" if (payload.get("birthYearFrom") is not None or payload.get("birthYearTo") is not None) else "",
-                "仅含出生时刻" if payload.get("hasTimeOnly") else "",
-            ) if bit]
             head = [
-                "、".join(cond_bits) if cond_bits else "（无过滤条件）",
-                f"命中 {total} 条，返回第 {offset + 1}–{offset + len(results)} 条。",
+                "、".join(shown) if shown else "（无过滤条件）",
+                f"命中 {total} 条，返回第 {offset + 1}–{offset + len(results)} 条。" if results else f"命中 {total} 条。",
             ]
             if results:
                 rows_txt = ["| 姓名 | 出生 | 评级 | 日/月/升 | 条目 |", "| --- | --- | --- | --- | --- |"]
                 for item in results:
-                    tri = f"{item['sun'] or '—'}/{item['moon'] or '—'}/{item['asc'] or '—'}"
+                    tri = "/".join(self._astrodata_sign(item[key]) for key in ("sun", "moon", "asc"))
                     name_disp = item.get("nameDisplay") or item.get("name")
                     born_disp = item.get("bornDisplay") or item.get("born")
                     rows_txt.append(f"| {name_disp} | {born_disp or '—'} | {item['rodden'] or '—'} | {tri} | {item['title']} |")
                 body = "\n".join(rows_txt) + "\n用 personTitle=<条目> 取单人详情（含可直接排盘的出生数据）。"
             else:
-                body = "无命中；可放宽检索词或分类（支持中文与英文原名）。"
+                body = "无命中；可放宽条件，或换一种写法（中文名与英文原名都认；职业等写进 query 查简介）。"
             snapshot_text = _render_snapshot_text([
                 ("检索条件", "\n".join(head)),
                 ("命中列表", body),

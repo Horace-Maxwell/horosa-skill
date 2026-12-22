@@ -116,7 +116,7 @@ def test_bazi_says_when_true_solar_time_moves_the_pillars(tmp_path) -> None:
 
 
 def test_dir_place_fills_the_target_location(tmp_path) -> None:
-    """审计 F19：dirPlace 以前只换来「不是本技法的参数」、盘按出生地算。负向对照（实跑过）：_resolve_dir_place 直接 return payload → 红。"""
+    """审计 F19：dirPlace 以前只换来「不是本技法的参数」、盘按出生地算。负向对照（实跑过）：_resolve_second_place 直接 return payload → 红。"""
     import shutil
 
     if shutil.which("node") is None:
@@ -126,7 +126,7 @@ def test_dir_place_fills_the_target_location(tmp_path) -> None:
     settings = Settings(server_root="http://127.0.0.1:9", chart_server_root="http://127.0.0.1:9", data_dir=tmp_path, db_path=tmp_path / "m.db",
                         output_dir=tmp_path / "runs", runtime_root=tmp_path / "rt")
     service = HorosaSkillService(settings, store=MemoryStore(settings))
-    out = service._resolve_dir_place(TOOL_DEFINITIONS["solarreturn"], {**BIRTH, "datetime": "2026-05-03 08:00", "dirPlace": "New York"})
+    out = service._resolve_second_place(TOOL_DEFINITIONS["solarreturn"], {**BIRTH, "datetime": "2026-05-03 08:00", "dirPlace": "New York"})
     assert out["dirLat"].startswith("40n") and out["dirLon"].startswith("74w") and "dirPlace" not in out
 
 

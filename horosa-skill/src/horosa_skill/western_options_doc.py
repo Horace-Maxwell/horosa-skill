@@ -201,6 +201,11 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "relative": "关系盘 0–4（缺省 0）：" + " ".join(f"{k}={label}" for k, label in RELATIVE_MODES) + "。",
             "ashtakootaMaleSide": "[八重合]（两人恒星黄道月亮宿 / 月亮座配八项分，满分 36；任何盘型都附）的男方：inner=星盘 A | outer=星盘 B。"
             "不给 = 按 inner.gender / outer.gender（1 男 0 女）定；两人性别都不明或同性 = 星盘 A。岁差随 siderealAyanamsa（缺省 Lahiri）。",
+            "modes": "要哪几门（可多选）：western 西洋合盘（缺省）| bazi 八字合婚对照（年命、四柱逐柱、两人地支合局、日柱夫妻宫、喜忌互补）| "
+            "ziwei 紫微合盘对照（双方生年四化、命宫 / 身宫入对方宫位，命宫 / 夫妻宫主星）。例 [\"bazi\",\"ziwei\"]。后两门只列对照事实、不打分；"
+            "只要它们时不起西洋盘。",
+            "baziOptions": "八字合婚的起盘设置（两人同用），键同 bazi_birth：timeAlg / school（用神流派，决定喜忌取哪一派）/ after23NewDay / southMonth …",
+            "ziweiOptions": "紫微合盘的起盘设置（两人同用），键同 ziwei_birth：sihuaSchool（四化流派）/ yearBoundary / lateZi / leapMonth / sanPan …",
         }
     if tool_name in CHART_DETAILS_DOC_TOOLS:
         # [盘面细节]（上游 v3.14.0）：五项口径的说明取各字段 description（ADVERTISE_HIDDEN 循环已带出），这里只补 30 张表的全表。

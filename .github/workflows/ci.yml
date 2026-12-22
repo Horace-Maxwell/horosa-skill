@@ -51,6 +51,13 @@ jobs:
         shell: bash
         run: |
           test "$(git -C .upstream/horosa-public rev-parse HEAD)" = "${{ steps.upstream.outputs.sha }}"
+          # 单独取自 pin 之后某个公开提交的文件（vendor_manifest.json 的 ahead_ref）：把那几个提交也取来，对照才读得到
+          python3 - <<'PY' | while read -r ref; do git -C .upstream/horosa-public fetch -q --depth 1 origin "$ref"; done
+          import json
+          files = json.load(open("horosa-skill/contracts/vendor_manifest.json", encoding="utf-8"))["files"]
+          for ref in sorted({entry["ahead_ref"] for entry in files.values() if entry.get("ahead_ref")}):
+              print(ref)
+          PY
           echo "HOROSA_SOURCE_ROOT=$GITHUB_WORKSPACE/.upstream/horosa-public" >> "$GITHUB_ENV"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0

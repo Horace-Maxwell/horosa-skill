@@ -5,10 +5,10 @@
     "aiexport_settings_version": 68
   },
   "totals": {
-    "missing_sections": 8,
-    "extra_sections": 31,
+    "missing_sections": 1,
+    "extra_sections": 38,
     "absent_keys": 0,
-    "keys_with_debt": 23
+    "keys_with_debt": 26
   },
   "keys": {
     "acg": {
@@ -45,6 +45,12 @@
         "判词原文"
       ]
     },
+    "dongya": {
+      "missing": [],
+      "extra": [
+        "五运六气"
+      ]
+    },
     "draconic": {
       "missing": [],
       "extra": [
@@ -66,20 +72,9 @@
     "extrareturns": {
       "missing": [],
       "extra": [
-        "日月返照年表"
+        "日月返照年表",
+        "指定日期后的回归"
       ]
-    },
-    "fengshui": {
-      "missing": [
-        "风水·玄空六法",
-        "风水·命理派",
-        "风水·综合罗经",
-        "风水·大玄空",
-        "风水·水龙平洋",
-        "风水·改造化煞",
-        "风水·阳宅判断"
-      ],
-      "extra": []
     },
     "geomancy": {
       "missing": [],
@@ -120,6 +115,12 @@
         "未能计算"
       ]
     },
+    "jieqi": {
+      "missing": [],
+      "extra": [
+        "五运六气"
+      ]
+    },
     "persiandirected": {
       "missing": [],
       "extra": [
@@ -148,6 +149,13 @@
         "天星择日双轮"
       ]
     },
+    "relative": {
+      "missing": [],
+      "extra": [
+        "八字合婚",
+        "紫微合盘"
+      ]
+    },
     "relocation": {
       "missing": [],
       "extra": [
@@ -164,6 +172,13 @@
       "missing": [],
       "extra": [
         "月宿"
+      ]
+    },
+    "xianqin": {
+      "missing": [],
+      "extra": [
+        "演法·拆字",
+        "演法·宿曜"
       ]
     }
   }

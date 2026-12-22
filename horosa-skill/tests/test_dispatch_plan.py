@@ -91,7 +91,7 @@ def test_jieqi_year_needs_a_place_and_never_defaults_to_plus_eight(service) -> N
 
 def test_empty_gua_lookup_and_missing_second_person_are_refused(service) -> None:
     svc, calls = service
-    gua = svc.dispatch({"query": "乾卦是什么意思", **OK})
+    gua = svc.dispatch({"query": "查一下卦义", **OK})
     assert not gua.ok and gua.details["missing_facts"][0]["fact"] == "gua_name"
     pair = svc.dispatch({"query": "我和他合不合", "birth": BIRTH, **OK})
     assert not pair.ok and pair.details["missing_facts"][0]["fact"] == "second_person"

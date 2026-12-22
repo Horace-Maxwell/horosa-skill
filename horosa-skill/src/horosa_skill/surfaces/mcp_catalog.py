@@ -164,17 +164,34 @@ def register_prompts(mcp: MCPServer) -> None:
         )
 
     @mcp.prompt(
+        name="period_digest",
+        title="今日 / 本周 / 本月运势 / daily, weekly or monthly digest",
+        description="Read one day, week or month in BaZi, Zi Wei and transits together, with exact dates and the settings used.",
+    )
+    def prompt_period_digest(period: str = "", birth: str = "", focus: str = "") -> str:
+        return (
+            f"请为我看这段时间的运势：{period or '今天（也可以说本周 / 下周 / 本月 / 明年 3 月 / 某一天）'}；"
+            f"出生信息：{birth or '待我提供'}；重点：{focus or '整体'}。\n"
+            "流程：1) 出生日期、时刻、地点、性别缺了先问我；今天的日期与我所在的城市放进 context（你知道现在几号，不用问我）；"
+            "2) 调 horosa_hecan，query 里照原话写时段：八字与紫微会列出那一段的流年 / 流月 / 流日，星历列出同一段的天象与行运触发本命的日期；"
+            "也可以分别调 horosa_cn_bazi_birth / horosa_cn_ziwei_birth（period 给 from、to 两个公历日期）与 horosa_predict_ephemeris（startDate、endDate）；"
+            "3) 只根据返回的正文写：先一句总评，再按日期列出值得注意的几天（写明是哪家给出的依据），几家说法一致的放前面，不一致的如实说明；"
+            "4) 最后给宜做、少做各两三条；不要手算干支、星曜或相位，不要写吓人的断语。\n"
+            + _BASIS_RULE
+        )
+
+    @mcp.prompt(
         name="synastry",
         title="合盘 / relationship synastry",
-        description="Compare two people's charts (Western synastry / composite, or two Chinese charts side by side) and name the settings used.",
+        description="Compare two people's charts (Western synastry / composite, BaZi matching, Zi Wei comparison) and name the settings used.",
     )
     def prompt_synastry(person_a: str = "", person_b: str = "", relation: str = "") -> str:
         return (
             f"请为两个人做合盘分析（甲：{person_a or '待我提供'}；乙：{person_b or '待我提供'}；"
             f"关系：{relation or '待我说明，如伴侣 / 合作 / 亲子'}）。\n"
             "流程：1) 两个人的出生日期、时刻、地点都要齐，缺哪一方的哪一项就问我，不要替任何一方补；"
-            "2) 西洋合盘用 horosa_astro_relative（比较盘 / 组合盘 / 时空中点盘按我的意图选，选不准先问）；"
-            "想看中式命盘时，分别起两人的八字或紫微，再对照两份结果；3) 只根据返回的 export_snapshot.export_text 写："
+            "2) 用 horosa_astro_relative，一次可排三门：modes 含 western（西洋合盘；比较盘 / 组合盘 / 时空中点盘按我的意图选，选不准先问）、"
+            "bazi（八字合婚对照）、ziwei（紫微合盘对照）；我没点名就三门都排，各门分开说，不一致的如实写明；3) 只根据返回的 export_snapshot.export_text 写："
             "吸引点、摩擦点、相处建议，每条引盘面证据；4) 不替任何一方下宿命式结论，不手算。\n"
             + _BASIS_RULE
         )

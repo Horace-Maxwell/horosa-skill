@@ -19,6 +19,7 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,10 +30,12 @@ from horosa_skill.winproc import NO_WINDOW
 NODE_FLOOR: tuple[int, int, int] = (20, 10, 0)
 NODE_FLOOR_TEXT = ">=20.10.0"
 _VERSION_PROBE_TIMEOUT_SECONDS = 5.0
+_VERSION_PROBE_RETRY_SECONDS = 60.0  # 超时之后多久再探一次：每次 JS 调用前都要问版本，探针卡住时不能次次再等 5 秒
 _VERSION_RE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
 
 _lock = threading.Lock()
 _version_cache: dict[tuple[str, int, int], str | None] = {}
+_version_retry_at: dict[tuple[str, int, int], float] = {}
 _manifest_cache: dict[str, tuple[tuple[int, int], dict[str, Any] | None]] = {}
 
 
@@ -65,7 +68,7 @@ def version_is_too_old(version: str | None) -> bool:
 
 
 def probe_version(path: Path) -> str | None:
-    """`node --version`，按文件身份缓存。任何失败都是 None —— 这只是诊断，不能自己变成故障。
+    """`node --version`，按文件身份缓存。任何失败都是 None —— 这只是诊断，不能自己变成故障。超时只记一分钟：机器忙过那一阵就该读得到。
 
     用 Popen 而不是 subprocess.run：测试替身常把 `subprocess.run` 整个换掉，版本探针不该吃到那些替身。
     """
@@ -80,6 +83,8 @@ def probe_version(path: Path) -> str | None:
     with _lock:
         if key in _version_cache:
             return _version_cache[key]
+        if time.monotonic() < _version_retry_at.get(key, 0.0):
+            return None
     version: str | None = None
     try:
         with subprocess.Popen(
@@ -91,7 +96,9 @@ def probe_version(path: Path) -> str | None:
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.communicate()
-                out = ""
+                with _lock:
+                    _version_retry_at[key] = time.monotonic() + _VERSION_PROBE_RETRY_SECONDS
+                return None
             if proc.returncode == 0 and parse_version(out):
                 version = out.strip().splitlines()[0][:40]
     except OSError:
@@ -177,6 +184,7 @@ def _which(path: Path) -> Path | None:
 def clear_caches() -> None:
     with _lock:
         _version_cache.clear()
+        _version_retry_at.clear()
         _manifest_cache.clear()
 
 

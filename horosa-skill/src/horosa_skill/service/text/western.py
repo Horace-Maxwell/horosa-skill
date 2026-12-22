@@ -13,6 +13,7 @@ from horosa_skill.civil_calendar import _civil_wall_ms, _civil_wall_ms_of_moment
 from horosa_skill.engine import astro_snapshot as _astro_snap
 from horosa_skill.engine.astroextra_snapshots import _UNDEFINED, _js_number, ai_msg, fmt_num
 from horosa_skill.engine.astroextra_snapshots import _js_str as _ai_js_str
+from horosa_skill.engine.pair_modes import PAIR_SECTIONS, WESTERN, relative_modes
 from horosa_skill.service._common import (
     _join_lines,
     _js_round3,
@@ -937,7 +938,9 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
     上游不出的段（别的页签的段、空列表）一律不产；这些段在 registry 双登记为条件段。
     """
     lines: list[str] = ["[关系起盘信息]"]
-    lines.append(f"盘型：{_relation_name(payload.get('relative'))}")
+    western = WESTERN in relative_modes(payload)
+    if western:
+        lines.append(f"盘型：{_relation_name(payload.get('relative'))}")
     inner = payload.get("inner") if isinstance(payload.get("inner"), dict) else {}
     outer = payload.get("outer") if isinstance(payload.get("outer"), dict) else {}
     if inner:
@@ -946,6 +949,12 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
     if outer:
         lines.append(f"星盘B：{outer.get('name') or 'B'} {outer.get('date', '')} {outer.get('time', '')}".strip())
         lines.append(f"星盘B经纬度：{outer.get('lon', '—')} {outer.get('lat', '—')}")
+    # 双人中式合参（上游 utils/pairChineseData.js，AI 助手 cast_relative 的 modes = bazi / ziwei）：各成一段，正文逐字；
+    # 段内小标题的 [X] 写成 · X（与嵌套盘同一写法；[ ] 与 【 】 都会被切成并列的导出段）。
+    pair_texts = response.get("pair_chinese") if isinstance(response.get("pair_chinese"), dict) else {}
+    pair = [(title, re.sub(r"^\[([^\]\n]+)\]", r"· \1", pair_texts[mode], flags=re.M)) for mode, title in PAIR_SECTIONS.items() if pair_texts.get(mode)]
+    if not western:
+        return _render_snapshot_text([("关系起盘信息", _join_lines(lines[1:])), *pair])
     # [Q-255/T-238·AS-22⑪]（上游 AstroRelative.js:151-159）：出人话标签，
     # 与主命盘快照同源表：宫制 = HouseSys 选项标签；黄道 = zodiacalDisplayText（恒星黄道带岁差名）。
     hsys_raw = payload.get("hsys")
@@ -979,7 +988,7 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
     # v3.13.0（:154）：AI 双盘挂载（aiAnalysisContext/pair.js 传 unifiedByA）才出的口径行；合盘页 / 本仓 relative 工具不传。
     if payload.get("unifiedByA"):
         lines.append("口径：两盘统一按星盘A的宫制 / 黄道 / 古典口径起盘(星盘B 的单盘段仍按它自己记录的口径)")
-    rendered: list[tuple[str, str]] = [("关系起盘信息", _join_lines(lines[1:]))]
+    rendered: list[tuple[str, str]] = [("关系起盘信息", _join_lines(lines[1:])), *pair]
 
     def add(title: str, body_lines: list[str]) -> None:
         body = "\n".join(body_lines).strip()

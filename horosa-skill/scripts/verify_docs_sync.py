@@ -172,12 +172,14 @@ TOOL_COUNT_CLAIMS = {
     "README_EN.md": (
         r"call <strong>(\d+)</strong> real techniques",
         r"Capability map \((\d+) tools\)",
+        r"#capability-map-(\d+)-tools",
+        r"Horosa Skill — (\d+) real",
     ),
     # 多语言首页：精简版只写一处技法数，照样要跟 registry 走
-    "README_ZH_HANT.md": (r"\*\*(\d+) 個真技法\*\*", r"星闕（Horosa）的 (\d+) 個"),
-    "README_JA.md": (r"\*\*(\d+) 種の本物の占術\*\*", r"東洋占術 (\d+) 種"),
-    "README_KO.md": (r"\*\*진짜 기법 (\d+)가지\*\*", r"동양 술수 (\d+)가지"),
-    "README_VI.md": (r"\*\*(\d+) phương pháp thật\*\*", r"đưa (\d+) phương pháp"),
+    "README_ZH_HANT.md": (r"\*\*(\d+) 個真技法\*\*", r"星闕（Horosa）的 (\d+) 個", r"— (\d+) 個真技法"),
+    "README_JA.md": (r"\*\*(\d+) 種の本物の占術\*\*", r"東洋占術 (\d+) 種", r"— (\d+) の本物の占術"),
+    "README_KO.md": (r"\*\*진짜 기법 (\d+)가지\*\*", r"동양 술수 (\d+)가지", r"— 진짜 점술 (\d+)가지"),
+    "README_VI.md": (r"\*\*(\d+) phương pháp thật\*\*", r"đưa (\d+) phương pháp", r"— (\d+) phương pháp thật"),
     "llms.txt": (r"gives any AI client (\d+) real",),
 }
 
@@ -219,6 +221,21 @@ def check_readme_languages() -> None:
         if not (ROOT / rel).exists():
             err(f"llms.txt: links a repo file that does not exist -> {rel}")
 
+# 平铺技法数 = 全量面减门面（bazi_direct 不平铺，所以比技法数少 1）。v0.57.1 之前没有守卫：加 fengshui 时总数改了，
+# 「= 118 个平铺技法」六处还是旧的。
+FLAT_COUNT_CLAIMS = {
+    "README.md": (r"(\d+) 个平铺技法",),
+    "README_EN.md": (r"(\d+) flat techniques",),
+    "AGENTS.md": (r"= (\d+) 个平铺技法",),
+    "CLAUDE.md": (r"(\d+) 个平铺技法",),
+    "horosa-skill/examples/clients/codex.md": (r"(\d+) 个平铺技法",),
+    "horosa-skill/examples/clients/remote-connectors-oauth-gateway.md": (r"(\d+) 个平铺技法",),
+}
+FULL_COUNT_CLAIMS = {
+    "README.md": (r"个门面（共 (\d+)；",),
+    "README_EN.md": (r"facade tools \((\d+) in all", r"`--surface full` for (\d+)"),
+    "AGENTS.md": (r"15 门面 = (\d+)",),
+}
 EXPORT_COUNT_CLAIMS = {
     "README.md": (r"已建模 (\d+) 个导出 technique",),
     "README_EN.md": (r"`(\d+)` export techniques modeled",),
@@ -251,6 +268,8 @@ def check_tool_coverage() -> None:
     #   后者：不登记也能抓，且覆盖 AGENTS/CLAUDE/manifest/banner/plugin 与 _SERVER_INSTRUCTIONS，
     #         并断言同一行 badge 与 alt 不得自相矛盾。
     check_counted_claims(TOOL_COUNT_CLAIMS, len(TOOL_DEFINITIONS), "tool count")
+    check_counted_claims(FLAT_COUNT_CLAIMS, FULL_SURFACE_TOOL_COUNT - FACADE_TOOL_COUNT, "flat technique count")
+    check_counted_claims(FULL_COUNT_CLAIMS, FULL_SURFACE_TOOL_COUNT, "full-surface count")
     # 「已建模 N 个导出 technique」= len(AI_EXPORT_TECHNIQUES)。
     check_counted_claims(EXPORT_COUNT_CLAIMS, len(AI_EXPORT_TECHNIQUES), "export-technique count")
 
@@ -1007,6 +1026,51 @@ def check_benchmark_counts() -> None:
     texts = {rel: read(ROOT / rel) for rel in sorted({rel for rel, _ in BENCHMARK_CLAIMS})}
     for problem in benchmark_count_problems(texts, benchmark_case_count()):
         err(problem)
+
+
+def claim_rows() -> list[tuple[str, str, tuple[int, ...]]]:
+    """每一处登记过的「数字声明」：(文件, 正则, 各捕获组该写的真值)。判官与写手（`sync_claims`）读同一张表。"""
+    rows: list[tuple[str, str, tuple[int, ...]]] = []
+    for claims, truth in (
+        (TOOL_COUNT_CLAIMS, len(TOOL_DEFINITIONS)),
+        (FLAT_COUNT_CLAIMS, FULL_SURFACE_TOOL_COUNT - FACADE_TOOL_COUNT),
+        (FULL_COUNT_CLAIMS, FULL_SURFACE_TOOL_COUNT),
+        (EXPORT_COUNT_CLAIMS, len(AI_EXPORT_TECHNIQUES)),
+    ):
+        rows += [(rel, pattern, (truth,) * re.compile(pattern).groups) for rel, patterns in claims.items() for pattern in patterns]
+    knowledge = knowledge_truth()
+    rows += [(rel, pattern, tuple(knowledge[key] for key in keys)) for rel, pattern, keys in KNOWLEDGE_CLAIMS]
+    cases = benchmark_case_count()
+    return rows + [(rel, pattern, (cases,)) for rel, pattern in BENCHMARK_CLAIMS]
+
+
+def rewrite_claim(text: str, pattern: str, values: tuple[int, ...]) -> str:
+    """只换捕获组里的数字，句子其余部分一字不动。"""
+    def put(match: re.Match[str]) -> str:
+        out, at = [], match.start()
+        for index, value in enumerate(values, 1):
+            out += [text[at:match.start(index)], str(value)]
+            at = match.end(index)
+        return "".join([*out, text[at:match.end()]])
+
+    return re.sub(pattern, put, text)
+
+
+def sync_claims(root: Path) -> list[str]:
+    """写手：把上表每一处改成真值（`bump_version.py --tool-counts`）。返回动过的文件。"""
+    rows = claim_rows()
+    touched: list[str] = []
+    for rel in dict.fromkeys(rel for rel, _, _ in rows):
+        path = root / rel
+        if not path.is_file():
+            continue
+        before = after = read(path)
+        for _, pattern, values in (row for row in rows if row[0] == rel):
+            after = rewrite_claim(after, pattern, values)
+        if after != before:
+            path.write_text(after, encoding="utf-8", newline="\n")
+            touched.append(rel)
+    return touched
 
 
 def check_root_manifest_version() -> None:

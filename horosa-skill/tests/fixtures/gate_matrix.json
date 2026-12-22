@@ -904,6 +904,43 @@
    "verdict": "pass"
   }
  },
+ "fengshui": {
+  "bare": {
+   "ask": [
+    "builtYear",
+    "facing",
+    "school"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "options.jian",
+    "options.xkDeep.school",
+    "school",
+    "year"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "ask": [
+    "school"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "options.jian",
+    "options.xkDeep.school",
+    "school"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
  "firdaria": {
   "bare": {
    "ask": [
@@ -1692,6 +1729,40 @@
   },
   "sample": {
    "verdict": "pass"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
+ "lingqian": {
+  "bare": {
+   "ask": [
+    "question / no",
+    "set"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "category",
+    "jiao",
+    "set"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "ask": [
+    "set"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "jiao",
+    "set"
+   ],
+   "facts": [],
+   "verdict": "block"
   },
   "sample_confirmed": {
    "verdict": "pass"
@@ -2630,7 +2701,7 @@
   "bare": {
    "ask": [
     "date/time/place",
-    "relocLat/relocLon"
+    "relocPlace / relocLat + relocLon"
    ],
    "code": "agent_guidance.required",
    "defaults": [],
@@ -3517,6 +3588,31 @@
    "code": "agent_guidance.required",
    "defaults": [
     "school"
+   ],
+   "facts": [],
+   "verdict": "block"
+  },
+  "no_gender_defaults_accepted": {
+   "verdict": "pass"
+  },
+  "sample": {
+   "verdict": "pass"
+  },
+  "sample_confirmed": {
+   "verdict": "pass"
+  }
+ },
+ "xingming": {
+  "bare": {
+   "ask": [
+    "gender",
+    "name / surname + pickLen"
+   ],
+   "code": "agent_guidance.required",
+   "defaults": [
+    "detail",
+    "pickSancai",
+    "surnameMode"
    ],
    "facts": [],
    "verdict": "block"

@@ -152,6 +152,24 @@ CN_VOCABULARIES: dict[str, dict[str, Vocabulary]] = {
                       labels={"general": "通用（缺省）", "career": "仕途", "wealth": "求财", "marriage": "婚姻", "health": "疾病",
                               "travel": "行人", "lawsuit": "官讼", "home": "家宅"}),
     },
+    "lingqian": {
+        # lingqianMeta.js：LINGQIAN_SET_META / LINGQIAN_CATEGORY_OPTIONS；lingqianCast.js：JIAO_MODES
+        "set": V("set", {"guandi": ("关帝", "关帝灵签", "关圣帝君", "关公"), "jiangdong": ("江东王", "江东王灵签"), "hongen": ("洪恩", "洪恩真君", "洪恩真君灵签"),
+                         "zhusheng": ("注生堂", "注生", "注生娘娘", "注生堂灵签")},
+                 labels={"guandi": "关帝灵签（缺省）", "jiangdong": "江东王灵签", "hongen": "洪恩真君灵签", "zhusheng": "注生堂灵签"}),
+        "jiao": V("jiao", {"none": ("不掷筊", "不掷"), "one": ("一次圣筊", "一次"), "three": ("连三圣筊", "三次", "连三")},
+                  labels={"none": "不掷筊", "one": "一次圣筊（缺省）", "three": "连三圣筊"}),
+        "category": V("category", {"general": ("通用",), "career": ("功名", "事业", "仕途"), "wealth": ("求财", "财运"), "marriage": ("婚姻", "感情"), "child": ("六甲", "生育", "求子"),
+                                   "health": ("疾病", "健康"), "lawsuit": ("官司",), "travel": ("出行",), "lost": ("失物",), "home": ("家宅",), "farm": ("农牧",), "fortune": ("时运", "运势")},
+                      labels={"general": "通用（缺省）", "career": "功名", "wealth": "求财", "marriage": "婚姻", "child": "六甲", "health": "疾病", "lawsuit": "官司", "travel": "出行",
+                              "lost": "失物", "home": "家宅", "farm": "农牧", "fortune": "时运"}),
+    },
+    "xingming": {
+        # xingmingSnapshot.js XINGMING_PAGE_SETTINGS
+        "surnameMode": V("surnameMode", {"auto": ("自动",), "single": ("单姓", "一律单姓")}, labels={"auto": "自动认《百家姓》复姓（缺省）", "single": "一律单姓"}),
+        "detail": V("detail", {"brief": ("简要",), "full": ("详细",)}, labels={"brief": "简要（缺省）", "full": "详细"}),
+        "pickSancai": V("pickSancai", {"any": ("不限",), "noXiong": ("不落凶",)}, labels={"any": "不限（缺省）", "noXiong": "三才也不落凶"}),
+    },
     "geomancy": {
         # runner 旧写法：`if profile not in _GEOMANCY_PROFILES: profile = "european_classical"`
         "profile": V("profile", {"european_classical": ("欧洲古典",), "european_planetary": ("欧洲行星",), "european_modern": ("欧洲现代",),

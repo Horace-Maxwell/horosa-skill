@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 
 import pytest
 from fakes import FakeClient, FakeJsClient
@@ -70,7 +71,7 @@ def test_advertised_schema_shape_is_flat_and_open(full_tools) -> None:
     from horosa_skill.surfaces.mcp_schema import advertised_technique_schema
     assert advertised_technique_schema("chart", {"properties": {}}).get("x-horosa-hidden-knobs", 0) >= 0
     assert not any(k.startswith("x-") for k in schema), "私有 x-* 键不该出现在广告层"
-    assert "高级旋钮" in props["request"]["description"]
+    assert "个旋钮可顶层传" in props["request"]["description"]
     # 中式技法不广告宫制/黄道，但广告性别
     qimen = full_tools["horosa_cn_qimen"]["inputSchema"]["properties"]
     assert "hsys" not in qimen and "zodiacal" not in qimen
@@ -87,13 +88,15 @@ def test_predictive_tools_advertise_their_target_fields(full_tools) -> None:
 
 def test_enums_are_locked_to_their_tables(full_tools) -> None:
     hsys = full_tools["horosa_astro_chart"]["inputSchema"]["properties"]["hsys"]
-    assert hsys["enum"] == sorted(int(k) for k in ASTRO_HOUSE_SYSTEM_TEXT)
+    # 宫制与公元前的取值写在说明里、不另列 enum（同一组数在几十个工具上重复一遍）：说明必须列全校验层收的每一个
+    listed = lambda prop: sorted(int(code) for code in re.findall(r"(-?\d+)=", prop["description"]))
+    assert "enum" not in hsys and listed(hsys) == sorted(int(k) for k in ASTRO_HOUSE_SYSTEM_TEXT)
     assert "3=Placidus" in hsys["description"] and "1=Alcabitus" in hsys["description"]
     india = full_tools["horosa_astro_india_chart"]["inputSchema"]["properties"]["hsys"]
-    assert india["enum"] == sorted(INDIA_HOUSE_SYSTEM_LABELS)
+    assert listed(india) == sorted(INDIA_HOUSE_SYSTEM_LABELS)
     props = full_tools["horosa_astro_chart"]["inputSchema"]["properties"]
     assert props["zodiacal"]["enum"] == [0, 1]
-    assert props["ad"]["enum"] == [1, -1]
+    assert "-1" in props["ad"]["description"]
     assert props["response_view"]["enum"] == ["reading", "sections", "titles", "full"]   # result_view.VIEWS
 
 

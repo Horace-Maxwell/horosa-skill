@@ -67,7 +67,7 @@ CLASS = {
     # 原生·非 ken 数算：core-js 进程内经 vendored bazi 链起四柱，再自行起数/起卦 + 条文查表。
     "native_js_numerology": {"canping", "heluo"},
     # 纯 headless JS：无后端引擎，JS 内完成计算与排版。
-    "headless_js": {"tongshefa", "tarot", "lingqi", "huangli", "tongshu", "yizhangjing"},
+    "headless_js": {"tongshefa", "tarot", "lingqi", "lingqian", "xingming", "fengshui", "huangli", "tongshu", "yizhangjing"},
     # 复合型：多腿聚合 / 多次请求拼段（请求型 builder 一律归 Python）。
     # 择日十技法（v3.10.0）全是复合型：区间搜索一条腿 + 展示盘另一条腿（各按基底技法的原算源），
     # 两条腿算权不同，`compute_sources` 逐项写明。落到兜底会被判成 local_data「不起盘」——
@@ -132,7 +132,7 @@ NOTE_OVERRIDES = {
     "timelords": "chart 服务 /astroextra/timelords（astrostudy/timelord_tables.py）按所选方法算期表 / 事件表；vendored 星阙前端 buildTimeLordText（horosa-core-js progextra）按回包排版",
     "bazi_inverse": "Java BaZiHelper.getBirthes 逐年回推；Python 只校验四柱干支、转发与排版",
     "dongya": (
-        "藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年六段由 vendored 星阙前端 eastAsiaArts（horosa-core-js dongya）进程内算；"
+        "藏历 / 藏占 / 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气七段由 vendored 星阙前端 eastAsiaArts（horosa-core-js dongya）进程内算；"
         "[易卦星盘] 读 chart 服务 /chart 本命盘七政的黄经与宫位后同样在 JS 内合卦（取不到本命盘时该段只出推运一行并进 warnings）；"
         "整份快照由 vendored eastAsiaSnapshotLines 排版"
     ),

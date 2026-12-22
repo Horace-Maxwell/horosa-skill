@@ -24,7 +24,9 @@ import argparse
 import hashlib
 import json
 import os
+import posixpath
 import re
+import subprocess
 import sys
 
 # Windows 控制台默认 cp1252/cp936：脚本自己 print 的中文会抛 UnicodeEncodeError 并让脚本 exit 1
@@ -472,7 +474,7 @@ def _reexport_required(text: str, target: Path) -> tuple[str, list[str]]:
     return text, notes
 
 
-def _relocate_imports(text: str, target: Path) -> tuple[str, list[str]]:
+def _relocate_imports(text: str, target: Path, upstream_rel: str | None = None) -> tuple[str, list[str]]:
     """把上游 src 布局的相对 import 重指到 vendor 树里该文件的真实位置。
 
     上游是 `astrostudyui/src/{components,utils,constants}/…`，vendor 树按技法分目录
@@ -482,7 +484,19 @@ def _relocate_imports(text: str, target: Path) -> tuple[str, list[str]]:
     """
     notes: list[str] = []
     index: dict[str, list[Path]] = {}
-    for path in VENDOR_ROOT.rglob("*.js"):
+    # 清单登记的文件一律当作已存在：同一批新文件逐个落盘时，兄弟文件可能还没写出来，只看磁盘就会按 basename 把
+    # `./xuankong.js` 改接到黄历目录里另一个同名文件（能加载、算的是别的东西），重跑一次又自己变回来。
+    manifest = load_manifest() if MANIFEST.is_file() else {}
+    planned = {VENDOR_ROOT / rel for rel in manifest}
+    # 上游路径 → vendor 位置。知道源文件的上游路径时先按它精确对应，basename 只当兜底：同名文件一多（黄历的 xuankong.js
+    # 与风水的 xuankong.js），按名字找要么有歧义、要么接错。
+    # 只认逐字移植且同名的条目：同一个上游文件可以另有一份裁剪版（AstroText.js → sanshi/sanshiAstroText.js），那份不是它的替身。
+    by_upstream = {
+        entry["upstream"]: VENDOR_ROOT / rel
+        for rel, entry in manifest.items()
+        if entry.get("mode") == "verbatim" and entry.get("upstream") and Path(rel).name == Path(entry["upstream"]).name
+    }
+    for path in sorted({*VENDOR_ROOT.rglob("*.js"), *planned}):
         index.setdefault(path.name, []).append(path)
     # 少数上游模块在本仓不落 vendor 树，而是长在 core-js 自己的 `src/constants`、`src/shared` 下
     # （如 AstroText.js / AstroConst.js —— 它们是 skill 自己也要用的共享常量）。搜索范围要含这两处，
@@ -496,9 +510,10 @@ def _relocate_imports(text: str, target: Path) -> tuple[str, list[str]]:
     def fix(match: re.Match[str]) -> str:
         rel = match.group(2)
         resolved = (target.parent / rel).resolve()
-        if resolved.exists():
+        if resolved.exists() or resolved in planned:
             return match.group(0)
-        candidates = index.get(Path(rel).name, [])
+        exact = by_upstream.get(posixpath.normpath(posixpath.join(posixpath.dirname(upstream_rel), rel))) if upstream_rel else None
+        candidates = [exact] if exact else index.get(Path(rel).name, [])
         if len(candidates) == 1:
             # ES import 说明符只认 `/`：Windows 上 relpath 给 `..\utils\x.js`，写进 JS 即坏
             new_rel = Path(os.path.relpath(candidates[0], target.parent)).as_posix()
@@ -640,6 +655,42 @@ def _tail_exports_defined_in_head(head: str, tail: str) -> list[str]:
     return kept
 
 
+def _drop_functions(text: str, names: list[str]) -> tuple[str, list[str]]:
+    """Remove top-level `[export] function NAME(...)` declarations by name, plus the imports only they used.
+
+    `truncate_before` can only cut a tail. Upstream's 风水 school modules (`fengshui/liqi/*School.js`) put the pure
+    `snapshotLines` AFTER the React renderers (`Params` / `Chart` / `Panel`), so cutting the tail would lose the very
+    function the headless side needs. A declaration ends at the first `}` in column 0 (upstream's formatting for
+    top-level functions); a name that is not found exactly once is reported, never guessed.
+    """
+    notes: list[str] = []
+    dropped: list[str] = []
+    for name in names:
+        pattern = re.compile(rf"^(?:export\s+)?(?:async\s+)?function\s+{re.escape(name)}\s*\(.*?^\}}[ \t]*\n?", re.M | re.S)
+        found = pattern.findall(text)
+        if len(found) != 1:
+            notes.append(f"⚠ drop_functions 命中 {len(found)} 次（需恰好 1 次）: {name}")
+            continue
+        text = pattern.sub("", text, count=1)
+        dropped.append(name)
+    if not dropped:
+        return text, notes
+    notes.append("dropped function(s) " + ", ".join(dropped))
+    text, prune_notes = _prune_default_export(text, dropped)
+    notes.extend(prune_notes)
+    # 默认导入（`import React from 'react'` / 图表组件）只服务被删的渲染函数；具名导入由 transform 的孤儿清理接手。
+    default_import = re.compile(r"^import\s+([A-Za-z_$][\w$]*)\s+from\s+['\"][^'\"]+['\"];?[ \t]*\n", re.M)
+    while True:
+        for match in default_import.finditer(text):
+            body = text[: match.start()] + text[match.end():]
+            if not re.search(rf"\b{re.escape(match.group(1))}\b", _code_only(body)):
+                text = body
+                notes.append(f"dropped orphaned default import {match.group(1)}")
+                break  # 重新搜索：偏移量已失效
+        else:
+            return text, notes
+
+
 def apply_deviations(text: str, deviations: list[dict]) -> tuple[str, list[str]]:
     notes: list[str] = []
     stubbed: list[tuple[str, set[str], str]] = []
@@ -696,6 +747,9 @@ def apply_deviations(text: str, deviations: list[dict]) -> tuple[str, list[str]]
                 if kept:
                     text += "\nexport {\n" + "".join(f"\t{name},\n" for name in kept) + "};\n"
                     notes.append(f"kept tail export list ×{len(kept)} (head-defined names)")
+        elif kind == "drop_functions":
+            text, more = _drop_functions(text, list(dev.get("names") or []))
+            notes.extend(more)
         else:
             notes.append(f"⚠ unknown deviation kind: {kind}")
     notes.extend(_stubbed_names_still_used(text, stubbed))
@@ -794,6 +848,10 @@ _MODES = {
         "另断言该源 sha256 == derived_sha256（与 curated 同一复核纪律）；also_derived_from {上游路径: sha256} "
         "登记另外逐字搬过的上游文件，逐个同样比戳"
     ),
+    "ahead_ref（verbatim 条目的可选键）": (
+        "这个文件取自 pin 之后的某个公开提交（只先接几个新文件、整树不前移时用）。对照时读那个提交；"
+        "pin 一旦包含它就报错，删掉这个键即回到跟 pin 走"
+    ),
     "needs-review": "有真实漂移，待人工分类为上面三种之一（这就是 re-vendor 工单）",
 }
 
@@ -845,17 +903,44 @@ def restamp(upstream_src: Path, targets: list[str] | None) -> int:
     return 0
 
 
-def render_one(upstream_src: Path, rel_upstream: str, target: Path, deviations: list[dict]) -> tuple[str, list[str]]:
-    source = upstream_src / rel_upstream
-    if not source.is_file():
-        raise SystemExit(f"upstream file not found: {source}")
-    raw = source.read_text(encoding="utf-8")
+class AheadRefUnavailable(RuntimeError):
+    """The checkout does not hold the commit an `ahead_ref` entry was taken from (shallow clone without it)."""
+
+
+def _git_out(upstream_src: Path, *args: str) -> str | None:
+    done = subprocess.run(["git", "-C", str(upstream_src), *args], capture_output=True, text=True, encoding="utf-8", errors="strict")
+    return done.stdout if done.returncode == 0 else None
+
+
+def ahead_ref_problem(upstream_src: Path, ref: str) -> str | None:
+    """`ahead_ref` is a loan against the next sync: once the pin contains that commit the entry must go back to following the pin."""
+    contained = subprocess.run(["git", "-C", str(upstream_src), "merge-base", "--is-ancestor", ref, "HEAD"], capture_output=True).returncode == 0
+    return f"ahead_ref {ref[:12]} is already contained in the checked-out upstream — drop the key so the entry follows the pin" if contained else None
+
+
+def _upstream_text(upstream_src: Path, rel_upstream: str, ahead_ref: str | None) -> str:
+    if ahead_ref is None:
+        source = upstream_src / rel_upstream
+        if not source.is_file():
+            raise SystemExit(f"upstream file not found: {source}")
+        return source.read_text(encoding="utf-8")
+    if _git_out(upstream_src, "cat-file", "-e", f"{ahead_ref}^{{commit}}") is None:
+        raise AheadRefUnavailable(ahead_ref)
+    text = _git_out(upstream_src, "show", f"{ahead_ref}:./{rel_upstream}")
+    if text is None:
+        raise SystemExit(f"upstream file not found at {ahead_ref[:12]}: {rel_upstream}")
+    return text
+
+
+def render_one(upstream_src: Path, rel_upstream: str, target: Path, deviations: list[dict], ahead_ref: str | None = None) -> tuple[str, list[str]]:
+    raw = _upstream_text(upstream_src, rel_upstream, ahead_ref)
     # 🔴 truncate_before 必须跑在 transform **之前**：孤儿 import 的判据是「符号在正文里还用不用」，
     # 而截断正是改变正文的那一步。放在后面的话，React 尾部专用的 16 个 import（LiuRengChart /
     # DateTime / QuickDockBar / perfFlags …）在判定时还“在用”，于是全部留下 → 模块加载即炸。
     # 其余 deviation（redirect/stub）仍在 transform 之后、relocate 之前，理由见下方注释。
-    pre = [d for d in (deviations or []) if d.get("kind") == "truncate_before"]
-    post = [d for d in (deviations or []) if d.get("kind") != "truncate_before"]
+    # drop_functions 同理：删掉渲染函数后，它们专用的 import 才会被判成孤儿。
+    pre = [d for d in (deviations or []) if d.get("kind") in {"truncate_before", "drop_functions"}]
+    post = [d for d in (deviations or []) if d.get("kind") not in {"truncate_before", "drop_functions"}]
     pre_notes: list[str] = []
     if pre:
         raw, pre_notes = apply_deviations(raw, pre)
@@ -869,7 +954,7 @@ def render_one(upstream_src: Path, rel_upstream: str, target: Path, deviations: 
     # a redirected path is resolvable so relocate leaves it alone, and a stubbed import is gone.
     text, more = apply_deviations(text, post)
     notes.extend(more)
-    text, more = _relocate_imports(text, target)
+    text, more = _relocate_imports(text, target, rel_upstream)
     notes.extend(more)
     return text, notes
 
@@ -924,7 +1009,16 @@ def run_manifest(upstream_src: Path, only: str | None, check: bool) -> int:
             print(f"{vendor_rel}: NEEDS-REVIEW (mode={mode!r}) — classify it before this batch can go green")
             continue
 
-        new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [])
+        if entry.get("ahead_ref") and (stale := ahead_ref_problem(upstream_src, entry["ahead_ref"])):
+            problems += 1
+            print(f"{vendor_rel}: {stale}")
+            continue
+        try:
+            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [], entry.get("ahead_ref"))
+        except AheadRefUnavailable as exc:
+            problems += 1
+            print(f"{vendor_rel}: the checkout lacks ahead_ref {exc} — `git fetch origin {exc}` there first")
+            continue
         old_text = target.read_text(encoding="utf-8") if target.is_file() else ""
         unresolved = [n for n in notes if n.startswith("⚠")]
         if unresolved:
@@ -963,8 +1057,14 @@ def manifest_drift(upstream_src: Path) -> list[str]:
                 out.append(problem)
             continue
         target = VENDOR_ROOT / vendor_rel
+        if entry.get("ahead_ref") and (stale := ahead_ref_problem(upstream_src, entry["ahead_ref"])):
+            out.append(f"{vendor_rel}: {stale}")
+            continue
         try:
-            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [])
+            new_text, notes = render_one(upstream_src, entry["upstream"], target, entry.get("deviations") or [], entry.get("ahead_ref"))
+        except AheadRefUnavailable as exc:
+            out.append(f"{vendor_rel}: the checkout lacks ahead_ref {exc} — fetch it, or this entry goes unchecked")
+            continue
         except SystemExit as exc:
             out.append(f"{vendor_rel}: {exc}")
             continue

@@ -80,6 +80,32 @@ def test_stated_numbers_are_read_from_the_repo(tmp_path: Path) -> None:
     assert totals == {114: 118, 125: 129} and gated == {104: 108}
 
 
+def test_the_full_count_comes_from_the_readme_not_from_a_baseline_already_refreshed(tmp_path: Path) -> None:
+    """基线先刷新、再跑写手：旧数若取自基线就是「134 → 134」，README 的 133 一处都不改（v0.57.1-dev 加 fengshui 时踩过）。"""
+    (tmp_path / "horosa-skill" / "contracts").mkdir(parents=True)
+    (tmp_path / "README.md").write_text("badge/tools-119-1d4ed8\n全量面 = 118 个平铺技法 + 15 个门面（共 133；", encoding="utf-8")
+    (tmp_path / "horosa-skill" / "contracts" / "mcp_list_budget.json").write_text('{"full_tools": 134}', encoding="utf-8")
+    totals, _ = BUMP.count_changes(tmp_path, techniques=120, full=134, gated=109, exempt=11)
+    assert totals == {119: 120, 133: 134}
+
+
+def test_registered_claims_are_rewritten_from_the_same_table_the_judge_reads(tmp_path: Path) -> None:
+    """把每一处登记过的数字都改错，写手跑完逐字节还原——写手与判官读同一张表，漏一处就还原不了。"""
+    rows = JUDGE.claim_rows()
+    originals: dict[str, str] = {}
+    for rel in {rel for rel, _, _ in rows}:
+        originals[rel] = (JUDGE.ROOT / rel).read_text(encoding="utf-8")
+        text = originals[rel]
+        for _, pattern, values in (row for row in rows if row[0] == rel):
+            text = JUDGE.rewrite_claim(text, pattern, (7,) * len(values))
+        assert text != originals[rel], rel
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+    assert set(JUDGE.sync_claims(tmp_path)) == set(originals)
+    assert {rel: (tmp_path / rel).read_text(encoding="utf-8") for rel in originals} == originals
+
+
 def test_the_judge_passes_after_the_hand_runs_on_a_simulated_new_technique(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """多四个技法：把全部 COUNT_DOCS 复制出来，写手改完，判官对这份副本必须没有一条意见。"""
     technique_count = len(JUDGE.TOOL_DEFINITIONS)

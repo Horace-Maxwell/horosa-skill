@@ -858,6 +858,9 @@ def _list_of(result: dict[str, Any], key: str) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
+EPHEMERIS_ROW_CAP = 60  # 上游 buildEphemerisSnapshotText 的 cap：每张表最多列这么多行
+
+
 def build_ephemeris_snapshot_text(
     chart_obj: Any,
     result: Any,
@@ -867,8 +870,12 @@ def build_ephemeris_snapshot_text(
     include_transits: bool,
     now: datetime,
     method_notes: list[str] | None,
+    planets: list[str] | None = None,
+    transit_planets: list[str] | None = None,
 ) -> str:
-    """AstroEphemeris.js:30-94 buildEphemerisSnapshotText（result = /astroextra/ephemeris 解包后）。无数据 → ''。"""
+    """AstroEphemeris.js:30-94 buildEphemerisSnapshotText（result = /astroextra/ephemeris 解包后）。无数据 → ''。
+
+    `planets` / `transit_planets`（skill 自加）：给了才多一行「星体」，写明表里只列了哪些；不给则与上游逐字一致。"""
     if not _js_truthy(chart_obj):
         return ""
     if not _js_truthy(result) or not isinstance(result, dict):
@@ -880,10 +887,14 @@ def build_ephemeris_snapshot_text(
     ta = _list_of(result, "transitAspects")
     if not ing and not sta and not ph and not ecl and not ta:
         return ""
-    cap = 60
+    cap = EPHEMERIS_ROW_CAP
     lines: list[str] = [*predictive_birth_header_lines(chart_obj)]
     lines.append("[星历事件（入座 · 留逆 · 朔望弦 · 食相）]")
     lines.append(f"区间：{start_date} 至 {end_date}（以本命盘地点与时区计;各表最多列 {cap} 行）")
+    picked = [f"{label}只列 {'、'.join(_txt_name(name) for name in names)}"
+              for label, names in (("入座与留逆", planets), ("行运触发", transit_planets if include_transits else None)) if names]
+    if picked:
+        lines.append(f"星体：{'；'.join(picked)}")
     lim_text = ephemeris_limits_text(result.get("params"))
     if lim_text:
         lines.append(f"截断说明：{lim_text}")

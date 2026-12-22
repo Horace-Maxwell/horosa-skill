@@ -29,6 +29,8 @@ from horosa_skill.errors import ToolValidationError, bilingual
 
 STEMS: tuple[str, ...] = tuple("甲乙丙丁戊己庚辛壬癸")
 BRANCHES: tuple[str, ...] = tuple("子丑寅卯辰巳午未申酉戌亥")
+# 宿曜二十七宿（去牛，昴起）= vendored xiuyaoEngine.js XIUYAO_27（tests/test_xianqin_subsystems.py 对拍）
+XIUYAO_27: tuple[str, ...] = tuple("昴毕觜参井鬼柳星张翼轸角亢氐房心尾箕斗女虚危室壁奎娄胃")
 _TRUE = {"1", "true", "yes", "y", "on", "是", "开"}
 _FALSE = {"0", "false", "no", "n", "off", "否", "关"}
 _INT_RE = re.compile(r"^[+-]?\d+$")
@@ -187,6 +189,11 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
         "huoYaoVariant": _k("enum", "演法·活曜传本", choices=("off", "fanqin", "fanqin2"), layer="skill"),
         "sansuo": _k("enum", "演法·占卜提示侧重", choices=("both", "suobo", "fanqin"), layer="skill"),
         "qinWuxing": _k("enum", "演法·二十八禽五行", choices=("std", "wangfu"), layer="skill"),
+        # 两个独立子系统（上游挂载齿轮同名键）：给了才出 [演法·宿曜] / [演法·拆字]。本命宿的朔日宿表没有核实过的底本，引擎不自推。
+        "yanqinXiuyaoMing": _k("enum", "宿曜本命宿（用户自己知道的那一宿，引擎不代推；出三九业 / 胎）", choices=XIUYAO_27, layer="skill"),
+        "yanqinXiuyaoOther": _k("enum", "宿曜对方本命宿（配 yanqinXiuyaoMing，出两人相性）", choices=XIUYAO_27, layer="skill"),
+        "yanqinChaiziNum": _k("int", "拆字报数（求测者报出的数）", lo=1, hi=999999, layer="skill"),
+        "yanqinChaiziStrokes": _k("text", "拆字笔顺，逗号分隔：横 / 竖 / 撇 / 捺 / 点 / 日 / 月（配 yanqinChaiziNum）", layer="skill"),
     },
     # webcetiansrv.py:393-420,466-505（show* 经 _flag 读，0/false/no/off/空 = 关）。
     "cetian": {

@@ -60,10 +60,13 @@ from horosa_skill.service.remote import RemoteMixin
 from horosa_skill.service.runners.astrodata import AstrodataRunners
 from horosa_skill.service.runners.auxlabs import AuxLabRunners
 from horosa_skill.service.runners.cn_divination import CnDivinationRunners
+from horosa_skill.service.runners.fengshui import FengshuiRunners
+from horosa_skill.service.runners.folk import FolkRunners
 from horosa_skill.service.runners.guolao import GuolaoRunners
 from horosa_skill.service.runners.horary_election import HoraryElectionRunners
 from horosa_skill.service.runners.mingli import MingliRunners
 from horosa_skill.service.runners.mundane import MundaneRunners
+from horosa_skill.service.runners.pair import PairRunners
 from horosa_skill.service.runners.predictive import PredictiveRunners
 from horosa_skill.service.runners.sanshi import SanshiRunners
 from horosa_skill.service.runners.shenshu import ShenshuRunners
@@ -134,6 +137,8 @@ class HorosaSkillService(
     ZeriRunners,
     MingliRunners,
     CnDivinationRunners,
+    FengshuiRunners,
+    FolkRunners,
     WesternRunners,
     AstrodataRunners,
     AuxLabRunners,
@@ -142,6 +147,7 @@ class HorosaSkillService(
     ShenshuRunners,
     HoraryElectionRunners,
     MundaneRunners,
+    PairRunners,
     ToolsAPI,
     ReportsAPI,
     DispatchAPI,

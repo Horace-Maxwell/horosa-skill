@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from skips import needs_upstream, upstream_path, upstream_source
@@ -30,7 +31,7 @@ def test_record_lengths_are_the_upstream_constants() -> None:
     def const(rel: str, name: str) -> int:
         return int(re.search(rf"const {name} = (\d+);", upstream_source(upstream_path(f"{UI}/{rel}"))).group(1))
 
-    assert ENTROPY_BYTES == {
+    assert {key: value for key, value in ENTROPY_BYTES.items() if key != "lingqian"} == {
         "tarot": const("components/tarot/engine/shuffle.js", "FULL_ENTROPY_BYTES"),
         "lingqi": const("components/lingqi/core/lingqiCast.js", "LINGQI_ENTROPY_BYTES"),
         "geomancy": const("components/geomancy/main/cast.js", "GEOMANCY_ENTROPY_BYTES"),
@@ -38,6 +39,12 @@ def test_record_lengths_are_the_upstream_constants() -> None:
         "jingjue": const("components/jingjue/JingJueMain.js", "CAST_ENTROPY_BYTES"),
         "taixuan": const("components/taixuan/TaiXuanMain.js", "CAST_ENTROPY_BYTES"),
     }
+
+
+def test_the_temple_lot_record_length_is_the_vendored_constant() -> None:
+    """灵签取自 pin 之后的公开提交（vendor_manifest 的 ahead_ref），pin 那份源码里还没有它：读 vendored 文件。"""
+    source = (Path(__file__).resolve().parents[1] / "horosa-core-js/src/vendor/lingqian/core/lingqianCast.js").read_text(encoding="utf-8")
+    assert ENTROPY_BYTES["lingqian"] == int(re.search(r"const LINGQIAN_ENTROPY_BYTES = (\d+);", source).group(1))
 
 
 def test_entropy_seed_format_and_display() -> None:

@@ -1,6 +1,6 @@
 // 东亚诸术 formatter（上游 v3.14.0「命 · 其他 · 东亚」）。
 //
-// 一个工具七段：藏历 / 藏占（八卦 Parkha · 九宫 Mewa · 魂命煞）/ 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 易卦星盘（含推运）。
+// 一个工具八段：藏历 / 藏占（八卦 Parkha · 九宫 Mewa · 魂命煞）/ 蒙古 Zurkhai / 算命学 / 九星气学 / 洛书流年 / 五运六气 / 易卦星盘（含推运）。
 // 全部进程内计算——算法、整页数据装配、快照排版都是 vendored 上游：
 //   vendor/dongya/eastAsiaArts.js      藏历（浦派时轮历）与各术的纯算术
 //   vendor/dongya/eastAsiaSnapshot.js  eastAsiaParamsFromFields（字段 → 入参）· buildEastAsiaModel · eastAsiaSnapshotLines

@@ -175,6 +175,15 @@
   "流年看哪一年？（藏占流年八卦 / 当年九宫、洛书流年、天中杀近年都跟它走）": "Which year should the yearly readings use? (the yearly Parkha / Mewa, the Lo Shu year and the Tenchusatsu years all follow it)",
   "算命学藏干表、易卦星盘合卦方式与宫制是否沿用星阙默认？": "Keep the Xingque defaults for the Sanmeigaku hidden-stem table, the I Ching merge rule and the house system?",
   "请提供出生日期、时间和出生地（城市即可；人类图按出生时刻算，灵名字母读上升与宫头）。": "Please give the birth date, time and birthplace (a city is enough; Human Design uses the birth moment; the spirit-name letters read the Ascendant and house cusps).",
-  "玛雅历关联常数、人类图交点、灵名字母象限与宫制是否沿用星阙默认？": "Keep the Xingque defaults for the Maya correlation constant, the Human Design node, the spirit-name quadrant and the house system?"
+  "玛雅历关联常数、人类图交点、灵名字母象限与宫制是否沿用星阙默认？": "Keep the Xingque defaults for the Maya correlation constant, the Human Design node, the spirit-name quadrant and the house system?",
+  "房子坐向是什么？最好报大门 / 阳台向外的罗盘度数（0–360），或二十四山（如坐子向午）；只知道朝南朝东也可以先起。": "Which way does the building face? Best is a compass reading looking out of the front door or balcony (0–360), or one of the 24 mountains; a plain direction such as south is enough to start.",
+  "房子哪一年建成或入住（大修过按大修年）？玄空各派按这一年定元运。实在不知道可以只看八宅。": "Which year was it built or moved into (after a major renovation, that year)? The Xuan Kong schools set the period by it. If unknown, Eight Mansions alone needs only the facing.",
+  "想看哪一派？可多选。": "Which school(s)? You can pick several.",
+  "要哪几个节气的盘？": "Charts for which solar terms?",
+  "重置到哪个城市？（说城市名就行，如 伦敦；也可给经纬度 relocLat / relocLon，如 51n30 / 0w07）": "Relocate to which city? (A city name is enough, e.g. London; or give relocLat / relocLon, e.g. 51n30 / 0w07.)",
+  "想求什么事？（心里默念一件具体的事；已经在庙里求到签，就告诉我是哪家的第几签）": "What would you like to ask? (Hold one concrete matter in mind. If you already drew a lot at a temple, tell me which temple and which number.)",
+  "用哪一部签谱？": "Which set of lots?",
+  "要看哪个名字？请给中文姓名（含姓）。还没定名、想起名就告诉我姓什么、名要一个字还是两个字。": "Which name? Give the Chinese name with its surname. To look for a name, give the surname and whether the given name should have one or two characters.",
+  "是男孩 / 男士，还是女孩 / 女士？（有几个「头领数」原书判男命吉、女命大凶）": "Male or female? (The source book judges a few 'leader numbers' good for men and very bad for women.)"
  }
 }

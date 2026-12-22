@@ -2432,11 +2432,11 @@ def test_dispatch_no_match_returns_candidates(tmp_path) -> None:
         output_dir=tmp_path / "runs",
     )
     service = HorosaSkillService(settings, client=FakeClient(), store=MemoryStore(settings), js_client=FakeJsClient())
-    # 「老黄历宜忌」自 v0.36.0 起有路由（huangli）；玄史是查询层工具，故意不进 dispatch 规则 → 只能靠候选建议到达。
-    result = service.dispatch({"query": "查一下玄学史里的天象记录", "agent_confirmed_settings": True, "save_result": False})
+    # 没有规则命中、但含近似词 → 候选按近似词表排（「地图」→ 占星地图）。「玄学史里的天象记录」自 v0.58.0 起有路由（xuanshi）。
+    result = service.dispatch({"query": "地图怎么看", "agent_confirmed_settings": True, "save_result": False})
     assert result.ok is False
     details = result.error.details or {}
-    assert details.get("candidates") and details["candidates"][0] == "xuanshi"
+    assert details.get("candidates") and details["candidates"][0] == "acg"
 
 
 def test_response_view_trims_payload_but_archives_full(tmp_path) -> None:

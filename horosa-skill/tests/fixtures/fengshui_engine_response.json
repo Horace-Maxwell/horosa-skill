@@ -1,0 +1,816 @@
+{
+ "tool": "fengshui",
+ "technique": "fengshui",
+ "data": {
+  "ok": true,
+  "orientation": {
+   "xiangShan": "午",
+   "zuoShan": "子",
+   "precision": "shan",
+   "zuoGua": "坎",
+   "xiangGua": "离"
+  },
+  "period": {
+   "yun": 8,
+   "builtYear": 2018,
+   "boundary": false,
+   "range": [
+    2004,
+    2023
+   ]
+  },
+  "schools_defaulted": true,
+  "year": 2026,
+  "year_source": "given",
+  "month": null,
+  "target_date": null,
+  "owner": {
+   "year": 1990,
+   "isMale": true,
+   "shiftedFrom": null,
+   "yearOnly": false
+  },
+  "jian_by_degree": null,
+  "schools": [
+   {
+    "school": "bazhai",
+    "label": "八宅大游年",
+    "settings": {
+     "zuoGua": "坎",
+     "ming": {
+      "year": 1990,
+      "isMale": true
+     },
+     "zhaiMode": "zhai",
+     "bazhaiDeep": {
+      "doorGua": "",
+      "mainGua": "",
+      "stoveGua": "",
+      "zhaiType": "jing",
+      "faMai": "zuoshan",
+      "lunMing": true
+     },
+     "yun": 8
+    },
+    "result": {
+     "available": true,
+     "zuoGua": "坎",
+     "zhaiGroup": "东四宅",
+     "faMai": "zuoshan",
+     "fuweiGua": "坎",
+     "lunMing": true,
+     "sanyuan": null,
+     "palaces": [
+      {
+       "gong": 1,
+       "key": "fuwei",
+       "name": "伏位",
+       "star": "辅弼",
+       "jx": "good",
+       "rank": "小吉",
+       "desc": "安稳·守成·助文昌",
+       "gua": "坎",
+       "dir": "坎(北)"
+      },
+      {
+       "gong": 2,
+       "key": "jueming",
+       "name": "绝命",
+       "star": "破军",
+       "jx": "bad",
+       "rank": "大凶",
+       "desc": "重病·绝嗣·灾厄",
+       "gua": "坤",
+       "dir": "坤(西南)"
+      },
+      {
+       "gong": 3,
+       "key": "tianyi",
+       "name": "天医",
+       "star": "巨门",
+       "jx": "good",
+       "rank": "吉",
+       "desc": "健康·贵人·财稳",
+       "gua": "震",
+       "dir": "震(东)"
+      },
+      {
+       "gong": 4,
+       "key": "shengqi",
+       "name": "生气",
+       "star": "贪狼",
+       "jx": "good",
+       "rank": "吉",
+       "desc": "旺丁进财·活力·升迁",
+       "gua": "巽",
+       "dir": "巽(东南)"
+      },
+      {
+       "gong": 6,
+       "key": "liusha",
+       "name": "六煞",
+       "star": "文曲",
+       "jx": "bad",
+       "rank": "凶",
+       "desc": "桃花·口舌·破财·官讼",
+       "gua": "乾",
+       "dir": "乾(西北)"
+      },
+      {
+       "gong": 7,
+       "key": "huohai",
+       "name": "祸害",
+       "star": "禄存",
+       "jx": "bad",
+       "rank": "凶",
+       "desc": "是非·疾病·退气",
+       "gua": "兑",
+       "dir": "兑(西)"
+      },
+      {
+       "gong": 8,
+       "key": "wugui",
+       "name": "五鬼",
+       "star": "廉贞",
+       "jx": "bad",
+       "rank": "大凶",
+       "desc": "火灾·官非·失盗·争斗",
+       "gua": "艮",
+       "dir": "艮(东北)"
+      },
+      {
+       "gong": 9,
+       "key": "yannian",
+       "name": "延年",
+       "star": "武曲",
+       "jx": "good",
+       "rank": "吉",
+       "desc": "寿康·姻缘·人和·财禄",
+       "gua": "离",
+       "dir": "离(南)"
+      }
+     ],
+     "mingGua": 1,
+     "mingGroup": "东四命",
+     "match": {
+      "same": true,
+      "text": "宅命同组·相配为吉"
+     },
+     "mode": "zhai",
+     "doorMainStove": {
+      "door": "宜开坎(北)(伏位)",
+      "main": "主卧宜坎(北)(伏位)/震(东)(天医)",
+      "stove": "灶宜坐凶（坤(西南)(绝命)）向吉、火口朝坎(北)(伏位)"
+     },
+     "sanYao": null,
+     "liushi": [
+      {
+       "gong": 1,
+       "dir": "坎(北)",
+       "gua": "坎",
+       "star": "伏位",
+       "jx": "good",
+       "advice": "宜书房·财位·静室"
+      },
+      {
+       "gong": 2,
+       "dir": "坤(西南)",
+       "gua": "坤",
+       "star": "绝命",
+       "jx": "bad",
+       "advice": "大凶;宜压灶身·厕所·车库·不住人"
+      },
+      {
+       "gong": 3,
+       "dir": "震(东)",
+       "gua": "震",
+       "star": "天医",
+       "jx": "good",
+       "advice": "宜主卧(利病弱)·厨房·餐厅·灶口朝向"
+      },
+      {
+       "gong": 4,
+       "dir": "巽(东南)",
+       "gua": "巽",
+       "star": "生气",
+       "jx": "good",
+       "advice": "宜大门·主卧·书房·神位·客厅·灶口朝向"
+      },
+      {
+       "gong": 6,
+       "dir": "乾(西北)",
+       "gua": "乾",
+       "star": "六煞",
+       "jx": "bad",
+       "advice": "忌置门床;宜厕所·浴室·储藏"
+      },
+      {
+       "gong": 7,
+       "dir": "兑(西)",
+       "gua": "兑",
+       "star": "祸害",
+       "jx": "bad",
+       "advice": "忌置门床;宜厕所·杂物·楼梯"
+      },
+      {
+       "gong": 8,
+       "dir": "艮(东北)",
+       "gua": "艮",
+       "star": "五鬼",
+       "jx": "bad",
+       "advice": "大凶;宜压灶身·厕所·仓库"
+      },
+      {
+       "gong": 9,
+       "dir": "离(南)",
+       "gua": "离",
+       "star": "延年",
+       "jx": "good",
+       "advice": "宜大门·夫妻主卧(和合)·办公位"
+      }
+     ],
+     "inputs": {
+      "doorGua": "",
+      "mainGua": "",
+      "stoveGua": ""
+     },
+     "zhaiType": "jing",
+     "zhaiTypeInfo": {
+      "name": "静宅",
+      "range": "一进(独院)",
+      "method": "单起伏位，布大游年一盘"
+     },
+     "note": "大游年翻卦变爻法生成;门主灶三要(3.9)/九星配六事(3.10)/静动变化宅(3.8)"
+    }
+   },
+   {
+    "school": "xuankong",
+    "label": "玄空飞星",
+    "settings": {
+     "yun": 8,
+     "xiangShan": "午",
+     "year": 2026,
+     "month": 0,
+     "jian": false,
+     "tiVariant": "shen",
+     "xkDeep": {
+      "deg": "",
+      "yinYangZhai": "yang",
+      "school": "shen",
+      "jianBoundary": 3,
+      "wuHuangSplit": "xiagua",
+      "shousha": {}
+     }
+    },
+    "result": {
+     "available": true,
+     "yun": 8,
+     "yunRange": [
+      2004,
+      2023
+     ],
+     "xiangShan": "午",
+     "zuoShan": "子",
+     "ge": "双星到向",
+     "shousha": {
+      "rows": [],
+      "okN": 0,
+      "badN": 0,
+      "sanJi": [
+       8,
+       9,
+       1
+      ],
+      "verdict": {
+       "text": "未录八方实况——收山出煞须以形势实况判定",
+       "jx": "neutral"
+      },
+      "note": "古籍另说：能收山出煞者虽上山下水亦吉，不能者虽旺山旺向亦凶。本模块两说并陈——格局仍按飞星本判，此处只出环境合参之结论。"
+     },
+     "gZuo": 1,
+     "gXiang": 9,
+     "yunPan": {
+      "1": 4,
+      "2": 5,
+      "3": 6,
+      "4": 7,
+      "5": 8,
+      "6": 9,
+      "7": 1,
+      "8": 2,
+      "9": 3
+     },
+     "shanPan": {
+      "1": 9,
+      "2": 1,
+      "3": 2,
+      "4": 3,
+      "5": 4,
+      "6": 5,
+      "7": 6,
+      "8": 7,
+      "9": 8
+     },
+     "xiangPan": {
+      "1": 7,
+      "2": 6,
+      "3": 5,
+      "4": 4,
+      "5": 3,
+      "6": 2,
+      "7": 1,
+      "8": 9,
+      "9": 8
+     },
+     "palaces": [
+      {
+       "gong": 1,
+       "name": "坎北",
+       "gua": "坎",
+       "shan": 9,
+       "xiang": 7,
+       "yun": 4,
+       "combo": {
+        "pair": "9·7",
+        "note": "回禄·火灾",
+        "badge": "bad"
+       },
+       "shanTime": "未来生气",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 2,
+       "name": "坤西南",
+       "gua": "坤",
+       "shan": 1,
+       "xiang": 6,
+       "yun": 5,
+       "combo": {
+        "pair": "1·6",
+        "note": "官贵·文武双全",
+        "badge": "good"
+       },
+       "shanTime": "未来生气",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 3,
+       "name": "震东",
+       "gua": "震",
+       "shan": 2,
+       "xiang": 5,
+       "yun": 6,
+       "combo": {
+        "pair": "2·5",
+        "note": "二五交加·疾病损主",
+        "badge": "bad"
+       },
+       "shanTime": "失令",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 4,
+       "name": "巽东南",
+       "gua": "巽",
+       "shan": 3,
+       "xiang": 4,
+       "yun": 7,
+       "combo": {
+        "pair": "3·4",
+        "note": "木盛·官非",
+        "badge": "bad"
+       },
+       "shanTime": "失令",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 5,
+       "name": "中",
+       "gua": "中",
+       "shan": 4,
+       "xiang": 3,
+       "yun": 8,
+       "combo": {
+        "pair": "4·3",
+        "note": "是非·风木相争",
+        "badge": "bad"
+       },
+       "shanTime": "失令",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 6,
+       "name": "乾西北",
+       "gua": "乾",
+       "shan": 5,
+       "xiang": 2,
+       "yun": 9,
+       "combo": {
+        "pair": "5·2",
+        "note": "五二·重病死亡",
+        "badge": "bad"
+       },
+       "shanTime": "失令",
+       "xiangTime": "失令"
+      },
+      {
+       "gong": 7,
+       "name": "兑西",
+       "gua": "兑",
+       "shan": 6,
+       "xiang": 1,
+       "yun": 1,
+       "combo": {
+        "pair": "6·1",
+        "note": "六一·武贵生水",
+        "badge": "good"
+       },
+       "shanTime": "失令",
+       "xiangTime": "未来生气"
+      },
+      {
+       "gong": 8,
+       "name": "艮东北",
+       "gua": "艮",
+       "shan": 7,
+       "xiang": 9,
+       "yun": 2,
+       "combo": {
+        "pair": "7·9",
+        "note": "先天火数·火灾",
+        "badge": "bad"
+       },
+       "shanTime": "失令",
+       "xiangTime": "未来生气"
+      },
+      {
+       "gong": 9,
+       "name": "离南",
+       "gua": "离",
+       "shan": 8,
+       "xiang": 8,
+       "yun": 3,
+       "combo": {
+        "pair": "8·8",
+        "note": "当令双旺·财气",
+        "badge": "good"
+       },
+       "shanTime": "当令旺",
+       "xiangTime": "当令旺"
+      }
+     ],
+     "flags": [
+      {
+       "key": "rob_li",
+       "label": "离宫打劫（真）",
+       "nature": "good"
+      },
+      {
+       "key": "rob_kan",
+       "label": "坎宫打劫（假）",
+       "nature": "mild"
+      }
+     ],
+     "zhengShen": {
+      "gong": 9,
+      "name": "离南",
+      "gua": "离"
+     },
+     "lingShen": {
+      "gong": 1,
+      "name": "坎北",
+      "gua": "坎"
+     },
+     "fuMuSanBan": false,
+     "lianZhuSanBan": false,
+     "yearPan": {
+      "1": 6,
+      "2": 7,
+      "3": 8,
+      "4": 9,
+      "5": 1,
+      "6": 2,
+      "7": 3,
+      "8": 4,
+      "9": 5
+     },
+     "monthPan": null,
+     "yearHui": [
+      {
+       "gong": 1,
+       "warn": "流年交剑煞·争斗",
+       "jx": "bad"
+      },
+      {
+       "gong": 2,
+       "warn": "流年交剑煞·争斗",
+       "jx": "bad"
+      },
+      {
+       "gong": 3,
+       "warn": "流年二五交加·病符损主",
+       "jx": "bad"
+      },
+      {
+       "gong": 5,
+       "warn": "流年一四同宫·科名文喜",
+       "jx": "good"
+      },
+      {
+       "gong": 6,
+       "warn": "流年二五交加·病符损主",
+       "jx": "bad"
+      },
+      {
+       "gong": 9,
+       "warn": "流年五黄到·忌动土修造",
+       "jx": "bad"
+      }
+     ],
+     "monthHui": null,
+     "gate": {
+      "left": {
+       "gong": 4,
+       "name": "巽东南",
+       "gua": "巽",
+       "xiangStar": 4,
+       "wang": false,
+       "heShi": true,
+       "ok": true
+      },
+      "right": {
+       "gong": 2,
+       "name": "坤西南",
+       "gua": "坤",
+       "xiangStar": 6,
+       "wang": false,
+       "heShi": false,
+       "ok": false
+      },
+      "zheng": {
+       "gong": 4,
+       "name": "巽东南",
+       "gua": "巽",
+       "xiangStar": 4,
+       "wang": false,
+       "heShi": true,
+       "ok": true
+      },
+      "fu": null,
+      "available": true
+     },
+     "rob": [
+      {
+       "key": "li",
+       "name": "离宫打劫（真）",
+       "nature": "good",
+       "gongs": [
+        9,
+        3,
+        6
+       ]
+      },
+      {
+       "key": "kan",
+       "name": "坎宫打劫（假）",
+       "nature": "mild",
+       "gongs": [
+        1,
+        4,
+        7
+       ]
+      }
+     ],
+     "jian": false,
+     "tiVariant": "shen",
+     "jianInfo": null,
+     "yinYangZhai": "yang",
+     "method": "下卦",
+     "school": {
+      "key": "shen",
+      "name": "沈氏（无锡）",
+      "person": "沈竹礽",
+      "desc": "今最通行，公开下卦/起星/替卦全体系；本模块现有算法即此一路。",
+      "focus": [
+       "下卦替卦公开体系",
+       "三盘九宫飞泊"
+      ]
+     },
+     "jianBoundary": 3,
+     "wuHuangSplit": "xiagua",
+     "wuHuang": null
+    }
+   },
+   {
+    "school": "mingli",
+    "label": "命理派",
+    "settings": {
+     "ml": {
+      "mingYear": 1990,
+      "isMale": true,
+      "zhaiZuoGua": "坎"
+     }
+    },
+    "result": {
+     "available": true,
+     "ming": {
+      "year": 1990,
+      "ganzhi": "庚午",
+      "isMale": true,
+      "gua": "坎",
+      "gong": 1,
+      "group": "东四命",
+      "wuxing": "水",
+      "fangwei": "北",
+      "color": "玄黑",
+      "hex": "#2f5fa8",
+      "hetu": "一·六",
+      "yiJu": "宜居北方，宜用玄黑",
+      "xiYong": "喜金（生我）与水（比和）；忌土（克我）、木（泄气）"
+     },
+     "zhai": {
+      "zuoGua": "坎",
+      "gong": 1,
+      "dir": "坎北",
+      "group": "东四命",
+      "wuxing": "水"
+     },
+     "match": {
+      "sameGroup": true,
+      "groupText": "东四命人居东四命宅·同组相得",
+      "star": {
+       "name": "伏位",
+       "jx": "good",
+       "rank": "小吉",
+       "desc": "同卦·本位安稳"
+      },
+      "wuxing": {
+       "label": "比和",
+       "jx": "good",
+       "text": "宅命同气，安稳相守。"
+      },
+      "okN": 3,
+      "verdict": {
+       "text": "宅命全合·上吉",
+       "jx": "good"
+      }
+     },
+     "fangwei": [
+      {
+       "gong": 1,
+       "dir": "坎(北)",
+       "gua": "坎",
+       "star": "伏位",
+       "rank": "小吉",
+       "jx": "good",
+       "desc": "安稳·守成·助文昌"
+      },
+      {
+       "gong": 2,
+       "dir": "坤(西南)",
+       "gua": "坤",
+       "star": "绝命",
+       "rank": "大凶",
+       "jx": "bad",
+       "desc": "重病·绝嗣·灾厄"
+      },
+      {
+       "gong": 3,
+       "dir": "震(东)",
+       "gua": "震",
+       "star": "天医",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "健康·贵人·财稳"
+      },
+      {
+       "gong": 4,
+       "dir": "巽(东南)",
+       "gua": "巽",
+       "star": "生气",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "旺丁进财·活力·升迁"
+      },
+      {
+       "gong": 6,
+       "dir": "乾(西北)",
+       "gua": "乾",
+       "star": "六煞",
+       "rank": "凶",
+       "jx": "bad",
+       "desc": "桃花·口舌·破财·官讼"
+      },
+      {
+       "gong": 7,
+       "dir": "兑(西)",
+       "gua": "兑",
+       "star": "祸害",
+       "rank": "凶",
+       "jx": "bad",
+       "desc": "是非·疾病·退气"
+      },
+      {
+       "gong": 8,
+       "dir": "艮(东北)",
+       "gua": "艮",
+       "star": "五鬼",
+       "rank": "大凶",
+       "jx": "bad",
+       "desc": "火灾·官非·失盗·争斗"
+      },
+      {
+       "gong": 9,
+       "dir": "离(南)",
+       "gua": "离",
+       "star": "延年",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "寿康·姻缘·人和·财禄"
+      }
+     ],
+     "jiFang": [
+      {
+       "gong": 1,
+       "dir": "坎(北)",
+       "gua": "坎",
+       "star": "伏位",
+       "rank": "小吉",
+       "jx": "good",
+       "desc": "安稳·守成·助文昌"
+      },
+      {
+       "gong": 3,
+       "dir": "震(东)",
+       "gua": "震",
+       "star": "天医",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "健康·贵人·财稳"
+      },
+      {
+       "gong": 4,
+       "dir": "巽(东南)",
+       "gua": "巽",
+       "star": "生气",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "旺丁进财·活力·升迁"
+      },
+      {
+       "gong": 9,
+       "dir": "离(南)",
+       "gua": "离",
+       "star": "延年",
+       "rank": "吉",
+       "jx": "good",
+       "desc": "寿康·姻缘·人和·财禄"
+      }
+     ],
+     "xiongFang": [
+      {
+       "gong": 2,
+       "dir": "坤(西南)",
+       "gua": "坤",
+       "star": "绝命",
+       "rank": "大凶",
+       "jx": "bad",
+       "desc": "重病·绝嗣·灾厄"
+      },
+      {
+       "gong": 6,
+       "dir": "乾(西北)",
+       "gua": "乾",
+       "star": "六煞",
+       "rank": "凶",
+       "jx": "bad",
+       "desc": "桃花·口舌·破财·官讼"
+      },
+      {
+       "gong": 7,
+       "dir": "兑(西)",
+       "gua": "兑",
+       "star": "祸害",
+       "rank": "凶",
+       "jx": "bad",
+       "desc": "是非·疾病·退气"
+      },
+      {
+       "gong": 8,
+       "dir": "艮(东北)",
+       "gua": "艮",
+       "star": "五鬼",
+       "rank": "大凶",
+       "jx": "bad",
+       "desc": "火灾·官非·失盗·争斗"
+      }
+     ],
+     "note": "此派不另起方位盘，以命卦、喜用配宅之坐向与吉方，依附八宅、玄空、三合而行。"
+    }
+   }
+  ],
+  "params_ignored": [],
+  "options_without_effect": []
+ },
+ "snapshot_text": "【起盘信息】\n坐向：坐子向午（宫位：坐坎向离）\n元运：8运（2004–2023） · 按 2018 年建成 / 入住\n流年：2026\n命主：1990 年男\n\n【风水·八宅大游年】\n坐坎东四宅 · 命卦坎东四命·宅命同组·相配为吉\n宅类：静宅·一进(独院)（仅分类标注；八方游星仍按静宅单盘）\n游星：坎(北)伏位 坤(西南)绝命 震(东)天医 巽(东南)生气 乾(西北)六煞 兑(西)祸害 艮(东北)五鬼 离(南)延年\n\n【风水·玄空飞星】\n坐子向午 8运 · 下卦 · 格局：双星到向\n取用：门派沈氏（无锡） · 替星shen · 兼向度界出中3° · 五黄下卦运\n零正：正神离南/零神坎北 · 阳宅\n城门：正城门巽东南\n结构：离宫打劫（真）、坎宫打劫（假）(力缓)\n流年会断：流年交剑煞·争斗；流年交剑煞·争斗；流年二五交加·病符损主；流年一四同宫·科名文喜；流年二五交加·病符损主；流年五黄到·忌动土修造\n双星：坎北9·7(回禄·火灾)；坤西南1·6(官贵·文武双全)；震东2·5(二五交加·疾病损主)；巽东南3·4(木盛·官非)；中4·3(是非·风木相争)；乾西北5·2(五二·重病死亡)；兑西6·1(六一·武贵生水)；艮东北7·9(先天火数·火灾)；离南8·8(当令双旺·财气)\n收山出煞（三吉8·9·1）：未录八方实况——收山出煞须以形势实况判定\n\n【风水·命理派】\n命主 1990年男 · 坎命（东四命·水）· 宜居北方，宜用玄黑\n喜忌：喜金（生我）与水（比和）；忌土（克我）、木（泄气）\n宅：坐坎（坎北·东四命·水）\n相配：东四命人居东四命宅·同组相得；宅对命伏位(小吉)；五行比和 → 宅命全合·上吉\n个人吉方：坎(北)伏位、震(东)天医、巽(东南)生气、离(南)延年\n个人凶方：坤(西南)绝命、乾(西北)六煞、兑(西)祸害、艮(东北)五鬼\n此派不另起方位盘，以命卦、喜用配宅之坐向与吉方，依附八宅、玄空、三合而行。"
+}

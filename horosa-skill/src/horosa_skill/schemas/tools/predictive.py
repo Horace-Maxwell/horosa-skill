@@ -194,6 +194,9 @@ class EphemerisInput(BirthInput):
     endDate: str | None = Field(default=None, description="区间止（缺省今天+90天）")
     includeTransits: bool | None = Field(default=None, description="列行运触发（缺省 true）")
     eclipseTimeMode: str | None = Field(default=None, description="食相时刻 max（缺省）|syzygy")
+    # 后端本来就认 planets（页面没露出）。长区间里月亮的几百条会把 60 行的表占满，慢星一条也看不到 → 开成两个隐藏键，词表在 guidance。
+    planets: Any | None = _unadvertised()
+    transitPlanets: Any | None = _unadvertised()
 
 
 class ReturnTimelineInput(BirthInput):
@@ -273,6 +276,7 @@ class ExtraReturnsInput(BirthInput):
     # 不进 tools/list（预算），词表在 guidance options_keys。
     erBodies: Any | None = _unadvertised()
     erCount: Any | None = _unadvertised()
+    erAfter: Any | None = _unadvertised()   # 从这一天起找最近几次（上游只从出生数起、最多 12 回）
 
 
 class YearSystem129Input(BirthInput):

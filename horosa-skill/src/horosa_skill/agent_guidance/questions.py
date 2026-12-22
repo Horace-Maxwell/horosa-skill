@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from horosa_skill.engine.pair_modes import wants_western
 from horosa_skill.errors import bilingual
 
 _EN_PATH = Path(__file__).parents[1] / "data" / "gate_questions_en.json"
@@ -52,6 +53,8 @@ _TOOL_OVERRIDES: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
     ("heluo", "date/time/place"): (("date", "time"),),
     ("zhengchuan", "date/time/gender"): (("date", "time"),),
     ("yizhangjing", "date/time"): (("date", "time"),),
+    ("fengshui", "facing"): (("facing",), ("sitting",), ("degree",)),
+    ("fengshui", "builtYear"): (("builtYear",), ("yun",)),
 }
 # 不改结果的问题：留在 guidance 里作说明，但从不拦（「节气全要还是挑几个」只筛输出；灵棋问类只是标注）。
 NON_BLOCKING: frozenset[tuple[str, str]] = frozenset({("jieqi_year", "jieqis"), ("lingqi", "category")})
@@ -100,6 +103,7 @@ ZONE_FREE_TOOLS: dict[str, str] = {
     "shenyishu": "同上（webshenyishusrv 无 zone）",
     "shaozi": "同上（webshaozisrv 无 zone）",
     "tieban": "同上（webtiebansrv 无 zone）",
+    "lingqian": "签按随机记录 / 种子 / 签号落，占时种子只取钟面数字；时区只随 [起盘信息] 的占时行抄录",
 }
 # zone 可选、上游有成文缺省、用了就在 warnings 里说明的技法：技法 → (缺省说明 中, 英)。
 ZONE_DOCUMENTED_DEFAULTS: dict[str, tuple[str, str]] = {
@@ -215,9 +219,36 @@ def _sidereal(payload: dict[str, Any]) -> bool:
     return str(value).strip().lower() in {"1", "sidereal", "恒星", "恒星黄道"} if value is not None else False
 
 
-_PREDICATES = {"southern_latitude": _southern, "sidereal": _sidereal}
+# 只看现场、不看坐向的派；要按建成年定元运的派（与 tools/fengshui.js 的 ADAPTERS.needs 同步，tests/test_fengshui.py 逐派对账）。
+FENGSHUI_NO_FACING = ("zibai", "紫白", "jinsuo", "金锁", "xingshi", "形势", "峦头", "shuilong", "水龙", "sanhe", "三合", "dagua", "大卦")
+FENGSHUI_PERIOD = ("xuankong", "玄空", "飞星", "flying star", "liufa", "六法", "dagua", "大卦", "huasha", "化煞", "zhaiduan", "阳宅")
+
+
+def _fengshui_schools(payload: dict[str, Any]) -> list[str]:
+    value = payload.get("school")
+    items = value if isinstance(value, (list, tuple)) else re.split(r"[,，、+]", str(value or ""))
+    return [str(item).strip().lower() for item in items if str(item).strip()]
+
+
+def _fengshui_facing(payload: dict[str, Any]) -> bool:
+    schools = _fengshui_schools(payload)
+    return not schools or not all(any(word in school for word in FENGSHUI_NO_FACING) for school in schools)
+
+
+def _fengshui_period(payload: dict[str, Any]) -> bool:
+    schools = [school for school in _fengshui_schools(payload) if "紫白" not in school]
+    return not _fengshui_schools(payload) or any(word in school for school in schools for word in FENGSHUI_PERIOD)
+
+
+_PREDICATES = {
+    "southern_latitude": _southern, "sidereal": _sidereal, "western_pair": wants_western, "fengshui_facing": _fengshui_facing, "fengshui_period": _fengshui_period,
+}
 # 谓词登记（数据在这里，不靠问题里的说明文字）。
-_APPLIES_IF: dict[tuple[str, str], str] = {("bazi_birth", "southMonth"): "southern_latitude"}
+_APPLIES_IF: dict[tuple[str, str], str] = {
+    ("bazi_birth", "southMonth"): "southern_latitude",
+    ("fengshui", "facing"): "fengshui_facing", ("fengshui", "builtYear"): "fengshui_period",
+    ("relative", "relative"): "western_pair",   # 只要八字合婚 / 紫微合盘时不问西洋盘型
+}
 
 
 # 岁差制只在选了恒星黄道时才相关（任何技法）；没选就不问。

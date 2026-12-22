@@ -15,6 +15,7 @@ from horosa_skill.civil_calendar import (
     _parse_date_parts,
 )
 from horosa_skill.engine.astroextra_snapshots import (
+    EPHEMERIS_ROW_CAP,
     DEFAULT_MINOR_VARIANT,
     MINOR_VARIANT_LABEL,
     PROG_SNAPSHOT_VARIANTS,
@@ -45,7 +46,7 @@ from horosa_skill.service._common import (
     _require_option,
     _to_slash_date,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, in_parallel
 from horosa_skill.service.text.astro_core import _sign_degree
 from horosa_skill.service.text.predictive import (
     _ARC_SOURCES,
@@ -66,6 +67,9 @@ from horosa_skill.service.text.predictive import (
     _wall_clock_for_chart,
 )
 from horosa_skill.western_vocab import TIMELORD_DEFAULTS, TIMELORD_METHOD_FIELDS, TIMELORD_VOCABULARIES, timelord_method_label
+
+# 星历端点认的十颗星（astroextra_parts/common.py PLANET_SWISS_IDS）；认不出的它静默跳过，所以这里先校验。
+EPHEMERIS_BODIES = ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
 
 
 class PredictiveRunners:
@@ -601,7 +605,7 @@ class PredictiveRunners:
     # 故一律抛结构化错误（AGENTS §5.9 勿静默回退）。本命盘 fetch 失败同样直接抛（没有它就没有 [起盘信息]）。
     _ASTROEXTRA_OPTION_KEYS = frozenset({
         "startDate", "endDate", "includeTransits", "eclipseTimeMode", "startYear", "count",
-        "targetDate", "targetTime", "minorVariant",
+        "targetDate", "targetTime", "minorVariant", "planets", "transitPlanets", "erBodies", "erCount", "erAfter",
     })
 
     def _astroextra_natal_payload(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -636,6 +640,81 @@ class PredictiveRunners:
                 details={"field": key, "value": raw},
             )
         return _format_signed_date(*ymd)
+
+    def _exact_retrograde_ingresses(self, natal_payload: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
+        """逆行退回上一座的入座时刻校正（上游 calc_ingresses 至今的缺陷，最新主线 82233ce2 同）。
+
+        上游求根的目标恒取新星座的 0° 边界；逆行是从 30° 那头进来的，根不在区间里，二分退到采样格点——时刻恒为当日的取样钟点
+        （如 00:00:00、宝瓶 29.21°），最多晚一天、可能差一个日期。这里不自己求根：让同一端点算「这颗星与它自己那一刻的位置成
+        (30° − 位置) 度」的精确时刻（行运相位的求根顺逆都对），窗口只取前后一天。取不到 → 原值照留并写进警告。"""
+        rows = response.get("ingresses")
+        if not isinstance(rows, list):
+            return response
+        late = [(at, row) for at, row in enumerate(rows) if isinstance(row, dict) and isinstance(row.get("lon"), (int, float))
+                and isinstance(row.get("date"), str) and 15.0 < row["lon"] % 30.0 < 29.999]
+        if not late:
+            return response
+
+        def _exact(row: dict[str, Any]) -> dict[str, Any] | None:
+            gap = 30.0 - row["lon"] % 30.0
+            day = _civil_jdn(*_parse_date_parts(row["date"]))
+            answer = self._call_remote("/astroextra/ephemeris", {
+                **self._astroextra_chart_params({**natal_payload, "date": row["date"], "time": row.get("time") or "00:00:00"}),
+                "zodiacal": 0, "startDate": _civil_date_str_of_jdn(day - 2), "endDate": _civil_date_str_of_jdn(day),
+                "includeTransits": True, "planets": [row["body"]], "natalPoints": [row["body"]], "aspects": [round(gap, 7)],
+            })
+            for hit in (answer.get("transitAspects") if isinstance(answer, dict) else None) or []:
+                off = (float(hit.get("lon") or 0.0) - (row["lon"] + gap) + 180.0) % 360.0 - 180.0
+                if hit.get("transitBody") == row["body"] and (hit.get("speed") or 0) < 0 and abs(off) < 0.001:
+                    return hit
+            return None
+
+        try:
+            exact = in_parallel([lambda row=row: _exact(row) for _at, row in late])
+        except Exception as exc:  # noqa: BLE001 — 校正失败不该丢掉整份星历
+            _degrade("ephemeris retrograde ingress refinement failed: %s", exc, note=self._RETRO_INGRESS_NOTE)
+            return response
+        fixed = list(rows)
+        for (at, row), hit in zip(late, exact, strict=True):
+            if hit is None:
+                _degrade("ephemeris retrograde ingress not refined: %s %s", row.get("body"), row.get("datetime"), note=self._RETRO_INGRESS_NOTE)
+                continue
+            fixed[at] = {**row, **{key: hit[key] for key in ("jd", "datetime", "date", "time", "lon", "speed") if key in hit}}
+        fixed.sort(key=lambda row: row.get("jd") or 0)
+        return {**response, "ingresses": fixed}
+
+    _RETRO_INGRESS_NOTE = bilingual(
+        "星历里有逆行退回上一座的入座，时刻只准到当天（最多晚一天），没能校正到分秒。",
+        "The ephemeris lists a retrograde re-entry into the previous sign whose time is only accurate to the day (up to one day late); it could not be refined.",
+    )
+
+    @staticmethod
+    def _ephemeris_cut_notes(response: dict[str, Any]) -> list[str]:
+        """正文每张表最多 60 行（上游 cap）：超出的说清列到哪一天为止，不让人以为后面没有事件。"""
+        notes = []
+        for key, zh, en in (("ingresses", "入座", "ingresses"), ("transitAspects", "行运触发本命", "transits to the natal chart")):
+            items = response.get(key)
+            if isinstance(items, list) and len(items) > EPHEMERIS_ROW_CAP:
+                last = (items[EPHEMERIS_ROW_CAP - 1] or {}).get("datetime")
+                notes.append(bilingual(
+                    f"星历的「{zh}」表只列到 {last}（前 {EPHEMERIS_ROW_CAP} 条，区间内还有），之后的没有列出。要看全：缩短区间，或用 planets / transitPlanets 去掉月亮等快星。",
+                    f"The ephemeris table of {en} stops at {last} (first {EPHEMERIS_ROW_CAP} rows; the window has more). Shorten the window, or drop the Moon "
+                    "and other fast bodies with planets / transitPlanets.",
+                ))
+        return notes
+
+    @staticmethod
+    def _ephemeris_planets(payload: dict[str, Any], field: str) -> list[str]:
+        """planets / transitPlanets：列表或逗号分隔串 → 后端星名（按固定次序、去重）；没给 → []；认不出报错。"""
+        raw = payload.get(field)
+        if raw in (None, "", []):
+            return []
+        items = raw if isinstance(raw, (list, tuple)) else f"{raw}".replace("，", ",").split(",")
+        by_name = {name.lower(): name for name in EPHEMERIS_BODIES}
+        picked = {by_name.get(f"{item}".strip().lower(), f"{item}".strip()) for item in items if f"{item}".strip()}
+        for item in sorted(picked - set(EPHEMERIS_BODIES)):
+            _require_option(item, EPHEMERIS_BODIES, field=field, tool="ephemeris")
+        return [name for name in EPHEMERIS_BODIES if name in picked]
 
     def _run_ephemeris_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         """星历（AstroEphemeris.buildEphemerisSnapshotText）：区间内入座/留逆/朔望弦/食相 + 行运触发本命。
@@ -682,9 +761,22 @@ class PredictiveRunners:
         }
         if eclipse_mode != "max":
             body["eclipseTimeMode"] = eclipse_mode
+        planets = self._ephemeris_planets(payload, "planets")
+        transit_planets = self._ephemeris_planets(payload, "transitPlanets") or planets
+        if planets:
+            body["planets"] = planets
         # 「留」的时刻与顺逆方向直接用上游：v3.15.0 起由位置求黄经极值、方向由速率变号定（此前按留点≈0 速度的正负定向，
         # 是噪声，本仓 v0.40.0–v0.52.x 用 engine/ephemeris_stations.py 按逐日速度纠正；上游修好后撤除）。
-        response = self._call_remote("/astroextra/ephemeris", body)
+        split = include_transits and transit_planets != planets
+        response = self._call_remote("/astroextra/ephemeris", {**body, "includeTransits": False} if split else body)
+        if split:
+            # 行运触发另定星体：再取一次，只用它的行运表与行运截断数。
+            transits = self._call_remote("/astroextra/ephemeris", {**body, "planets": transit_planets})
+            params = response.get("params") if isinstance(response.get("params"), dict) else {}
+            limits = ((transits.get("params") or {}).get("limits") or {}) if isinstance(transits.get("params"), dict) else {}
+            merged = {**(params.get("limits") or {}), **{key: value for key, value in limits.items() if key.startswith("transit")}}
+            response = {**response, "transitAspects": transits.get("transitAspects"), "params": {**params, "limits": merged}}
+        response = self._exact_retrograde_ingresses(natal_payload, response)
         snapshot_text = build_ephemeris_snapshot_text(
             natal,
             response,
@@ -693,6 +785,8 @@ class PredictiveRunners:
             include_transits=include_transits,
             now=_clock.now(),
             method_notes=_PREDICTIVE_METHOD_NOTES["ephemeris"],
+            planets=planets,
+            transit_planets=transit_planets,
         )
         if not snapshot_text:
             raise ToolValidationError(
@@ -703,6 +797,7 @@ class PredictiveRunners:
             )
         # data 只带 builder 实际消费的事件表（每日位置/升落现象是页面专属 tab，不进上游 AI 导出；整份 ~0.4 MB）。
         return {
+            "_warnings": self._ephemeris_cut_notes(response),
             "window": {
                 "startDate": start_date,
                 "endDate": end_date,
@@ -1161,14 +1256,43 @@ class PredictiveRunners:
         node = f"（{node_txt}）" if node_txt else ""
         return f"{cn}{node}（{period}）：{dates_txt}；时刻：{times_txt}{natal_lon_txt}"
 
+    def _extrareturns_after(self, payload: dict[str, Any], bodies: list[tuple[str, str, str]], after: str) -> tuple[str, list[dict[str, Any]]]:
+        """[指定日期后的回归]（skill 自加，给 erAfter 才出）：上游从出生起数第 1…12 回，三十多岁的人问「下一次金星回归」查不到。
+
+        不另算：用星历端点「行运星 0° 合本命同一颗星」的精确时刻（与星历页同一引擎），区间 = 该日起 732 天（端点上限）。"""
+        names = {key: cn for key, cn, _period in bodies if key != "Node"}   # 端点的行运星表没有月交点
+        end = _civil_date_str_of_jdn(_civil_jdn(*_parse_date_parts(after)) + 731)
+        lines = ["[指定日期后的回归]", f"区间：{after} 至 {end}（以本命盘时区计；逆行会使同一次回归经过两到三遍）"]
+        hits: list[dict[str, Any]] = []
+        if names:
+            response = self._call_remote("/astroextra/ephemeris", {
+                **self._astroextra_chart_params(self._astroextra_natal_payload(payload)), "startDate": after, "endDate": end,
+                "includeTransits": True, "planets": list(names), "natalPoints": list(names), "aspects": [0],
+            })
+            rows = response.get("transitAspects") if isinstance(response, dict) else None
+            if not isinstance(rows, list):
+                raise ToolTransportError(
+                    "星历端点返回了意外形状（缺 transitAspects） / /astroextra/ephemeris returned no transitAspects list",
+                    code="transport.invalid_result_shape", details={"endpoint": "/astroextra/ephemeris"},
+                )
+            hits = [{"body": row["transitBody"], "datetime": row.get("datetime"), "retrograde": (row.get("speed") or 0) < 0}
+                    for row in rows if isinstance(row, dict) and row.get("transitBody") == row.get("natalPoint")]
+        for key, cn in names.items():
+            shown = [f"{hit['datetime']}{'（逆行经过）' if hit['retrograde'] else ''}" for hit in hits if hit["body"] == key]
+            lines.append(f"{cn}：{'、'.join(shown) if shown else '这段时间内没有'}")
+        if any(key == "Node" for key, _cn, _period in bodies):
+            lines.append("月交返照：这里不列，见 [多重回归]")
+        return "\n".join(lines), hits
+
     def _run_extrareturns_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         bodies, count = self._extrareturns_pick(payload)   # 先校验（坏值在任何后端调用之前报）
+        after = self._astroextra_date(payload, "erAfter", code="tool.extrareturns_invalid_date")
         remote_base = {**payload, "predictive": 0}
-        for key in ("datetime", "dirZone", "dirLat", "dirLon", "erBodies", "erCount"):
+        for key in ("datetime", "dirZone", "dirLat", "dirLon", "erBodies", "erCount", "erAfter"):
             remote_base.pop(key, None)
         lines = ["[多重回归]"]
         # 本命盘先取（[起盘信息] + 月交行的真/平交点标注都读它；上游 chartObj 同一份）。
-        natal_header = self._natal_header("extrareturns", payload)
+        natal_header = self._natal_header("extrareturns", remote_base)
         node_txt = self._extrareturns_node_type_text((natal_header or {}).get("params"), payload)
         for body_key, cn, period in bodies:
             try:
@@ -1188,6 +1312,9 @@ class PredictiveRunners:
         result: dict[str, Any] = {}
         if natal_header:
             result["natalHeader"] = natal_header
+        if after:
+            section, result["upcoming"] = self._extrareturns_after(payload, bodies, after)
+            snapshot_text = f"{snapshot_text}\n\n{section}" if snapshot_text else section
         # [日月返照年表]（v0.33.0 批 I-3，/astroextra/returns）：逐年日返/月返精确时刻 + 返照上升。
         # 条件段：给 timelineStartYear/timelineCount 才产，零回归。
         if payload.get("timelineStartYear") is not None or payload.get("timelineCount") is not None:

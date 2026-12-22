@@ -126,6 +126,11 @@ def _generic_summary(tool_name: str, data: dict[str, Any]) -> list[str]:
         if model.get("main_relation"):
             summary.append(f"主关系：{model['main_relation']}。")
         return summary
+    if tool_name == "fengshui":
+        applied = data.get("settings_applied", {})
+        summary = ["已按理气各派起风水盘。"]
+        summary.extend(f"{label}：{applied[key]['value']}。" for key, label in (("orientation", "坐向"), ("yun", "元运"), ("school", "流派")) if applied.get(key))
+        return summary
     if tool_name == "canping":
         model = data.get("canping", {})
         summary = ["已运行本地邵子参评数（金锁银匙）算法。"]

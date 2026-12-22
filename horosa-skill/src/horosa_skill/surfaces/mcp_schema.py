@@ -59,7 +59,7 @@ CORE_DOC: dict[str, str] = {
     "lat": "31n13 / 31.22",
     "lon": "121e28 / 121.47",
     "ad": "-1=公元前",
-    "hsys": "宫制索引（见 enum；1=Alcabitus，3=Placidus）",
+    "hsys": "宫制索引（1=Alcabitus，3=Placidus）",
     "zodiacal": "0=回归（默认） 1=恒星",
     "siderealAyanamsa": "恒星黄道岁差制（zodiacal=1 时）",
     "name": "当事人姓名（透传盘头）",
@@ -68,7 +68,7 @@ CORE_DOC: dict[str, str] = {
     "gender": "1/男 0/女",
     "timeAlg": "0=真太阳时 1=钟表时",
     "response_view": "full=原始树",
-    "agent_confirmed_settings": "用户已确认设置→true",
+    "agent_confirmed_settings": "用户已确认→true",
     "defaults_accepted": "用户接受默认→true",
     "clarification_notes": "确认摘要",
 }
@@ -91,11 +91,10 @@ def _enum_for(field: str, tool_name: str) -> dict[str, Any]:
         table = INDIA_HOUSE_SYSTEM_LABELS if family == "india" else {int(k): v for k, v in _astro_house_table().items()}
         short = {"整宫制": "整宫", "Vehlow Equal": "Vehlow", "Polich Page": "PolichPage", "天顶为10宫中点等宫制": "MC10宫等宫"}
         legend = " ".join(f"{k}={short.get(table[k], table[k])}" for k in sorted(table))
-        return {"enum": sorted(table), "description": legend}
+        # 取值与宫制名都在 legend 里（「0=整宫 1=Alcabitus …」），不再另列 enum：同一组数在 57 个工具上重复一遍要 2.1 KB。校验层照旧按表收。
+        return {"description": legend}
     if field == "zodiacal":
         return {"enum": [0, 1]}
-    if field == "ad":
-        return {"enum": [1, -1]}
     if field == "response_view":
         return {"enum": ["reading", "sections", "titles", "full"]}
     if field == "siderealAyanamsa":
@@ -152,7 +151,7 @@ def _request_property(hidden: list[str], tool_name: str) -> dict[str, Any]:
     text = "整包载荷"
     if hidden:
         # 「见 guidance」不再重复：工具描述末行已指 horosa_agent_guidance（v0.46.x 预算）。
-        text += f"；另 {len(hidden)} 个高级旋钮可顶层按名传"
+        text += f"；另 {len(hidden)} 个旋钮可顶层传"
     return {"type": ["object", "string"], "description": text}
 
 

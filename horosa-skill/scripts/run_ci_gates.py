@@ -34,6 +34,7 @@ PKG_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = PKG_ROOT.parent
 CI = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 PROVENANCE = PKG_ROOT / "contracts" / "upstream_provenance.json"
+VENDOR_MANIFEST = PKG_ROOT / "contracts" / "vendor_manifest.json"
 # ci.yml 的 test job 把钉住的公开上游取到这里（.gitignore 已忽略 .upstream/）
 UPSTREAM_DIR = REPO_ROOT / ".upstream" / "horosa-public"
 
@@ -121,11 +122,21 @@ def ensure_upstream(env: dict[str, str], *, runner=subprocess.run) -> str | None
         ):
             if runner(command, cwd=UPSTREAM_DIR).returncode != 0:
                 break
+    if head() == sha:
+        fetch_ahead_refs(UPSTREAM_DIR, f"https://github.com/{repo}.git", runner=runner)
     if head() != sha:
         print(f"ci-gates: ⚠ 取不到钉住的上游（{repo}@{sha[:12]}）：export-contract mirror 会红、[upstream-checkout] 测试会跳过。"
               "离线就设 HOROSA_SOURCE_ROOT 指向一份该提交的 checkout。", flush=True)
         return None
     return str(UPSTREAM_DIR)
+
+
+def fetch_ahead_refs(checkout: Path, url: str, *, runner=subprocess.run) -> None:
+    """vendor_manifest.json 里单独取自 pin 之后某个公开提交的文件（ahead_ref）：把那几个提交也取到同一份仓里，对照才读得到。ci.yml 同一步。"""
+    files = json.loads(VENDOR_MANIFEST.read_text(encoding="utf-8"))["files"]
+    for ref in sorted({entry["ahead_ref"] for entry in files.values() if entry.get("ahead_ref")}):
+        if runner(["git", "-C", str(checkout), "cat-file", "-e", f"{ref}^{{commit}}"], capture_output=True).returncode != 0:
+            runner(["git", "-C", str(checkout), "fetch", "-q", "--depth", "1", url, ref])
 
 
 def main(argv: list[str] | None = None) -> int:
