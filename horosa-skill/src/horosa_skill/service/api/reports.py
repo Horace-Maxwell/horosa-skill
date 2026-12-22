@@ -37,19 +37,20 @@ _RULE_LOOKUP_TOOLS = frozenset({"ziwei_rules"})
 
 
 
-# 只含引擎数据、不要 AI 解读的两种格式：PNG = 盘图本身，ICS = 结果里现成日期的日历。
-_ENGINE_ONLY_FORMATS = frozenset({"png", "ics"})
-_REPORT_FORMATS = ("json", "docx", "pdf", "png", "ics")
+# 不要 AI 解读也能出的三种格式：PNG = 盘图本身，ICS = 结果里现成日期的日历，HTML = 能点的盘面网页（写过解读就一并放进去）。
+_ENGINE_ONLY_FORMATS = frozenset({"png", "ics", "html"})
+_REPORT_FORMATS = ("json", "docx", "pdf", "html", "png", "ics")
 _TECHNIQUE_REPORT_FORMATS = ("markdown", "json", "docx", "pdf")
 # 一份报告里调用方写的文字（ai_report 各字段 + ai_answer_text）合计上限，单位：字符。约 120 页 PDF；实测线性渲染，
 # 这个量 PDF / DOCX 各十秒内。超过回 report.ai_report_too_large，什么都不写。
 AI_REPORT_MAX_CHARS = 200_000
-_FORMAT_NOUNS = {"png": "PNG 盘图", "ics": "ICS 日历"}
+_FORMAT_NOUNS = {"png": "PNG 盘图", "ics": "ICS 日历", "html": "交互盘面网页"}
 
 _REPORT_MIME = {
     "pdf": "application/pdf",
     "png": "image/png",
     "ics": "text/calendar",
+    "html": "text/html",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "json": "application/json",
     "md": "text/markdown",
@@ -786,14 +787,17 @@ class ReportsAPI:
         self, request: Any, run: dict[str, Any], source_artifact: dict[str, Any], format_name: str, trace: dict[str, Any],
         output_request: output_paths.OutputRequest,
     ) -> dict[str, Any]:
-        """PNG 盘图 / ICS 日历：只含引擎数据，不需要也不使用 ai_report（给了也不写回记忆，结果里如实说明）。"""
+        """PNG 盘图 / ICS 日历：只含引擎数据，不使用 ai_report（给了也不写回记忆，结果里如实说明）。HTML 网页：没有解读也能出，
+        这次给了或存档里有就放进去；这次给的在文件落盘之后写回记忆（次序同 PDF）。"""
         chart = self.report_builder.chart_source(run=run, source_artifact=source_artifact)
         script = self._report_script(self._report_language(request))
         tool_name = chart["tool_name"]
         default = self.store.default_report_path(run_id=request.run_id, tool_name=tool_name, format_name=format_name)
         claimed: list[Path] = []
         try:
-            if format_name == "png":
+            if format_name == "html":
+                outputs, extra = self._web_page_outputs(request, run, source_artifact, chart, script, default, output_request, claimed)
+            elif format_name == "png":
                 outputs, extra = self._png_outputs(request, run, source_artifact, chart, script, default, output_request, claimed)
             else:
                 outputs, extra = self._ics_outputs(request, run, chart, script, default, output_request, claimed)
@@ -813,7 +817,12 @@ class ReportsAPI:
         notes = [note for rendered in outputs for note in _render_outcome_notes(rendered)]
         warnings = list(extra.pop("warnings", []))
         headline = extra.pop("headline")
-        if request.ai_report or request.ai_answer_text:
+        writeback = None
+        if format_name == "html":
+            writeback = self._record_report_ai_if_present(
+                run=run, tool_name=tool_name, format_name=format_name,
+                ai_report=self._normalize_report_ai_payload(ai_report=request.ai_report, ai_answer_text=request.ai_answer_text))
+        elif request.ai_report or request.ai_answer_text:
             warnings.append(f"{format_name.upper()} 只含引擎数据，ai_report / ai_answer_text 未使用，也没有写回记忆；要出解读报告用 format=pdf / docx。")
         return {
             **artifacts[0],
@@ -821,7 +830,7 @@ class ReportsAPI:
             "files": cards,
             **extra,
             "source": chart["source"],
-            "answer_writeback": None,
+            "answer_writeback": writeback,
             **_render_outcome_fields(outputs[0]),
             **self._output_adjustment_fields(output_request, outputs[0]["path"]),
             "summary": [headline, *notes, *self._output_adjustment_notes(output_request, outputs[0]["path"])],
@@ -952,6 +961,53 @@ class ReportsAPI:
         return outputs, {"title": f"{chart['label']} · 盘图", "figures": figure_list,
                          "headline": f"已生成 PNG 盘图 {len(outputs)} 张：{'、'.join(r['path'] for r in outputs)}",
                          **({"figure_gaps": figure_gaps, "warnings": list(figure_gaps)} if figure_gaps else {})}
+
+    def _web_page_outputs(
+        self, request: Any, run: dict[str, Any], source_artifact: dict[str, Any], chart: dict[str, Any], script: str, default: Path,
+        output_request: output_paths.OutputRequest, claimed: list[Path],
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        from horosa_skill.reports import web_page
+        from horosa_skill.reports.source import read_caller_answer
+        from horosa_skill.reports.card_page import CARD_TITLES_EN, CARD_TOOLS
+
+        tool_name, data = chart["tool_name"], chart["data"]
+        snapshot = data.get("export_snapshot") if isinstance(data.get("export_snapshot"), dict) else {}
+        text = f"{snapshot.get('export_text') or ''}".strip()
+        figures, gaps = self._report_figures(self.report_builder.build_figures(run=run, source_artifact=source_artifact), run, source_artifact)
+        if tool_name in _RULE_LOOKUP_TOOLS or not (figures or text):
+            raise ToolValidationError(
+                bilingual(f"`{tool_name}` 没有盘面也没有导出正文，做不成盘面网页。直接读工具结果即可。",
+                          f"`{tool_name}` has neither a chart nor an exported reading, so there is nothing to put on a page. Read the tool result directly."),
+                code="report.no_chart_content", details={"tool_name": tool_name, "format": "html"})
+        figures = localize_document(figures, script)
+
+        def picture(spec: dict[str, Any]) -> dict[str, Any] | None:
+            try:
+                images = render_figure_pngs([spec], script=script, t=_labeler(script))
+            except PngFontUnavailable:
+                gaps.append(f"「{spec.get('title') or '盘图'}」没有放进网页：本机没有能画中文的字体。正文照常。")
+                return None
+            return images[0] if images else None
+
+        t = _labeler(script)
+        language = self._report_language(request)
+        lang = "en" if _is_english(language) else "zh"
+        # 解读与 PDF 同一口径：落盘的这一份按设置转字，存档里仍是原话
+        answer = t(web_page.answer_text(read_caller_answer(run=run, ai_report=self._normalize_report_ai_payload(
+            ai_report=request.ai_report, ai_answer_text=request.ai_answer_text)), lang))
+        charts = web_page.charts(figures, picture)
+        title = t(request.title or chart["label"])
+        page = web_page.render_web_page(
+            title=title, title_en="" if request.title else next((CARD_TITLES_EN[name] for name, (key, _, _) in CARD_TOOLS.items() if key == tool_name), ""),
+            text=t(text), charts=charts, answer=answer, when=_run_stamp(run).astimezone().strftime("%Y-%m-%d"), lang=lang, script=script)
+        [output_path], reserved = self._claim_output(output_request, default)
+        claimed.extend(reserved)
+        rendered = write_artifact(page.encode("utf-8"), output_path=output_path, format_name="html")
+        gaps = localize_document(gaps, script)
+        clickable = sum(1 for one in charts if one.get("svg"))
+        return [rendered], {"title": title, "charts": [one["title"] for one in charts], "clickable_charts": clickable, "has_interpretation": bool(answer),
+                            "headline": f"已生成交互盘面网页（盘图 {len(charts)} 张{'，含解读' if answer else ''}）：{rendered['path']}。用浏览器打开即可，不用联网。",
+                            **({"figure_gaps": gaps, "warnings": list(gaps)} if gaps else {})}
 
     def _ics_outputs(
         self, request: Any, run: dict[str, Any], chart: dict[str, Any], script: str, default: Path,

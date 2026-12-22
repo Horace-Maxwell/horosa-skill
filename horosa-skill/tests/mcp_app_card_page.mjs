@@ -44,7 +44,7 @@ function open(card, options = {}) {
   const document = new W.DOMParser().parseFromString(o.page, "text/html");
   const $ = (id) => document.getElementById(id);
   const clock = { now: 1e6, jobs: [], run(ms) { clock.now += ms; const due = clock.jobs.filter((job) => job.at <= clock.now); clock.jobs = clock.jobs.filter((job) => job.at > clock.now); for (const job of due) job.fn(); } };
-  const host = { $, document, clock, sent: [], copied: [], pictures: [], fills: [], };
+  const host = { $, document, clock, sent: [], copied: [], pictures: [], fills: [], saved: [], };
   const listeners = {};
   const parent = { postMessage: (message) => { host.sent.push(message); reply(message); } };
   const deliver = (data) => { for (const fn of listeners.message) fn({ source: parent, data: { jsonrpc: "2.0", ...data } }); };
@@ -80,12 +80,13 @@ function open(card, options = {}) {
       return { getContext: () => ({ fillRect: (...at) => host.fills.push(at), drawImage: () => host.fills.push("picture") }), toDataURL: () => (o.noPicture ? "data:," : "data:image/png;base64," + "A".repeat(200)) };
     }
     const el = create(tag);
+    if (tag === "a") el.click = () => host.saved.push(el.download || el.getAttribute("download"));
     if (tag === "textarea") { el.select = () => { host.selected = el.value; }; el.setSelectionRange = () => {}; }
     return el;
   };
   document.execCommand = () => { if (o.noCopy) return false; host.copied.push(host.selected); return true; };
   if (o.openai) o.openai.theme ??= "light";
-  const window = { parent, openai: o.openai, addEventListener: (name, fn) => (listeners[name] ??= []).push(fn) };
+  const window = { parent, innerHeight: 800, openai: o.openai, addEventListener: (name, fn) => (listeners[name] ??= []).push(fn) };
   const sandbox = {
     window, document, console, queueMicrotask, DOMParser: Parser,
     Date: { now: () => clock.now }, setTimeout: (fn, ms) => { const job = { fn, at: clock.now + (ms || 0) }; clock.jobs.push(job); return job; },
@@ -133,11 +134,62 @@ async function shown(kind, options) {
   return host;
 }
 
+// 存成网页文件的那一页：同一份脚本，数据在页面自己带的 JSON 里（reports/web_page.py 拼的就是这个形状）。
+async function saved(page, file, options) {
+  const data = JSON.stringify({ title: "测试盘", text: "", answer: "", when: "2026-12-21", lang: "zh", charts: [], ...file }).replace(/</g, "\\u003c");
+  const host = open(null, { ...options, page: page.replace("<!--@CARD_FILE@-->", () => '<script type="application/json" id="horosa-file">' + data + "</scr" + "ipt>") });
+  await tick();
+  return host;
+}
+
 const BAZI = "[起盘信息]\n性别：男；日元 见下\n[四柱与三元]\n| 柱 | 干支 | 十神 |\n| --- | --- | --- |\n| 年柱 | 戊申 | 劫 |\n| 月柱 | 丙辰 | — |\n[说明]\n年柱在前";
 const ZIWEI = "[宫位总览]\n命宫：命宫起点\n官禄宫：官禄宫一行\n官禄：另一行\n[运限]\n命宫大限";
 const WHEEL = "[行星]\n月亮朔望点：不是整词\n月 (4th) 白羊\n太阳：双子\n[说明]\n岁月如流";
 
 const scenarios = {
+  "a saved page works on its own: chart, meaning, reading, interpretation": async (page) => {
+    const wheel = { ...CARDS.natal_wheel, title: "本命盘", title_en: "Natal chart" };
+    const host = await saved(page, { title: "小明的盘", charts: [wheel], text: WHEEL, answer: "## 性格\n**稳** </script><script>x" });
+    assert.equal(host.$("card").hidden, false); assert.equal(host.$("title").textContent, "小明的盘");
+    assert.equal(host.term(), "解读", "the interpretation opens first"); assert.match(host.lines(), /性格稳 <\/script><script>x/);
+    host.tap(host.word("B"));
+    assert.equal(host.term(), "月亮"); assert.match(host.lines(), /白羊/);
+    assert.equal(host.$("ask").textContent, "复制这一处给 AI");
+    await host.click("ask");
+    assert.match(host.copied.at(-1), /「小明的盘|「本命盘/); assert.ok(host.copied.at(-1).endsWith(WHEEL), "the reading goes with the question");
+    assert.equal(host.toast(), "问题和正文都复制好了，粘贴到任何 AI 对话里就能问。");
+    await host.click("save");
+    assert.deepEqual(host.saved, ["horosa-natal_wheel.png"]);
+    await host.click("read"); assert.equal(host.term(), "正文");
+    assert.deepEqual(host.sent, [], "nothing is sent anywhere");
+    const english = await saved(page, { title: "本命盘", title_en: "Natal chart", lang: "en", charts: [wheel], text: WHEEL });
+    assert.equal(english.$("title").textContent, "Natal chart"); assert.equal(english.term(), "Reading"); assert.equal(english.$("answer").hidden, true);
+  },
+  "a saved page switches between charts; without a chart it shows the reading": async (page) => {
+    const host = await saved(page, { charts: [{ ...CARDS.natal_wheel, title: "春分盘" }, { ...CARDS.qimen, title: "奇门盘" }], text: "[甲]\n一行" });
+    assert.deepEqual(host.all("#pick option").map((one) => one.textContent), ["春分盘", "奇门盘"]);
+    const before = host.$("paper").innerHTML;
+    host.$("pick").selectedIndex = 1; host.fire(host.$("pick"), "change"); await tick();
+    assert.notEqual(host.$("paper").innerHTML, before); assert.equal(host.term(), "正文", "the open panel stays");
+    const text = await saved(page, { text: "[条文]\n第一条\n[大运]\n第二条" });
+    assert.equal(text.$("card").hidden, false); assert.ok(text.document.documentElement.classList.contains("plain"));
+    assert.match(text.lines(), /第一条/); assert.equal(text.$("askAll").hidden, false);
+    text.type("第二"); assert.match(text.lines(), /第二条/);
+  },
+  "a saved page keeps only pictures that are inside the file": async (page) => {
+    const jpeg = "data:image/jpeg;base64,AAAA", svg = '<svg width="100" height="100"><image href="' + jpeg + '"/><image href="https://example.com/a.jpg"/><image href="tarot-art/rws/a.jpg"/><text x="5" y="20">甲</text></svg>';
+    const host = await saved(page, { charts: [{ kind: "tarot", title: "牌阵", svg }], text: "[牌]\n甲" });
+    assert.deepEqual(host.all("#paper image").map((one) => one.getAttribute("href")), [jpeg]);
+    const picture = await saved(page, { charts: [{ kind: "picture", title: "动盘", png: "data:image/png;base64,AAAA", w: 300, h: 200 }], text: "[盘]\n甲" });
+    assert.equal(host.all("#paper image").length, 1); assert.equal(picture.all("#paper image")[0].getAttribute("href"), "data:image/png;base64,AAAA");
+    assert.match(picture.$("hint").textContent, /^拖动平移/, "nothing to tap: the hint does not say tap"); assert.match(host.$("hint").textContent, /^点盘上的字/);
+    assert.equal(picture.term(), "正文"); await picture.click("close"); assert.equal(picture.term(), "");
+    const bad = await saved(page, { charts: [{ kind: "picture", title: "动盘", png: "https://example.com/a.png", w: 300, h: 200 }], text: "[盘]\n甲" });
+    assert.equal(bad.all("#paper image").length, 0);
+    const inHost = await shown("natal_wheel", { page });
+    inHost.result({ ...CARDS.natal_wheel, svg }); await tick();
+    assert.equal(inHost.all("#paper image").length, 0, "in a chat app no picture is kept");
+  },
   // 七种盘：每一个能点的字，点下去都有标题、有内容；不许有点了没反应或空白的。
   "every item on every chart opens something": async (page) => {
     for (const [kind, least] of Object.entries({ natal_wheel: 40, bi_wheel: 60, ziwei: 80, qimen: 40, liureng: 30, bazi: 20, liuyao: 20 })) {
@@ -420,7 +472,13 @@ const controls = {
   "short names are not expanded": ["if (own(short, raw)) return short[raw];", "", "names printed short are looked up by their full name"],
   "the printed palace name is another item": ["if (raw && /[宫宮]$/.test(name) && raw === name.slice(0, -1)) return name;", "", "a palace marks its opposite and trine palaces"],
   "a palace is counted twice": ['if (target.matches("[aria-label]")) return false; ', "", "a palace marks its opposite and trine palaces"],
-  "house numbers are not named": ['if (book() === "astro" && ', "if (false && ", "names printed short are looked up by their full name"],
+  "a saved page waits for a host": ["    if (FILE) { openFile(); return; }\n", "", "a saved page works on its own: chart, meaning, reading, interpretation"],
+  "the question is copied without the reading": ['say("attached") + "\\n" + S.text)', 'say("attached"))', "a saved page works on its own: chart, meaning, reading, interpretation"],
+  "switching charts drops the open panel": ['if (view === "answer") answer(); else if (view === "reading") reading(); });', "});", "a saved page switches between charts; without a chart it shows the reading"],
+  "a picture says tap me": ['S.card && !S.items.length ? "hintPlain" : ', "", "a saved page keeps only pictures that are inside the file"],
+  "a linked picture is loaded": [' && /^data:image\\/(?:png|jpeg);base64,/.test(el.getAttribute("href") || "")) continue;', ") continue;", "a saved page keeps only pictures that are inside the file"],
+  "a picture chart is remembered like a drawing": ["if (!S.card || FILE) return;", "if (!S.card) return;", "a saved page keeps only pictures that are inside the file"],
+  "house numbers are not named": ["if (/_wheel$/.test(kind) && ", "if (false && ", "names printed short are looked up by their full name"],
   "labels with nothing to show are tappable": ["usable(term) && Boolean(noteOf(term) || lookup(term).hits.length)", "usable(term)", "every item on every chart opens something"],
   "table rows lose their column names": ["body(tabled(hit.sec, hit.lines), re)", "body(hit.lines, re)", "a tap shows the meaning and the lines of the reading, table rows with their column names"],
   "one character matches anywhere": ["const loose = (k) => k.length > 1", "const loose = (k) => k.length > 0", "one-character names match whole words only, whole words first"],
@@ -457,7 +515,14 @@ const controls = {
   "a cancelled chart keeps loading": ['if (!S.card) showEmpty("cancelled");', "", "loading, cancelled, no chart and a broken chart each say what happened"],
 };
 
-const run = async (name, page) => { try { await scenarios[name](page, HANT); return "ok"; } catch (error) { return String(error && error.message || error).slice(0, 600); } };
+// 页面里没人接的错（async 里抛的）也算这条用例没过；不接的话整个进程会退出，后面的都跑不到。
+let stray = null;
+process.on("unhandledRejection", (error) => { stray = error; });
+const said = (error) => String(error && error.message || error).slice(0, 600);
+const run = async (name, page) => {
+  stray = null;
+  try { await scenarios[name](page, HANT); await tick(); return stray ? "stray: " + said(stray) : "ok"; } catch (error) { return said(error); }
+};
 const mine = (_, i) => i % parts === part;
 const out = { scenarios: {}, controls: {} }, green = {};
 for (const name of Object.keys(scenarios).filter(mine)) out.scenarios[name] = green[name] = await run(name, PAGE);

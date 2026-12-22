@@ -35,6 +35,7 @@ FORMAT_SUFFIXES: dict[str, tuple[str, ...]] = {
     "json": (".json",),
     "png": (".png",),
     "ics": (".ics",),
+    "html": (".html", ".htm"),
     "markdown": (".md", ".markdown"),
 }
 

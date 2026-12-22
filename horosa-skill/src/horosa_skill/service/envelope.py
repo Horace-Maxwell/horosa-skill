@@ -71,6 +71,8 @@ def _generic_summary(tool_name: str, data: dict[str, Any]) -> list[str]:
             if matches:
                 summary.append(f"最优命中：{matches[0].get('citation')}。")
             return summary
+        if data.get("domain") == "classics":
+            return [f"已读取古籍原文：{data.get('citation') or data.get('title')}。"]
         summary = ["已读取星阙悬浮知识，并转换为稳定的本地可读文档。"]
         if data.get("domain") and data.get("category"):
             summary.append(f"知识域：{data['domain']} / {data['category']}。")

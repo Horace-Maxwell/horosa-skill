@@ -47,10 +47,10 @@ def outcome(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, str
 
 
 def test_every_feature_of_the_page_works(outcome: dict[str, dict[str, str]]) -> None:
-    assert len(outcome["scenarios"]) == 25  # 一条没跑也算绿，要数
+    assert len(outcome["scenarios"]) == 28  # 一条没跑也算绿，要数
     assert {name: said for name, said in outcome["scenarios"].items() if said != "ok"} == {}
 
 
 def test_breaking_any_one_line_is_caught(outcome: dict[str, dict[str, str]]) -> None:
-    assert len(outcome["controls"]) == 38
+    assert len(outcome["controls"]) == 44
     assert {name: said for name, said in outcome["controls"].items() if said != "caught"} == {}

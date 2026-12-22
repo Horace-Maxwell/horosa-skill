@@ -118,7 +118,7 @@ def test_the_viewer_parses_svg_as_html_and_its_hit_boxes_draw_nothing() -> None:
     """紫微 / 六壬盘的 SVG 不带 xmlns：按 XML（image/svg+xml）解析整张变成一串文字，要用 HTML 解析器（浏览器实画查出）。
     符号换成路径后补的透明点击框要写 stroke none：app 的 <svg> 根上设了描边，不写就每个字框一圈（LESSONS v0.57.0-dev）。"""
     html = mcp_apps.card_html()
-    assert '"</body>"' not in html and '+ card.svg, "text/html")' in html
+    assert '"</body>"' not in html and '+ (card.svg || "<svg></svg>"), "text/html")' in html
     assert 'hit.setAttribute("stroke", "none")' in html and 'hit.setAttribute("fill", "transparent")' in html
 
 

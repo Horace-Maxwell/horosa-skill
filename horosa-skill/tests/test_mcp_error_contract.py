@@ -109,7 +109,7 @@ def test_report_render_splits_bad_format_from_unknown_run(tmp_path: Path) -> Non
     bad_format = _payload(asyncio.run(mcp.call_tool("horosa_report_render", {"run_id": "nope", "format": "xls"})))
     unknown_run = _payload(asyncio.run(mcp.call_tool("horosa_report_render", {"run_id": "nope", "format": "docx"})))
     missing_run = _payload(asyncio.run(mcp.call_tool("horosa_memory_show", {"run_id": "nope"})))
-    assert bad_format["code"] == "report.format_unsupported" and bad_format["details"]["accepted"] == ["json", "docx", "pdf", "png", "ics"]
+    assert bad_format["code"] == "report.format_unsupported" and bad_format["details"]["accepted"] == ["json", "docx", "pdf", "html", "png", "ics"]
     assert bad_format["details"]["agent_recovery"]["kind"] == "input"
     assert unknown_run["code"] == "report.run_not_found" and unknown_run["details"]["agent_recovery"]["kind"] == "input"
     assert missing_run["code"] == "memory.run.not_found" and missing_run["details"]["agent_recovery"]["kind"] == "input"

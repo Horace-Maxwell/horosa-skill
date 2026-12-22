@@ -72,7 +72,7 @@ def test_fields_without_their_own_description_share_one_sentence(surfaces: dict)
 
 def test_closed_sets_have_enums_and_tool_run_says_how_to_find_names(surfaces: dict) -> None:
     render = _tool(surfaces["full"], "horosa_report_render")["inputSchema"]["properties"]
-    assert render["format"]["enum"] == ["json", "docx", "pdf", "png", "ics"]
+    assert render["format"]["enum"] == ["json", "docx", "pdf", "html", "png", "ics"]
     assert render["style"]["enum"] == ["analysis", "chart"]
     tool_run = _tool(surfaces["compact"], "horosa_tool_run")["inputSchema"]["properties"]["tool_name"]
     assert "horosa://catalog/techniques" in tool_run["description"]
