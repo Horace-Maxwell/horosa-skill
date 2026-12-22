@@ -7,14 +7,13 @@ _name_failure 恒回第一条 → 拒算用例红；dongya 去掉 ahead_ref 退�
 from __future__ import annotations
 
 import pytest
-
 from horosa_skill.engine.dispatch_plan import PlanInputs, plan_tool
 from horosa_skill.engine.folk_query import cn_int, lots_in, name_in, sign_number
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.engine.router import select_tools
 from horosa_skill.errors import DispatchResolutionError
 from horosa_skill.schemas.tools import DispatchInput
-from tests.test_local_js_tools import _assert_clean_export, make_service
+from test_local_js_tools import _assert_clean_export, make_service
 
 CONFIRMED = {"agent_confirmed_settings": True}
 TODAY = {"date": "2026-12-22"}

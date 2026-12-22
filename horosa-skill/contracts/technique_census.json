@@ -859,6 +859,7 @@
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
    "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
+   "agent_guidance.questions:ZONE_FREE_TOOLS",
    "agent_guidance:TOOL_GUIDANCE",
    "cn_vocab:CN_VOCABULARIES",
    "decisions.surfaces.routing:_FAMILY_OF",

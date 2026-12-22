@@ -10,8 +10,6 @@ import re
 from pathlib import Path
 
 import pytest
-from test_sync311_chartfamily import _RelativeCompClient
-
 from horosa_skill.agent_guidance.preflight import open_questions
 from horosa_skill.engine.dispatch_plan import PlanInputs, plan_tool
 from horosa_skill.engine.js_client import HorosaJsEngineClient
@@ -20,7 +18,8 @@ from horosa_skill.engine.router import route
 from horosa_skill.errors import ToolValidationError
 from horosa_skill.schemas.tools import DispatchInput
 from horosa_skill.service import HorosaSkillService
-from tests.node_esm import run_node_esm
+from node_esm import run_node_esm
+from test_sync311_chartfamily import _RelativeCompClient
 
 CORE = Path(__file__).resolve().parents[1] / "horosa-core-js" / "src"
 INNER = {"date": "1990-05-15", "time": "10:30", "zone": "+08:00", "lat": "31n14", "lon": "121e28", "gender": 1, "name": "甲"}

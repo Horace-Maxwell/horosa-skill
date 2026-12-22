@@ -9,7 +9,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 from horosa_skill.agent_guidance import questions
 from horosa_skill.agent_guidance.tool_table import _EXTRA_OPTIONS_DOC
 from horosa_skill.engine.fengshui_query import is_fengshui_query, read_query
@@ -17,8 +16,8 @@ from horosa_skill.engine.query_text import normalize_query
 from horosa_skill.errors import ToolValidationError
 from horosa_skill.schemas.tools import FengshuiInput
 from horosa_skill.service.runners.fengshui import FENGSHUI_ASK_EN
-from tests.node_esm import run_node_esm
-from tests.test_local_js_tools import _assert_clean_export, make_service
+from node_esm import run_node_esm
+from test_local_js_tools import _assert_clean_export, make_service
 
 CONFIRMED = {"agent_confirmed_settings": True}
 CORE_JS = Path(__file__).resolve().parents[1] / "horosa-core-js" / "src" / "tools" / "fengshui.js"
