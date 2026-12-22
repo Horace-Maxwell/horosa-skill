@@ -25,6 +25,8 @@ MAX_VALUES = 100  # 规范上限
 _SYSTEMS = ("西洋本命盘", "八字", "紫微斗数", "印度占星", "七政四余", "铁板神数")
 _RELATIONS = ("伴侣", "恋爱对象", "合作伙伴", "亲子", "朋友", "同事", "上下级")
 _METHODS = ("六爻", "大六壬", "奇门遁甲", "塔罗", "西洋卜卦", "小六壬", "金口诀", "灵棋经")
+_PERIODS = ("今天", "明天", "本周", "下周", "本月", "下个月", "今年", "明年")
+_FOCUS = ("整体", "事业", "财运", "感情", "健康", "学业", "人际")
 _FORMATS = ("html", "pdf", "docx", "png", "ics", "json")
 _PURPOSES = ("结婚", "搬家", "开业", "签约", "动土", "出行", "安床", "提车", "手术", "面试")
 _DATE_METHODS = ("黄历", "奇门", "八字", "天星", "六壬", "太乙", "紫微", "三式合一", "七政", "印度")
@@ -83,6 +85,7 @@ def register_completion(mcp: MCPServer, service: Any) -> None:
         ("quick_cast", "technique"): _techniques,
         ("natal_overview", "system"): lambda: _SYSTEMS, ("natal_overview", "birth"): people,
         ("annual_fortune", "year"): _years, ("annual_fortune", "birth"): people,
+        ("period_digest", "period"): lambda: _PERIODS, ("period_digest", "birth"): people, ("period_digest", "focus"): lambda: _FOCUS,
         ("synastry", "person_a"): people, ("synastry", "person_b"): people, ("synastry", "relation"): lambda: _RELATIONS,
         ("single_question", "method"): lambda: _METHODS, ("export_report", "format"): lambda: _FORMATS,
         ("choose_date", "purpose"): lambda: _PURPOSES, ("choose_date", "method"): lambda: _DATE_METHODS, ("choose_date", "person"): people,

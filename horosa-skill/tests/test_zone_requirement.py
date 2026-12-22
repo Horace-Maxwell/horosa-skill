@@ -140,6 +140,8 @@ def test_zone_free_tools_really_ignore_the_zone(tmp_path, tool: str) -> None:
     payload = dict(SAMPLES[tool])
     if tool in ("jingjue", "taixuan"):   # v3.15.0 缺省真随机：以时起筮档才比得了两次
         payload["options"] = {**(payload.get("options") or {}), "seedMode": "time_seed"}
+    if tool == "lingqian":   # 缺省真随机：钉一个种子才比得了两次
+        payload["seed"] = "zone-check"
     for zone in ("+08:00", "-05:00"):
         env = service.run_tool(tool, {**payload, "zone": zone}, save_result=False)
         assert env.ok, env.error

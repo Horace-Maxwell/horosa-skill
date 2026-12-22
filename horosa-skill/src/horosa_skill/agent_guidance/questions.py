@@ -103,6 +103,7 @@ ZONE_FREE_TOOLS: dict[str, str] = {
     "shenyishu": "同上（webshenyishusrv 无 zone）",
     "shaozi": "同上（webshaozisrv 无 zone）",
     "tieban": "同上（webtiebansrv 无 zone）",
+    "lingqian": "签按随机记录 / 种子 / 签号落，占时种子只取钟面数字；时区只随 [起盘信息] 的占时行抄录",
 }
 # zone 可选、上游有成文缺省、用了就在 warnings 里说明的技法：技法 → (缺省说明 中, 英)。
 ZONE_DOCUMENTED_DEFAULTS: dict[str, tuple[str, str]] = {
