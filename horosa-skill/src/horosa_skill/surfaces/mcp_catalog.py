@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 import json
+from typing import Any
+from urllib.parse import quote
 
+import anyio
 from mcp.server.mcpserver import MCPServer
 
 from horosa_skill.agent_guidance import build_technique_catalog
@@ -68,6 +71,39 @@ def register_resources(mcp: MCPServer, settings: Settings) -> None:
             ensure_ascii=False,
             indent=2,
         )
+
+
+def register_library(mcp: MCPServer, service: Any) -> None:
+    """资源模板：古籍与技法手册按地址直接引用（客户端里 @ 一本书）。与 horosa_knowledge_read 是同一份内容。"""
+
+    def page(payload: dict[str, Any]) -> str:
+        entry = service._local_knowledge_read(payload)
+        text = entry.get("text") or entry.get("rendered_text") or "\n".join(entry.get("lines") or [])
+        source = entry.get("text_source") or {}
+        tail = [entry.get("citation"), " · ".join(f"{source[key]}" for key in ("name", "license", "url") if source.get(key)), entry.get("source_note"), entry.get("hint")]
+        contents = [f"- {row['title']}：horosa://classics/{quote(entry['key'])}/{row['key'].rsplit('/', 1)[-1]}" for row in entry.get("chapters") or []]
+        return "\n\n".join(part for part in (f"# {entry.get('title')}", "\n".join(contents) or text, "---", *(line for line in tail if line)) if part)
+
+    @mcp.resource(
+        "horosa://classics/{book}", name="horosa-classic", title="古籍目录 / a classic text",
+        description="One of the 186 classics (三命通会, 滴天髓, 增删卜易…): edition and volumes. `book` = title or id.", mime_type="text/markdown",
+    )
+    async def classic_book(book: str) -> str:
+        return await anyio.to_thread.run_sync(page, {"domain": "classics", "key": book})
+
+    @mcp.resource(
+        "horosa://classics/{book}/{volume}{?from_line}", name="horosa-classic-volume", title="古籍正文 / a volume of a classic",
+        description="The text of one volume, with citation and source. `volume` = its name or number; long volumes continue with from_line.", mime_type="text/markdown",
+    )
+    async def classic_volume(book: str, volume: str, from_line: str = "") -> str:
+        return await anyio.to_thread.run_sync(page, {"domain": "classics", "key": f"{book}/{volume}", "from_line": from_line or None})
+
+    @mcp.resource(
+        "horosa://manual/{domain}/{chapter}", name="horosa-manual", title="技法手册 / technique manual",
+        description="One chapter of a 星阙 technique manual (every input and setting explained).", mime_type="text/markdown",
+    )
+    async def manual_chapter(domain: str, chapter: str) -> str:
+        return await anyio.to_thread.run_sync(page, {"domain": domain, "key": chapter})
 
 
 # 每个提示词都要求回答写明所用口径，并接上技法依据卡（结果里的 data.technique_card）。
@@ -162,7 +198,7 @@ def register_prompts(mcp: MCPServer) -> None:
     @mcp.prompt(
         name="export_report",
         title="导出正式报告 / export a formal report",
-        description="Render the latest run into a DOCX/PDF consulting report with the AI analysis written back.",
+        description="Turn the latest run into a report (DOCX / PDF) or an interactive chart page (HTML), with the AI analysis written back.",
     )
     def prompt_export_report(format: str = "docx") -> str:
         return (
@@ -170,4 +206,35 @@ def register_prompts(mcp: MCPServer) -> None:
             "流程：用已有 run_id 调 horosa_report_render（format + ai_report，分析会自动写回记忆；"
             "不要用 horosa_report_from_tool 重复起盘）。报告正文要像咨询报告：直接结论开头、"
             "引用盘面证据、机会/风险/时机/建议分列、保留「排盘规则」行；不要出现 run_id/JSON 等机器元数据。"
+        )
+
+    @mcp.prompt(
+        name="choose_date",
+        title="择日 / choose a date",
+        description="Find good days or hours for something you plan to do, inside a time window, and say why each one was picked.",
+    )
+    def prompt_choose_date(purpose: str = "", window: str = "", person: str = "", method: str = "") -> str:
+        return (
+            f"请帮我择日：要做的事是{purpose or '（我会说明）'}；时间范围：{window or '待我提供，如 2027 年 3 月'}；"
+            f"当事人：{person or '待我提供，可以不给'}；方法：{method or '按事情选，选不准先问我'}。\n"
+            "流程：1) 事情、时间范围、地点缺了就问我；要配命主的方法再问出生信息；"
+            "2) 只要普通宜忌用黄历 horosa_cn_huanglizeri，其余按方法选对应的择日工具（奇门 horosa_cn_qimenzeri、八字 horosa_cn_bazizeri、"
+            "天星 horosa_chart_election 等，拿不准先问 horosa_agent_guidance）；3) 只列工具扫出来的日子，给 3–5 个，每个写清日期、时辰、"
+            "为什么选它、有什么忌讳；一个都没有就直说，并告诉我放宽哪一条会有结果；4) 不要手算，不要自己添日子；"
+            "5) 选定之后可以用 horosa_report_render(format=\"ics\") 存成日历。\n"
+            + _BASIS_RULE
+        )
+
+    @mcp.prompt(
+        name="ask_classics",
+        title="问古籍 / ask the classics",
+        description="Look a question up in the 186 classic texts, quote the original with book and volume, and explain it in plain words.",
+    )
+    def prompt_ask_classics(question: str = "", book: str = "") -> str:
+        return (
+            f"请查古籍原文回答：{question or '（我会说明要查什么）'}" + (f"；只查《{book.strip('《》')}》。\n" if book else "。\n")
+            + "流程：1) 用 horosa_knowledge_search（domain=\"classics\"）检索，词用书里的说法，一个词查不到就换说法再查；"
+            "2) 命中之后用 horosa_knowledge_read 把那一段连同前后文读完再引，不要只凭检索片段；"
+            "3) 引原文逐字照抄并写明书名与卷次，再用白话解释；几本书说法不同就并列写出来，不要合成一种；"
+            "4) 查不到就说查不到，不要凭记忆补原文；5) 末尾按结果里的 source_note 写明文本来源。"
         )

@@ -757,6 +757,16 @@
       ]
     },
     {
+      "id": "mcp.completion",
+      "subject": "mcp-python-sdk",
+      "fact": "MCP `completion/complete`: `ref/prompt` (by name) or `ref/resource` (by URI template), one argument at a time; `context.arguments` carries the values already filled in. The server returns at most 100 `values` per response, with optional `total` and `hasMore`.",
+      "source_url": "https://modelcontextprotocol.io/specification/2025-11-25/server/utilities/completion",
+      "verified_on": "2026-12-21",
+      "affects": [
+        "horosa-skill/src/horosa_skill/surfaces/mcp_completion.py"
+      ]
+    },
+    {
       "id": "windows.append-data-atomic",
       "subject": "windows",
       "fact": "NtWriteFile ignores ByteOffset and writes at the current end of file when the handle was opened with only FILE_APPEND_DATA (no FILE_WRITE_DATA); having only FILE_APPEND_DATA access does not allow writing anywhere except the end-of-file mark. The MSVC CRT's O_APPEND (used by Python os.open / open(..., 'a')) instead opens with write access and seeks to the end before each write, so concurrent appenders from several processes overwrite each other.",

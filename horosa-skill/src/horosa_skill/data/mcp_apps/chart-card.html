@@ -74,6 +74,26 @@ td{min-width:3.7em}
   :root.full #side{width:400px;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
   :root.full #panel{flex:1;max-height:none}
 }
+/* 存成网页文件时（没有宿主）：铺满窗口；没有盘图的技法只留正文 */
+:root.file body{margin:0}
+:root.file #card{height:100vh;height:100dvh}
+:root.file #panel{max-height:52vh}
+:root.file.plain #stage,:root.file.plain #zoomOut,:root.file.plain #zoomFit,:root.file.plain #zoomIn,:root.file.plain #save{display:none}
+:root.file.plain #side{flex:1;width:auto;max-width:920px;margin:0 auto;border:0;display:flex;flex-direction:column;min-height:0}
+:root.file.plain #panel{flex:1;max-height:none}
+@media (max-width:899px){
+  :root.file #stage{flex:0 0 auto;height:var(--stage,50vh)!important}
+  :root.file #side{flex:1;min-height:0;display:flex;flex-direction:column}
+  :root.file #panel{flex:1;max-height:none}
+}
+@media (min-width:900px){:root.file #side{width:min(44vw,560px)}:root.file #panel{max-height:none}:root.file.plain #side{width:100%}}
+@media print{
+  :root.file #card{height:auto;display:block}
+  :root.file #main,:root.file #side{display:block;width:auto}
+  :root.file #stage{height:120mm!important}
+  :root.file #panel{max-height:none;overflow:visible}
+  :root.file header button,:root.file #bar,:root.file .dhead button{display:none}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -81,6 +101,7 @@ td{min-width:3.7em}
 <div id="card" hidden>
   <header>
     <h1 id="title">盘面</h1>
+    <select id="pick" data-label="pick" hidden></select>
     <button id="zoomOut" type="button" data-label="zoomOut">−</button>
     <button id="zoomFit" type="button" data-t="fit" data-label="fitLabel"></button>
     <button id="zoomIn" type="button" data-label="zoomIn">+</button>
@@ -92,6 +113,7 @@ td{min-width:3.7em}
     <div id="side">
       <div id="bar" role="search">
         <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-hint="find" data-label="find">
+        <button id="answer" type="button" data-t="answer" hidden></button>
         <button id="read" type="button" data-t="reading"></button>
         <button id="askAll" type="button" data-t="askAll"></button>
         <button id="save" type="button" data-t="save"></button>
@@ -106,6 +128,7 @@ td{min-width:3.7em}
   <div id="toast" role="status" hidden></div>
 </div>
 <p id="empty" role="status"></p>
+<!--@CARD_FILE@-->
 <script>
 (() => {
   "use strict";
@@ -129,7 +152,7 @@ td{min-width:3.7em}
       stage: "盘面。方向键逐个查看，加减号缩放，0 适应窗口", find: "查盘上的字或正文", reading: "正文", askAll: "请 AI 解读", ask: "请 AI 解读这一处",
       save: "存图", copy: "复制", close: "关闭", meaning: "含义", mentions: "正文里提到的地方", more: "展开全部", related: "三方四正", within: "所在宫位",
       opposite: "对宫", trine: "三合", onChart: (n) => "盘上 " + n + " 处", results: "查找结果", printed: "盘上的字", allOpen: "全部展开", image: "盘面图片",
-      hintMouse: "点盘上的字看含义和正文 · 拖动平移 · Ctrl / ⌘ + 滚轮缩放 · 方向键逐个查看", hintTouch: "点盘上的字看含义和正文 · 双指缩放 · 双击放大",
+      hintMouse: "点盘上的字看含义和正文 · 拖动平移 · Ctrl / ⌘ + 滚轮缩放 · 方向键逐个查看", hintTouch: "点盘上的字看含义和正文 · 双指缩放 · 双击放大", hintPlain: "拖动平移，可以放大看；内容在正文里查",
       none: (x) => "正文里没有直接提到「" + x + "」的行。", noText: "这次结果没有带正文。", nothing: (x) => "盘上和正文里都没有「" + x + "」。",
       source: "这是通用释义；用到这张盘上怎么讲，请看正文。", zhOnly: "", loading: "正在排盘…", cancelled: "这次排盘取消了。",
       empty: "这次结果没有可显示的盘面，请看对话里的文字。", broken: "盘面没有画出来，请看对话里的文字结果。",
@@ -137,6 +160,9 @@ td{min-width:3.7em}
       askFailed: "这个客户端没有收下提问，请直接在对话里问。", fullFailed: "这个客户端不支持全屏。", saveHint: "右键或长按图片，就能保存或复制。", saveFailed: "图片没有生成出来。", saved: "已交给客户端保存",
       askOne: (title, term) => "请根据刚才这张「" + title + "」的结果，解读一下盘上的「" + term + "」。只依据结果正文，不要手算。",
       askChart: (title) => "请根据刚才这张「" + title + "」的结果，完整解读这张盘。只依据结果正文，不要手算。",
+      answer: "解读", pick: "选一张盘", toAi: "复制给 AI", toAiOne: "复制这一处给 AI", copiedForAi: "问题和正文都复制好了，粘贴到任何 AI 对话里就能问。", downloaded: "图片已下载",
+      madeBy: (when) => "由星阙 Horosa 排出" + (when ? " · " + when : "") + " · 这个文件不联网也能看",
+      attached: "下面是这张盘的正文：",
       looking: (title, term) => "用户正在看「" + title + "」盘上的「" + term + "」。", lookingLines: "正文里与它有关的行：",
     },
     en: {
@@ -144,7 +170,7 @@ td{min-width:3.7em}
       stage: "Chart. Arrow keys move between items, plus and minus zoom, 0 fits", find: "Search the chart or reading", reading: "Reading", askAll: "Ask AI", ask: "Ask AI about this",
       save: "Save", copy: "Copy", close: "Close", meaning: "Meaning", mentions: "In the reading", more: "Show all", related: "Related palaces", within: "In palace",
       opposite: "Opposite", trine: "Trine", onChart: (n) => n + " on the chart", results: "Search results", printed: "On the chart", allOpen: "Expand all", image: "Chart image",
-      hintMouse: "Click anything on the chart for its meaning · Drag to pan · Ctrl / ⌘ + wheel to zoom · Arrow keys to step", hintTouch: "Tap anything on the chart for its meaning · Pinch or double-tap to zoom",
+      hintMouse: "Click anything on the chart for its meaning · Drag to pan · Ctrl / ⌘ + wheel to zoom · Arrow keys to step", hintTouch: "Tap anything on the chart for its meaning · Pinch or double-tap to zoom", hintPlain: "Drag to pan and zoom in for detail; look things up in the reading",
       none: (x) => "The reading has no line about “" + x + "”.", noText: "This result came without a reading.", nothing: (x) => "“" + x + "” is not on the chart or in the reading.",
       source: "This is the general meaning; see the reading for how it applies here.", zhOnly: "This note is only available in Chinese.", loading: "Casting the chart…", cancelled: "This chart was cancelled.",
       empty: "There is no chart to show for this result. Please see the text in the chat.", broken: "The chart could not be drawn. Please see the text in the chat.",
@@ -152,19 +178,24 @@ td{min-width:3.7em}
       askFailed: "This app did not take the question. Please ask in the chat.", fullFailed: "This app does not support full screen.", saveHint: "Right-click or long-press the image to save or copy it.", saveFailed: "The image could not be made.", saved: "Handed to the app to save",
       askOne: (title, term) => "Using the “" + title + "” result above, explain “" + term + "” on the chart. Rely only on the reading text; do not calculate anything by hand.",
       askChart: (title) => "Using the “" + title + "” result above, give a full reading of the chart. Rely only on the reading text; do not calculate anything by hand.",
+      answer: "Interpretation", pick: "Choose a chart", toAi: "Copy for AI", toAiOne: "Copy this for AI", copiedForAi: "The question and the reading are copied. Paste them into any AI chat.", downloaded: "Image downloaded",
+      madeBy: (when) => "Cast with 星阙 Horosa" + (when ? " · " + when : "") + " · this file works offline",
+      attached: "The reading of this chart:",
       looking: (title, term) => "The user is looking at “" + term + "” on the “" + title + "” chart.", lookingLines: "Lines about it in the reading:",
     },
   };
   const $ = (id) => document.getElementById(id);
   const S = {
     rid: 0, pending: new Map(), scale: 1, fitScale: 1, x: 0, y: 0, w: 0, h: 0, zoomed: false, text: "", sections: [], modes: [], mode: "inline", card: null,
-    items: [], byTerm: new Map(), palaces: [], marked: [], at: null, view: "", term: "", caps: null, lang: "", langPicked: false, hostLang: "", message: "loading", maxHeight: 0, restore: null,
+    answer: [], items: [], byTerm: new Map(), palaces: [], marked: [], at: null, view: "", term: "", caps: null, lang: "", langPicked: false, hostLang: "", message: "loading", maxHeight: 0, restore: null,
   };
   const root = document.documentElement;
   const pageLang = root.lang || "zh-CN";
 
+  // ── 存成网页文件：内容在页面自己带的一段 JSON 里（reports/web_page.py），没有宿主可说话 ──
+  const FILE = (() => { const el = $("horosa-file"); try { return el ? JSON.parse(el.textContent) : null; } catch (_) { return null; } })();
   // ── 宿主通道：MCP Apps（postMessage JSON-RPC）；ChatGPT 另有 window.openai ──
-  const embedded = window.parent && window.parent !== window;
+  const embedded = !FILE && window.parent && window.parent !== window;
   const post = (msg) => { if (embedded) window.parent.postMessage(msg, "*"); };
   const notify = (method, params) => post({ jsonrpc: "2.0", method, params: params || {} });
   const PATIENT = 600000;  // 要用户点头的请求（发消息、存文件、全屏）：等人，不按 15 秒判失败
@@ -221,13 +252,15 @@ td{min-width:3.7em}
 
   // ── 界面文字：跟宿主语言走，可手动切；盘面与正文不翻译 ──
   const say = (key, ...args) => { const value = WORDS[S.lang][key]; return typeof value === "function" ? value(...args) : value; };
-  const book = () => BOOK[S.card && S.card.kind] || "";
+  const book = () => (S.card && (BOOK[S.card.kind] || S.card.book)) || "";
   // 先查这种盘自己的表，再查通用表（干支）。
   const own = (table, key) => (table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null);
   const docOf = (part, term) => own(DOCS[part][book()], term) || own(DOCS[part][book()], term + "宫") || own(DOCS[part].common, term);
   const english = (term) => docOf("names", term) || "";
   const shown = (term) => { const other = S.lang === "en" ? english(term) : ""; return other && other !== term ? term + " · " + other : term; };
-  const title = () => (S.card ? (S.lang === "en" && S.card.title_en) || S.card.title || say("stage") : "");
+  const nameOf = (one) => (S.lang === "en" && one.title_en) || one.title || say("stage");
+  const title = () => (FILE ? nameOf(FILE) : S.card ? nameOf(S.card) : "");
+  const chartName = () => (S.card ? nameOf(S.card) : title());  // 一个文件里有几张盘时，问 AI 要说清是哪一张
   function translate() {
     const host = S.hostLang || (typeof navigator !== "undefined" && navigator.language) || "zh";
     if (!S.langPicked) S.lang = /^zh/i.test(host) ? "zh" : "en";
@@ -238,9 +271,13 @@ td{min-width:3.7em}
     $("lang").textContent = say("other");
     $("full").hidden = !S.modes.includes("fullscreen");
     $("full").textContent = say(S.mode === "fullscreen" ? "exit" : "full");
-    $("hint").textContent = say(coarse() ? "hintTouch" : "hintMouse");
+    $("hint").textContent = (S.card || !FILE ? say(S.card && !S.items.length ? "hintPlain" : coarse() ? "hintTouch" : "hintMouse") : "") + (FILE ? (S.card ? " · " : "") + say("madeBy", FILE.when) : "");
     $("empty").textContent = say(S.message);
     $("title").textContent = title();
+    if (!FILE) return;
+    document.title = title();
+    $("askAll").textContent = say("toAi"); $("ask").textContent = say("toAiOne");
+    [...$("pick").options].forEach((option, i) => { option.textContent = nameOf(FILE.charts[i]); });
   }
   const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
@@ -343,12 +380,14 @@ td{min-width:3.7em}
     S.text = text; S.sections = splitSections(text);
     if (!S.card) return;
     markHits($("paper").firstElementChild);  // 正文后到：哪些字点得出东西要重算，开着的那一处也要补上正文
+    translate();  // 提示里说不说「点盘上的字」看有没有点得出的
     refresh();
   }
   // 面板按现在的语言与正文重写一遍。
   function refresh() {
     if (S.view === "term" && S.byTerm.has(S.term)) select(S.term, S.at);
     else if (S.view === "reading") reading();
+    else if (S.view === "answer") answer();
     else if (S.view === "search") search($("q").value);
     else if (S.view) closePanel();
   }
@@ -377,7 +416,11 @@ td{min-width:3.7em}
 
   // ── 画：只收 SVG 元素，去掉脚本、外链与事件属性 ──
   function clean(node) {
-    for (const el of [...node.querySelectorAll("script,foreignObject,iframe,object,embed,use[href^='http'],image")]) el.remove();
+    for (const el of [...node.querySelectorAll("script,foreignObject,iframe,object,embed,use[href^='http'],image")]) {
+      // 存成文件的塔罗盘：牌面图已内嵌在文件里，留着；别的图（外链、相对路径）一律去掉
+      if (FILE && el.tagName.toLowerCase() === "image" && /^data:image\/(?:png|jpeg);base64,/.test(el.getAttribute("href") || "")) continue;
+      el.remove();
+    }
     for (const el of [node, ...node.querySelectorAll("*")]) {
       for (const attr of [...el.attributes]) {
         const name = attr.name.toLowerCase();
@@ -432,10 +475,15 @@ td{min-width:3.7em}
   function render(card) {
     // 用 HTML 解析器：app 的几种盘 SVG 有的不带 xmlns，按 XML 解析会变成一堆普通文字；HTML 解析器像网页内联 SVG
     // 一样自动归进 SVG 命名空间。解析出的脚本不会执行，clean() 再把它们与外链、事件属性一并去掉。
-    const doc = new DOMParser().parseFromString("<!doctype html><body>" + card.svg, "text/html");
+    const doc = new DOMParser().parseFromString("<!doctype html><body>" + (card.svg || "<svg></svg>"), "text/html");
     const svg = doc.body && doc.body.querySelector("svg");
     if (!svg) { showEmpty("broken"); return; }
     clean(svg);
+    if (FILE && !card.svg && /^data:image\/png;base64,/.test(card.png || "")) {
+      const picture = document.createElementNS(SVG_NS, "image");
+      for (const [name, value] of [["href", card.png], ["width", card.w], ["height", card.h]]) picture.setAttribute(name, value);
+      svg.setAttribute("width", card.w); svg.setAttribute("height", card.h); svg.append(picture);
+    }
     outlineGlyphs(svg);
     // 盘上有的字只点名一种西文字体（Helvetica Light），中文落到哪种字体就看系统猜：补上这一页的字体表，屏幕上和存出来的图才一样。
     const fonts = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
@@ -450,7 +498,7 @@ td{min-width:3.7em}
     S.card = card; S.w = w; S.h = h; S.zoomed = false;
     markHits(paper.firstElementChild);
     $("card").hidden = false; $("empty").hidden = true;
-    $("ask").hidden = $("askAll").hidden = !embedded;
+    $("ask").hidden = $("askAll").hidden = !embedded && !FILE;
     $("q").value = "";
     closePanel(true);
     translate();
@@ -478,7 +526,7 @@ td{min-width:3.7em}
     return DOCS.aspects[letter] || (letter === "Z" ? "逆行" : "");
   }
   function printedTerm(kind, raw) {
-    if (book() === "astro" && /^(?:[1-9]|1[0-2])$/.test(raw)) return "第" + NUMERALS[raw - 1] + "宫";  // 轮上单独的 1–12 只有宫号
+    if (/_wheel$/.test(kind) && /^(?:[1-9]|1[0-2])$/.test(raw)) return "第" + NUMERALS[raw - 1] + "宫";  // 轮上单独的 1–12 只有宫号
     const short = SHORT[kind];
     if (own(short, raw)) return short[raw];
     const bureau = kind === "ziwei" && raw.match(/[水木金土火][二三四五六]局$/);  // 中宫「阳男 土五局」
@@ -609,7 +657,7 @@ td{min-width:3.7em}
   function openPanel(view, heading, note, children) {
     S.view = view;
     $("term").textContent = heading; $("note").textContent = note || "";
-    $("ask").hidden = view !== "term" || !embedded;
+    $("ask").hidden = view !== "term" || (!embedded && !FILE);
     $("copy").hidden = view === "image";
     $("lines").replaceChildren(...children);
     $("panel").hidden = false; $("panel").scrollTop = 0;
@@ -703,18 +751,20 @@ td{min-width:3.7em}
     }
     openPanel("search", say("results"), query.trim(), out.length ? out : [make("p", "line", say("nothing", query.trim()))]);
   }
-  function reading() {
+  function pages(view, heading, sections, open) {
     unmark(); S.term = "";
-    const parts = S.sections.map((sec, i) => {
-      const box = make("details", "", make("summary", "", sec.title || say("reading")), ...body(sec.lines, null));
-      box.open = i === 0;
+    const parts = sections.map((sec, i) => {
+      const box = make("details", "", make("summary", "", sec.title || heading), ...body(sec.lines, null));
+      box.open = open || i === 0;
       box.addEventListener("toggle", reportSize);
       return box;
     });
     const all = button(say("allOpen"), () => { for (const part of parts) part.open = true; reportSize(); });
-    openPanel("reading", say("reading"), "", parts.length ? [parts.length > 1 ? all : null, ...parts].filter(Boolean) : [make("p", "line", say("noText"))]);
+    openPanel(view, heading, "", parts.length ? [parts.length > 1 && !open ? all : null, ...parts].filter(Boolean) : [make("p", "line", say("noText"))]);
     remember();
   }
+  const reading = () => pages("reading", say("reading"), S.sections, false);
+  const answer = () => pages("answer", say("answer"), S.answer, true);
 
   // ── 复制、发问、存图 ──
   let toastTimer = 0;
@@ -737,6 +787,7 @@ td{min-width:3.7em}
   }
   function panelText() {
     if (S.view === "reading") return S.text;
+    if (S.view === "answer") return FILE.answer;
     const parts = [...$("lines").querySelectorAll("p,tr")].map((el) => (el.matches("tr") ? [...el.children].map((cell) => cell.textContent).join(" | ") : el.textContent));
     return [$("term").textContent, ...parts].join("\n");
   }
@@ -750,6 +801,7 @@ td{min-width:3.7em}
     }
   }
   async function ask(text) {
+    if (FILE) { toast((await copyText(text + "\n\n" + say("attached") + "\n" + S.text)) ? "copiedForAi" : "copyFailed"); return; }
     try {
       if (window.openai && typeof window.openai.sendFollowUpMessage === "function") await window.openai.sendFollowUpMessage({ prompt: text });
       else { const res = await sendMessage(text); if (res && res.isError) throw new Error("refused"); }
@@ -794,6 +846,12 @@ td{min-width:3.7em}
         if (!(res && res.isError)) { toast("saved"); return; }
       } catch (_) { /* 宿主没存成：把图摆出来让用户自己存 */ }
     }
+    if (FILE) {
+      const link = make("a", "");
+      link.href = url; link.download = "horosa-" + (S.card.kind || "chart") + ".png";
+      link.click(); toast("downloaded");
+      return;
+    }
     const shot = make("img", "");
     shot.id = "shot"; shot.src = url; shot.alt = title();
     unmark(); S.term = "";
@@ -808,7 +866,7 @@ td{min-width:3.7em}
     return S.card.kind + ":" + (hash >>> 0).toString(36);
   }
   function remember() {
-    if (!S.card) return;
+    if (!S.card || FILE) return;
     const state = { v: 1, card: cardId(), view: S.view === "term" || S.view === "reading" ? S.view : "", term: S.term, lang: S.langPicked ? S.lang : "" };
     try {
       if (window.openai && typeof window.openai.setWidgetState === "function") window.openai.setWidgetState(state);
@@ -816,7 +874,7 @@ td{min-width:3.7em}
     } catch (_) { /* 记不住不影响看盘 */ }
   }
   function restoreState() {
-    const state = (window.openai && window.openai.widgetState) || S.restore;
+    const state = FILE ? null : (window.openai && window.openai.widgetState) || S.restore;
     if (!S.card || !state || state.v !== 1 || state.card !== cardId()) return;
     if (WORDS[state.lang]) { S.lang = state.lang; S.langPicked = true; translate(); }
     if (state.view === "term" && S.byTerm.has(state.term)) select(state.term);
@@ -866,6 +924,8 @@ td{min-width:3.7em}
     if (!S.card) return;
     const full = S.mode === "fullscreen";
     root.classList.toggle("full", full);
+    // 手机上看文件：盘按自己的比例占地方，剩下的都给正文
+    if (FILE) root.style.setProperty("--stage", Math.round(Math.min(window.innerHeight * 0.55, (root.clientWidth || 360) * S.h / S.w + 12)) + "px");
     if (!full) {
       const limit = S.maxHeight > 0 ? Math.max(260, S.maxHeight - 130) : 640;
       stage.style.height = Math.round(Math.max(180, Math.min(limit, 640, (stage.clientWidth || 600) * S.h / S.w))) + "px";
@@ -1011,6 +1071,8 @@ td{min-width:3.7em}
   $("zoomOut").addEventListener("click", () => zoomMiddle(1 / 1.25));
   $("zoomFit").addEventListener("click", fit);
   $("close").addEventListener("click", () => { $("q").value = ""; closePanel(); });
+  $("answer").addEventListener("click", () => { if (S.view === "answer") closePanel(); else answer(); });
+  $("pick").addEventListener("change", () => { const view = S.view; render(FILE.charts[$("pick").selectedIndex]); if (view === "answer") answer(); else if (view === "reading") reading(); });
   $("read").addEventListener("click", () => { if (S.view === "reading") closePanel(); else reading(); });
   $("copy").addEventListener("click", async () => toast((await copyText(panelText())) ? "copied" : "copyFailed"));
   $("save").addEventListener("click", saveImage);
@@ -1034,14 +1096,31 @@ td{min-width:3.7em}
       if (got !== mode) toast("fullFailed");
     } catch (_) { toast("fullFailed"); }
   });
-  $("ask").addEventListener("click", () => { if (S.term) ask(say("askOne", title(), shown(S.term))); });
+  $("ask").addEventListener("click", () => { if (S.term) ask(say("askOne", chartName(), shown(S.term))); });
   $("askAll").addEventListener("click", () => ask(say("askChart", title())));
   window.addEventListener("resize", layout);
   if (typeof ResizeObserver === "function") new ResizeObserver(() => requestAnimationFrame(layout)).observe($("main"));
 
   // ── 握手 ──
   // window.openai（ChatGPT）只是多一个数据来源，不代替握手：ChatGPT 也等 ui/notifications/initialized，5 秒不到就判超时。
+  function openFile() {
+    root.classList.add("file"); S.mode = "fullscreen";
+    if (/^(zh|en)$/.test(FILE.lang)) { S.lang = FILE.lang; S.langPicked = true; }
+    S.answer = splitSections(FILE.answer || "");
+    S.text = FILE.text || ""; S.sections = splitSections(S.text);
+    $("answer").hidden = !S.answer.length;
+    $("read").hidden = !S.sections.length;
+    if (FILE.charts.length > 1) { $("pick").append(...FILE.charts.map(() => make("option", ""))); $("pick").hidden = false; }
+    if (FILE.charts.length) render(FILE.charts[0]);
+    else {
+      root.classList.add("plain", "full");
+      $("card").hidden = false; $("empty").hidden = true; $("askAll").hidden = false;
+      translate();
+    }
+    if (S.answer.length) answer(); else if (S.sections.length) reading();
+  }
   async function start() {
+    if (FILE) { openFile(); return; }
     translate();
     reportSize();
     if (window.openai) {

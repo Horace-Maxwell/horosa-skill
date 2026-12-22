@@ -61,6 +61,11 @@ _PYTHON_CHART_ENDPOINTS = {
     "/location/acgevent",
     "/germany/midpoint",
     "/astroextra/harmonic",
+    # 典籍（186 本古籍的书目、分卷正文与全文检索；只读 SQLite，随 runtime 分发，Java 侧无此路由）
+    "/dianji/catalog",
+    "/dianji/book",
+    "/dianji/chapter",
+    "/dianji/search",
     # 玄史知识库（只读 SQLite bundle，随 runtime 分发）：26 个检索/结构视图端点。
     "/xuanshi/summary",
     "/xuanshi/events",

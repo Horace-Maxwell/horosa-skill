@@ -10,7 +10,7 @@ from importlib.resources import files
 from typing import Any
 
 from horosa_skill.errors import ToolValidationError, bilingual
-from horosa_skill.knowledge import retrieval
+from horosa_skill.knowledge import classics, retrieval
 from horosa_skill.textscript import fold_to_simplified, looks_traditional
 
 
@@ -520,8 +520,8 @@ def _read_knowledge_entry(payload: dict[str, Any]) -> dict[str, Any]:
     bundles = load_knowledge_bundles()
     # with_user=True：horosa_knowledge_read 的 domain 也收 user（service 层先接走自备知识库），认不出时可用清单要把它列上。
     domain = canonical_domain(payload.get("domain"), with_user=True)
-    if domain == USER_DOMAIN:
-        raise unknown_domain_error(payload.get("domain"), with_user=False)  # 直接调本函数读不了自备知识库：只有 service 入口能
+    if domain in _SERVICE_DOMAINS:
+        raise unknown_domain_error(payload.get("domain"), with_user=False)  # 直接调本函数读不了自备知识库与典籍：只有 service 入口能
     category = f"{payload.get('category') or ''}".strip()
     key = f"{payload.get('key') or ''}".strip()
     if bundles[domain].get("schema") == "horosa.knowledge.helpdoc.v1":
@@ -923,6 +923,8 @@ _VOCAB_SPLIT = re.compile(r"[\s/／·・、，,：:；;（）()「」【】<>《
 # 自备知识库的域 id 与叫法。字面量与 knowledge/user.py 的 USER_DOMAIN 相同（那边 import 本模块，反过来会成环；测试钉两处相等）。
 USER_DOMAIN = "user"
 _USER_DOMAIN_NAMES = ("自备知识库", "自备", "笔记", "我的笔记", "用户笔记", "notes", "my notes", "user notes")
+# 不在随包知识里、只有 service 入口能取的域：自备知识库（用户的文件）与典籍（引擎里的古籍库）
+_SERVICE_DOMAINS = {USER_DOMAIN: _USER_DOMAIN_NAMES[0], classics.DOMAIN: classics.LABEL}
 _DOMAIN_KEY_NOISE = re.compile(r"[\s_\-·・/／()（）]+")
 
 
@@ -949,6 +951,8 @@ def domain_names() -> dict[str, str]:
         add(domain, domain)
     for name in (USER_DOMAIN, *_USER_DOMAIN_NAMES):
         add(name, USER_DOMAIN)
+    for name in (classics.DOMAIN, *classics.NAMES):
+        add(name, classics.DOMAIN)
     for word, targets in _DOMAIN_WORDS.items():
         add(word, targets[0])
     for domain in sorted(bundles):
@@ -964,7 +968,7 @@ def domain_listing(*, with_user: bool = True) -> list[dict[str, str]]:
     bundles = load_knowledge_bundles()
     listing = [{"domain": domain, "label": f"{bundles[domain].get('label') or ''}"} for domain in sorted(bundles)]
     if with_user:
-        listing.append({"domain": USER_DOMAIN, "label": _USER_DOMAIN_NAMES[0]})
+        listing.extend({"domain": domain, "label": label} for domain, label in _SERVICE_DOMAINS.items())
     return listing
 
 
@@ -973,7 +977,7 @@ def unknown_domain_error(name: Any, *, with_user: bool = True) -> ToolValidation
     listing = domain_listing(with_user=with_user)
     names = domain_names()
     near = difflib.get_close_matches(_domain_key(text), list(names), n=3, cutoff=0.6)
-    suggestions = list(dict.fromkeys(names[key] for key in near if with_user or names[key] != USER_DOMAIN))
+    suggestions = list(dict.fromkeys(names[key] for key in near if with_user or names[key] not in _SERVICE_DOMAINS))
     hint_zh = f"是不是：{'、'.join(suggestions)}？" if suggestions else ""
     hint_en = f" Did you mean: {', '.join(suggestions)}?" if suggestions else ""
     # 消息里只放显示名的前半：整名里有「 / 」，会和双语分隔符撞上（完整显示名在 details.valid_domains）。
@@ -994,10 +998,10 @@ def unknown_domain_error(name: Any, *, with_user: bool = True) -> ToolValidation
 def canonical_domain(name: Any, *, with_user: bool = False) -> str:
     """`domain` 参数 → 域 id。认 id、显示名、繁体、任意大小写；认不出抛一条带可用清单的双语错误（三处入口同一条）。
 
-    `with_user`：自备知识库（user）在这个入口能不能用。内置语料自己的函数不认它。
+    `with_user`：自备知识库（user）与典籍（classics）在这个入口能不能用。内置语料自己的函数不认它们。
     """
     domain = domain_names().get(_domain_key(name))
-    if domain is None or (domain == USER_DOMAIN and not with_user):
+    if domain is None or (domain in _SERVICE_DOMAINS and not with_user):
         raise unknown_domain_error(name, with_user=with_user)
     return domain
 

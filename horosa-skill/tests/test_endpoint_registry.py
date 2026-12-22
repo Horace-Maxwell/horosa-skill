@@ -51,6 +51,7 @@ CHART_ONLY_PREFIXES = (
     "/xianqin/",
     "/cetian/",
     "/qizhengkin/",
+    "/dianji/",
 )
 
 def _call_site_endpoints() -> set[str]:
@@ -61,6 +62,9 @@ def _call_site_endpoints() -> set[str]:
     # 分发表形态的调用点：xuanshi 一类「action → 端点全路径」表把字面量存在表里、_call_remote 传变量。
     # 表里存的就是全路径字面量，等价于调用点——一并采集，端点守卫才不把它们误判成死项。
     literals |= set(re.findall(r"[\"'](/xuanshi/[a-z_]+)[\"']", text))
+    # 典籍的四个端点由 knowledge/classics.py 发（service 把 _call_remote 当参数传进去）。
+    classics = (SERVICE_DIR.parent / "knowledge" / "classics.py").read_text(encoding="utf-8")
+    literals |= set(re.findall(r"_fetch\(call, \"(/dianji/[a-z]+)\"", classics))
     # 同一形状：择日十技法的两个后端扫描成员把 scan/explain/conditiontypes 三条全路径
     # 存在 _ZERI_BACKEND_TOOLS 里、_call_remote 传 spec["scan"]。写成字面量而不是 f"{prefix}/scan"
     # 正是为了让这条守卫看得见 —— 拼接会让「登记了却没接线」和「拼写漂移」两类问题一起隐身。
