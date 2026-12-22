@@ -69,6 +69,7 @@ uv run python scripts/gen_knowledge_packs.py && uv run python scripts/gen_bazi_p
 #   devDependencies（npm ci）——它把上游手册模块打包运行（scripts/harvest_help_books.mjs），逐章与上游自己的纯文本对账；FAIL 就照报错
 #   处理（新手册 → HELPDOC_DOMAINS，新标签 → 教收割器怎么排），别手改包。跑完 `--check` 应为 up to date；知识库计数变了同步 README×2 / SKILL / AGENTS
 node scripts/build_hover_knowledge_bundle.mjs && uv run python scripts/build_knowledge_index.py
+uv run python scripts/gen_mcp_app_notes.py --source-root "$HOROSA_SOURCE_ROOT"      # 交互盘面卡片的释义表（要 horosa-core-js 的 devDependencies；排在悬浮知识之后，它读那份）
 uv run python scripts/gen_zeri_condition_meanings.py                              # 择日条件说明：取自上游条件注册表
 uv run python scripts/verify_runtime_scripts.py && uv run python scripts/verify_runtime_scripts.py --self-test   # 上游启动脚本变了，macOS 补丁的锚点可能失效
 uv run python scripts/gen_technique_provenance.py && uv run python scripts/gen_technique_provenance.py --check

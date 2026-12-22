@@ -2,41 +2,78 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Horosa 盘面</title>
 <!--
-  Horosa 交互盘面卡片（MCP Apps，ui://horosa/card）。
+  Horosa 交互盘面卡片（MCP Apps，ui://horosa/card-<页面内容哈希>）。
   宿主把技法工具的结果交给这一页：盘面 SVG 在结果的 _meta["horosa/card"]（服务端用星阙 app 原版画法画好），
-  正文在结果的文字块里。这一页只做查看：缩放、平移、点盘上的字查正文里提到它的行、请 AI 解读这一处。
+  正文在结果的文字块里。这一页只做查看，不算任何盘：点一处看含义（星阙自带释义，内联在页面里）与正文里提到它的行、
+  查字、读全文、缩放平移、存图、请 AI 解读。
   零外连、不加载任何字体：MCP Apps 的缺省 CSP（default-src 'none'，没有 font-src）会拦 data URI 字体，所以星体符号字体
   （ywastro）的 <text> 在这里换成同一字形的 <path>（字形表由服务端内联，scripts/gen_mcp_app_glyph_paths.py 生成）。
+  守卫：tests/test_mcp_app_card_host.py（启动）、tests/test_mcp_app_card_page.py（点、查、读、发给宿主的每条消息）。
 -->
 <style>
-:root{--bg:#fbfaf7;--fg:#24211c;--muted:#6d675c;--line:#e3ded3;--paper:#ffffff;--accent:#8a5a14;--chip:#f3eee4;--hl:rgba(214,150,40,.32);color-scheme:light}
-:root[data-theme=dark]{--bg:#1c1b19;--fg:#ece8df;--muted:#a59f93;--line:#3a3833;--paper:#fbfaf6;--accent:#e2aa4f;--chip:#2a2825;--hl:rgba(226,170,79,.42);color-scheme:dark}
+:root{--bg:#fbfaf7;--fg:#24211c;--muted:#6a6458;--line:#e3ded3;--accent:#8a5a14;--chip:#f3eee4;--hl:rgba(214,150,40,.32);--pick:#b23c17;--near:rgba(214,150,40,.26);color-scheme:light}
+:root[data-theme=dark]{--bg:#1c1b19;--fg:#ece8df;--muted:#aca698;--line:#3a3833;--accent:#e2aa4f;--chip:#2a2825;--hl:rgba(226,170,79,.42);color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;background:transparent;color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-#card{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
-h1{flex:1;margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-button{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:2px 9px;cursor:pointer;min-width:30px}
+html,body{margin:0;background:transparent;color:var(--fg);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-text-size-adjust:100%}
+#card{position:relative;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+h1{flex:1;min-width:0;margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+button{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:3px 9px;cursor:pointer;min-width:32px;min-height:30px;white-space:nowrap}
 button:hover{border-color:var(--accent)}
-button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#stage{position:relative;overflow:hidden;height:min(78vh,620px);touch-action:none;cursor:grab;background:var(--bg)}
+button:focus-visible,input:focus-visible,summary:focus-visible,#stage:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#stage:focus-visible{outline-offset:-3px}
+#stage{position:relative;overflow:hidden;height:420px;cursor:grab;background:var(--bg);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #stage.dragging{cursor:grabbing}
-#paper{position:absolute;left:0;top:0;transform-origin:0 0;background:var(--paper);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#paper{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #paper svg{display:block}
 #paper [data-horosa-hit]{cursor:pointer}
-#paper .horosa-picked{fill:var(--accent)!important}
+#paper .horosa-picked{fill:var(--pick)!important}
 #paper rect.horosa-picked{fill:var(--hl)!important}
-#detail{border-top:1px solid var(--line);padding:8px 10px;max-height:40vh;overflow:auto}
-.dhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.dhead strong{flex:1;font-size:15px}
-.sec{margin:6px 0 2px;color:var(--muted);font-size:12px}
-.line{margin:0;padding:2px 0;white-space:pre-wrap;word-break:break-word}
-.line mark{background:var(--hl);color:inherit;border-radius:3px}
-.hint{margin:0;padding:6px 10px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+#paper rect.horosa-near{fill:var(--near)!important}
+#paper .horosa-found{fill:var(--pick)!important;text-decoration:underline}
+#paper rect.horosa-found{fill:var(--near)!important}
+#tip{position:absolute;z-index:2;max-width:min(300px,80%);padding:5px 9px;background:var(--fg);color:var(--bg);border-radius:8px;font-size:12px;pointer-events:none}
+#tip b{font-size:13px}
+#side{border-top:1px solid var(--line)}
+#bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}
+#q{flex:1 1 150px;min-width:0;font:inherit;font-size:16px;line-height:1.3;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;padding:3px 9px}
+#q::placeholder{color:var(--muted);font-size:14px;opacity:1}
+#panel{border-top:1px solid var(--line);padding:8px 10px;max-height:340px;overflow:auto;overscroll-behavior:contain}
+.dhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
+.dhead strong{font-size:16px}
+.dhead span{flex:1;color:var(--muted);font-size:12px}
+.sec{margin:8px 0 2px;color:var(--muted);font-size:12px;font-weight:600}
+.sub{margin:6px 0 0;font-weight:600}
+.line{margin:0;padding:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.quiet{margin:4px 0 0;color:var(--muted);font-size:12px}
+mark{background:var(--hl);color:inherit;border-radius:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.chips button{padding:2px 9px}
+details{border-top:1px solid var(--line)}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;padding:6px 0;font-weight:600}
+.wide{overflow-x:auto;margin:2px 0 6px}
+table{border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:3px 7px;text-align:left;vertical-align:top}
+th{background:var(--chip);font-weight:600;white-space:nowrap}
+td{min-width:3.7em}
+#shot{display:block;max-width:100%;border:1px solid var(--line);border-radius:8px;-webkit-touch-callout:default}
+.hint{margin:0;padding:0 10px 8px;color:var(--muted);font-size:12px}
 #empty{margin:0;padding:10px 12px;color:var(--muted);font-size:13px}
+#toast{position:absolute;z-index:3;left:50%;top:52px;transform:translateX(-50%);max-width:88%;padding:6px 12px;border-radius:8px;background:var(--fg);color:var(--bg);font-size:13px}
+:root.full,:root.full body{height:100%}
+:root.full #card{height:100%;display:flex;flex-direction:column;border:0;border-radius:0;padding:var(--safe,0)}
+:root.full #main{flex:1;min-height:0;display:flex;flex-direction:column}
+:root.full #stage{flex:1;height:auto!important;min-height:0}
+:root.full #panel{max-height:42vh}
+@media (min-width:900px){
+  :root.full #main{flex-direction:row}
+  :root.full #side{width:400px;border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  :root.full #panel{flex:1;max-height:none}
+}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -44,44 +81,100 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 <div id="card" hidden>
   <header>
     <h1 id="title">盘面</h1>
-    <button id="zoomOut" type="button" aria-label="缩小">−</button>
-    <button id="zoomFit" type="button" aria-label="适应窗口">适应</button>
-    <button id="zoomIn" type="button" aria-label="放大">+</button>
-    <button id="full" type="button" hidden aria-label="全屏">全屏</button>
+    <button id="zoomOut" type="button" data-label="zoomOut">−</button>
+    <button id="zoomFit" type="button" data-t="fit" data-label="fitLabel"></button>
+    <button id="zoomIn" type="button" data-label="zoomIn">+</button>
+    <button id="full" type="button" hidden></button>
+    <button id="lang" type="button" data-label="langLabel"></button>
   </header>
-  <div id="stage" tabindex="0" aria-label="盘面，可拖动平移"><div id="paper"></div></div>
-  <section id="detail" hidden aria-live="polite">
-    <div class="dhead"><strong id="term"></strong><button id="ask" type="button" hidden>请 AI 解读这一处</button><button id="close" type="button" aria-label="关闭">×</button></div>
-    <div id="lines"></div>
-  </section>
-  <p class="hint" id="hint">点盘上的字，看正文里提到它的行 · 拖动平移 · Ctrl / ⌘ + 滚轮缩放</p>
+  <div id="main">
+    <div id="stage" tabindex="0" role="group" data-label="stage" aria-describedby="hint"><div id="paper"></div><div id="tip" role="tooltip" hidden></div></div>
+    <div id="side">
+      <div id="bar" role="search">
+        <input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" data-hint="find" data-label="find">
+        <button id="read" type="button" data-t="reading"></button>
+        <button id="askAll" type="button" data-t="askAll"></button>
+        <button id="save" type="button" data-t="save"></button>
+      </div>
+      <section id="panel" hidden>
+        <div class="dhead"><strong id="term" aria-live="polite"></strong><span id="note"></span><button id="ask" type="button" data-t="ask"></button><button id="copy" type="button" data-t="copy"></button><button id="close" type="button" data-label="close">×</button></div>
+        <div id="lines"></div>
+      </section>
+      <p class="hint" id="hint"></p>
+    </div>
+  </div>
+  <div id="toast" role="status" hidden></div>
 </div>
-<p id="empty" hidden>这次结果没有可显示的盘面，请看文字结果。</p>
+<p id="empty" role="status"></p>
 <script>
 (() => {
   "use strict";
   const META_KEY = "horosa/card";
   const GLYPHS = /*@CARD_GLYPHS@*/{};
   const PATHS = /*@CARD_GLYPH_PATHS@*/null;
+  // 盘上只印一个字的名字 → 全名（按盘种）；表由服务端按输出文字注入（surfaces/mcp_apps.SHORT_NAMES）。
+  const SHORT = /*@CARD_SHORT@*/{};
+  // 释义与英文名：星阙自己的文字（scripts/gen_mcp_app_notes.py），服务端按输出文字注入。
+  const DOCS = /*@CARD_NOTES@*/{ aspects: {}, notes: {}, names: {} };
   // 全名 → [全名, 简称…]：正文里行星常写简称（月、日、水），点符号时两种都查。
   const ALIASES = Object.fromEntries(Object.values(GLYPHS).map((names) => [names[0], names]));
+  const BOOK = { natal_wheel: "astro", bi_wheel: "astro", ziwei: "ziwei", qimen: "qimen", liureng: "liureng", bazi: "bazi", liuyao: "liuyao" };
   const SVG_NS = "http://www.w3.org/2000/svg";
   const GLYPH_FONTS = /^\s*(ywastro|ywastrochart|morinus)\s*$/i;
-  // 奇门盘上门、星、神都只印一个字；查正文用全名（单字会命中满篇）。表由服务端按输出文字注入（surfaces/mcp_apps.QIMEN_SHORT）。
-  const QIMEN_SHORT = /*@CARD_QIMEN_SHORT@*/{};
+  const BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
+  const NUMERALS = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"];
+  const WORDS = {
+    zh: {
+      fit: "适应", fitLabel: "适应窗口", zoomIn: "放大", zoomOut: "缩小", full: "全屏", exit: "退出全屏", langLabel: "Switch to English", other: "EN",
+      stage: "盘面。方向键逐个查看，加减号缩放，0 适应窗口", find: "查盘上的字或正文", reading: "正文", askAll: "请 AI 解读", ask: "请 AI 解读这一处",
+      save: "存图", copy: "复制", close: "关闭", meaning: "含义", mentions: "正文里提到的地方", more: "展开全部", related: "三方四正", within: "所在宫位",
+      opposite: "对宫", trine: "三合", onChart: (n) => "盘上 " + n + " 处", results: "查找结果", printed: "盘上的字", allOpen: "全部展开", image: "盘面图片",
+      hintMouse: "点盘上的字看含义和正文 · 拖动平移 · Ctrl / ⌘ + 滚轮缩放 · 方向键逐个查看", hintTouch: "点盘上的字看含义和正文 · 双指缩放 · 双击放大",
+      none: (x) => "正文里没有直接提到「" + x + "」的行。", noText: "这次结果没有带正文。", nothing: (x) => "盘上和正文里都没有「" + x + "」。",
+      source: "这是通用释义；用到这张盘上怎么讲，请看正文。", zhOnly: "", loading: "正在排盘…", cancelled: "这次排盘取消了。",
+      empty: "这次结果没有可显示的盘面，请看对话里的文字。", broken: "盘面没有画出来，请看对话里的文字结果。",
+      copied: "已复制", copyFailed: "没能复制，请手动选中文字复制。", asked: "已发到对话里", askCopied: "这个客户端没有收下提问，已复制好，请粘贴到对话里。",
+      askFailed: "这个客户端没有收下提问，请直接在对话里问。", fullFailed: "这个客户端不支持全屏。", saveHint: "右键或长按图片，就能保存或复制。", saveFailed: "图片没有生成出来。", saved: "已交给客户端保存",
+      askOne: (title, term) => "请根据刚才这张「" + title + "」的结果，解读一下盘上的「" + term + "」。只依据结果正文，不要手算。",
+      askChart: (title) => "请根据刚才这张「" + title + "」的结果，完整解读这张盘。只依据结果正文，不要手算。",
+      looking: (title, term) => "用户正在看「" + title + "」盘上的「" + term + "」。", lookingLines: "正文里与它有关的行：",
+    },
+    en: {
+      fit: "Fit", fitLabel: "Fit to window", zoomIn: "Zoom in", zoomOut: "Zoom out", full: "Full screen", exit: "Exit full screen", langLabel: "切换到中文", other: "中文",
+      stage: "Chart. Arrow keys move between items, plus and minus zoom, 0 fits", find: "Search the chart or reading", reading: "Reading", askAll: "Ask AI", ask: "Ask AI about this",
+      save: "Save", copy: "Copy", close: "Close", meaning: "Meaning", mentions: "In the reading", more: "Show all", related: "Related palaces", within: "In palace",
+      opposite: "Opposite", trine: "Trine", onChart: (n) => n + " on the chart", results: "Search results", printed: "On the chart", allOpen: "Expand all", image: "Chart image",
+      hintMouse: "Click anything on the chart for its meaning · Drag to pan · Ctrl / ⌘ + wheel to zoom · Arrow keys to step", hintTouch: "Tap anything on the chart for its meaning · Pinch or double-tap to zoom",
+      none: (x) => "The reading has no line about “" + x + "”.", noText: "This result came without a reading.", nothing: (x) => "“" + x + "” is not on the chart or in the reading.",
+      source: "This is the general meaning; see the reading for how it applies here.", zhOnly: "This note is only available in Chinese.", loading: "Casting the chart…", cancelled: "This chart was cancelled.",
+      empty: "There is no chart to show for this result. Please see the text in the chat.", broken: "The chart could not be drawn. Please see the text in the chat.",
+      copied: "Copied", copyFailed: "Could not copy. Please select the text and copy it by hand.", asked: "Sent to the chat", askCopied: "This app did not take the question. It is copied: paste it into the chat.",
+      askFailed: "This app did not take the question. Please ask in the chat.", fullFailed: "This app does not support full screen.", saveHint: "Right-click or long-press the image to save or copy it.", saveFailed: "The image could not be made.", saved: "Handed to the app to save",
+      askOne: (title, term) => "Using the “" + title + "” result above, explain “" + term + "” on the chart. Rely only on the reading text; do not calculate anything by hand.",
+      askChart: (title) => "Using the “" + title + "” result above, give a full reading of the chart. Rely only on the reading text; do not calculate anything by hand.",
+      looking: (title, term) => "The user is looking at “" + term + "” on the “" + title + "” chart.", lookingLines: "Lines about it in the reading:",
+    },
+  };
   const $ = (id) => document.getElementById(id);
-  const S = { rid: 0, pending: new Map(), scale: 1, x: 0, y: 0, w: 0, h: 0, text: "", sections: [], modes: [], mode: "inline", card: null, picked: [] };
+  const S = {
+    rid: 0, pending: new Map(), scale: 1, fitScale: 1, x: 0, y: 0, w: 0, h: 0, zoomed: false, text: "", sections: [], modes: [], mode: "inline", card: null,
+    items: [], byTerm: new Map(), palaces: [], marked: [], at: null, view: "", term: "", caps: null, lang: "", langPicked: false, hostLang: "", message: "loading", maxHeight: 0, restore: null,
+  };
+  const root = document.documentElement;
+  const pageLang = root.lang || "zh-CN";
 
   // ── 宿主通道：MCP Apps（postMessage JSON-RPC）；ChatGPT 另有 window.openai ──
   const embedded = window.parent && window.parent !== window;
   const post = (msg) => { if (embedded) window.parent.postMessage(msg, "*"); };
   const notify = (method, params) => post({ jsonrpc: "2.0", method, params: params || {} });
-  const request = (method, params) => {
+  const PATIENT = 600000;  // 要用户点头的请求（发消息、存文件、全屏）：等人，不按 15 秒判失败
+  const request = (method, params, wait) => {
     const id = ++S.rid;
-    post({ jsonrpc: "2.0", id, method, params: params || {} });
     return new Promise((resolve, reject) => {
+      if (!embedded) { reject(new Error("no host")); return; }
       S.pending.set(id, { resolve, reject });
-      setTimeout(() => { if (S.pending.delete(id)) reject(new Error(method + " timeout")); }, 15000);
+      setTimeout(() => { if (S.pending.delete(id)) reject(new Error(method + " timeout")); }, wait || 15000);
+      post({ jsonrpc: "2.0", id, method, params: params || {} });
     });
   };
   window.addEventListener("message", (event) => {
@@ -95,6 +188,7 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     }
     switch (msg.method) {
       case "ui/notifications/tool-result": onResult(msg.params); break;
+      case "ui/notifications/tool-cancelled": if (!S.card) showEmpty("cancelled"); break;
       case "ui/notifications/host-context-changed": applyContext(msg.params); break;
       case "ui/resource-teardown": case "ping":
         if (msg.id !== undefined) post({ jsonrpc: "2.0", id: msg.id, result: {} });
@@ -106,13 +200,49 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
   function applyContext(ctx) {
     if (!ctx || typeof ctx !== "object") return;
-    if (ctx.theme === "dark" || ctx.theme === "light") document.documentElement.dataset.theme = ctx.theme;
+    if (ctx.theme === "dark" || ctx.theme === "light") root.dataset.theme = ctx.theme;
     if (Array.isArray(ctx.availableDisplayModes)) S.modes = ctx.availableDisplayModes;
     if (typeof ctx.displayMode === "string") S.mode = ctx.displayMode;
-    $("full").hidden = !S.modes.includes("fullscreen");
-    $("full").textContent = S.mode === "fullscreen" ? "退出全屏" : "全屏";
-    if (S.card) requestAnimationFrame(fit);
+    if (typeof ctx.locale === "string" && ctx.locale) S.hostLang = ctx.locale;
+    const box = ctx.containerDimensions;
+    if (box && typeof box === "object") S.maxHeight = Number(box.maxHeight || box.height) || 0;
+    const inset = ctx.safeAreaInsets;
+    if (inset && typeof inset === "object") root.style.setProperty("--safe", ["top", "right", "bottom", "left"].map((k) => (Number(inset[k]) || 0) + "px").join(" "));
+    const colors = ctx.styles && ctx.styles.variables;
+    // 宿主的配色成对给才用（只给一半会配出看不清的字）；盘面纸张恒白，不跟着变。
+    if (colors && colors["--color-background-primary"] && colors["--color-text-primary"]) {
+      for (const [own, theirs] of [["--bg", "--color-background-primary"], ["--fg", "--color-text-primary"], ["--muted", "--color-text-secondary"], ["--line", "--color-border-primary"], ["--chip", "--color-background-secondary"]]) {
+        if (colors[theirs]) root.style.setProperty(own, colors[theirs]);
+      }
+    }
+    translate();
+    layout();  // iframe 随后才变大小的话，ResizeObserver 会再排一次
   }
+
+  // ── 界面文字：跟宿主语言走，可手动切；盘面与正文不翻译 ──
+  const say = (key, ...args) => { const value = WORDS[S.lang][key]; return typeof value === "function" ? value(...args) : value; };
+  const book = () => BOOK[S.card && S.card.kind] || "";
+  // 先查这种盘自己的表，再查通用表（干支）。
+  const own = (table, key) => (table && Object.prototype.hasOwnProperty.call(table, key) ? table[key] : null);
+  const docOf = (part, term) => own(DOCS[part][book()], term) || own(DOCS[part][book()], term + "宫") || own(DOCS[part].common, term);
+  const english = (term) => docOf("names", term) || "";
+  const shown = (term) => { const other = S.lang === "en" ? english(term) : ""; return other && other !== term ? term + " · " + other : term; };
+  const title = () => (S.card ? (S.lang === "en" && S.card.title_en) || S.card.title || say("stage") : "");
+  function translate() {
+    const host = S.hostLang || (typeof navigator !== "undefined" && navigator.language) || "zh";
+    if (!S.langPicked) S.lang = /^zh/i.test(host) ? "zh" : "en";
+    root.lang = S.lang === "en" ? "en" : pageLang;
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = say(el.dataset.t);
+    for (const el of document.querySelectorAll("[data-label]")) { el.setAttribute("aria-label", say(el.dataset.label)); if (el.id !== "stage" && el.id !== "q") el.title = say(el.dataset.label); }
+    $("q").placeholder = say("find");
+    $("lang").textContent = say("other");
+    $("full").hidden = !S.modes.includes("fullscreen");
+    $("full").textContent = say(S.mode === "fullscreen" ? "exit" : "full");
+    $("hint").textContent = say(coarse() ? "hintTouch" : "hintMouse");
+    $("empty").textContent = say(S.message);
+    $("title").textContent = title();
+  }
+  const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 
   // ── 结果 → 盘面 + 正文 ──
   // 正文来源（点盘查行用），依次：
@@ -160,19 +290,88 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
       if (raw.trim()) cur.lines.push(raw);
     }
     if (cur.lines.length || cur.title) out.push(cur);
+    // 表格行 → 它的表头：单独引用一行时把列名带上，不然只剩一串没头没尾的字。
+    for (const sec of out) {
+      sec.head = new Map();
+      sec.heads = new Set();
+      let head = "";
+      sec.lines.forEach((line, i) => {
+        if (!isRow(line)) { head = ""; return; }
+        if (i + 1 < sec.lines.length && isRule(sec.lines[i + 1])) { head = line; sec.heads.add(line); } else if (head && !isRule(line)) sec.head.set(line, head);
+      });
+    }
     return out;
   }
-  function onResult(result) {
-    const meta = (result && (result._meta || result.meta)) || {};
-    const card = meta[META_KEY];
-    S.text = resultText(result, card);
-    S.sections = splitSections(S.text);
-    if (!card || typeof card.svg !== "string") { showEmpty(); return; }
-    render(card);
+  const isRow = (line) => /^\s*\|.*\|\s*$/.test(line);
+  const isRule = (line) => /^[\s|:\-]+$/.test(line) && line.includes("-");
+  const cells = (line) => line.trim().slice(1, -1).split("|").map((cell) => cell.trim());
+  // 命中的行按出现次序排，同一张表的行并到一起、前面补表头。
+  function tabled(sec, lines) {
+    const out = [], done = new Set();
+    for (const line of lines) {
+      const head = sec.head.get(line);
+      if (!head) { out.push(line); continue; }
+      if (done.has(head)) continue;
+      done.add(head);
+      out.push(head, "|-|", ...lines.filter((other) => sec.head.get(other) === head));
+    }
+    return out;
   }
-  function showEmpty() {
-    S.card = null;
+  // 一行话说清一个表格行：「柱 年柱 · 干支 庚午」（给 AI 与复制用）。
+  function spoken(sec, line) {
+    const head = sec.head.get(line);
+    if (!head) return flat(line);
+    const names = cells(head);
+    return cells(line).map((cell, i) => (cell && cell !== "—" ? ((names[i] || "") + " " + cell).trim() : "")).filter(Boolean).join(" · ");
+  }
+  // 卡片在哪：标准宿主在结果的 _meta；ChatGPT 的 toolResponseMetadata 装着整个结果（mcp_tool_result / call_tool_result，
+  // 可能是 JSON 字符串）。返回卡片与带着它的那个结果（正文也从那里取）；正文字段里不找。
+  function findCard(value, depth) {
+    if (typeof value === "string" && value.includes(META_KEY)) { try { value = JSON.parse(value); } catch (_) { return null; } }
+    if (!value || typeof value !== "object" || depth > 5) return null;
+    const own = value[META_KEY];
+    if (own && typeof own.svg === "string") return { card: own, result: null };
+    for (const key of Object.keys(value)) {
+      if (key === "content" || key === "structuredContent") continue;
+      const found = findCard(value[key], depth + 1);
+      if (found) return found.result || (key !== "_meta" && key !== "meta") ? found : { card: found.card, result: value };
+    }
+    return null;
+  }
+  function setText(text) {
+    if (text === S.text) return;
+    S.text = text; S.sections = splitSections(text);
+    if (!S.card) return;
+    markHits($("paper").firstElementChild);  // 正文后到：哪些字点得出东西要重算，开着的那一处也要补上正文
+    refresh();
+  }
+  // 面板按现在的语言与正文重写一遍。
+  function refresh() {
+    if (S.view === "term" && S.byTerm.has(S.term)) select(S.term, S.at);
+    else if (S.view === "reading") reading();
+    else if (S.view === "search") search($("q").value);
+    else if (S.view) closePanel();
+  }
+  function onResult(result) {
+    const found = findCard(result, 0);
+    if (!found) {
+      // ChatGPT 的 tool-result 可能不带 _meta：画好的盘留着，只在还没有正文时补上。
+      if (!S.text) setText(resultText(result, null));
+      if (!S.card) showEmpty("empty");
+      return;
+    }
+    const { card } = found;
+    const same = S.card && S.card.svg === card.svg;
+    const text = resultText(found.result, card) || resultText(result, card);
+    if (text || (S.card && !same)) setText(text);
+    if (!same) {
+      try { render(card); } catch (_) { showEmpty("broken"); }
+    }
+  }
+  function showEmpty(message) {
+    S.card = null; S.message = message;
     $("card").hidden = true; $("empty").hidden = false;
+    $("empty").textContent = say(message);
     reportSize();
   }
 
@@ -188,13 +387,13 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     }
     return node;
   }
+  const familyOf = (text) => (text.getAttribute("font-family") || "").replace(/["']/g, "");
   // 符号字体的字 → 字形路径：照 text-anchor / dominant-baseline 摆，与浏览器用这个字体排出来的位置一致。
   function outlineGlyphs(svg) {
     if (!PATHS || !PATHS.glyphs) return;
     const upm = PATHS.units_per_em, asc = PATHS.ascent, desc = PATHS.descent;
     for (const text of [...svg.querySelectorAll("text")]) {
-      const family = (text.getAttribute("font-family") || "").replace(/["']/g, "");
-      if (!GLYPH_FONTS.test(family)) continue;
+      if (!GLYPH_FONTS.test(familyOf(text))) continue;
       const raw = (text.textContent || "").trim();
       const chars = [...raw].filter((c) => c.trim());
       if (!chars.length || chars.some((c) => !PATHS.glyphs[c])) continue;
@@ -235,9 +434,12 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     // 一样自动归进 SVG 命名空间。解析出的脚本不会执行，clean() 再把它们与外链、事件属性一并去掉。
     const doc = new DOMParser().parseFromString("<!doctype html><body>" + card.svg, "text/html");
     const svg = doc.body && doc.body.querySelector("svg");
-    if (!svg) { showEmpty(); return; }
+    if (!svg) { showEmpty("broken"); return; }
     clean(svg);
     outlineGlyphs(svg);
+    // 盘上有的字只点名一种西文字体（Helvetica Light），中文落到哪种字体就看系统猜：补上这一页的字体表，屏幕上和存出来的图才一样。
+    const fonts = getComputedStyle(document.body).fontFamily.replace(/"/g, "'");
+    for (const el of svg.querySelectorAll("[font-family]")) if (!GLYPH_FONTS.test(familyOf(el))) el.setAttribute("font-family", el.getAttribute("font-family") + ", " + fonts);
     const w = parseFloat(svg.getAttribute("width")) || (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || 760;
     const h = parseFloat(svg.getAttribute("height")) || (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.height) || 760;
     if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 " + w + " " + h);
@@ -245,207 +447,623 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
     svg.removeAttribute("style");
     const paper = $("paper");
     paper.replaceChildren(document.importNode(svg, true));
-    S.card = card; S.w = w; S.h = h;
+    S.card = card; S.w = w; S.h = h; S.zoomed = false;
     markHits(paper.firstElementChild);
-    $("title").textContent = card.title || "盘面";
     $("card").hidden = false; $("empty").hidden = true;
-    $("ask").hidden = !embedded && !window.openai;
-    closeDetail();
-    requestAnimationFrame(() => { fit(); reportSize(); });
+    $("ask").hidden = $("askAll").hidden = !embedded;
+    $("q").value = "";
+    closePanel(true);
+    translate();
+    widen(paper.firstElementChild);
+    layout();
+    requestAnimationFrame(layout);
+    restoreState();
+  }
+
+  // 八字抬头那一行比 app 给的画布宽一点（字体不同也会宽窄不一）：量一遍字，画布放宽到装得下，不切字。
+  function widen(svg) {
+    const view = svg.getBoundingClientRect(), box = svg.viewBox && svg.viewBox.baseVal;
+    if (!view.width || !box || !box.width) return;
+    const over = Math.max(0, ...[...svg.querySelectorAll("text")].map((text) => text.getBoundingClientRect()).filter((r) => r.width).map((r) => r.right - view.right)) * box.width / view.width;
+    if (over < 1 || over > box.width / 4) return;
+    const width = Math.ceil(box.width + over + 8);
+    S.w *= width / box.width;
+    svg.setAttribute("viewBox", [box.x, box.y, width, box.height].join(" ")); svg.setAttribute("width", S.w);
   }
 
   // ── 可点的字：星盘符号按符号表换成中文名；紫微竖排星名取整词；宫位取 aria-label 的宫名 ──
+  function glyphTerm(letter) {
+    if (letter.length !== 1) return "";
+    if (GLYPHS[letter]) return GLYPHS[letter][0];
+    return DOCS.aspects[letter] || (letter === "Z" ? "逆行" : "");
+  }
+  function printedTerm(kind, raw) {
+    if (book() === "astro" && /^(?:[1-9]|1[0-2])$/.test(raw)) return "第" + NUMERALS[raw - 1] + "宫";  // 轮上单独的 1–12 只有宫号
+    const short = SHORT[kind];
+    if (own(short, raw)) return short[raw];
+    const bureau = kind === "ziwei" && raw.match(/[水木金土火][二三四五六]局$/);  // 中宫「阳男 土五局」
+    if (bureau) return bureau[0];
+    if (kind === "bazi" && raw.length === 2 && short && short[raw[1]] && /[甲乙丙丁戊己庚辛壬癸]/.test(raw[0])) return short[raw[1]];  // 藏干「庚劫」＝ 庚 + 劫财
+    return raw;
+  }
   function termOf(el) {
+    const kind = S.card && S.card.kind;
     const glyph = el.closest("[data-horosa-glyph]");
-    if (glyph) { const g = glyph.getAttribute("data-horosa-glyph"); return g.length === 1 && GLYPHS[g] ? GLYPHS[g][0] : ""; }
-    const word = el.closest("[data-hant-word]");
-    if (word) return word.getAttribute("data-hant-word");
-    const text = el.closest("text");
-    if (text) {
-      const raw = (text.textContent || "").trim();
-      const family = (text.getAttribute("font-family") || "").replace(/["']/g, "");
-      if (GLYPH_FONTS.test(family)) return raw.length === 1 && GLYPHS[raw] ? GLYPHS[raw][0] : "";
-      if (S.card && S.card.kind === "qimen" && QIMEN_SHORT[raw]) return QIMEN_SHORT[raw];
-      return raw;
-    }
-    const house = el.closest("[aria-label]");
-    if (house) return (house.getAttribute("aria-label") || "").split(/[\s,，]/)[0];
-    return "";
+    if (glyph) return glyphTerm(glyph.getAttribute("data-horosa-glyph"));
+    const palace = el.closest("[aria-label]"), name = palace ? palaceName(palace) : "";
+    const word = el.closest("[data-hant-word]"), text = el.closest("text");
+    if (!word && !text) return name;
+    const raw = word ? word.getAttribute("data-hant-word") : (text.textContent || "").trim();
+    if (raw && /[宫宮]$/.test(name) && raw === name.slice(0, -1)) return name;  // 紫微宫格里印的「官禄」就是官禄宫
+    if (word) return raw;
+    return GLYPH_FONTS.test(familyOf(text)) ? glyphTerm(raw) : printedTerm(kind, raw);
   }
+  const palaceName = (el) => (el.getAttribute("aria-label") || "").split(/[\s,，]/)[0];
   function usable(term) {
-    return term && term.length <= 24 && !/^[\d\s.:'’º°′″+\-~/]+$/.test(term);
+    return Boolean(term) && !/^[年月日时時内內外]$/.test(term) && term.length <= 24 && (term.endsWith("°") || !/^[\d\s.:'’º°′″+\-~/|◎○●◇]+$/.test(term));
   }
+  const targetOf = (el) => el.closest("[data-horosa-glyph]") || el.closest("[data-hant-word]") || el.closest("text") || el.closest("[aria-label]");
   function markHits(svg) {
+    S.items = []; S.byTerm = new Map(); S.palaces = []; S.marked = []; S.at = null;
     if (!svg) return;
-    for (const el of svg.querySelectorAll("text,[aria-label],[data-horosa-glyph]")) if (usable(termOf(el))) el.setAttribute("data-horosa-hit", "");
+    for (const el of svg.querySelectorAll("[data-horosa-hit]")) el.removeAttribute("data-horosa-hit");
+    for (const el of svg.querySelectorAll("[aria-label]")) {
+      // app 的读屏提示（「回车看飞化…」）说的是 app 里的操作，这一页没有：只留宫名与干支。
+      const label = (el.getAttribute("aria-label") || "").split(/[,，]/)[0].trim();
+      el.setAttribute("aria-label", label);
+      const branch = BRANCHES.indexOf(label.slice(-1));
+      if (/\s\S\S$/.test(label) && branch >= 0) S.palaces.push({ el, name: palaceName(el), branch });
+    }
+    const seen = new Set(), known = new Map();
+    for (const el of svg.querySelectorAll("text,[aria-label],[data-horosa-glyph]")) {
+      const term = termOf(el);
+      // 只收点了有东西看的：有释义，或正文里提到。行头、图例这类点了只会说「没有」的不算。
+      if (!known.has(term)) known.set(term, usable(term) && Boolean(noteOf(term) || lookup(term).hits.length));
+      if (!known.get(term)) continue;
+      el.setAttribute("data-horosa-hit", "");
+      const target = targetOf(el);
+      if (seen.has(target)) continue;
+      seen.add(target);
+      S.items.push({ el: target, term });
+      if (!S.byTerm.has(term)) S.byTerm.set(term, []);
+      S.byTerm.get(term).push(target);
+    }
   }
+  const palaceAt = (el) => { const box = el && el.closest("[aria-label]"); return S.palaces.find((p) => p.el === box) || null; };
 
-  function escapeHtml(s) { return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-  // 查法：两字以上的名字按子串找；单字（月、日、水、子…）只认独立成词的（前后不是汉字），否则会命中满篇。
+  // ── 查 ──
+  // 两字以上的名字按子串找；单字（月、日、水、子…）只认独立成词的（前后不是汉字），否则会命中满篇。
   const HAN = "\\u3400-\\u9fff";
   const escapeRe = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // iOS 16.4 以前不认「前面不是」这种写法，整条式子会报错：那里只看后面。
+  const BEHIND = (() => { try { return Boolean(new RegExp("(?<!a)b")); } catch (_) { return false; } })();
+  const wordRe = (k) => { const edge = /^\d/.test(k) ? "0-9A-Za-z" : HAN; return (BEHIND ? "(?<![" + edge + "])" : "") + escapeRe(k) + "(?![" + edge + "])"; };
   function variants(term) {
     const out = new Set(ALIASES[term] || [term]);
-    if (term.length > 2 && /宫$/.test(term)) out.add(term.slice(0, -1));
+    const house = term.match(/^第(\S{1,2})宫$/);
+    if (house && NUMERALS.includes(house[1])) out.add(NUMERALS.indexOf(house[1]) + 1 + "th");  // 正文行星行写「(11th; 1R)」
+    else if (term.length > 2 && /宫$/.test(term)) out.add(term.slice(0, -1));
+    const change = term.match(/^化([禄祿权權科忌])$/);
+    if (change) for (const lead of ["生年", "命宫", "命宮", "身宫", "身宮", "自化", "宫", "宮"]) out.add(lead + change[1]);  // 正文写「太阳（生年权）」
     const paren = term.indexOf("(");
     if (paren > 0) out.add(term.slice(0, paren));
-    return [...out].filter((t) => t.length >= 1);
+    return [...out].filter(Boolean);
   }
+  const loose = (k) => k.length > 1 && !/^\d/.test(k);
   function lookup(term) {
+    if (term.endsWith("°")) return { keys: [], hits: [], skip: true };  // 相位符号：正文里到处都是度数，查行没有意义
     const keys = variants(term);
-    const loose = keys.filter((k) => k.length > 1).map((k) => new RegExp(escapeRe(k)));
-    const whole = keys.map((k) => new RegExp("(?<![" + HAN + "])" + escapeRe(k) + "(?![" + HAN + "])"));
+    const part = keys.filter(loose).map((k) => new RegExp(escapeRe(k)));
+    const whole = keys.map((k) => new RegExp(wordRe(k)));
     // 整词在前：点「月亮」时「月 (4th…)」「月亮 …」排在「月亮朔望点…」之前。
     const rank = (line) => (whole.some((re) => re.test(line)) ? 0 : 1);
     const hits = [];
     for (const sec of S.sections) {
-      const lines = sec.lines.filter((line) => whole.some((re) => re.test(line)) || loose.some((re) => re.test(line)))
+      const lines = sec.lines.filter((line) => !sec.heads.has(line) && (whole.some((re) => re.test(line)) || part.some((re) => re.test(line))))
         .map((line, i) => [rank(line), i, line]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
-      if (lines.length) hits.push({ title: sec.title, lines: lines.slice(0, 12), best: rank(lines[0]) });
+      if (lines.length) hits.push({ sec, title: sec.title, lines: lines.slice(0, 12), best: rank(lines[0]) });
     }
     hits.sort((a, b) => a.best - b.best);  // 有整词命中的段落在前
     let budget = 40;
     const kept = [];
     for (const h of hits) { if (budget <= 0) break; h.lines = h.lines.slice(0, budget); budget -= h.lines.length; kept.push(h); }
-    return { keys, hits: kept, whole };
+    return { keys, hits: kept };
   }
-  function pick(el) {
-    for (const old of S.picked) old.classList.remove("horosa-picked");
-    S.picked = [];
-    const target = el.closest("[data-horosa-glyph]") || el.closest("[data-hant-word]") || el.closest("text") || el.closest("[aria-label]");
-    if (target) {
-      const rect = target.matches("[aria-label]") ? target.querySelector("rect") : null;
-      for (const node of rect ? [rect] : [target, ...target.querySelectorAll("text,tspan")]) { node.classList.add("horosa-picked"); S.picked.push(node); }
-    }
+  const markRe = (keys) => (keys.length ? new RegExp("(" + keys.slice().sort((a, b) => b.length - a.length).map((k) => (loose(k) ? escapeRe(k) : wordRe(k))).join("|") + ")", "gi") : null);
+  const noteOf = (term) => docOf("notes", term);
+
+  // ── 面板：一律建节点写 textContent，不拼 HTML ──
+  function make(tag, className, ...children) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.append(...children.filter((child) => child !== null && child !== undefined && child !== ""));
+    return el;
   }
-  function showDetail(term) {
-    const { keys, hits, whole } = lookup(term);
-    $("term").textContent = term;
-    const box = $("lines");
-    if (!hits.length) {
-      box.innerHTML = '<p class="line">' + (S.text ? "正文里没有直接提到「" + escapeHtml(term) + "」的行。" : "这次结果没有带正文。") + "</p>";
-    } else {
-      const parts = keys.slice().sort((a, b) => b.length - a.length).map((k) => (k.length > 1 ? escapeRe(k) : "(?<![" + HAN + "])" + escapeRe(k) + "(?![" + HAN + "])"));
-      const mark = new RegExp("(" + parts.join("|") + ")", "g");
-      box.innerHTML = hits.map((h) => (h.title ? '<p class="sec">' + escapeHtml(h.title) + "</p>" : "") +
-        h.lines.map((l) => '<p class="line">' + escapeHtml(l).replace(mark, "<mark>$1</mark>") + "</p>").join("")).join("");
+  function button(label, onClick) { const el = make("button", "", label); el.type = "button"; el.addEventListener("click", onClick); return el; }
+  // 一行字：**粗体** 与命中的词。
+  function rich(tag, className, text, re) {
+    const el = make(tag, className);
+    text.split("**").forEach((piece, i) => {
+      if (!piece) return;
+      const into = i % 2 ? el.appendChild(make("b", "")) : el;
+      const parts = re ? piece.split(re) : [piece];
+      parts.forEach((part, j) => { if (part) into.append(j % 2 ? make("mark", "", part) : part); });
+    });
+    return el;
+  }
+  // 没有表头的表格行印成「甲 · 乙 · 丙」，不把竖线摆给人看。
+  const flat = (line) => (isRow(line) ? cells(line).filter((cell) => cell && cell !== "—").join(" · ") : line);
+  function body(lines, re) {
+    const out = [];
+    for (let i = 0; i < lines.length; i += 1) {
+      if (isRow(lines[i]) && i + 1 < lines.length && isRule(lines[i + 1])) {
+        const table = make("table", "", make("tr", "", ...cells(lines[i]).map((cell) => rich("th", "", cell, re))));
+        i += 2;
+        for (; i < lines.length && isRow(lines[i]); i += 1) table.append(make("tr", "", ...cells(lines[i]).map((cell) => rich("td", "", cell, re))));
+        i -= 1;
+        out.push(make("div", "wide", table));
+      } else out.push(rich("p", "line", flat(lines[i]), re));
     }
-    $("detail").hidden = false;
+    return out;
+  }
+  function openPanel(view, heading, note, children) {
+    S.view = view;
+    $("term").textContent = heading; $("note").textContent = note || "";
+    $("ask").hidden = view !== "term" || !embedded;
+    $("copy").hidden = view === "image";
+    $("lines").replaceChildren(...children);
+    $("panel").hidden = false; $("panel").scrollTop = 0;
+    if (view !== "term") tellModel();  // 不再看那一处了，别让 AI 还以为在看
     reportSize();
   }
-  function closeDetail() {
-    $("detail").hidden = true;
-    for (const old of S.picked) old.classList.remove("horosa-picked");
-    S.picked = [];
+  function closePanel(quiet) {
+    $("panel").hidden = true; S.view = ""; S.term = "";
+    unmark();
+    if (quiet) return;
+    remember(); tellModel();
     reportSize();
+  }
+  function unmark() {
+    for (const el of S.marked) el.classList.remove("horosa-picked", "horosa-near", "horosa-found");
+    S.marked = [];
+  }
+  function markAs(className, targets) {
+    for (const target of targets) {
+      const box = target.matches("[aria-label]") ? target.querySelector("rect") : null;
+      for (const node of box ? [box] : [target, ...target.querySelectorAll("text,tspan")]) { node.classList.add(className); S.marked.push(node); }
+    }
+  }
+  function meaning(term) {
+    const note = noteOf(term);
+    if (!note) return [];
+    const useEnglish = S.lang === "en" && Array.isArray(note.e);
+    const lines = note.p.map((line, i) => {
+      const head = /^#+\s/.test(line);
+      return rich("p", head ? "sub" : "line", ((useEnglish && note.e[i]) || line).replace(/^#+\s*/, ""), null);
+    });
+    const out = [make("p", "sec", say("meaning"))];
+    if (S.lang === "zh" && note.t !== term) out.push(make("p", "sub", note.t));
+    out.push(...lines.slice(0, 8));
+    if (lines.length > 8) {
+      const more = button(say("more"), () => { more.replaceWith(...lines.slice(8)); reportSize(); });
+      out.push(more);
+    }
+    out.push(make("p", "quiet", (S.lang === "en" && !useEnglish ? say("zhOnly") + " " : "") + say("source")));
+    return out;
+  }
+  // 紫微：三方四正 = 对宫（隔六位）与三合两宫（隔四、八位），只看十二宫在盘上的位置，不涉及推算。
+  function neighbours(term, el) {
+    const palace = S.palaces.length === 12 ? palaceAt(el) : null;
+    if (!palace) return [];
+    if (palace.name !== term) return [make("p", "sec", say("within")), make("div", "chips", chip(palace.name, palace.el))];
+    const at = (step) => S.palaces.find((p) => p.branch === (palace.branch + step) % 12);
+    const around = [["opposite", at(6)], ["trine", at(4)], ["trine", at(8)]].filter((pair) => pair[1]);
+    markAs("horosa-near", around.map((pair) => pair[1].el));
+    return [make("p", "sec", say("related")), make("div", "chips", ...around.map(([kind, p]) => chip(p.name, p.el, say(kind) + " ")))];
+  }
+  const chip = (term, el, lead) => button((lead || "") + shown(term), () => select(term, el));
+  function select(term, el) {
+    const same = S.byTerm.get(term) || [];
+    const at = el || same[0] || null;
+    unmark();
+    S.term = term; S.at = at;
+    const around = neighbours(term, at);
+    markAs("horosa-picked", same.length ? same : at ? [at] : []);
+    const { keys, hits, skip } = lookup(term);
+    const re = markRe(keys);
+    const mentions = skip ? [] : [make("p", "sec", say("mentions"))];
+    if (!skip && !hits.length) mentions.push(make("p", "line", S.text ? say("none", term) : say("noText")));
+    for (const hit of hits) {
+      if (hit.title) mentions.push(make("p", "quiet", hit.title));
+      mentions.push(...body(tabled(hit.sec, hit.lines), re));
+    }
+    // 紫微 / 六爻一个字一个元素：数词的头一个字，不数字数。
+    const places = same.filter((target) => { if (target.matches("[aria-label]")) return false; const word = target.getAttribute("data-hant-word"); return !word || [word, word[0]].includes(target.textContent.trim()); }).length;
+    openPanel("term", shown(term), places > 1 ? say("onChart", places) : "", [...around, ...meaning(term), ...mentions]);
+    remember(); tellModel(term, hits);
+  }
+  function search(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) { if (S.view === "search") closePanel(); return; }
+    unmark();
+    S.term = "";
+    const terms = [...S.byTerm.keys()].filter((term) => [term, english(term), ...(ALIASES[term] || [])].some((name) => name.toLowerCase().includes(q)));
+    for (const term of terms) markAs("horosa-found", S.byTerm.get(term));
+    const re = markRe([q]) && new RegExp("(" + escapeRe(q) + ")", "gi");
+    const out = [];
+    if (terms.length) out.push(make("p", "sec", say("printed")), make("div", "chips", ...terms.slice(0, 24).map((term) => chip(term))));
+    let budget = 60;
+    for (const sec of S.sections) {
+      const lines = sec.lines.filter((line) => !isRule(line) && !sec.heads.has(line) && line.toLowerCase().includes(q)).slice(0, budget);
+      if (!lines.length) continue;
+      budget -= lines.length;
+      if (sec.title) out.push(make("p", "quiet", sec.title));
+      out.push(...body(tabled(sec, lines), re));
+      if (budget <= 0) break;
+    }
+    openPanel("search", say("results"), query.trim(), out.length ? out : [make("p", "line", say("nothing", query.trim()))]);
+  }
+  function reading() {
+    unmark(); S.term = "";
+    const parts = S.sections.map((sec, i) => {
+      const box = make("details", "", make("summary", "", sec.title || say("reading")), ...body(sec.lines, null));
+      box.open = i === 0;
+      box.addEventListener("toggle", reportSize);
+      return box;
+    });
+    const all = button(say("allOpen"), () => { for (const part of parts) part.open = true; reportSize(); });
+    openPanel("reading", say("reading"), "", parts.length ? [parts.length > 1 ? all : null, ...parts].filter(Boolean) : [make("p", "line", say("noText"))]);
+    remember();
   }
 
-  // ── 缩放与平移 ──
+  // ── 复制、发问、存图 ──
+  let toastTimer = 0;
+  function toast(key) {
+    $("toast").textContent = say(key); $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $("toast").hidden = true; }, 4000);
+  }
+  // 先用老办法：它在点击的当下同步完成，iframe 没给剪贴板权限也行；不行再试剪贴板接口。
+  async function copyText(text) {
+    const area = make("textarea", ""), before = document.activeElement;
+    area.value = text; area.readOnly = true; area.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.append(area); area.select(); area.setSelectionRange(0, text.length);
+    let done = false;
+    try { done = document.execCommand("copy"); } catch (_) { done = false; }
+    area.remove();
+    if (before && before.focus) before.focus({ preventScroll: true });
+    if (done) return true;
+    try { await navigator.clipboard.writeText(text); return true; } catch (_) { return false; }
+  }
+  function panelText() {
+    if (S.view === "reading") return S.text;
+    const parts = [...$("lines").querySelectorAll("p,tr")].map((el) => (el.matches("tr") ? [...el.children].map((cell) => cell.textContent).join(" | ") : el.textContent));
+    return [$("term").textContent, ...parts].join("\n");
+  }
+  async function sendMessage(text) {
+    const block = { type: "text", text };
+    // 官方库的校验要数组，规范正文的示例写单个对象：先给数组；对方明确回「请求或参数不对」才换写法。没回音、用户没同意都不重发，免得发两遍。
+    try { return await request("ui/message", { role: "user", content: [block] }, PATIENT); }
+    catch (error) {
+      if (!error || ![-32600, -32602, -32603].includes(error.code)) throw error;
+      return request("ui/message", { role: "user", content: block }, PATIENT);
+    }
+  }
+  async function ask(text) {
+    try {
+      if (window.openai && typeof window.openai.sendFollowUpMessage === "function") await window.openai.sendFollowUpMessage({ prompt: text });
+      else { const res = await sendMessage(text); if (res && res.isError) throw new Error("refused"); }
+      toast("asked");
+    } catch (_) { toast((await copyText(text)) ? "askCopied" : "askFailed"); }
+  }
+  function drawing() {
+    const svg = $("paper").firstElementChild.cloneNode(true);
+    for (const el of svg.querySelectorAll(".horosa-picked,.horosa-near,.horosa-found")) el.classList.remove("horosa-picked", "horosa-near", "horosa-found");
+    svg.setAttribute("xmlns", SVG_NS);
+    // 单独成图时没有页面的样式可继承：没写字体的字会变成衬线体。
+    const style = getComputedStyle(document.body);
+    svg.setAttribute("style", "font-family:" + style.fontFamily.replace(/"/g, "'") + ";font-size:" + style.fontSize);
+    svg.setAttribute("lang", pageLang);
+    return new XMLSerializer().serializeToString(svg);
+  }
+  function toPng() {
+    return new Promise((resolve, reject) => {
+      const ratio = Math.min(3, 2400 / Math.max(S.w, S.h));
+      const picture = new Image();
+      picture.onerror = () => reject(new Error("svg"));
+      picture.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(S.w * ratio); canvas.height = Math.round(S.h * ratio);
+          const pen = canvas.getContext("2d");
+          pen.fillStyle = "#fff"; pen.fillRect(0, 0, canvas.width, canvas.height);  // 盘自己没有底色，不铺就是透明的
+          pen.drawImage(picture, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        } catch (error) { reject(error); }
+      };
+      picture.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(drawing());
+    });
+  }
+  async function saveImage() {
+    let url;
+    try { url = await toPng(); if (!/^data:image\/png;base64,.{100}/.test(url)) throw new Error("empty"); } catch (_) { toast("saveFailed"); return; }
+    if (S.caps && S.caps.downloadFile) {
+      const resource = { uri: "file:///horosa-" + S.card.kind + ".png", mimeType: "image/png", blob: url.slice(url.indexOf(",") + 1) };
+      try {
+        const res = await request("ui/download-file", { contents: [{ type: "resource", resource }] }, PATIENT);
+        if (!(res && res.isError)) { toast("saved"); return; }
+      } catch (_) { /* 宿主没存成：把图摆出来让用户自己存 */ }
+    }
+    const shot = make("img", "");
+    shot.id = "shot"; shot.src = url; shot.alt = title();
+    unmark(); S.term = "";
+    openPanel("image", say("image"), "", [make("p", "line", say("saveHint")), shot]);
+    shot.addEventListener("load", reportSize);
+  }
+
+  // ── 记住看到哪、告诉 AI 用户在看哪一处（宿主支持才做）──
+  function cardId() {
+    let hash = 2166136261;
+    for (let i = 0; i < S.card.svg.length; i += 1) hash = Math.imul(hash ^ S.card.svg.charCodeAt(i), 16777619);
+    return S.card.kind + ":" + (hash >>> 0).toString(36);
+  }
+  function remember() {
+    if (!S.card) return;
+    const state = { v: 1, card: cardId(), view: S.view === "term" || S.view === "reading" ? S.view : "", term: S.term, lang: S.langPicked ? S.lang : "" };
+    try {
+      if (window.openai && typeof window.openai.setWidgetState === "function") window.openai.setWidgetState(state);
+      else if (S.caps && S.caps.viewState && !S.caps.viewState.readOnly) request("ui/set-view-state", { state }).catch(() => {});
+    } catch (_) { /* 记不住不影响看盘 */ }
+  }
+  function restoreState() {
+    const state = (window.openai && window.openai.widgetState) || S.restore;
+    if (!S.card || !state || state.v !== 1 || state.card !== cardId()) return;
+    if (WORDS[state.lang]) { S.lang = state.lang; S.langPicked = true; translate(); }
+    if (state.view === "term" && S.byTerm.has(state.term)) select(state.term);
+    else if (state.view === "reading") reading();
+  }
+  let modelTimer = 0, told = false;
+  function tellModel(term, hits) {
+    clearTimeout(modelTimer);
+    if (!embedded || !(window.openai || (S.caps && S.caps.updateModelContext)) || (!term && !told)) return;
+    modelTimer = setTimeout(() => {
+      const lines = (hits || []).flatMap((hit) => hit.lines.map((line) => spoken(hit.sec, line))).slice(0, 8);
+      const text = term ? say("looking", title(), shown(term)) + (lines.length ? "\n" + say("lookingLines") + "\n" + lines.join("\n") : "") : "";
+      told = Boolean(term);
+      request("ui/update-model-context", { content: text ? [{ type: "text", text }] : [] }).catch(() => {});
+    }, 600);
+  }
+
+  // ── 大小、缩放与平移 ──
+  const stage = $("stage");
   function apply() { $("paper").style.transform = "translate(" + S.x + "px," + S.y + "px) scale(" + S.scale + ")"; }
   function fit() {
-    const stage = $("stage");
     const sw = stage.clientWidth, sh = stage.clientHeight;
     if (!sw || !sh || !S.w) return;
-    S.scale = Math.min((sw - 16) / S.w, (sh - 16) / S.h, 2);
+    S.fitScale = Math.min((sw - 12) / S.w, (sh - 12) / S.h, 2);
+    S.scale = S.fitScale; S.zoomed = false;
     S.x = (sw - S.w * S.scale) / 2; S.y = (sh - S.h * S.scale) / 2;
-    apply();
+    settle();
+  }
+  // 平移到头也留四分之一在窗口里，不会把盘拖丢；没放大时一根手指上下滑仍然滚对话，不困住页面。
+  function settle() {
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    S.x = Math.min(sw * 0.75, Math.max(sw * 0.25 - S.w * S.scale, S.x));
+    S.y = Math.min(sh * 0.75, Math.max(sh * 0.25 - S.h * S.scale, S.y));
+    stage.style.touchAction = S.zoomed || S.mode === "fullscreen" ? "none" : "pan-y";
+    apply(); hideTip();
   }
   function zoomAt(factor, cx, cy) {
-    const next = Math.max(0.2, Math.min(6, S.scale * factor));
+    const next = Math.max(Math.min(0.2, S.fitScale), Math.min(8, S.scale * factor));
     S.x = cx - (cx - S.x) * (next / S.scale); S.y = cy - (cy - S.y) * (next / S.scale);
-    S.scale = next; apply();
+    S.scale = next; S.zoomed = Math.abs(next - S.fitScale) > S.fitScale * 0.01;
+    settle();
   }
-  const stage = $("stage");
-  let drag = null;
+  const zoomMiddle = (factor) => zoomAt(factor, stage.clientWidth / 2, stage.clientHeight / 2);
+  function panBy(dx, dy) { S.x += dx; S.y += dy; S.zoomed = true; settle(); }
+  // 卡片高度只由宽度与盘的长宽比定（不用 vh：iframe 的高度正是我们报出去的，用 vh 会互相追着变）。
+  function layout() {
+    if (!S.card) return;
+    const full = S.mode === "fullscreen";
+    root.classList.toggle("full", full);
+    if (!full) {
+      const limit = S.maxHeight > 0 ? Math.max(260, S.maxHeight - 130) : 640;
+      stage.style.height = Math.round(Math.max(180, Math.min(limit, 640, (stage.clientWidth || 600) * S.h / S.w))) + "px";
+    }
+    if (S.zoomed) settle(); else fit();
+    reportSize();
+  }
+  let lastHeight = 0;
+  function reportSize() {
+    if (S.mode === "fullscreen") return;
+    const height = Math.ceil(document.body.getBoundingClientRect().height);
+    if (Math.abs(height - lastHeight) < 2) return;
+    lastHeight = height;
+    notify("ui/notifications/size-changed", { width: Math.ceil(root.scrollWidth), height });
+  }
+
+  // ── 指针：点、拖、双指、双击、悬停 ──
+  const spot = (e) => { const box = stage.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
+  const fingers = new Map();
+  let drag = null, pinch = null, lastTap = null;
+  function gap(box, x, y) { return Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)); }
+  // 点在字上取那个字：挤在一起的字框会叠（合盘双圈），取中心离得最近的，不取盖在上面的。点在空处，够得着的最近一个字也算
+  // （手指比字大）；都没有才算点中所在的宫。
+  function hitAt(e) {
+    let best = null, least = Infinity;
+    for (const { el } of S.items) {
+      if (el.matches("[aria-label]")) continue;
+      const box = el.getBoundingClientRect(), away = gap(box, e.clientX, e.clientY);
+      if (away > (e.pointerType === "mouse" ? 4 : 14)) continue;
+      const cost = away * 1000 + Math.hypot((box.left + box.right) / 2 - e.clientX, (box.top + box.bottom) / 2 - e.clientY);
+      if (cost < least) { best = el; least = cost; }
+    }
+    if (best) return best;
+    return e.target && e.target.closest ? e.target.closest("[aria-label][data-horosa-hit]") : null;
+  }
+  function hold() {
+    const [a, b] = [...fingers.values()];
+    pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 };
+  }
   stage.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: S.x, oy: S.y, moved: false };
+    fingers.set(e.pointerId, spot(e));
+    hideTip();
+    if (fingers.size === 2) { drag = null; stage.classList.remove("dragging"); hold(); }
+    else if (fingers.size === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: S.x, oy: S.y, moved: false };
   });
   stage.addEventListener("pointermove", (e) => {
+    if (!fingers.has(e.pointerId)) { if (e.pointerType === "mouse") showTip(e); return; }
+    fingers.set(e.pointerId, spot(e));
+    if (pinch && fingers.size === 2) {
+      const before = pinch;
+      hold();
+      S.x += pinch.x - before.x; S.y += pinch.y - before.y;
+      zoomAt(pinch.d / before.d, pinch.x, pinch.y);
+      return;
+    }
     if (!drag || drag.id !== e.pointerId) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    if (!drag.moved && Math.hypot(dx, dy) < (e.pointerType === "mouse" ? 4 : 9)) return;
     if (!drag.moved) { drag.moved = true; stage.setPointerCapture(e.pointerId); stage.classList.add("dragging"); }
-    S.x = drag.ox + dx; S.y = drag.oy + dy; apply();
+    if (e.pointerType === "touch" && !S.zoomed && S.mode !== "fullscreen") return;  // 没放大：这一滑归页面
+    S.x = drag.ox + dx; S.y = drag.oy + dy; S.zoomed = true; settle();
   });
-  const endDrag = (e) => {
+  const lift = (e) => {
+    fingers.delete(e.pointerId);
+    if (pinch) { if (fingers.size < 2) pinch = null; drag = null; return; }
     if (!drag || drag.id !== e.pointerId) return;
-    const wasClick = !drag.moved;
+    const tapped = !drag.moved && e.type === "pointerup";
     drag = null; stage.classList.remove("dragging");
-    if (wasClick && e.type === "pointerup") {
-      const hit = e.target instanceof Element ? e.target.closest("[data-horosa-hit]") : null;
-      const term = hit ? termOf(e.target) || termOf(hit) : "";
-      if (usable(term)) { pick(e.target); showDetail(term); }
+    if (!tapped) return;
+    const now = Date.now(), [x, y] = spot(e);
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 24) {
+      lastTap = null;
+      if (S.scale > S.fitScale * 1.6) fit(); else zoomAt(2.4, x, y);
+      return;
     }
+    lastTap = { t: now, x, y };
+    const hit = hitAt(e);
+    if (hit) { const term = termOf(hit); if (usable(term)) select(term, hit); }
   };
-  stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
+  stage.addEventListener("pointerup", lift);
+  stage.addEventListener("pointercancel", lift);
+  stage.addEventListener("pointerleave", (e) => { hideTip(); if (e.pointerType === "mouse" && (!drag || !drag.moved)) { fingers.delete(e.pointerId); drag = null; } });
+  for (const name of ["gesturestart", "gesturechange"]) stage.addEventListener(name, (e) => e.preventDefault());  // iOS 会把双指当成放大整页
   stage.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
+    if (!e.ctrlKey && !e.metaKey && S.mode !== "fullscreen") return;
     e.preventDefault();
-    const box = stage.getBoundingClientRect();
-    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - box.left, e.clientY - box.top);
+    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...spot(e));
   }, { passive: false });
+  let tipFor = null;
+  function hideTip() { tipFor = null; $("tip").hidden = true; }
+  function showTip(e) {
+    const hit = hitAt(e);
+    if (!hit) { hideTip(); return; }
+    const tip = $("tip");
+    if (tipFor !== hit) {
+      tipFor = hit;
+      const term = termOf(hit), note = noteOf(term);
+      const useEnglish = S.lang === "en";
+      const at = note ? note.p.findIndex((line, i) => !/^#+\s/.test(line) && (!useEnglish || (note.e && note.e[i]))) : -1;
+      const first = at < 0 ? "" : (useEnglish ? note.e[at] : note.p[at]).replace(/\*\*/g, "");
+      tip.replaceChildren(make("b", "", shown(term)), first ? make("div", "", first.length > 64 ? first.slice(0, 64) + "…" : first) : "");
+      tip.hidden = false;
+    }
+    const [x, y] = spot(e);
+    tip.style.left = Math.max(4, Math.min(x + 14, stage.clientWidth - tip.offsetWidth - 4)) + "px";
+    tip.style.top = (y + 18 + tip.offsetHeight > stage.clientHeight ? Math.max(4, y - tip.offsetHeight - 10) : y + 18) + "px";
+  }
+
+  // ── 键盘：方向键走到那个方向最近的一项，Shift + 方向键平移 ──
+  function step(dx, dy) {
+    const middle = (el) => { const b = el.getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2, b.height]; };
+    const [fx, fy, size] = middle(S.at && S.at.isConnected ? S.at : stage);
+    let best = null, least = Infinity;
+    for (const item of S.items) {
+      if (item.el === S.at) continue;
+      const [x, y] = middle(item.el);
+      const along = (x - fx) * dx + (y - fy) * dy, across = Math.abs((x - fx) * dy) + Math.abs((y - fy) * dx);
+      if (along < 1 || (item.term === S.term && Math.hypot(x - fx, y - fy) < size * 1.8)) continue;  // 同一个词的下一个字（白、虎各是一个元素）不算下一项
+      const cost = along + across * 2.5;
+      if (cost < least) { least = cost; best = item; }
+    }
+    if (!best) return;
+    select(best.term, best.el);
+    const box = stage.getBoundingClientRect(), at = best.el.getBoundingClientRect();
+    const over = (low, high, min, max) => (low < min ? min - low + 20 : high > max ? max - high - 20 : 0);
+    const mx = over(at.left, at.right, box.left, box.right), my = over(at.top, at.bottom, box.top, box.bottom);
+    if (mx || my) panBy(mx, my);
+  }
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   stage.addEventListener("keydown", (e) => {
-    const step = 40;
-    if (e.key === "+" || e.key === "=") zoomAt(1.2, stage.clientWidth / 2, stage.clientHeight / 2);
-    else if (e.key === "-") zoomAt(1 / 1.2, stage.clientWidth / 2, stage.clientHeight / 2);
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "+" || e.key === "=") zoomMiddle(1.2);
+    else if (e.key === "-") zoomMiddle(1 / 1.2);
     else if (e.key === "0") fit();
-    else if (e.key === "ArrowLeft") { S.x += step; apply(); }
-    else if (e.key === "ArrowRight") { S.x -= step; apply(); }
-    else if (e.key === "ArrowUp") { S.y += step; apply(); }
-    else if (e.key === "ArrowDown") { S.y -= step; apply(); }
+    else if (e.key === "Escape" && S.view) closePanel();
+    else if (ARROWS[e.key]) { const [dx, dy] = ARROWS[e.key]; if (e.shiftKey) panBy(-dx * 40, -dy * 40); else step(dx, dy); }
     else return;
     e.preventDefault();
   });
-  $("zoomIn").addEventListener("click", () => zoomAt(1.25, stage.clientWidth / 2, stage.clientHeight / 2));
-  $("zoomOut").addEventListener("click", () => zoomAt(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2));
+  $("panel").addEventListener("keydown", (e) => { if (e.key === "Escape") { closePanel(); stage.focus(); } });
+  $("zoomIn").addEventListener("click", () => zoomMiddle(1.25));
+  $("zoomOut").addEventListener("click", () => zoomMiddle(1 / 1.25));
   $("zoomFit").addEventListener("click", fit);
-  $("close").addEventListener("click", closeDetail);
+  $("close").addEventListener("click", () => { $("q").value = ""; closePanel(); });
+  $("read").addEventListener("click", () => { if (S.view === "reading") closePanel(); else reading(); });
+  $("copy").addEventListener("click", async () => toast((await copyText(panelText())) ? "copied" : "copyFailed"));
+  $("save").addEventListener("click", saveImage);
+  $("q").addEventListener("input", (e) => { if (!e.isComposing) search($("q").value); });
+  $("q").addEventListener("compositionend", () => search($("q").value));
+  $("q").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { $("q").value = ""; closePanel(); }
+    else if (e.key === "Enter" && !e.isComposing) { const first = $("lines").querySelector(".chips button"); if (S.view === "search" && first) first.click(); }
+  });
+  $("lang").addEventListener("click", () => {
+    S.lang = S.lang === "en" ? "zh" : "en"; S.langPicked = true;
+    translate();
+    if (S.view) refresh(); else remember();
+  });
   $("full").addEventListener("click", async () => {
     const mode = S.mode === "fullscreen" ? "inline" : "fullscreen";
     try {
-      if (window.openai && typeof window.openai.requestDisplayMode === "function") await window.openai.requestDisplayMode({ mode });
-      else { const res = await request("ui/request-display-mode", { mode }); applyContext({ displayMode: (res && res.mode) || mode }); }
-    } catch (_) { /* 宿主不给就留在原处 */ }
+      const res = window.openai && typeof window.openai.requestDisplayMode === "function" ? await window.openai.requestDisplayMode({ mode }) : await request("ui/request-display-mode", { mode }, PATIENT);
+      const got = (res && res.mode) || mode;
+      applyContext({ displayMode: got });
+      if (got !== mode) toast("fullFailed");
+    } catch (_) { toast("fullFailed"); }
   });
-  $("ask").addEventListener("click", async () => {
-    const term = $("term").textContent;
-    if (!term) return;
-    const text = "请根据刚才这张" + (S.card && S.card.title ? "「" + S.card.title + "」" : "盘") + "的结果，解读一下盘上的「" + term + "」。只依据结果正文，不要手算。";
-    try {
-      if (window.openai && typeof window.openai.sendFollowUpMessage === "function") await window.openai.sendFollowUpMessage({ prompt: text });
-      else await request("ui/message", { role: "user", content: { type: "text", text } });
-    } catch (_) { /* 宿主不支持就不发 */ }
-  });
-  window.addEventListener("resize", () => { if (S.card) fit(); });
-
-  let lastHeight = 0;
-  function reportSize() {
-    const height = Math.ceil(document.documentElement.getBoundingClientRect().height);
-    if (Math.abs(height - lastHeight) < 2) return;
-    lastHeight = height;
-    notify("ui/notifications/size-changed", { width: Math.ceil(document.documentElement.scrollWidth), height });
-  }
+  $("ask").addEventListener("click", () => { if (S.term) ask(say("askOne", title(), shown(S.term))); });
+  $("askAll").addEventListener("click", () => ask(say("askChart", title())));
+  window.addEventListener("resize", layout);
+  if (typeof ResizeObserver === "function") new ResizeObserver(() => requestAnimationFrame(layout)).observe($("main"));
 
   // ── 握手 ──
+  // window.openai（ChatGPT）只是多一个数据来源，不代替握手：ChatGPT 也等 ui/notifications/initialized，5 秒不到就判超时。
   async function start() {
+    translate();
+    reportSize();
     if (window.openai) {
       const sync = () => {
-        if (window.openai.theme) applyContext({ theme: window.openai.theme, displayMode: window.openai.displayMode, availableDisplayModes: ["inline", "fullscreen"] });
+        const { theme, displayMode, locale, maxHeight, safeArea } = window.openai;
+        applyContext({ theme, displayMode, locale, availableDisplayModes: ["inline", "fullscreen"], containerDimensions: maxHeight ? { maxHeight } : null, safeAreaInsets: safeArea && safeArea.insets });
         if (window.openai.toolResponseMetadata) onResult({ _meta: window.openai.toolResponseMetadata, structuredContent: window.openai.toolOutput });
       };
       window.addEventListener("openai:set_globals", sync);
       sync();
-      return;
     }
     if (!embedded) return;
     try {
       const res = await request("ui/initialize", {
         protocolVersion: "2026-01-26",
-        clientInfo: { name: "horosa-chart-card", version: "1" },
+        // 规范的类型定义要 appInfo，正文示例写 clientInfo：两个都给。
+        appInfo: { name: "horosa-chart-card", version: "3" },
+        clientInfo: { name: "horosa-chart-card", version: "3" },
         appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
       });
+      S.caps = (res && res.hostCapabilities) || null;
+      S.restore = (res && res.hostContext && res.hostContext.viewState) || null;
       applyContext(res && res.hostContext);
     } catch (_) { /* 老宿主：照样等结果 */ }
     notify("ui/notifications/initialized");

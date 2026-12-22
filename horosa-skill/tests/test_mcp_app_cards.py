@@ -1,7 +1,7 @@
 """交互盘面卡片（MCP Apps，surfaces/mcp_apps.py，v0.57.0-dev）。
 
-判据：支持 MCP Apps 的客户端调星盘 / 紫微 / 奇门 / 六壬，结果 `_meta["horosa/card"]` 带星阙 app 原版画法的盘面 SVG，
-工具在 tools/list 里绑着 `ui://horosa/card`；不支持的客户端结果逐字节照旧（零回归）；查看器页面零外连。
+判据：支持 MCP Apps 的客户端调星盘 / 合盘 / 八字 / 紫微 / 奇门 / 六壬 / 六爻，结果 `_meta["horosa/card"]` 带星阙 app 原版画法的盘面 SVG，
+工具在 tools/list 里绑着 `mcp_apps.card_uri()`；不支持的客户端结果逐字节照旧（零回归）；查看器页面零外连。
 负向对照（实跑过）：call_tool 末尾不经 `_with_card` → 「声明了扩展就带卡片」红；`client_wants_cards` 恒真 →
 「没声明扩展就不带」红；符号字母表改一个字 → 与 AstroText.js 比对红。
 """
@@ -31,7 +31,10 @@ APPS = "io.modelcontextprotocol/ui"
 APP_MIME = "text/html;profile=mcp-app"
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not on PATH")
 FIXTURE_KEY = {"horosa_astro_chart": "chart", "horosa_cn_ziwei_birth": "ziwei_birth", "horosa_cn_qimen": "qimen",
-               "horosa_cn_liureng_gods": "liureng_gods"}
+               "horosa_cn_liureng_gods": "liureng_gods", "horosa_cn_bazi_birth": "bazi_birth", "horosa_cn_sixyao": "sixyao",
+               "horosa_astro_relative": "relative"}
+for _line in FIXTURE["sixyao"]["lines"]:
+    _line["change"] = False  # 样例的动爻与变卦对不上，app 不画（见 test_app_charts）；当静卦用
 
 
 class _SourceTreeJs:
@@ -74,10 +77,10 @@ def _call(mcp, name: str, *, apps: bool) -> dict:
     return anyio.run(_run)
 
 
-def test_the_four_chart_tools_bind_the_card_and_nothing_else_does(tmp_path: Path) -> None:
+def test_the_chart_tools_bind_the_card_and_nothing_else_does(tmp_path: Path) -> None:
     tools = anyio.run(_server(tmp_path).list_tools)
-    bound = {tool.name for tool in tools if ((tool.meta or {}).get("ui") or {}).get("resourceUri") == mcp_apps.CARD_URI}
-    assert bound == set(mcp_apps.CARD_TOOLS)
+    bound = {tool.name for tool in tools if ((tool.meta or {}).get("ui") or {}).get("resourceUri") == mcp_apps.card_uri()}
+    assert bound == set(mcp_apps.CARD_TOOLS) == set(FIXTURE_KEY) == set(mcp_apps.CARD_TITLES_EN)
 
 
 def test_the_full_surface_declares_the_extension_and_serves_the_viewer(tmp_path: Path) -> None:
@@ -86,15 +89,19 @@ def test_the_full_surface_declares_the_extension_and_serves_the_viewer(tmp_path:
 
     async def _read():
         listed = await mcp.list_resources()
-        entry = next(r for r in getattr(listed, "resources", listed) if str(r.uri) == mcp_apps.CARD_URI)
-        contents = await mcp.read_resource(mcp_apps.CARD_URI)
-        return entry, list(contents)
+        entries = [r for r in getattr(listed, "resources", listed) if str(r.uri).startswith("ui://")]
+        # v0.57.0 发过的旧地址照样给当前页面：旧对话里的卡片还会来取
+        assert {str(r.uri) for r in entries} == {mcp_apps.card_uri(), mcp_apps.LEGACY_CARD_URI}
+        old = list(await mcp.read_resource(mcp_apps.LEGACY_CARD_URI))
+        contents = list(await mcp.read_resource(mcp_apps.card_uri()))
+        assert old[0].content == contents[0].content == mcp_apps.card_html()
+        return entries, contents
 
-    entry, contents = anyio.run(_read)
-    assert entry.mime_type == APP_MIME
+    entries, contents = anyio.run(_read)
+    assert {entry.mime_type for entry in entries} == {APP_MIME}
     html = contents[0].content if hasattr(contents[0], "content") else contents[0].text
     assert '"A": ["太阳", "日"]' in html and '"units_per_em":' in html  # 星盘符号字母表与字形路径表已内联
-    assert "/*@HOROSA_" not in html
+    assert "/*@CARD_" not in html
 
 
 def test_the_viewer_makes_no_outside_requests() -> None:
@@ -111,10 +118,8 @@ def test_the_viewer_parses_svg_as_html_and_its_hit_boxes_draw_nothing() -> None:
     """紫微 / 六壬盘的 SVG 不带 xmlns：按 XML（image/svg+xml）解析整张变成一串文字，要用 HTML 解析器（浏览器实画查出）。
     符号换成路径后补的透明点击框要写 stroke none：app 的 <svg> 根上设了描边，不写就每个字框一圈（LESSONS v0.57.0-dev）。"""
     html = mcp_apps.card_html()
-    assert '"text/html"' in html and "image/svg+xml" not in html
+    assert '"</body>"' not in html and '+ card.svg, "text/html")' in html
     assert 'hit.setAttribute("stroke", "none")' in html and 'hit.setAttribute("fill", "transparent")' in html
-    # MCP Apps 规范：ui/message 的 content 是单个对象，不是数组
-    assert 'request("ui/message", { role: "user", content: { type: "text", text } })' in html
 
 
 def test_the_glyph_paths_come_from_the_bundled_font_and_cover_the_glyph_table() -> None:
@@ -146,14 +151,40 @@ def test_each_card_is_drawn_with_the_app_renderer_and_fits(name: str) -> None:
     assert card is not None
     assert card["kind"] == mcp_apps.CARD_TOOLS[name][1] and card["svg"].lstrip().startswith("<svg")
     assert 4_000 < card["bytes"] <= mcp_apps.CARD_MAX_SVG_BYTES
-    assert set(card) == {"v", "kind", "tool", "title", "svg", "bytes"}  # _meta 只放盘面，不带用户写的自由文本
+    assert set(card) == {"v", "kind", "tool", "title", "title_en", "svg", "bytes"}  # _meta 只放盘面，不带用户写的自由文本
+
+
+@needs_node
+def test_a_composite_synastry_is_one_wheel() -> None:
+    """合盘的组合盘 / 时空中点盘只有一张盘：曾因为只认双圈轮，这两种方式一直没有卡片（真结果查出，2026-12-21）。"""
+    card = mcp_apps.build_card("horosa_astro_relative", {"ok": True, "data": FIXTURE["chart"]}, _SourceTreeJs())
+    assert card is not None and (card["kind"], card["title"]) == ("natal_wheel", "合盘")
+
+
+@needs_node
+@pytest.mark.parametrize("name", sorted(mcp_apps.CARD_TOOLS))
+def test_what_the_user_wrote_never_reaches_the_card(name: str, monkeypatch) -> None:
+    """姓名、事项、地名不进 `_meta`。合盘的画法会把甲方姓名、地名印在盘角（真结果查出，2026-12-21）；对照：不去掉，合盘这一条要红。"""
+    written = "阿某某某"
+    data = FIXTURE[FIXTURE_KEY[name]]
+    data = {**data, **{key: written for key in ("name", "question", "pos", "place")}}
+    for layer in ("inner", "outer"):
+        if layer in data:
+            data[layer] = {**data[layer], "params": {**data[layer]["params"], "name": written, "pos": written}}
+    if isinstance(data.get("params"), dict):
+        data["params"] = {**data["params"], "name": written, "pos": written}
+    card = mcp_apps.build_card(name, {"ok": True, "data": data}, _SourceTreeJs())
+    assert card is not None and written not in json.dumps(card, ensure_ascii=False)
+    if name == "horosa_astro_relative":
+        monkeypatch.setattr(mcp_apps, "_without_user_text", lambda raw: raw)
+        assert written in mcp_apps.build_card(name, {"ok": True, "data": data}, _SourceTreeJs())["svg"]
 
 
 def test_a_failed_or_foreign_result_gets_no_card() -> None:
     js = _SourceTreeJs()
     assert mcp_apps.build_card("horosa_cn_qimen", {"ok": False, "error": {"code": "x"}}, js) is None
     assert mcp_apps.build_card("horosa_cn_qimen", {"ok": True, "data": {}}, js) is None
-    assert mcp_apps.build_card("horosa_cn_bazi_birth", {"ok": True, "data": FIXTURE["bazi_birth"]}, js) is None
+    assert mcp_apps.build_card("horosa_cn_taiyi", {"ok": True, "data": FIXTURE["taiyi"]}, js) is None
 
 
 @needs_node
@@ -214,7 +245,8 @@ _TEXT_FUNCTIONS = ("textBlock", "snapshotText", "resultText", "sectionHead", "sp
 def _viewer_text_functions() -> str:
     """从查看器页面里原样取出「正文来源 + 分段」那几个函数（测的是发出去的代码，不是抄一份）。"""
     html = mcp_apps.card_html()
-    chunks = []
+    chunks = [line for line in html.splitlines() if line.startswith(("  const isRow = ", "  const isRule = "))]
+    assert len(chunks) == 2
     for name in _TEXT_FUNCTIONS:
         start = html.index(f"  function {name}(")
         end = html.index("\n  }\n", start) + len("\n  }\n")
