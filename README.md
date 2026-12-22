@@ -19,7 +19,7 @@
 
 <a href="https://github.com/Horace-Maxwell/horosa-skill/releases/latest"><img src="https://img.shields.io/github/v/release/Horace-Maxwell/horosa-skill?display_name=tag&style=flat-square&color=a87c38&label=release" alt="Release" /></a>
 <img src="https://img.shields.io/badge/技法-120-1c1917?style=flat-square" alt="120 tools" />
-<img src="https://img.shields.io/badge/测试-8768_passed-3e7c6f?style=flat-square" alt="8768 passed" />
+<img src="https://img.shields.io/badge/测试-8796_passed-3e7c6f?style=flat-square" alt="8796 passed" />
 <img src="https://img.shields.io/badge/runtime-offline_first-3e7c6f?style=flat-square" alt="offline" />
 <img src="https://img.shields.io/badge/macOS_·_Windows-1c1917?style=flat-square" alt="macOS and Windows" />
 <a href="https://registry.modelcontextprotocol.io/v0/servers?search=horosa"><img src="https://img.shields.io/badge/MCP_Registry-listed-1c1917?style=flat-square" alt="MCP Registry" /></a>
@@ -302,7 +302,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 
 ### 交互盘面卡片与现成提示词
 
-- **交互盘面卡片**：客户端支持 MCP Apps（`io.modelcontextprotocol/ui`）时，星盘（`horosa_astro_chart`）、紫微（`horosa_cn_ziwei_birth`）、奇门（`horosa_cn_qimen`）、六壬（`horosa_cn_liureng_gods`）的结果旁会多一张可点的盘：用星阙 app 原版画法画好的盘面，可缩放、拖动、全屏，点盘上的字（星体符号、星名、宫位、门星神）会列出结果正文里提到它的行，也可以请 AI 解读这一处。卡片零外连（不加载任何外部字体、脚本、图片）；只放盘面，不放地名、问题原文。不支持 MCP Apps 的客户端什么都不变；`HOROSA_MCP_APPS=0` 整个关掉。
+- **交互盘面卡片**：客户端支持 MCP Apps（`io.modelcontextprotocol/ui`）时，星盘（`horosa_astro_chart`）、合盘（`horosa_astro_relative`）、八字（`horosa_cn_bazi_birth`）、紫微（`horosa_cn_ziwei_birth`）、奇门（`horosa_cn_qimen`）、六壬（`horosa_cn_liureng_gods`）、六爻（`horosa_cn_sixyao`）的结果旁会多一张可点的盘，用星阙 app 原版画法画好。点盘上的字（星体符号、星名、宫位、干支、门星神）看它的含义和正文里提到它的行，紫微还会标出三方四正；可以查字、按段读全文、请 AI 解读一处或整张盘、复制、存成图片、缩放拖动、全屏，界面中英可切。卡片零外连（不加载任何外部字体、脚本、图片）；只放盘面（含起盘时间与经纬度），不放姓名、地名、问题原文。不支持 MCP Apps 的客户端什么都不变；`HOROSA_MCP_APPS=0` 整个关掉。
 - **现成提示词**（MCP prompts，Claude Code 里是 `/mcp__horosa__…` 斜杠命令）：本命总论 `natal_overview`、流年 `annual_fortune`、今日 / 本周 / 本月 `period_digest`、合盘 `synastry`、一事一卦 `single_question`，以及快速起盘 `quick_cast`、导出报告 `export_report`。前五个都要求回答开头写明所用口径（取自结果里的技法依据卡与 `settings_used`，不凭记忆写），末尾附技法依据卡要点。
 
 ### 平台
@@ -675,7 +675,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 | 检查项 | 结果 |
 | --- | --- |
 | 可调用工具 | 120 / 120 `ok=true` |
-| 工程测试 | **8768 / 8768 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
+| 工程测试 | **8796 / 8796 pass**（离线 CI 形状：契约 + 导出 fixture + node JS golden；另 499 项 live 集成测试需本地 runtime，服务未起时自动 skip） |
 | 未确认参数时强制追问 | 109 个技法工具触发 `must_ask_user=true` |
 | 免闸直读 | 11 个注册表 / 知识 / 解析类工具（含查历）不经澄清闸 |
 | 星阙式导出结构 | 每个业务技法均带 `export_snapshot`（已建模 117 个导出 technique；契约 v18 镜像桌面端 aiExport v68） |
@@ -691,7 +691,7 @@ uv run horosa-skill memory show <run_id>         # 精确回看某次完整调�
 ```bash
 cd horosa-skill && uv sync && uv run horosa-skill install
 uv run horosa-skill doctor                              # 期望 issues: []
-uv run pytest -q                                        # 8768 passed（live 集成测试在服务未起时 skip）
+uv run pytest -q                                        # 8796 passed（live 集成测试在服务未起时 skip）
 uv run python scripts/run_full_self_check.py --rounds 1 # 全工具调用 / 导出 / 落库 / 检索 / dispatch 汇总
 ```
 

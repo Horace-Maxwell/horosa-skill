@@ -519,13 +519,6 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 后端请求值、口径行、`[古典格局]` 请求体的唯一来源；数值类用 `Vocabulary(numeric=True)`（按数比，绝不落进别名表）；容许度类收量程内任意数；
 上游靠页面下拉框兜住的值域，headless 入口一律自己兜（`tests/test_western_vocab.py` 的性质测试：变体写法要么读成规范值且整份入参相同，要么拒）。
 
-🔴 **交互盘面卡片（MCP Apps，v0.57.0-dev，`surfaces/mcp_apps.py`）。** 只对 initialize 里声明了 `io.modelcontextprotocol/ui`（且列出 `text/html;profile=mcp-app`）的客户端画；
-盘面 SVG 放结果 `_meta["horosa/card"]`（只放盘面，不放地名 / 问题原文），按整形前的完整结果画，画不出就不出、正文不动；精简面不声明扩展；`HOROSA_MCP_APPS=0` 全关。
-每绑一个工具 tools/list 多约 50 B（全量面离 256 KiB 硬顶只剩几百字节）。查看器 `data/mcp_apps/chart-card.html` 守三条：用 HTML 解析器解析 SVG
-（紫微 / 六壬盘不带 xmlns，按 XML 解析整张变成文字）；不内联任何字体（规范缺省 CSP `default-src 'none'`、无 `font-src`），星体符号画成
-`ywastro_paths.json` 的字形路径（字体换了重跑 `uv run --with fonttools python scripts/gen_mcp_app_glyph_paths.py`）；宿主消息形状照 ext-apps 规范原文
-（`ui/message` 的 content 是单个对象）；繁体输出时盘面与查看器名表随 `output_script` 转写（`card_html(script)` / `build_card(…, script)`）。带 UI 的改动要在浏览器里真画一遍（面板加载不了 iframe：直接开页面、`window.postMessage` 喂 tool-result）。
-
 ### 4.4.1 启动与出盘速度（v0.57.1-dev）
 
 🔴 **工具注册与字段表（v0.57.1-dev）。** 各工具的入参字段说明随包预生成（`data/mcp_fields.json`），`surfaces/mcp_register.py` 直接拿它登记，启动时不再逐个工具建一遍
@@ -535,6 +528,22 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 🔴 **互不依赖的步骤一起跑（v0.57.1-dev，`service/_context.py` 的 `in_parallel` / `attach_together`）。** 每次 JS 引擎调用是一个新的 node 进程，几段富化排队等就是几倍的时间。
 只读同一张盘、各加各的键的步骤交给它：键与 `warnings` 仍按步骤次序，失败抛次序在前的那个，与逐个跑逐字相同。步骤要读前一步加的键就不能放进去。
 **不要改成常驻复用一个 node 进程**：vendored 引擎有页面级状态（localStorage 垫片、globalThis 缓存），上一次调用会悄悄改变下一次的结果。
+
+### 4.4.2 交互盘面卡片（v0.57.0）
+
+🔴 **交互盘面卡片（MCP Apps，v0.57.0-dev，`surfaces/mcp_apps.py`）。** 只对 initialize 里声明了 `io.modelcontextprotocol/ui`（且列出 `text/html;profile=mcp-app`）的客户端画；
+盘面 SVG 放结果 `_meta["horosa/card"]`（只放盘面，不放地名 / 问题原文），按整形前的完整结果画，画不出就不出、正文不动；精简面不声明扩展；`HOROSA_MCP_APPS=0` 全关。
+每绑一个工具 tools/list 多约 62 B（现绑 7 个，全量面离 256 KiB 硬顶只剩约 200 字节：再绑先腾地方，不抬上限）。查看器 `data/mcp_apps/chart-card.html` 守三条：用 HTML 解析器解析 SVG
+（紫微 / 六壬盘不带 xmlns，按 XML 解析整张变成文字）；不内联任何字体（规范缺省 CSP `default-src 'none'`、无 `font-src`），星体符号画成
+`ywastro_paths.json` 的字形路径（字体换了重跑 `uv run --with fonttools python scripts/gen_mcp_app_glyph_paths.py`）；宿主消息形状以官方库的校验为准
+（`ui/message` 的 content 先发数组；规范正文示例是单个对象，只在对方回 -32600 / -32602 / -32603 时才换，别的错误不重发）；繁体输出时盘面与查看器名表随 `output_script` 转写（`card_html(script)` / `build_card(…, script)`）。
+**两种宿主都要能用（v0.57.1-dev）**：握手（`ui/initialize` → `ui/notifications/initialized`）无条件走，`window.openai`（ChatGPT）只是多一个数据来源；ChatGPT 把整个结果
+裹在 `toolResponseMetadata` 里，卡片用 `findCard` 找；不带卡片的结果不许清掉画好的盘。页面地址一律用 `mcp_apps.card_uri()`（带页面内容哈希，宿主拿地址当缓存键），
+别写死；`ui://horosa/card` 是 v0.57.0 的旧地址，只为旧对话保留。改页面后跑 `tests/test_mcp_app_card_host.py`，再在浏览器里真画一遍（官方 `@modelcontextprotocol/ext-apps`
+的 AppBridge 加 `srcdoc` iframe，标准与 ChatGPT 两种给法）；上线后还要在真 ChatGPT 里点一次。
+**改功能（v0.57.1-dev）**：页面只查看、不推算（三方四正只看宫位在盘上的位置）；每个功能在 `tests/mcp_app_card_page.mjs` 有一条用例和一处改坏的对照，加功能就加这两样。
+能点的字必须有释义或正文提到，点了空白算错。释义表 `data/mcp_apps/notes.json` 由 `scripts/gen_mcp_app_notes.py` 生成（换上游 pin 要重生成），英文只用上游整句，不逐词拼。
+`_meta` 里不许有用户写的字：姓名、地名先由 `_without_user_text` 去掉；新绑一种盘，`test_what_the_user_wrote_never_reaches_the_card` 会拿假名字去试。
 
 ### 4.5 输出文字：简体（缺省）/ 繁体（v0.42.0，`src/horosa_skill/textscript/`）——**以后加东西必须同步**
 

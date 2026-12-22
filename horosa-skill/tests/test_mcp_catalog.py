@@ -9,6 +9,7 @@ import pytest
 from horosa_skill.config import Settings
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.service import HorosaSkillService
+from horosa_skill.surfaces import mcp_apps
 from horosa_skill.surfaces import mcp_server as M
 
 
@@ -34,7 +35,7 @@ def test_both_surfaces_register_the_resources(tmp_path: Path, compact: bool) -> 
         return sorted(str(resource.uri) for resource in getattr(listed, "resources", listed))
 
     # 全量面另有交互盘面卡片的查看器（MCP Apps，surfaces/mcp_apps.py）；精简面没有绑卡片的技法工具，不声明。
-    card = [] if compact else ["ui://horosa/card"]
+    card = [] if compact else [mcp_apps.LEGACY_CARD_URI, mcp_apps.card_uri()]
     assert anyio.run(_uris) == ["horosa://catalog/export-registry", "horosa://catalog/techniques", "horosa://runtime/status", *card]
 
 

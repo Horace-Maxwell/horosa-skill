@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -66,7 +67,8 @@ def tool_shape(tool: dict[str, Any]) -> dict[str, Any]:
     props = schema.pop("properties", None) or {}
     extra = {key: value for key, value in tool.items() if key not in {"name", "description", "inputSchema"}}
     return {
-        "tool": _json(extra),  # title / annotations / _meta……描述以外的每一个顶层键（一行一个工具，diff 好读）
+        # 卡片地址尾上的页面哈希随页面内容变，不算接口变化；地址本身没了或换了名字照样红。
+        "tool": re.sub(r"(ui://horosa/card)-[0-9a-f]{8}(?=\")", r"\1", _json(extra)),  # title / annotations / _meta……描述以外的每一个顶层键（一行一个工具，diff 好读）
         "schema": _json(schema),  # type / required / additionalProperties……properties 以外的每一个键
         "properties": {name: property_shape(prop if isinstance(prop, dict) else {}) for name, prop in props.items()},
     }

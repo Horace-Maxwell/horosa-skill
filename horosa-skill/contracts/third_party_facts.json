@@ -737,12 +737,23 @@
     {
       "id": "mcp-apps.extension",
       "subject": "mcp-python-sdk",
-      "fact": "MCP Apps (`io.modelcontextprotocol/ui`, stable spec 2026-01-26): a tool declares `_meta.ui.resourceUri` → a `ui://` resource served as `text/html;profile=mcp-app`; clients advertise `capabilities.extensions[\"io.modelcontextprotocol/ui\"].mimeTypes`. View↔host JSON-RPC over postMessage: view sends `ui/initialize` (result: protocolVersion / hostCapabilities / hostInfo / hostContext) then `ui/notifications/initialized`; host sends `ui/notifications/tool-result` with the whole CallToolResult (incl. `_meta`, not meant for the model), `ui/notifications/host-context-changed` (theme light|dark, displayMode inline|fullscreen|pip, availableDisplayModes), `ui/resource-teardown`; view sends `ui/notifications/size-changed` {width,height}, `ui/request-display-mode` {mode}, `ui/message` {role:'user', content:{type:'text',text}} (single object). Without `_meta.ui.csp` the host MUST apply `default-src 'none'`; script/style 'self' 'unsafe-inline'; img/media 'self' data:; connect-src 'none' — no font-src, so data-URI fonts are blocked. mcp 2.3.0 ships `mcp.server.apps.Apps` + `client_supports_apps`.",
+      "fact": "MCP Apps (`io.modelcontextprotocol/ui`, stable spec 2026-01-26): a tool declares `_meta.ui.resourceUri` → a `ui://` resource served as `text/html;profile=mcp-app`; clients advertise `capabilities.extensions[\"io.modelcontextprotocol/ui\"].mimeTypes`. View↔host JSON-RPC over postMessage: view sends `ui/initialize` (result: protocolVersion / hostCapabilities / hostInfo / hostContext) then `ui/notifications/initialized`; host sends `ui/notifications/tool-result` with the whole CallToolResult (incl. `_meta`, not meant for the model), `ui/notifications/host-context-changed` (theme light|dark, displayMode inline|fullscreen|pip, availableDisplayModes), `ui/resource-teardown`; view sends `ui/notifications/size-changed` {width,height}, `ui/request-display-mode` {mode}, `ui/message` {role:'user', content:[{type:'text',text}]} — the prose example shows a single object, but the official library's schema (`McpUiMessageRequestSchema`, @modelcontextprotocol/ext-apps 2.2.0) accepts only an array. Optional, each announced in hostCapabilities: `ui/download-file` {contents:[EmbeddedResource]} (downloadFile), `ui/update-model-context` {content:[…]} (updateModelContext), `ui/set-view-state` {state} (viewState {maxBytes, readOnly?}; saved state returns as hostContext.viewState). Without `_meta.ui.csp` the host MUST apply `default-src 'none'`; script/style 'self' 'unsafe-inline'; img/media 'self' data:; connect-src 'none' — no font-src, so data-URI fonts are blocked. mcp 2.3.0 ships `mcp.server.apps.Apps` + `client_supports_apps`.",
       "source_url": "https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx",
-      "verified_on": "2026-12-18",
+      "verified_on": "2026-12-21",
       "affects": [
         "horosa-skill/src/horosa_skill/surfaces/mcp_apps.py",
         "horosa-skill/src/horosa_skill/data/mcp_apps/chart-card.html"
+      ]
+    },
+    {
+      "id": "mcp-apps.chatgpt-host",
+      "subject": "remote-connectors",
+      "fact": "ChatGPT as an MCP Apps host: it also injects `window.openai`, but that does not replace the handshake — a view that never sends `ui/notifications/initialized` is timed out after 5 seconds (message seen in ChatGPT web on 2026-12-22 UTC). `window.openai.toolResponseMetadata` holds `status`, `call_tool_result` and `mcp_tool_result`, i.e. the full MCP result envelope including hidden `_meta`, not the bare `_meta`; it may arrive after load (`openai:set_globals`). Treat the resource URI as a cache key: publish a new URI when the page changes. The ext-apps types name the `ui/initialize` field `appInfo` (the prose example says `clientInfo`).",
+      "source_url": "https://developers.openai.com/apps-sdk/reference",
+      "verified_on": "2026-12-21",
+      "affects": [
+        "horosa-skill/src/horosa_skill/data/mcp_apps/chart-card.html",
+        "horosa-skill/src/horosa_skill/surfaces/mcp_apps.py"
       ]
     },
     {
