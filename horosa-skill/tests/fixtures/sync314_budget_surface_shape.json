@@ -395,7 +395,7 @@
    }
   },
   "horosa_cn_sixyao": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起六爻 / 易卦\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起六爻 / 易卦\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",
@@ -2606,7 +2606,7 @@
    }
   },
   "horosa_astro_relative": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"计算合盘 / 关系盘\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"计算合盘 / 关系盘\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",
@@ -2751,7 +2751,7 @@
    }
   },
   "horosa_cn_bazi_birth": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成八字命盘\"}",
+   "tool": "{\"_meta\":{\"ui\":{\"resourceUri\":\"ui://horosa/card\"}},\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"生成八字命盘\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",

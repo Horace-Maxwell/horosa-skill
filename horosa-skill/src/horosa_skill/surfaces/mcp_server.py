@@ -303,9 +303,9 @@ async def _gated_run(
         return refuse(_mcp_internal_error_payload(exc))
 
 
-def _with_card_meta(meta: dict[str, Any] | None, mcp_name: str) -> dict[str, Any] | None:
-    """绑了交互盘面卡片的技法工具：`_meta.ui.resourceUri` 指向 ui://horosa/card（surfaces/mcp_apps.py）；别的工具原样。"""
-    ui = mcp_apps.tool_ui_meta(mcp_name)
+def _with_card_meta(meta: dict[str, Any] | None, mcp_name: str, script: str) -> dict[str, Any] | None:
+    """绑了交互盘面卡片的技法工具：`_meta.ui.resourceUri` 指向查看器页面（mcp_apps.card_uri）；别的工具原样。"""
+    ui = mcp_apps.tool_ui_meta(mcp_name, script)
     return {**(meta or {}), **ui} if ui else meta
 
 
@@ -766,7 +766,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
             _tool.__doc__ = build_tool_docstring(tool_name)
             mcp_name = TOOL_DEFINITIONS[tool_name].mcp_name
             register_tool(mcp, _tool, model, return_type=_return_type(ToolEnvelope), name=mcp_name, title=_tool_title(tool_name), annotations=_tool_annotations(tool_name),
-                          meta=_with_card_meta(_tool_meta(mcp_name), mcp_name))
+                          meta=_with_card_meta(_tool_meta(mcp_name), mcp_name, mcp.output_script))
 
         _factory(definition.name, input_model)
 
