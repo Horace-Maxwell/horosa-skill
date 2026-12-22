@@ -309,7 +309,7 @@ def _gua_code_lines(gua_code: Any, changed_code: Any) -> list[dict[str, Any]]:
     return [{"value": int(code[i]), "change": moving[i], "god": None, "name": None} for i in range(6)]
 
 
-# 六爻手动起卦（v0.50.0）：给了却用不了的输入一律报错，绝不悄悄改成以时起卦。
+# 六爻手动起卦：给了却用不了的输入一律报错，绝不悄悄改成以时起卦。
 # 铜钱值：6 老阴（动）、7 少阳、8 少阴、9 老阳（动）——《卜筮正宗》以来的通行记法；0 / 1 是本仓旧接口（1 阳 0 阴，动爻看 change）。
 _COIN_VALUES = {6: (0, True, "老阴（动）"), 7: (1, False, "少阳"), 8: (0, False, "少阴"), 9: (1, True, "老阳（动）")}
 _SIXYAO_EXPECTED = (
@@ -815,7 +815,7 @@ def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any
         f"时区：{payload.get('zone', '—')}",
         f"经纬度：{payload.get('lon', '—')} {payload.get('lat', '—')}",
     ]
-    # 审计 O-14：以前印「birth： / yearJieqi： / jiedelta：」原始键。
+    # 以前印「birth： / yearJieqi： / jiedelta：」原始键。
     for key, label in (("birth", "真太阳时"), ("nongli", "农历"), ("year", "农历年干支"), ("yearJieqi", "年柱（立春界）"),
                        ("monthGanZi", "月柱"), ("dayGanZi", "日柱"), ("time", "时柱"), ("jiedelta", "节气"), ("chef", "人元司令")):
         if key == "year":

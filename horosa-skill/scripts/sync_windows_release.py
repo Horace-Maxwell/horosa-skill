@@ -48,7 +48,7 @@ REPO_ROOT = SKILL_ROOT.parent                              # repo root
 SCRIPTS = SKILL_ROOT / "scripts"
 DIST = SKILL_ROOT / "dist" / "runtime"
 CONTRACT_PATH = SKILL_ROOT / "contracts" / "release_platforms.json"
-WHEEL_SINCE = "0.38.0"  # the pure-Python wheel became a required asset with the zero-install path (B3)
+WHEEL_SINCE = "0.38.0"  # the pure-Python wheel became a required asset with the zero-install path
 
 
 def _vtuple(version: str) -> tuple[int, ...]:
@@ -112,10 +112,6 @@ def release_asset_details(tag: str) -> dict[str, dict]:
             "size": asset.get("size") if isinstance(asset.get("size"), int) else None,
         }
     return details
-
-
-def release_assets(tag: str) -> list[str]:
-    return list(release_asset_details(tag))
 
 
 def fetch_sums(tag: str) -> str | None:
@@ -346,7 +342,7 @@ def build_and_verify(a: dict) -> tuple[Path, Path]:
         run(["gh", "release", "download", a["tag"], "--repo", REPO, "--pattern", core["asset"], "--dir", str(DIST), "--clobber"])
         core_args = ["--core-js-archive", f"dist/runtime/{core['asset']}"]
 
-    base = f"https://github.com/{REPO}/releases/download/{a['tag']}"  # tag-pinned (v0.38.0 A3)
+    base = f"https://github.com/{REPO}/releases/download/{a['tag']}"  # tag-pinned
     print("\n[manifest] regenerating dual-platform runtime-manifest.json…")
     run(["uv", "run", "python", "scripts/generate_release_manifest.py",
          "--version", version, "--url-base", base,
@@ -362,7 +358,7 @@ def build_and_verify(a: dict) -> tuple[Path, Path]:
     for name in archive_names:
         digest = hashlib.sha256((DIST / name).read_bytes()).hexdigest()
         lines.append(f"{digest}  {name}")
-    # v0.38.1 R15：流水线的 SHA256SUMS 还列着 .mcpb / .whl；这里只重算两个归档，其余行原样保留，
+    # 流水线的 SHA256SUMS 还列着 .mcpb / .whl；这里只重算两个归档，其余行原样保留，
     # 否则 release-completeness 的 `sha256sum -c` 会少掉两件资产的校验。
     previous = ""
     try:
@@ -437,7 +433,7 @@ def main(argv: list[str]) -> int:
 
     if not args.upload:
         print("\n[stop] safe mode: not uploading. Re-run with --upload to publish to the release:")
-        print(f"       python horosa-skill/scripts/sync_windows_release.py --upload")
+        print("       python horosa-skill/scripts/sync_windows_release.py --upload")
         return 0
 
     print("\n[upload] uploading win zip + dual manifest + SHA256SUMS to the release (--clobber)…")

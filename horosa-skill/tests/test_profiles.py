@@ -141,7 +141,7 @@ def MOM_FIELDS() -> dict:
         ({"date": "1962-02-30"}, "date"),
         ({"date": "0000-01-01"}, "date"),  # 没有公元 0 年
         ({"date": "1582-10-10"}, "date"),  # 改历缺口
-        ({"date": "1962年13月5日"}, "date"),  # v0.50.0：1962年3月5日 读得懂（同技法），不存在的月份才拒
+        ({"date": "1962年13月5日"}, "date"),  # 1962年3月5日 读得懂（同技法），不存在的月份才拒
         ({"time": "25:00"}, "time"),
         ({"lat": "95n00"}, "lat"),
         ({"lat": "121e28"}, "lat"),  # 半球字母与轴不符
@@ -160,7 +160,7 @@ def test_bad_birth_fields_are_refused_at_save_time(tmp_path: Path, patch: dict, 
     assert store.all() == [], "校验失败什么都不存"
 
 
-@pytest.mark.parametrize("zone", ["Mars/Base", "+16:00", "CST", "480"])  # v0.50.0：东八区读得懂；一词多义的缩写、分钟数拒
+@pytest.mark.parametrize("zone", ["Mars/Base", "+16:00", "CST", "480"])  # 东八区读得懂；一词多义的缩写、分钟数拒
 def test_unrecognized_zones_use_the_existing_zone_error(tmp_path: Path, zone: str) -> None:
     error = _code(lambda: _save(_store(tmp_path), "x", {**MOM_FIELDS(), "zone": zone}))
     assert error.code == "tool.invalid_zone" and error.details["zone"] == zone
@@ -326,7 +326,7 @@ def test_unknown_and_ambiguous_profiles_refuse_and_list_the_known_names(tmp_path
 
 
 def _asked(result: dict) -> list[str]:
-    details = result["details"]   # MCP 缺省视图只留 agent_recovery 里那一份（审计 S-04）
+    details = result["details"]   # MCP 缺省视图只留 agent_recovery 里那一份
     return [item["field"] for item in details.get("ask_if_missing") or details["agent_recovery"]["ask_if_missing"]]
 
 
@@ -511,7 +511,7 @@ def test_dispatch_decision_layer_never_receives_profile_data(tmp_path: Path) -> 
     _save(service.profiles, "无性别", {key: value for key, value in MOM_FIELDS().items() if key != "gender"})
     # 两句原话都带性别词（「老婆」），S2 本来都会问；存了性别的那位不该问。
     service.dispatch({"query": "帮我老婆王秀英排紫微，湖南衡阳人", "birth": {"profile": "王秀英"}, "save_result": False, **CONFIRM})
-    # v0.50.0：影子模式不填性别、档案也没存 → 紫微拒绝并请问用户（tool.missing_gender）；决策层那一问照常发生。
+    # 影子模式不填性别、档案也没存 → 紫微拒绝并请问用户（tool.missing_gender）；决策层那一问照常发生。
     with pytest.raises(ToolValidationError) as caught:
         service.dispatch({"query": "帮我老婆排紫微", "birth": {"profile": "无性别"}, "save_result": False, **CONFIRM})
     assert caught.value.code == "tool.missing_gender"
@@ -702,7 +702,7 @@ def test_runs_with_a_profile_are_findable_by_the_profile_name(tmp_path: Path) ->
     assert [item["run_id"] for item in found["results"]] == [run.memory_ref.run_id]
 
 
-# ── v0.50.0：繁简同名、改名、导出 / 导入、写坏字段的说法（PR-1）────────────────────────────────
+# ── 繁简同名、改名、导出 / 导入、写坏字段的说法（PR-1）────────────────────────────────
 
 
 def test_traditional_and_simplified_names_are_one_profile(tmp_path: Path) -> None:

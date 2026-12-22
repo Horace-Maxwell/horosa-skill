@@ -378,7 +378,7 @@ def build() -> Path:
     return archive_path
 
 
-# --- seed + derive mode (v0.38.0 A2) ---------------------------------------------------------------
+# --- seed + derive mode ---------------------------------------------------------------
 # `--seed <darwin-arm64 tar.gz>`: no vendor/runtime-source, no npm, no Windows box. The platform-independent
 # tree comes from the live-tested seed; only the JDK / Node / embedded CPython / native wheels are fetched
 # for win32-x64 (pinned in contracts/runtime_toolchain.json) or built from sdist on the target runner

@@ -173,7 +173,7 @@ def test_windows_launchers_with_a_bom_pass(tmp_path: Path) -> None:
     verify_runtime_release._assert_windows_launchers_are_bom_encoded(archive)  # must not raise
 
 
-# --- v0.38.0 A3: manifest `size` and an exact platform set ---------------------------------------
+# --- manifest `size` and an exact platform set ---------------------------------------
 
 
 def _release_manifest(tmp_path: Path, platforms: dict) -> Path:

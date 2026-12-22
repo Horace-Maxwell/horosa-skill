@@ -172,7 +172,7 @@ class TraceRecorder:
                     result[one_key] = "<redacted>"
                     continue
                 if one_key == "summary" and not self.settings.trace_capture_payloads and one_value:
-                    # 技法结果的 summary 带着盘面要点（「日期：1990-05-17 14:30」「种子:张三丰|…」），以前原文落 trace（审计 O-06）：
+                    # 技法结果的 summary 带着盘面要点（「日期：1990-05-17 14:30」「种子:张三丰|…」），以前原文落 trace：
                     # 载荷与正文都脱敏了，它是漏网的那份。只记行数。
                     count = len(one_value) if isinstance(one_value, list) else 1
                     result[one_key] = f"<redacted: {count} line(s)>"
@@ -187,7 +187,7 @@ class TraceRecorder:
         return value
 
 
-# ---- 外发（审计 PF-06）-----------------------------------------------------------------------------------------
+# ---- 外发-----------------------------------------------------------------------------------------
 # 只有这些键离开本机；其余（载荷、summary、错误原文、路径）只进本地 .jsonl。
 OUTBOUND_KEYS: tuple[str, ...] = ("trace_id", "group_id", "workflow_name", "tool", "tool_name", "ok", "error_code",
                                   "duration_ms", "started_at", "finished_at")

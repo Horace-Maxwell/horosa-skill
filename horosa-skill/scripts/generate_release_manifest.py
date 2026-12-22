@@ -110,7 +110,7 @@ def main() -> None:
             parser.error(f"{archive.name}: give its --*-url or --url-base")
         # `size` (bytes) feeds the installer's disk precheck (manager._require_install_disk_space reads it;
         # without it the check falls back to a flat 3 GiB) and lets release-completeness compare with
-        # Content-Length (v0.38.0 A3).
+        # Content-Length.
         result: dict[str, object] = {"url": url, "sha256": sha256_file(archive), "archive_type": _classify_archive_type(archive),
                                      "size": archive.stat().st_size}
         # `min_os` lets install refuse an old host before the download (manager._assert_min_os reads it).

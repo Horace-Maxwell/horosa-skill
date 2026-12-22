@@ -44,9 +44,9 @@ for _stream in (sys.stdout, sys.stderr):
 # pytest: the live suite is ~4–5× slower on the hosted Windows runners than on macOS (v0.38.1 release matrix: darwin 226 s vs
 # windows-latest 970 s / windows-11-arm 1022 s for 1210 tests; 2026-09-28 schedule run: darwin 583 s for 1771 tests while BOTH
 # Windows lanes hit the flat 1500 s budget). Budget by host: the number is a ceiling for a healthy run, not a target.
-# v0.48.0: windows-latest used 2504 / 2700 s (93%, the new near-budget annotation lit on its first run); v0.49.0 adds ~8% to the
+# windows-latest used 2504 / 2700 s (93%, the new near-budget annotation lit on its first run); v0.49.0 adds ~8% to the
 # suite (report figures) → nt 3600 s. The emulated lane's total stays 5400 s (extra 2700 → 1800), so the job timeout is unchanged.
-# v0.51.0: the v3.14.0 sync added ~1000 live tests (value goldens per transform / table / time-lord method) and the draft matrix
+# the v3.14.0 sync added ~1000 live tests (value goldens per transform / table / time-lord method) and the draft matrix
 # was killed on all three lanes (darwin at 74% of 1500 s, windows-latest 80% of 3600, windows-11-arm 78% of 5400). Local per-test
 # timings × each lane's measured slowdown (1.8× / 3.7× / 6.2× this Mac) project 2350 / 4840 / 8130 s after trimming the polar
 # sweep → posix 3000, nt 6000, emulated extra 4200 (each lane ~80% of its ceiling; job timeout 200 min).
@@ -59,7 +59,7 @@ PYTEST_BUDGET_SECONDS = {"nt": 6000, "posix": 3000, "linux": 4500}
 # 3496 s of 3600 (96–97%, unnoticed) and v0.48.0's draft (+176 tests) was killed at 86% with zero failures → +2700 s (5400).
 # Only that lane gets the extra; the job timeout (runtime-matrix.yml) must still cover it plus ≥15 min of install / start /
 # client steps (~9–14 min measured).
-EMULATED_PYTEST_EXTRA_SECONDS = 4200  # nt 6000 + 4200 = 10200 s (v0.51.0); job timeout 200 min = 170 + 30 for the other steps
+EMULATED_PYTEST_EXTRA_SECONDS = 4200  # nt 6000 + 4200 = 10200 s; job timeout 200 min = 170 + 30 for the other steps
 # A lane whose pytest used more than this share of its budget prints a GitHub `::warning::` annotation (it lands in the run's
 # ANNOTATIONS, which `gh run watch` prints at the end of every release run) and records it in lane-report.json — v0.47.x sat at
 # 96–97% for two releases because nobody opened the lane reports to look.
@@ -99,7 +99,7 @@ ENGINE_CASES: dict[str, dict[str, Any]] = {
     # Java backend + core-js enrichment (八字)
     "bazi_birth": {"date": "1990-07-15", "time": "14:30:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": 1},
 }
-# v0.38.1 R17：九个客户端全部走一遍 setup（配置 → 回读 → 真起一次 stdio）；v0.41.0 扩到 25 家，顺序 = cli._CLIENT_NAMES
+# 九个客户端全部走一遍 setup（配置 → 回读 → 真起一次 stdio）；v0.41.0 扩到 25 家，顺序 = cli._CLIENT_NAMES
 # （tests/test_client_lockstep.py 锁步）。lane 不 import 包（它测的是装出来的 CLI），所以这里是一份显式副本。
 CLIENTS = (
     "claude-code", "claude-desktop", "cursor", "vscode", "codex", "gemini", "windsurf", "cline", "zed",
@@ -428,7 +428,7 @@ class Lane:
 
     def start(self) -> bool:
         started = time.perf_counter()
-        # v0.38.1 R11：出厂预算 —— 不带 HOROSA_RUNTIME_START_TIMEOUT_SECONDS 覆盖。CLI 必须要么 ready、要么返回
+        # 出厂预算 —— 不带 HOROSA_RUNTIME_START_TIMEOUT_SECONDS 覆盖。CLI 必须要么 ready、要么返回
         # `starting`（启动器活着、预算用完），绝不能 start_timeout；`starting` 之后 doctor 轮询必须在限期内变 ready。
         factory_env = self.env()
         factory_env.pop("HOROSA_RUNTIME_START_TIMEOUT_SECONDS", None)
@@ -486,7 +486,7 @@ class Lane:
         configs.mkdir(exist_ok=True)
         for client in CLIENTS:
             config = configs / CLIENT_CONFIG_NAMES.get(client, f"{client}.json")
-            # v0.41.0：setup 第 4 步会装 skill。lane 的环境继承真 HOME（uv 缓存要用），所以 skill 必须指进 lane 工作目录——
+            # setup 第 4 步会装 skill。lane 的环境继承真 HOME（uv 缓存要用），所以 skill 必须指进 lane 工作目录——
             # 否则维护机上本地跑一次 lane 就把 horosa-agent 写进维护者自己的 ~/.agents/skills、~/.claude/skills。
             skill_dir = self.work / "skills" / client
             started = time.perf_counter()

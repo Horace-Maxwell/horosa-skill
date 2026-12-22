@@ -271,7 +271,8 @@ def test_install_refuses_a_silent_downgrade_and_pins_the_manifest_to_the_package
     from horosa_skill import __version__
     from horosa_skill.config import Settings
     from horosa_skill.errors import RuntimeInstallError
-    from horosa_skill.runtime.manager import HorosaRuntimeManager, _platform_key
+    from horosa_skill.runtime.hostinfo import _platform_key
+    from horosa_skill.runtime.manager import HorosaRuntimeManager
 
     settings = Settings(server_root="http://127.0.0.1:9", chart_server_root="http://127.0.0.1:9", data_dir=tmp_path / "d",
                         db_path=tmp_path / "m.db", output_dir=tmp_path / "runs", runtime_root=tmp_path / "rt")

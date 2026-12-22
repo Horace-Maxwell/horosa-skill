@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from horosa_skill.runtime.manager import data_privacy_report
+from horosa_skill.runtime.hostinfo import data_privacy_report
 
 pytestmark = pytest.mark.skipif(os.name == "nt", reason="[platform] Windows 走 ACL，不查")
 

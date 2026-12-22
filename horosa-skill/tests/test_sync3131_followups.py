@@ -109,7 +109,7 @@ def test_celestial_list_rows_carry_date_and_original_snippet() -> None:
     rows = text.split("[条目列表]\n", 1)[1].split("\n\n", 1)[0].splitlines()
     assert rows[0] == ("1. 编号：TWCHRON-00132；天象类：客星；朝代：西汉；日期：前77年9月（儒略历）；史书：《漢書》卷26；原文："
                        + _xuanshi_brief_text(CELESTIAL_132["original"]))
-    # 微年表行只有 modern_date_disp（中文串）：v3.17.0 起上游也按年月日判 → 1050 年在改历前，标「儒略历」（此前落「公历」）
+    # 微年表行只有 modern_date_disp（中文串）：v3.17.0 起上游也按年月日判 → 1050 年在改历前，标「儒略历」
     assert rows[1] == "2. 编号：SONG-TW-00658；天象类：月犯；日期：1050年4月4日（儒略历）；史书：《宋史》卷53；原文：二年三月丁酉，犯軒轅大星"
     assert rows[2].endswith("；解读：占辞应验;兵乱军事;臣僚官职")
 

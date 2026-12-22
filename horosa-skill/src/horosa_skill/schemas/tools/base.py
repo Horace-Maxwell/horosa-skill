@@ -25,7 +25,7 @@ def advertise_hidden_fields(model: type[Any]) -> frozenset[str]:
 
 
 class FlexibleModel(BaseModel):
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", defer_build=True)
     agent_confirmed_settings: bool | None = None
     defaults_accepted: bool | None = None
     clarification_notes: str | None = None
@@ -38,7 +38,7 @@ class FlexibleModel(BaseModel):
     # 自己声明了 `profile` 的技法模型（天文地占的传本流派）照旧按它自己的意思（profiles.owns_profile_key）。
     profile: str | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True})
 
-    # v0.50.0：宫制 / 黄道在校验层就判（input_fields.parse_house_system / parse_zodiacal，`Vocabulary` 机制的同族）：
+    # 宫制 / 黄道在校验层就判（input_fields.parse_house_system / parse_zodiacal，`Vocabulary` 机制的同族）：
     # 名称（Placidus / 整宫制 / whole sign / 整宮制…）→ 索引并进 warnings，越出引擎表的索引拒（tool.invalid_house_system，
     # options 是全表）。印占模型的索引表不同（3=KP/Placidus、8=Alcabitus）：类上设 HSYS_FAMILY = "india"。
     HSYS_FAMILY: ClassVar[str] = "astro"
@@ -88,7 +88,7 @@ class BirthInput(FlexibleModel):
     # 全表 0–24 由 astro_rulers.HOUSE_SYSTEM_LABELS（上游 AstroConst.HOUSE_SYSTEM_OPTIONS 镜像）生成——校验层描述，
     # 不进 tools/list（广告层 hsys 走 mcp_schema.CORE_DOC + 0–8 enum，预算所限）。
     # 缺省 1 = 星阙 DefaultHouseSystem（models/astro.js:29；无头挂载 aiAnalysisContext.js:494 `record.hsys ?? 1`、
-    # techniqueMountSettings.js:828 default 1）。v0.40.0 起随上游（此前 skill 缺省 0 整宫，与上游分叉）；
+    # techniqueMountSettings.js:828 default 1）。v0.40.0 起随上游；
     # 上游页面硬钉 0 的技法（七政 / 节气 / 择日 / 世运 / 印占）在各自模型显式覆盖回 0。
     hsys: int | None = Field(
         default=1,
@@ -179,7 +179,7 @@ class BirthInput(FlexibleModel):
         # 词表（下面的 _classical_vocabulary）先把写法读成规范值；缺省档不下发（上游 send:'nonDefault' = 缺省请求体零变）。
         return None if value == SUNRISE_MODE_DEFAULT else value
 
-    # v0.50.0：古典口径键（classicalParamSpec.js send:'nonDefault' 全表 + 恒星轨两键）一键一张词表（western_vocab）：
+    # 古典口径键（classicalParamSpec.js send:'nonDefault' 全表 + 恒星轨两键）一键一张词表（western_vocab）：
     # 认得的写法（大小写 / 中文名 / 布尔）→ 规范值，认不出 → tool.invalid_option。此前 `ptolemaic` / `托勒密` / `True` 原样
     # 下发，后端不认按缺省算，[起盘信息] 的「古典口径（非默认项）」行却照抄原值——行与盘不一致。
     @field_validator(*CLASSICAL_DECLARED_FIELDS, mode="before")

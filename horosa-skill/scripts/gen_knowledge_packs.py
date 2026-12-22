@@ -73,7 +73,7 @@ MIN_CHAPTER_CHARS = 20  # 比这还短的章 = 空壳；上游自己的合同（
 # 非手册来源、由各自生成器产出的知识包（同 helpdoc.v1 schema）：域名 → 生成脚本。磁盘上的包必须
 # 要么在 HELPDOC_DOMAINS 要么在这里（tests/test_knowledge_helpdocs 守），否则是没人认领的孤儿包。
 EXTRA_PACK_DOMAINS: dict[str, str] = {
-    "bazi_pithy": "scripts/gen_bazi_pithy_pack.py",  # v0.36.0 C2：上游 Java bazipithy.json 21 类口诀
+    "bazi_pithy": "scripts/gen_bazi_pithy_pack.py",  # 上游 Java bazipithy.json 21 类口诀
 }
 
 HELPDOC_DOMAINS: dict[str, tuple[str, str]] = {

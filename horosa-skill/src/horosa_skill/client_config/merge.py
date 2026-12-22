@@ -123,7 +123,7 @@ def _merge_client_config(path: Path, payload: object) -> dict[str, Any]:
         outcome = _commit_config(target, clients_extra.render_dsh_patch(payload).encode("utf-8"))
         return {"path": str(target), "format": "dsh-patch", "root_key": "insert", "servers": sorted(payload.get("insert") or {}),
                 **outcome}
-    # v0.41.0：新客户端的根键（OpenCode `mcp`、Amp 字面量 `amp.mcpServers`）由产物显式声明，不进通用猜测表——
+    # 新客户端的根键（OpenCode `mcp`、Amp 字面量 `amp.mcpServers`）由产物显式声明，不进通用猜测表——
     # OpenClaw 的产物也是 `{"mcp": {"servers": …}}`，把 `mcp` 放进猜测表会把它的 `servers` 当成一个 server 合并，覆盖用户已有的全部条目。
     declared = payload.get("root_key")
     root_key = declared if isinstance(declared, str) and isinstance(payload.get(declared), dict) else next(
@@ -145,13 +145,13 @@ def _merge_client_config(path: Path, payload: object) -> dict[str, Any]:
         from horosa_skill import jsonc as _jsonc
 
         if _jsonc.is_jsonc_only(text) and payload.get("strict_json"):
-            # v0.41.0：Deep Code 用 JSON.parse 读、失败就整份丢弃（连 API key 一起）——带注释的文件对它已经是坏的，
+            # Deep Code 用 JSON.parse 读、失败就整份丢弃（连 API key 一起）——带注释的文件对它已经是坏的，
             # 保注释插入只会让它继续坏着；拒写并说清楚，比静默写进一份它根本不读的文件好。
             raise typer.BadParameter(
                 f"{target} 含注释或尾逗号：这个客户端会把整份配置（含 API key）静默丢弃。先删掉注释 / 尾逗号让它成为严格 JSON，再重跑。"
             )
         if _jsonc.is_jsonc_only(text):
-            # 🔴 v0.38.1 C4：Zed 出厂 settings.json / VS Code mcp.json 带注释与尾逗号，此前直接拒写。
+            # 🔴 Zed 出厂 settings.json / VS Code mcp.json 带注释与尾逗号，此前直接拒写。
             # 文本级插入：只动 <root_key>.<server> 这一段，注释与其它键逐字节保留；写完回读验证。
             existing = _jsonc.loads(text)
             if not isinstance(existing, dict):
@@ -189,7 +189,7 @@ def _merge_client_config(path: Path, payload: object) -> dict[str, Any]:
     else:
         output_text = json.dumps({root_key: dict(servers)}, ensure_ascii=False, indent=2) + "\n"
     # jsonc 分支已自带原文件的换行，不能再让 Windows 文本模式把 \n 翻成 \r\n（CRLF 文件会变 \r\r\n，每跑一次多一倍空行）；
-    # 纯 JSON 分支照旧走平台换行（以前 write_text(newline=None) 的行为：Windows 上 \n → \r\n）。
+    # 纯 JSON 分支照旧走平台换行。
     if written_format != "jsonc" and os.linesep != "\n":
         output_text = output_text.replace("\n", os.linesep)
     outcome = _commit_config(target, output_text.encode("utf-8"))

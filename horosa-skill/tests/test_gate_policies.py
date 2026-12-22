@@ -77,7 +77,7 @@ def test_house_system_options_carry_upstream_indexes() -> None:
     assert pairs["3 Placidus"] == 3
     assert next(v for o, v in pairs.items() if o.startswith("1 Alcabitus")) == 1
     assert next(v for o, v in pairs.items() if o.startswith("0 整宫")) == 0
-    # v0.40.0：缺省随星阙 DefaultHouseSystem = 1（Alcabitus），列在首位并注明缺省；整宫制仍可选。
+    # 缺省随星阙 DefaultHouseSystem = 1（Alcabitus），列在首位并注明缺省；整宫制仍可选。
     assert hsys["values"][0] == 1 and "缺省" in hsys["options"][0] and hsys["options"][0].startswith("1 Alcabitus")
 
 
@@ -88,6 +88,4 @@ def test_table_selftests_include_b3_cases() -> None:
 
 
 def test_every_registered_tool_still_classified() -> None:
-    unclassified = [name for name in TOOL_DEFINITIONS if name not in TOOL_GUIDANCE and name not in run_sensitive_settings_selftests().get("failures", [])]
-    # 分类完整性由 run_sensitive_settings_selftests 保证；这里只确认新策略没有把工具从表里挤掉
-    assert "planetaryarc" in TOOL_GUIDANCE and "cetian" in TOOL_GUIDANCE
+    assert [name for name in TOOL_DEFINITIONS if name not in TOOL_GUIDANCE] == []

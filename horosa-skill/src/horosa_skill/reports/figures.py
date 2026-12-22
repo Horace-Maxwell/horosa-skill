@@ -33,7 +33,6 @@ _BODY_LABELS = {
     "Sun": "日", "Moon": "月", "Mercury": "水", "Venus": "金", "Mars": "火", "Jupiter": "木", "Saturn": "土",
     "Uranus": "天", "Neptune": "海", "Pluto": "冥", "North Node": "北交", "South Node": "南交",
 }
-_NODES = frozenset({"North Node", "South Node"})
 _LINE_ASPECTS = frozenset({60, 90, 120, 180})
 # 推运 / 返照类：dirChart 是本次要看的盘，natalChart 是本命；有 dirChart 就两张都画。
 _WHEEL_PATHS = (
@@ -815,7 +814,7 @@ def wheel_drawing(spec: dict[str, Any], size: float, font: str, bold_font: str, 
             drawing.add(Line(tx2, ty2, lx, ly, strokeColor=colors.HexColor("#b8c4bf"), strokeWidth=0.4))
         x, y = point(display, label_radius)
         drawing.add(String(x, y, body["label"], fontName=bold_font, fontSize=glyph, fillColor=ink, textAnchor="middle"))
-        # 度数（及逆行 R）紧贴在星名正下方：不管在盘的哪一侧，读者都知道它属于哪颗星（此前沿径线放在内侧，左下半盘看着像邻星的）。
+        # 度数（及逆行 R）紧贴在星名正下方：不管在盘的哪一侧，读者都知道它属于哪颗星。
         degree = f"{int(body['lon'] % 30)}°" + ("R" if body.get("retro") else "")
         drawing.add(String(x, y - small - 1, degree, fontName=font, fontSize=small,
                            fillColor=colors.HexColor("#c53030") if body.get("retro") else muted, textAnchor="middle"))

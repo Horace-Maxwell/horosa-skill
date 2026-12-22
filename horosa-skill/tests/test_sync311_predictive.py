@@ -219,7 +219,7 @@ def test_persianchart_keeps_dirzone_and_rejects_unknown_rate(tmp_path) -> None:
     )
     assert result.ok is True
     sent = client.payloads("/predict/persianchart")[-1]
-    # 上游 v3.11 [Q-173]：persianchart 按 dirZone 解释目标时刻（旧实现把 dirZone 剥掉）。
+    # 上游 v3.11 [Q-173]：persianchart 按 dirZone 解释目标时刻。
     assert sent["dirZone"] == "-05:00" and sent["rateKey"] == "naibod"
     assert "黄经象征向运(Naibod 59′08″/年)" in result.data["snapshot_text"]
     bad = service.run_tool("persiandirected", {**BIRTH, "rateKey": "fast"}, save_result=False)
@@ -258,7 +258,7 @@ def test_jaynesprog_mirrors_upstream_builder(tmp_path) -> None:
     result = _service(tmp_path, client).run_tool("jaynesprog", dict(BIRTH), save_result=False)
     after = datetime.now(cst).strftime("%Y-%m-%d")
     sent = client.payloads("/astroextra/jaynesprog")[-1]
-    # F10：缺省推到今天（上游 today()），旧实现推到出生日（零推运）。
+    # 缺省推到今天（上游 today()），旧实现推到出生日（零推运）。
     assert sent["targetDate"] in {before, after} and sent["targetDate"] != BIRTH["date"]
     assert sent["targetTime"] == "12:00:00" and sent["minorVariant"] == "synodic"
     text = result.data["snapshot_text"]
@@ -307,7 +307,7 @@ def test_planetaryarc_defaults_to_tomorrow_now_and_puts_table_under_aspects(tmp_
     sent = client.payloads("/predict/planetaryarc")[-1]
     # v3.12.0 todayStr(zone)：「明天此刻」按本盘时区（BIRTH +08:00）取，不是本机钟面。
     tomorrow = (datetime.now(timezone(timedelta(hours=8))) + timedelta(days=1)).strftime("%Y-%m-%d")
-    # F10：上游 todayStr() = 明天此刻（[Q-174/T-114]）；旧实现缺省成出生日。
+    # 上游 todayStr() = 明天此刻（[Q-174/T-114]）；旧实现缺省成出生日。
     assert sent["datetime"].startswith(tomorrow)
     text = result.data["snapshot_text"]
     assert _section(text, "行星弧（Planetary Arc）") == "行星弧(默认月亮弧)：以所选天体的二次推运移动量为弧推进全盘，看向运星对本命的相位。"
@@ -609,7 +609,7 @@ def test_primary_direction_table_mirrors_upstream_builder(tmp_path) -> None:
     assert S._pd_direction_obj_text("LT_Pars Spirit_0", wrap) == "Spirit点"
     # msg() 先 AstroTxtMsg 后 AstroMsg（constants/AstroText.js:278 AstroMsg[STAR_ALGOL]='大陵五'）：恒星迫星落中文星名。
     assert S._pd_direction_obj_text("FS_Algol_0", wrap) == "恒星 大陵五"
-    # v3.13.0 pdStarPointText：恒星右 / 左相位行（此前 FSD_/FSS_ 原样露出）。
+    # v3.13.0 pdStarPointText：恒星右 / 左相位行。
     assert S._pd_direction_obj_text("FSD_Algol_60", wrap) == "恒星 大陵五的60度右相位处"
     assert S._pd_direction_obj_text("N_Regulus_0", wrap) == "狮心轩辕十四"
     assert S._pd_degree_text(-0.124066360236327, "core_alchabitius") == "-0度7分"

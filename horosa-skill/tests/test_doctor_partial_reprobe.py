@@ -13,12 +13,12 @@ from pathlib import Path
 from types import MethodType
 
 import pytest
-# v0.50.0-dev：doctor 先定模式，外部（网关）模式不报 services:*。conftest 把两个根钉到 :9 = 外部模式；这里测的是本机 runtime，
+# doctor 先定模式，外部（网关）模式不报 services:*。conftest 把两个根钉到 :9 = 外部模式；这里测的是本机 runtime，
 # 所以和 test_runtime_manager 一样用 _managed_mode 清掉那两个变量（否则「因为错误的原因」走进网关分支）。
 from test_runtime_manager import _managed_mode, create_runtime_archive  # noqa: F401 - _managed_mode 是 autouse fixture
 
 from horosa_skill.config import Settings
-from horosa_skill.runtime import manager as manager_module
+from horosa_skill.runtime import service_control
 from horosa_skill.runtime.manager import HorosaRuntimeManager
 
 
@@ -34,7 +34,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     recorded: list[float] = []
     # 替换复探自己的接缝，不碰全局 time.sleep：全局替换会把同进程别的线程的 sleep（subprocess 轮询 0.001 s）
     # 也记进来，render 分支的门禁里就因此偶发红过一次。
-    monkeypatch.setattr(manager_module, "_reprobe_sleep", recorded.append)
+    monkeypatch.setattr(service_control, "_reprobe_sleep", recorded.append)
     return recorded
 
 
@@ -77,7 +77,7 @@ def test_a_service_that_stays_down_is_still_reported(tmp_path: Path, sleeps: lis
     """负向对照：复探把「一直不通」也吞掉（循环结束回全通）→ 本条红（实跑过）。复探有上限，总等待有界。"""
     report, calls = _doctor(tmp_path, [_endpoints(java, chart)])
     assert issue in report["issues"]
-    attempts = manager_module._PARTIAL_REPROBE_ATTEMPTS
+    attempts = service_control._PARTIAL_REPROBE_ATTEMPTS
     assert calls[0] == attempts + 1 and len(sleeps) == attempts
     assert sum(sleeps) <= 2.0
 

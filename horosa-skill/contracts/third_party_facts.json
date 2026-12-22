@@ -598,7 +598,7 @@
         "horosa-skill/src/horosa_skill/__main__.py",
         "horosa-skill/src/horosa_skill/client_config/payload.py",
         "horosa-skill/src/horosa_skill/surfaces/setup_flow.py",
-        "horosa-skill/src/horosa_skill/runtime/manager.py",
+        "horosa-skill/src/horosa_skill/runtime/hostinfo.py",
         "horosa-skill/scripts/run_ci_gates.py",
         "horosa-skill/scripts/runtime_templates/windows/python/_horosa_app_control.py"
       ]
@@ -610,7 +610,8 @@
       "source_url": "https://docs.reportlab.com/reportlab/userguide/ch3_fonts/",
       "verified_on": "2026-10-24",
       "affects": [
-        "horosa-skill/src/horosa_skill/reports/renderers.py",
+        "horosa-skill/src/horosa_skill/reports/report_fonts.py",
+        "horosa-skill/src/horosa_skill/reports/pdf_report.py",
         "horosa-skill/src/horosa_skill/reports/figures.py"
       ]
     },
@@ -665,7 +666,7 @@
       "verified_on": "2026-10-27",
       "affects": [
         "horosa-skill/src/horosa_skill/reports/pdf_tagging.py",
-        "horosa-skill/src/horosa_skill/reports/renderers.py"
+        "horosa-skill/src/horosa_skill/reports/pdf_report.py"
       ]
     },
     {
@@ -675,7 +676,7 @@
       "source_url": "https://pypi.org/project/reportlab/4.4.10/",
       "verified_on": "2026-11-13",
       "affects": [
-        "horosa-skill/src/horosa_skill/reports/renderers.py"
+        "horosa-skill/src/horosa_skill/reports/report_fonts.py"
       ]
     },
     {
@@ -904,7 +905,7 @@
       "verified_on": "2026-11-12",
       "affects": [
         "horosa-skill/tests/conftest.py",
-        "horosa-skill/src/horosa_skill/reports/renderers.py"
+        "horosa-skill/src/horosa_skill/reports/report_fonts.py"
       ]
     },
     {
@@ -914,7 +915,7 @@
       "source_url": "https://github.com/adobe-type-tools/Adobe-GB1",
       "verified_on": "2026-11-12",
       "affects": [
-        "horosa-skill/src/horosa_skill/reports/renderers.py",
+        "horosa-skill/src/horosa_skill/reports/report_fonts.py",
         "horosa-skill/src/horosa_skill/reports/app_charts.py"
       ]
     },

@@ -29,20 +29,20 @@ class ZiWeiBirthInput(FlexibleModel):
     zone: str
     lat: str
     lon: str
-    # v0.50.0：缺省不再是男（旧 default=True 让没给性别的女命按男命排大限）——没给就拒绝并请 agent 问用户（tool.missing_gender）。
+    # 缺省不再是男（旧 default=True 让没给性别的女命按男命排大限）——没给就拒绝并请 agent 问用户（tool.missing_gender）。
     gender: bool | None = Field(default=None, description="性别（必给）：1/男/乾造=男，0/女/坤造=女。")
-    # 日界（F2）：上游出厂缺省 1=23 点换日（utils/dayBoundary.js:29-35 defaultAfter23NewDay）。缺省不发送 →
+    # 日界：上游出厂缺省 1=23 点换日（utils/dayBoundary.js:29-35 defaultAfter23NewDay）。缺省不发送 →
     # Java /ziwei/birth 缺省 1（ZiWeiController.java:87）；本地引擎档由 runner 显式补 1（ZiWeiMain.js:680-681）。
     after23NewDay: bool | None = Field(default=None, description="日界 1=23点换日(默认) 0=24点")
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
     lateZiHourUseNextDay: int | bool | None = None
     timeAlg: int | None = Field(default=0, description="0=真太阳时（默认）1=直接时间")
-    # v0.50.0：只有两档（3 = 平太阳时按真太阳时算并说明，同上游）；其余值拒——旧 runner 把 2 悄悄读成真太阳时。
+    # 只有两档（3 = 平太阳时按真太阳时算并说明，同上游）；其余值拒——旧 runner 把 2 悄悄读成真太阳时。
     _vocab = cn_field_validator("ziwei_birth", "timeAlg")
     # 旧入参：原样四化表 {干:[禄,权,科,忌]} ≡ 上游 sihuaSchool=custom + sihuaCustomTable（_run_ziwei_tool 映射）。
     sihua: dict[str, list[str]] | None = None
     ad: int | None = 1
-    # F8：四化流派 + 上游 ZW_ENGINE_SWITCH_KEYS（ZiWeiMain.js:752-754）传本/排盘/叠层开关，编排见 tools/ziweiBirth.js。
+    # 四化流派 + 上游 ZW_ENGINE_SWITCH_KEYS（ZiWeiMain.js:752-754）传本/排盘/叠层开关，编排见 tools/ziweiBirth.js。
     # 只有 sihuaSchool / period / schools 进广告层；其余已声明（MCP 顶层按名直传）但不广告，键表见
     # horosa_agent_guidance(ziwei_birth).options_keys（tools/list 预算）。取值锚 vendored ziweiOptions.js *_OPTIONS。
     sihuaSchool: Any | None = Field(default=None, description="四化流派（键见 guidance）")
@@ -122,7 +122,7 @@ class BaZiBirthInput(FlexibleModel):
     jieqiFrame: Any | None = _unadvertised()
     luRenGe: Any | None = _unadvertised()
     guaScheme: Any | None = _unadvertised()
-    # 日界（F2）：None=按上游出厂缺省 1（23 点换日；BaZi.js genParams 恒带 fields.after23NewDay=defaultAfter23NewDay()）。
+    # 日界：None=按上游出厂缺省 1（23 点换日；BaZi.js genParams 恒带 fields.after23NewDay=defaultAfter23NewDay()）。
     after23NewDay: bool | None = None
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
     lateZiHourUseNextDay: int | bool | None = None
@@ -160,7 +160,7 @@ class BaZiBirthInput(FlexibleModel):
 
 
 class BaZiDirectInput(BaZiBirthInput):
-    gender: bool | None = None  # v0.50.0：缺省不再是男，没给就拒绝（tool.missing_gender）
+    gender: bool | None = None  # 缺省不再是男，没给就拒绝（tool.missing_gender）
     # 十进制坐标别名（与 BirthInput 同：后端载荷候选会回退到 gpsLat/gpsLon；此前 MCP 扁平面静默丢弃）。
     gpsLat: float | None = None
     gpsLon: float | None = None
@@ -220,7 +220,7 @@ class NongliTimeInput(FlexibleModel):
     gpsLat: float | None = None
     gpsLon: float | None = None
     gender: bool | None = None
-    # 日界（F2）：None=不发送 → Java /nongli/time 缺省 1=23 点换日（NongliController.java:88，= 上游出厂缺省）。
+    # 日界：None=不发送 → Java /nongli/time 缺省 1=23 点换日（NongliController.java:88，= 上游出厂缺省）。
     after23NewDay: bool | None = None
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
     lateZiHourUseNextDay: int | bool | None = None
@@ -232,7 +232,7 @@ class NongliTimeInput(FlexibleModel):
 
 class CalendarMonthInput(FlexibleModel):
     # 黄历/万年历：date 所在公历月的整月月历（农历/干支/节气/朔望）。
-    # 审计 S-26：农历日期的拒绝指过来时说「给公历年、月」——以前不收 year / month、闸门还要问 3 题（含时区）。
+    # 农历日期的拒绝指过来时说「给公历年、月」——以前不收 year / month、闸门还要问 3 题（含时区）。
     # 现在 year + month 等于该月 1 日；zone 缺省 +08:00（农历按东八区定，与历算经度缺省 120e00 同一口径）；纯查历不过闸。
     date: str
     zone: str = "+08:00"
@@ -249,7 +249,7 @@ class CalendarMonthInput(FlexibleModel):
     @classmethod
     def _year_month(cls, data: Any) -> Any:
         if isinstance(data, dict) and isinstance(data.get("date"), str) and re.fullmatch(r"\s*\d{4}[-/.]\d{1,2}\s*", data["date"]):
-            # 审计 F23：万年历要的就是一个月——「1990-05」= 该月 1 日
+            # 万年历要的就是一个月——「1990-05」= 该月 1 日
             year, month = re.split(r"[-/.]", data["date"].strip())
             return {**data, "date": f"{int(year):04d}-{int(month):02d}-01"}
         if isinstance(data, dict) and not data.get("date") and data.get("year") not in (None, "") and data.get("month") not in (None, ""):
@@ -288,7 +288,7 @@ class TongshuInput(FlexibleModel):
 
 
 class TongSheFaInput(FlexibleModel):
-    # 四轴各取一卦（乾兑离震巽坎艮坤；繁体 / 拼音 / ☰ 符号也认，cn_vocab）。认不出的拒（此前悄悄换成上游缺省选择）；
+    # 四轴各取一卦（乾兑离震巽坎艮坤；繁体 / 拼音 / ☰ 符号也认，cn_vocab）。认不出的拒；
     # 没给的轴按上游缺省选择 巽 / 坤 / 震 / 震 起，并在 warnings 与 data.selection_source 里说明（缺省值是用户没选的那一轴）。
     taiyin: str | None = None
     taiyang: str | None = None
@@ -455,7 +455,7 @@ class ZhufangInput(FlexibleModel):
 
 
 class BaziInverseInput(FlexibleModel):
-    # 八字反查（v0.36.0 C2）：四柱干支 → 候选公历出生时刻（Java /common/inversebazi，上游 BaZiHelper.getBirthes）。
+    # 八字反查：四柱干支 → 候选公历出生时刻（Java /common/inversebazi，上游 BaZiHelper.getBirthes）。
     # 纯反查、不涉结果敏感设置 → 免确认门（与 astrodata 同类）。
     pillars: list[str] | None = Field(default=None, description="四柱干支 [年, 月, 日, 时]，如 ['甲子','丙寅','戊辰','庚申']；也可分给 year/month/day/hour。")
     year: str | None = None

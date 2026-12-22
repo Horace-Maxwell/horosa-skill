@@ -118,14 +118,15 @@ an instance named explicitly via `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROO
 - `schemas/` — `tools/` (per-tool pydantic input models, a package since v0.41.1: `base.py` with `BirthInput`, then one module
   per technique family — `astro`, `predictive`, `cn_mingli`, `cn_divination`, `election`, `shenshu` — and `facades.py`;
   `from horosa_skill.schemas.tools import X` keeps working) + `common.py`.
-- `runtime/` — `manager.py` (install / upgrade / doctor / start / stop; the post-install payload patches it applies live in
-  `windows_jar_patch.py` and `mac_launcher_patch.py`, mixed into `HorosaRuntimeManager`), `identity.py` (endpoint ownership evidence),
+- `runtime/` — `manager.py` (`HorosaRuntimeManager`: install / upgrade / uninstall / doctor), mixed in from `payload_files.py` (download, verify, unpack),
+  `service_control.py` (start / stop, port ownership, readiness) and the post-install patches `windows_jar_patch.py` / `mac_launcher_patch.py`;
+  `hostinfo.py` (what this machine is: platform key, OS version, Windows path rules), `identity.py` (endpoint ownership evidence),
   `registry.py` (atomic state file), `ports.py` / `procs.py` / `pidlock.py` / `mirrors.py`.
 - `memory/` — `store.py` (SQLite + JSON artifacts + run manifests + AI-answer write-back with `answer_history`; one search document per run),
   `rebuild.py` (`memory rebuild`: re-index from the files under `runs/`, auto-run after a damaged database is quarantined),
   `manage.py` (`memory delete` / `memory export`), `search.py` / `timefilter.py` (query filters: text, person, technique names, `after` / `before`).
 - `knowledge/` — bundled Xingque knowledge (`store.py` + `data/`), the user's own notes (`user.py`, indexed by `index.py`, optional `vectors.py`), the shared retrieval rules (`retrieval.py`), and the cross-corpus search (`search.py`).
-- `reports/` — JSON / DOCX / PDF reports. `builder.py` orders the document; `source.py` reads the stored run; `question.py`, `default_report.py`, `gates.py`, `search_index.py` and `template.py` each own one part; `layout.py` sets the printed order; `renderers.py`, `figures.py` and `pdf_tagging.py` draw it.
+- `reports/` — JSON / DOCX / PDF reports. `builder.py` orders the document; `source.py` reads the stored run; `question.py`, `default_report.py`, `gates.py`, `search_index.py` and `template.py` each own one part; `layout.py` sets the printed order; `renderers.py` writes the file atomically and calls `docx_report.py` or `pdf_report.py` (loaded only when that format is asked for); both read text through `markup.py`, and `report_fonts.py`, `figures.py` and `pdf_tagging.py` serve them.
 - `surfaces/` — `mcp_server.py` (`create_mcp_server`: registers the tools / resources / prompts; server instructions;
   split in v0.41.1 into `mcp_surface.py` annotations + toolsets, `mcp_requests.py` argument normalization + signatures,
   `mcp_errors.py` envelopes, `mcp_runner.py` concurrency limit + blocking runs, `mcp_elicitation.py`, `mcp_auth.py`, `mcp_catalog.py` resources + prompts),

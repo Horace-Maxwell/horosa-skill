@@ -116,7 +116,7 @@ class PlanetCyclesInput(FlexibleModel):
     center: str | None = Field(default=None, description="坐标系：geo=地心（缺省）| helio=日心 | topo=站心")
     response_view: str | None = None
 
-    # v0.50.0：星名 / 坐标系过词表（western_vocab.PLANET_CYCLE_VOCABULARIES）——后端对认不出的星名静默换木 / 土、坐标系换地心，
+    # 星名 / 坐标系过词表（western_vocab.PLANET_CYCLE_VOCABULARIES）——后端对认不出的星名静默换木 / 土、坐标系换地心，
     # [周期配置] 行却照抄原值。
     @field_validator("p1", "p2", "center", mode="before")
     @classmethod
@@ -246,7 +246,7 @@ class GuoLaoInput(BirthInput, _AscRaModeKnob):
     # 宿度制（上游 GuoLaoChartStyle.js:19 缺省 0 荀爽距星——v3.13.0 由 2 改；值域 guolaoData.SU28_MODE_LABEL 0–8）。BirthInput 那个是 bool
     # （宿占用），这里放宽成 int —— 2–8 此前被 pydantic 拒；旧 true/false 照后端 parseSu28Mode 解释为 1/0。
     doubingSu28: int | bool | None = Field(default=None, description="宿度制 0–8（缺省 0 荀爽距星；2 回归今宿；4 恒星制；全表见 guidance）。")
-    # 七政四余（v0.36.0 C1）：Java /qizheng/moira 规则层入参 + 流年盘时刻。缺省与上游 UI 默认一致。
+    # 七政四余：Java /qizheng/moira 规则层入参 + 流年盘时刻。缺省与上游 UI 默认一致。
     guolaoLifeMode: str | None = Field(default=None, description="命度法：asc 上升（缺省）| yumao 日出 | gumao 遇卯 | cotrans 赤黄 | 子–亥自定。")
     guolaoBodyMode: str | None = Field(default=None, description="身宫法：taiyin（太阴落宫，默认）| youjin（逢酉·琴堂）| 指定地支。")
     moiraTransitDate: str | None = Field(default=None, description="流年盘日期 YYYY-MM-DD（[流年流曜] 段的流年时刻；缺省=今天）。")
@@ -304,7 +304,7 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
     @field_validator("pointHsys", mode="before")
     @classmethod
     def _point_hsys_vocabulary(cls, value: Any) -> Any:
-        # v0.50.0：后端 ACGraph.hsys_code 认不出的名静默按整宫（western_vocab.ACG_POINT_HSYS，上游 AstroAcg.js HSYS_OPTIONS）。
+        # 后端 ACGraph.hsys_code 认不出的名静默按整宫（western_vocab.ACG_POINT_HSYS，上游 AstroAcg.js HSYS_OPTIONS）。
         from horosa_skill.input_fields import parse_with
         from horosa_skill.western_vocab import ACG_POINT_HSYS
 
@@ -399,7 +399,7 @@ class AstrodataInput(FlexibleModel):
 class GermanyInput(BirthInput):
     predictive: bool | None = False
     # 汉堡中点盘口径（上游挂载齿轮 techniqueMountSettings.js:1213-1238 → AstroMidpoint.js:301-307 下发 /germany/midpoint；
-    # 后端 webgermanysrv.midpoint 读这些键）。此前未声明：CLI 经 extra 透传得到，MCP 扁平面却静默丢弃、流派写错也不报。
+    # 后端 webgermanysrv.midpoint 读这些键）。
     # 照常声明（校验 + MCP 扁平面收顶层键），不进 tools/list 广告层（预算）；说明见 agent_guidance options_keys。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset(
         {"school", "orb", "personalOrb", "strictFactors", "frames", "declination", "davison", "mpCoord",
@@ -478,7 +478,7 @@ class HarmonicInput(BirthInput, _ChartDayBoundaryKnobs):
     harmonic: int | None = 9
     orb: float | None = 2.0
 
-    # v0.50.0：1–360 整数，越界 / 非整数拒（tool.invalid_option）——此前 runner 静默夹成 H1 / H360（0、-3 → H1，1000 → H360）。
+    # 1–360 整数，越界 / 非整数拒（tool.invalid_option）——此前 runner 静默夹成 H1 / H360（0、-3 → H1，1000 → H360）。
     @field_validator("harmonic", mode="before")
     @classmethod
     def _harmonic_range(cls, value: Any) -> Any:
@@ -495,7 +495,7 @@ class BabylonInput(BirthInput):
     predictive: bool | None = False
     scheme: str | None = Field(default=None, description="实位派系：swissA10（默认）/ systemA / systemB。")
     solstice: str | None = Field(default=None, description="分至规范：A10（春分白羊 10°）/ B8（春分白羊 8°）；缺省跟派系档。")
-    # 真正的判读参数（此前一个都没接）：
+    # 真正的判读参数：
     dodecaVariant: str | None = Field(default=None, description="十二分变体：A（加于宫起点）/ B（加于点本身·楔文）；缺省跟派系档。")
     cubitDeg: float | None = Field(default=None, description="肘度（1 cubit 折合黄经度数），缺省跟派系档（2.2）。")
     # v3.11：era 进 [起盘信息] 纪元行（babylonAiSnapshot.js:219-221）；ephemerisSource 选 [数理星历] 木星阶梯/锯齿函数（:120）。
@@ -627,7 +627,7 @@ class MundaneInput(FlexibleModel):
     @field_validator("mhKind", mode="before")
     @classmethod
     def _mundane_horary_kind(cls, value: Any) -> Any:
-        # v0.50.0：vendored mundaneHorary.js 认不出的问类静默按 war（western_vocab.MUNDANE_HORARY_KIND）。
+        # vendored mundaneHorary.js 认不出的问类静默按 war（western_vocab.MUNDANE_HORARY_KIND）。
         from horosa_skill.input_fields import parse_with
         from horosa_skill.western_vocab import MUNDANE_HORARY_KIND
 

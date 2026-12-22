@@ -76,7 +76,7 @@ class RuntimeValidationError(RuntimeError):
 
 
 # ---------------------------------------------------------------------------------------------
-# 错误可恢复（v0.36.0 B4）：每个 `code` 都能落到一条 agent 可执行的恢复说明（双语）。
+# 错误可恢复：每个 `code` 都能落到一条 agent 可执行的恢复说明（双语）。
 # 三层：精确码表 → 前缀规则（runtime./transport./js_engine./client./…）→ 后缀规则（*_missing_*/*invalid*
 # → 问用户或修入参；*_failed/*_unavailable/*timeout* → 重试再体检）。新码若三层都落不到，
 # scripts/verify_error_recovery.py 即红——错误码是接口，不是日志。
@@ -537,7 +537,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         ),
         "next_action": "fix_external_address_or_unset",
     },
-    # 审计 PF-04：清单比已装的旧（钉了旧版本的镜像缓存 / 手给的旧清单）——不静默降级。
+    # 清单比已装的旧（钉了旧版本的镜像缓存 / 手给的旧清单）——不静默降级。
     "runtime.install_downgrade_refused": {"kind": "runtime", "prompt_to_user": bilingual(
         "要装的 runtime 比已装的旧，已拒绝（details 里是两个版本）。确要降级：`horosa-skill install --allow-downgrade`。",
         "The runtime to install is older than the installed one (versions in details). To downgrade anyway: `horosa-skill install --allow-downgrade`."),
@@ -604,7 +604,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         "要装的 runtime 版本本包没钉过摘要：给该版本归档的 `--sha256`，或确知来源时加 `--allow-unpinned`。",
         "This package pins no digests for the requested runtime version: pass that release's `--sha256`, or `--allow-unpinned` if you trust the source."),
         "next_action": "pass_sha256_or_allow_unpinned"},
-    # 审计 PF-04：升级后新 runtime 第一次起不来 → 已自动换回旧版。
+    # 升级后新 runtime 第一次起不来 → 已自动换回旧版。
     "runtime.install_rolled_back": {"kind": "runtime", "prompt_to_user": bilingual(
         "新装的 runtime 起不来，已自动换回旧版（details 里是两个版本与启动错误）。再起一次即可用旧版；新版的问题看 `horosa-skill doctor`。",
         "The newly installed runtime failed to start and the previous one was restored (versions and the start error are in details). "
@@ -803,7 +803,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         ),
         "next_action": "query_memory_for_run_id",
     },
-    # 记忆库（v0.50.0-dev）：not_found 的后缀会被通用规则判成「重试再体检」，必须精确登记；store_unavailable 是环境问题。
+    # 记忆库：not_found 的后缀会被通用规则判成「重试再体检」，必须精确登记；store_unavailable 是环境问题。
     "memory.run.not_found": {
         "kind": "input",
         "prompt_to_user": bilingual(
@@ -812,7 +812,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         ),
         "next_action": "query_memory_for_run_id",
     },
-    # 合参复用（v0.50.0）：tools 里的 run_id 存在，但里面没有算成的技法结果。
+    # 合参复用：tools 里的 run_id 存在，但里面没有算成的技法结果。
     "hecan.run_not_reusable": {
         "kind": "input",
         "prompt_to_user": bilingual(
@@ -960,7 +960,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         "next_action": "render_pdf_or_install_cjk_font",
     },
     "report.from_tool.unsaved_result": {"kind": "input", "next_action": "rerun_with_save_result_true"},
-    # 审计 PF-09：不认识的参数 / 没指明哪一次运行——以前静默对「最近一条」出报告。
+    # 不认识的参数 / 没指明哪一次运行——以前静默对「最近一条」出报告。
     # 上游 v3.16.1：太乙所选计式在这一天没有积数（太乙局日计起于公元 423 年 12 月 19 日）——不是引擎故障，换计式 / 积年法即可。
     "tool.taiyi_accum_before_epoch": {"kind": "input", "prompt_to_user": bilingual(
         "太乙这一天在所选计式的积数起点之前，排不出（原因见 details.backend_reason）：问用户要不要改用金镜 / 统宗 / 淘金歌的日计，或换年计 / 月计 / 时计。",
@@ -1013,14 +1013,14 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
         "没有钟点（空、或「不详」）。钟点决定时柱、上升与宫位，不能默认成 0 点：请向用户问钟点。",
         "The clock time is missing or unknown. It decides the hour pillar, Ascendant and houses and must not default to midnight: ask the user."),
         "next_action": "ask_user_for_time"},
-    # 审计 F23 / F25：这几种写法有确定的两种读法，或缺了日子——问用户，不替用户选。
+    # 这几种写法有确定的两种读法，或缺了日子——问用户，不替用户选。
     "tool.time_midnight_ambiguous": {"kind": "input", "prompt_to_user": bilingual(
         "「午夜」是哪一天的零点：当天开始，还是当天结束（= 次日 00:00）？", "Midnight at the start of that day, or at its end (= the next day's 00:00)?"),
         "next_action": "ask_user_for_time"},
     "tool.time_ampm_unclear": {"kind": "input", "prompt_to_user": bilingual(
         "是上午还是下午（details.options 两个钟点选一个）？", "Morning or evening (pick one of the two times in details.options)?"),
         "next_action": "ask_user_for_time"},
-    # 审计 F06：约数 / 时段 / 区间——问用户能否说准；用户明说「就按 X 算」才带 time_approximate: true 重试。
+    # 约数 / 时段 / 区间——问用户能否说准；用户明说「就按 X 算」才带 time_approximate: true 重试。
     "tool.time_approximate": {"kind": "input", "prompt_to_user": bilingual(
         "给的是约数或时段（details.options 是它覆盖的区间）：能说得更准吗？若就按某个钟点算，结果会标明是约数。",
         "That is an approximate time or a period (details.options shows the span): can you be more precise? If we go with one time, the result will mark it as approximate."),
@@ -1313,7 +1313,7 @@ def recovery_for(code: str, details: dict[str, _Any] | None) -> dict[str, _Any]:
     base = dict(RECOVERY_KINDS.get(kind) or RECOVERY_KINDS["input"])
     exact = RECOVERY_TABLE.get(f"{code}".strip()) or TOOL_CODE_FAMILIES.get(_tool_family(f"{code}".strip()) or "", {})
     recovery = {**base, **{k: v for k, v in exact.items() if k != "kind"}, "kind": kind, "code": f"{code}".strip(), "source": source}
-    # 审计 PF-03：恢复表里的命令按安装上下文写（wheel / uvx / 插件 / MCPB 用户照抄 `uv run horosa-skill …` 会跑错地方）。
+    # 恢复表里的命令按安装上下文写（wheel / uvx / 插件 / MCPB 用户照抄 `uv run horosa-skill …` 会跑错地方）。
     from horosa_skill.runtime.hints import contextualize
 
     for key in ("prompt_to_user", "next_action"):

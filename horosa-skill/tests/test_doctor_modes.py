@@ -57,7 +57,7 @@ SUPPORTED_HOST, PAYLOADLESS_HOST = "darwin-arm64", "linux-arm64"  # linux-x64 sh
 
 @pytest.fixture(params=[SUPPORTED_HOST, PAYLOADLESS_HOST])
 def host(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setattr("horosa_skill.runtime.manager._platform_key", lambda: request.param)
+    monkeypatch.setattr("horosa_skill.runtime.hostinfo._platform_key", lambda: request.param)
     return request.param
 
 
@@ -97,7 +97,7 @@ def test_a_fresh_machine_gets_one_issue_and_the_install_command(tmp_path: Path, 
 
 
 def test_a_payloadless_machine_without_the_engine_is_told_to_install_it_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("horosa_skill.runtime.manager._platform_key", lambda: PAYLOADLESS_HOST)
+    monkeypatch.setattr("horosa_skill.runtime.hostinfo._platform_key", lambda: PAYLOADLESS_HOST)
     _ready_js(monkeypatch, ok=False)
     settings = _settings(tmp_path)
     manager = HorosaRuntimeManager(settings)

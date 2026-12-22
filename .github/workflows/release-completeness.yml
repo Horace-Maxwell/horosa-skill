@@ -20,28 +20,24 @@ permissions:
 jobs:
   # v0.38.1 R2: the weekly runtime-matrix cron is best-effort on GitHub's side (the 2026-09-14 slot fired 5.5 h late;
   # a busy Monday can drop it). This 6-hourly job — which does fire reliably — dispatches the matrix when no run of it
-  # exists in the last 6 days, so a week never passes without the three-machine proof against the public latest.
+  # exists in the last 6 days, so a week never passes without the real-machine proof against the public latest.
+  # v0.57.1: it also re-runs lanes GitHub never gave a machine to (3 of 5 weekly runs lost macOS that way and counted as
+  # "ran this week"). Real failures are never re-run. Decision logic + tests: scripts/matrix_watch.py.
   weekly-matrix-kick:
     if: github.event_name == 'schedule' && github.repository_owner == 'Horace-Maxwell'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
+      checks: read   # job annotations say "not acquired by Runner"
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
     steps:
-      - name: Dispatch runtime-matrix.yml when the last run is older than 6 days
-        run: |
-          set -euo pipefail
-          SINCE="$(date -u -d '6 days ago' +%Y-%m-%dT%H:%M:%SZ)"
-          RECENT="$(gh run list --repo "${REPO}" --workflow runtime-matrix.yml --created ">=${SINCE}" --json databaseId --jq 'length')"
-          echo "runtime-matrix runs since ${SINCE}: ${RECENT}"
-          if [ "${RECENT}" = "0" ]; then
-            echo "no matrix run in 6 days — dispatching one against the public latest"
-            gh workflow run runtime-matrix.yml --repo "${REPO}"
-          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Dispatch runtime-matrix.yml after 6 days without a run; re-run lanes that never got a machine
+        run: python3 horosa-skill/scripts/matrix_watch.py --repo "${REPO}"
 
   check-latest-release-complete:
     runs-on: ubuntu-latest
@@ -101,12 +97,11 @@ jobs:
             # v0.38.1 R8: unpack the published bundle and assert its contents (manifest + required paths, no vendor/)
             python3 horosa-skill/scripts/verify_mcpb_manifest.py --bundle "${RUNNER_TEMP}/mcpb/${NAME}"
             ACTUAL="$(sha256sum "${RUNNER_TEMP}/mcpb/${NAME}" | cut -d' ' -f1)"
-            DECLARED="$(python3 -c 'import json,sys; d=json.load(open("server.json")); print(next((p.get("fileSha256","") for p in d.get("packages",[]) if p.get("registryType")=="mcpb"), ""))')"
-            if [ "${ACTUAL}" != "${DECLARED}" ]; then
-              echo "::error::server.json mcpb fileSha256 (${DECLARED:-empty}) != sha256 of the published ${NAME} (${ACTUAL}) — commit the backfill from the SAME publish_release.sh --draft run that uploaded the bundle (mcpb packing is not byte-reproducible)."
-              exit 1
-            fi
-            echo "OK: server.json mcpb fileSha256 matches the published bundle."
+            # v0.57.1: between the pin commit on main and the public flip, main describes the NEXT version; that window is a
+            # notice, and turns red only when the release has not come out 72 h after server.json last changed.
+            PINNED_AT="$(gh api "repos/${REPO}/commits?path=server.json&per_page=1" --jq '.[0].commit.committer.date')"
+            python3 horosa-skill/scripts/verify_published_release.py mcpb --tag "${TAG}" --sha256 "${ACTUAL}" \
+              --server-json server.json --pinned-at "${PINNED_AT}"
           fi
 
       # v0.38.0 B3：wheel 资产是免 git / 免 PyPI 的零安装通路（`uvx --from <wheel URL>`），README / SKILL /

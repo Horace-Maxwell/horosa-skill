@@ -50,7 +50,8 @@ from horosa_skill.schemas.tools import (
 )
 from horosa_skill.service import HorosaSkillService
 from horosa_skill.surfaces.mcp_errors import _agent_preflight_error
-from horosa_skill.surfaces.mcp_requests import COMMON_TECHNIQUE_PARAMS, gate_view_arguments, precheck_arguments
+from horosa_skill.surfaces.mcp_fields import COMMON_TECHNIQUE_PARAMS
+from horosa_skill.surfaces.mcp_requests import gate_view_arguments, precheck_arguments
 from horosa_skill.surfaces.mcp_server import create_mcp_server
 
 SKILL_ROOT = Path(__file__).resolve().parents[2] / "skills" / "horosa-agent"

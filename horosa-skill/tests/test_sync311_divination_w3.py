@@ -12,7 +12,6 @@ from skips import upstream_source  # 上游拆文件后读「门面 + 子模块�
 import json
 import os
 import re
-import subprocess
 from pathlib import Path
 from typing import Any
 

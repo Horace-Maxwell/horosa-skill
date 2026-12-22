@@ -109,7 +109,7 @@ class MingliRunners:
             out["line"] = f"卯时：{text}（{basis}{'；' + note if note else ''}）"
         return out
 
-    # ── 八字（F9）──────────────────────────────────────────────────────────────────────────────
+    # ── 八字──────────────────────────────────────────────────────────────────────────────
     # 上游八字页主路径是**本地** lunar.js 引擎：BaZi.js:782-821 fetchBaziCached（bazi_direct 同形 :757-795）
     # `buildLocalBaziResult(params)` 成功即用，抛错（lunar-js 不可靠域：公元前 / 万年后 / 不可解析日期）才回退
     # Java /bazi/birth；两条路都经 normalizeBaziResult → buildBaziSnapshotText（BaZi.js:1000-1046）。
@@ -175,7 +175,7 @@ class MingliRunners:
                 code="tool.bazi_timealg_unsupported",
                 details={"field": "timeAlg", "value": raw, "valid": list(vocab)},
             )
-        # 认不出 → 拒绝并列可选值（审计 F17）：以前按缺省起盘、只附一句告警——用户明说要南半球口径（southMonth=「南半球」），
+        # 认不出 → 拒绝并列可选值：以前按缺省起盘、只附一句告警——用户明说要南半球口径（southMonth=「南半球」），
         # 拿到的是不对冲的月柱。上游靠下拉框兜住值域，headless 入口自己兜（AGENTS §4.4）。
         raise ToolValidationError(
             bilingual(f"八字 {key}={raw!r} 不在可选值里：{' / '.join(str(v) for v in vocab)}。",
@@ -376,7 +376,7 @@ class MingliRunners:
         add_input_note(f"真太阳时 {solar[11:16]}（钟表 {clock[11:16]}）跨了时辰：{parts_zh}。本盘按真太阳时；按钟表时间看请传 timeAlg=1。",
                        f"True solar time {solar[11:16]} (clock {clock[11:16]}) crosses a double-hour — {parts_en}. This chart uses true solar time; pass timeAlg=1 for the clock reading.")
 
-    # ── 紫微（F8）──────────────────────────────────────────────────────────────────────────────
+    # ── 紫微──────────────────────────────────────────────────────────────────────────────
     # 上游 AI 无头复算 buildZiweiSnapshotForParams（ZiWeiMain.js:716-822）：Java /ziwei/birth 起盘，四化流派非通用
     # 时附 sihua 表（后端格局随流派）；22 个传本/排盘开关任一非缺省 → 本地 ZiweiCalc 重排盘核心 + 重算格局
     # （Java 不支持大限跨度/天马/星集/三盘…）；快照 = vendored buildZiWeiSnapshotText（[起盘信息] 四化流派/传本设置行、

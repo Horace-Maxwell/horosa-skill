@@ -124,7 +124,7 @@ def read_payload(source_artifact: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_export_format(payload: dict[str, Any]) -> dict[str, Any]:
-    # 唯一导出契约 = data.export_snapshot；旧归档（曾带 export_format 副本）回退读取保持可回放。
+    # 唯一导出契约 = data.export_snapshot；旧归档回退读取保持可回放。
     data = payload.get("data") if isinstance(payload, dict) else {}
     if not isinstance(data, dict):
         return {}

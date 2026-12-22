@@ -121,7 +121,7 @@ def plan_data_purge(settings: Any, *, purge_knowledge: bool, purge_profiles: boo
 
 def remove_owned(path: Path) -> None:
     """删一个白名单上的路径。链接（含 Windows 的目录联接）只摘链接本身，不跟进去。"""
-    from horosa_skill.runtime.manager import _rmtree_force
+    from horosa_skill.runtime.payload_files import _rmtree_force
 
     if path.is_symlink() or _is_junction(path):
         try:

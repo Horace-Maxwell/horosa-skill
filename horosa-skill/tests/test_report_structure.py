@@ -37,7 +37,7 @@ def test_template_hands_the_ai_the_same_section_numbers_the_report_prints(tmp_pa
     template = service.report_template({"run_id": run.memory_ref.run_id, "tool_name": "chart"})
     cites = [s["cite_id"] for s in template["source_export_sections"]]
     assert cites == [f"E{i}" for i in range(1, len(cites) + 1)]
-    assert template["ai_fillable"]["analysis_sections"] == []    # 审计 O-23：只写用得上的段，不预填全部段
+    assert template["ai_fillable"]["analysis_sections"] == []    # 只写用得上的段，不预填全部段
     assert not any("全部" in line and "章节" in line for line in template["ai_instructions"])
     assert any("[E3]" in line for line in template["ai_instructions"])
 
@@ -50,7 +50,7 @@ def test_analysis_pdf_is_conclusion_first_with_clickable_section_citations(tmp_p
     service.report_render({"run_id": run.memory_ref.run_id, "tool_name": "chart", "format": "pdf",
                            "ai_report": _ai_report(first, second)})
     texts = spy.texts()
-    # 目录里也有这些字：从「核心结论」卡（只在正文里）起逐个往后找，顺序必须是 结论摘要 → AI 分节解读 → 盘面 → 附录（审计 O-09）。
+    # 目录里也有这些字：从「核心结论」卡（只在正文里）起逐个往后找，顺序必须是 结论摘要 → AI 分节解读 → 盘面 → 附录。
     position = texts.index("核心结论")
     for label in ("AI 解读", "完整盘面", "附录"):
         position = texts.index(label, position + 1)

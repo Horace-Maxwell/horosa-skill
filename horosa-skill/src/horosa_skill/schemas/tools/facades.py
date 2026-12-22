@@ -35,7 +35,7 @@ class XuanshiInput(FlexibleModel):
     #   map = 地理点位；graph = 人物共现网络；stories/story = 专题故事；channels = 频道；
     #   daily = 今日推送；summary = 全库统计；microchronology / decade_omens / facets /
     #   events_meta = 编年细化 / 十年灾异 / 分面计数 / 列表页元数据。
-    # 其余五个检索工具的检索词都叫 query：写成 query 曾被静默忽略、回「命中 0 条」（审计 S-18）。照收、不进广告层。
+    # 其余五个检索工具的检索词都叫 query：写成 query 曾被静默忽略、回「命中 0 条」。照收、不进广告层。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({"query", "dynasties", "techniques", "histories"})
 
     action: str | None = "search"
@@ -86,7 +86,7 @@ class TechniqueReportInput(FlexibleModel):
     overwrite: bool = Field(default=False, description="同名文件已在时：false=另存「名字-2」（缺省）；true=替换星阙写过的同名报告")
     # 是否把每个技法的产出段目录写进报告（默认写；关掉可得到极短的一页）。
     include_sections: bool | None = True
-    # 都不给 run_id / group_id 时：缺省拒绝并列出最近几条（审计 PF-09）；CLI 不带 id 时传 latest=true 取最近一条。
+    # 都不给 run_id / group_id 时：缺省拒绝并列出最近几条；CLI 不带 id 时传 latest=true 取最近一条。
     latest: bool | None = Field(default=None, json_schema_extra={"x-horosa-hidden": True})
 
 
@@ -133,7 +133,7 @@ class DispatchInput(FlexibleModel):
 
 
 class HecanInput(DispatchInput):
-    # 合参（v0.28.0）：一问多技法交叉印证。入参 = dispatch 全形（query + birth/subject + 确认字段），
+    # 合参：一问多技法交叉印证。入参 = dispatch 全形（query + birth/subject + 确认字段），
     # 另加 tools 显式指定技法与 max_tools 上限。tools 里可混写此前运行的 run_id（复用存档结果，不重算；v0.50.0）；
     # 不给 tools 时按问题领域缺省配一对（engine/hecan_select.py），不借 dispatch 的单技法路由。产出不是终稿而是**合参模板**
     # （ai_fillable：各技法结论槽 + 相互印证/分歧槽），分歧必须披露、不许平均——AI 填完即合参报告。
@@ -178,7 +178,7 @@ def resolve_technique_names(value: Any) -> Any:
     for item in items:
         text = clean_text(item)
         if is_run_id(text):
-            # 合参复用此前的运行（v0.50.0）：run_id 原样保留（小写），由合参从存档里取结果、不重算。
+            # 合参复用此前的运行：run_id 原样保留（小写），由合参从存档里取结果、不重算。
             if text.lower() not in resolved:
                 resolved.append(text.lower())
             continue
@@ -216,7 +216,7 @@ class KnowledgeRegistryInput(FlexibleModel):
 
 
 class KnowledgeReadInput(FlexibleModel):
-    # query 模式（v0.30.0）：给 `query` 即跨域全文检索，domain 变可选过滤器、category 不用；
+    # query 模式：给 `query` 即跨域全文检索，domain 变可选过滤器、category 不用；
     # 不给 `query` 走精读老路（domain 必填，category 手册域可缺省首类）。
     domain: str = ""
     category: str = ""
@@ -224,7 +224,7 @@ class KnowledgeReadInput(FlexibleModel):
     query: str | None = None
     limit: int | None = None
     offset: int | None = Field(default=None, description="Skip this many search matches (legacy query mode; page with next_offset).")
-    # domain="user"（自备知识库）按原文件行号翻页（v0.45.0）；行号与检索结果 / 计算时带入段落的「第几行」一致。
+    # domain="user"（自备知识库）按原文件行号翻页；行号与检索结果 / 计算时带入段落的「第几行」一致。
     from_line: int | None = Field(default=None, description='domain="user" only: first line to read, as a line number of the original file (search hits give it in read.from_line).')
     max_lines: int | None = Field(default=None, description='domain="user" only: at most this many lines; the result says next_from_line when more remain.')
     aspect_degree: int | str | None = None
@@ -318,7 +318,7 @@ class AgentGuidanceInput(FlexibleModel):
 
 class MemoryAnswerInput(FlexibleModel):
     run_id: str
-    # 不传 = 沿用已存的问题（此前会被重置成原始 query）。
+    # 不传 = 沿用已存的问题。
     user_question: str | None = None
     # 读取面（memory_query / show）一直叫 ai_answer_text；写入面此前叫 ai_answer。新名为准，旧名再收一个版本（v0.50 起隐藏）。
     ai_answer_text: str | None = Field(default=None, description="The answer to store (required). A different earlier answer is kept in answer_history.")
@@ -387,7 +387,7 @@ class ReportRenderInput(FlexibleModel):
     style: str = Field(
         default="analysis",
         description="analysis=AI 解盘报告（缺省）；chart=完整排盘报告，无需 AI 解读",
-        json_schema_extra={"enum": ["analysis", "chart"]},   # 审计 S-29：以前没有 enum；校验仍由 report.invalid_style 给可读错误
+        json_schema_extra={"enum": ["analysis", "chart"]},   # 以前没有 enum；校验仍由 report.invalid_style 给可读错误
     )
     language: str | None = None
     title: str | None = None
@@ -406,7 +406,7 @@ class ReportFromToolInput(FlexibleModel):
     style: str = Field(
         default="analysis",
         description="analysis=AI 解盘报告（缺省）；chart=完整排盘报告，无需 AI 解读",
-        json_schema_extra={"enum": ["analysis", "chart"]},   # 审计 S-29：以前没有 enum；校验仍由 report.invalid_style 给可读错误
+        json_schema_extra={"enum": ["analysis", "chart"]},   # 以前没有 enum；校验仍由 report.invalid_style 给可读错误
     )
     language: str | None = None
     title: str | None = None

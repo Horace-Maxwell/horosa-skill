@@ -9,7 +9,6 @@ from __future__ import annotations
 from skips import upstream_source  # 上游拆文件后读「门面 + 子模块」全集（v3.15.0）
 import json
 import os
-import re
 import shutil
 from pathlib import Path
 from typing import Any

@@ -73,7 +73,7 @@ def test_silent_ken_fallback_shows_up_as_a_declaration_mismatch() -> None:
     card = _card(response_data={"pan": {"source": "local_calcDunJia"}, "export_snapshot": {}})
     assert card["compute"]["measured"] == {"pan": "local_calcDunJia"}
     assert card["compute"]["matches_declaration"] is False
-    # 文字样式的 ⚠（不带 U+FE0F）：PDF 的补字链画得出；带 FE0F 的 emoji 样式在 PDF 里是方块（评审 R-02）
+    # 文字样式的 ⚠（不带 U+FE0F）：PDF 的补字链画得出；带 FE0F 的 emoji 样式在 PDF 里是方块
     assert "⚠" in render_technique_card_markdown(card) and "\ufe0f" not in render_technique_card_markdown(card)
 
 
@@ -218,7 +218,7 @@ def test_technique_report_docx_and_pdf_carry_the_report_body(tmp_path, monkeypat
     assert "**" not in xml and "`" not in xml
 
     # PDF 看交给 reportlab 的正文本身，不看文件大小：大小随嵌入的中文字体变（苹方 / Noto / STSong 的子集开销差几倍），
-    # 「带正文 > 2 × 不带正文」在 Linux 只有 1.83 倍、macOS 1.94 倍，CI 与矩阵因此红过（v0.41.2）。
+    # 「带正文 > 2 × 不带正文」在 Linux 只有 1.83 倍、macOS 1.94 倍，CI 与矩阵因此红过。
     pdf_text = _pdf_story_text(tmp_path / "t.pdf", report, monkeypatch)
     for expected in ("一致性检查", "技法一览", "口径不一致", "qimen", "liureng"):
         assert expected in pdf_text, expected
@@ -277,11 +277,11 @@ def test_the_technique_report_speaks_words_not_codes(tmp_path) -> None:
     for words in ("古典口径：否", "预测数据：是", "黄道制：回归黄道", "分宫制：Alcabitus"):
         assert words in text, words
     assert "=False" not in text and "=0" not in text
-    # 深审 F10：引擎回报的岁差是空串时，卡上写缺省岁差及其适用条件（v0.49 前「空值不列」= 岁差在哪里都没写）。
+    # 引擎回报的岁差是空串时，卡上写缺省岁差及其适用条件（v0.49 前「空值不列」= 岁差在哪里都没写）。
     assert "岁差（西占）：恒星黄道缺省 Lahiri（仅 zodiacal=1 生效）" in text
     assert "设置确认" not in text and "self-check" not in text
     assert "- 盘：起盘时刻 2028-04-06 09:33（时区 +08:00）" in text
-    # 工具结果里的卡（给 AI 贴在回答后）：每项写字 + 来源（深审 F10），不再是「古典口径=False」。
+    # 工具结果里的卡（给 AI 贴在回答后）：每项写字 + 来源，不再是「古典口径=False」。
     assert "古典口径：否（缺省）" in render_technique_card_markdown(card)
 
     service = _service(tmp_path)

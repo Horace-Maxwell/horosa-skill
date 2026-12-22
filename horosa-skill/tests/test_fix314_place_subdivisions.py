@@ -99,7 +99,7 @@ console.log(JSON.stringify(out));
     assert out["北京协和医院"]["name"] == "北京" and out["上海浦东机场"]["name"] == "浦东新区" and out["北京附近"]["name"] == "北京"
     assert out["南山区粤海街道"]["status"] == "not_found"
     assert out["西贡"]["status"] == "ambiguous" and out["Stalingrad"]["caveats"] == ["alias_historical"]
-    # 审计 F32：只给国家时不列子串命中的「候选」（中国 → 西安、拉萨；Japan → Pajapan）
+    # 只给国家时不列子串命中的「候选」（中国 → 西安、拉萨；Japan → Pajapan）
     assert out["中国"]["status"] == out["Japan"]["status"] == "too_broad" and out["中国"]["n"] == out["Japan"]["n"] == 0
 
 

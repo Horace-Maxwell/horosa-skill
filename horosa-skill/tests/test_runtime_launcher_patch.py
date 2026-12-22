@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -201,7 +200,7 @@ def test_the_legacy_launcher_really_kills_by_name(tmp_path: Path) -> None:
     assert 'grep -Fq "${ROOT}"' in raw[start : raw.index("\n}\n", start)]
 
 
-# --- v0.38.0 B1: the patch must survive a runtime root with spaces ----------------------------------
+# --- the patch must survive a runtime root with spaces ----------------------------------
 
 _ROOT_MARK = re.compile(r'-Dhorosa\.runtime\.root="\$\{ROOT\}"')
 

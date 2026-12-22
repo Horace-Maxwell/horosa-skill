@@ -113,7 +113,7 @@ def _serve_banner(*, host: str, port: int, transport: str, token: str | None, sk
     lines.append(f"当前放行的 Host：{', '.join(view['allowed_hosts'])}")
     from horosa_skill.runtime.hints import cli_command
 
-    # 审计 PF-13：SSE 要 --transport sse；开了令牌要带请求头（引用环境变量名，不把令牌印进命令）。
+    # SSE 要 --transport sse；开了令牌要带请求头（引用环境变量名，不把令牌印进命令）。
     header = ' --header "Authorization: Bearer $HOROSA_MCP_TOKEN"' if token else ""
     lines.append(f"接入 Claude Code：claude mcp add horosa --transport {'sse' if transport == 'sse' else 'http'} {primary}{header}")
     lines.append(f"其他客户端：{cli_command('client config --format <client>')}（见 README「接入 AI 客户端」）。")
@@ -147,7 +147,7 @@ def _run_serve(
 ) -> None:
     settings = Settings.from_env()
     # 🔴 `--transport http` 是最常见的手误（Claude Code 的 `claude mcp add --transport http` 用的
-    # 就是这个词）。旧实现把未知值原样传给 SDK，得到的是一句不知所云的内部报错。
+    # 就是这个词）。
     transport = _normalized_transport(transport)
     settings.mcp_transport = transport   # horosa_memory_manage：HTTP 且没设令牌时删除缺省关（审计待决项 6）
     # host/port 缺省来自 env（旧实现把 typer 的字面默认写死，于是 docker-compose 里设的
@@ -158,7 +158,7 @@ def _run_serve(
         settings.port = port
     host, port = settings.host, settings.port
     if token:
-        # 审计 PF-14：命令行参数在进程列表里谁都看得见
+        # 命令行参数在进程列表里谁都看得见
         typer.echo("提示：--token 会出现在进程列表（ps）里；改用 HOROSA_MCP_TOKEN 或 --token-file。", err=True)
     if not token and token_file is not None:
         token = _read_token_file(token_file)
@@ -211,7 +211,7 @@ def _run_serve(
                     "port": port,
                     "holders": holders,
                     "next_action": (
-                        f"换端口：`--port <其它端口>` 或设 HOROSA_SKILL_PORT；"
+                        "换端口：`--port <其它端口>` 或设 HOROSA_SKILL_PORT；"
                         "或关掉上面点名的进程（本工具不会代为终止）。"
                     ),
                 },

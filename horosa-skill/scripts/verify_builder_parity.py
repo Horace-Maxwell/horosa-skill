@@ -28,7 +28,7 @@ SCRIPTS = Path(__file__).resolve().parent
 MAC_BUILDER = SCRIPTS / "package_runtime_payload.sh"
 WIN_BUILDER = SCRIPTS / "build_runtime_release_windows.py"
 VERIFIER = SCRIPTS / "verify_runtime_release.py"
-# horosa-core-js 的运行期 npm 依赖：每一个都必须被两个 builder `require_path` 且在每个平台的 REQUIRED_ENTRIES 里（v0.48.0）。
+# horosa-core-js 的运行期 npm 依赖：每一个都必须被两个 builder `require_path` 且在每个平台的 REQUIRED_ENTRIES 里。
 # 从 package.json 派生而不是手抄清单——手抄清单正是 `moment`（civilMoment / 月相推运 / Balbillus 都 import 它）一直没人查的原因。
 CORE_JS_PACKAGE = SCRIPTS.parent / "horosa-core-js" / "package.json"
 
@@ -184,7 +184,7 @@ def main() -> int:
                 "a freshly-tagged GA can have zero platform assets; use the Adoptium API redirect"
             )
 
-    # v0.38.0 A2: the Windows builder's seed mode must derive only from a verified seed and must not stamp
+    # the Windows builder's seed mode must derive only from a verified seed and must not stamp
     # manifest constants itself (it inherits them); the jlink module list has ONE source of truth.
     if "runtime_seed" not in win or "verify_seed(" not in win:
         errors.append("Windows builder has no seed+derive mode (must import runtime_seed and call verify_seed( before deriving)")

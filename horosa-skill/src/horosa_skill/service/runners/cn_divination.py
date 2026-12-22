@@ -10,7 +10,7 @@ from horosa_skill.errors import (
     bilingual,
 )
 from horosa_skill.service._common import _SIXYAO_DIZHI, _leading_year_of
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, require_js_snapshot
 from horosa_skill.service.options_cn import (
     _day_boundary_switches,
     _ken_datetime_parts,
@@ -525,7 +525,7 @@ class CnDivinationRunners:
         # 牌阵缺省交给 JS 按牌组允许表定（rws 等 = three）；给了就原样送，由引擎词表裁决。
         if payload.get("spread"):
             js_payload["spread"] = _tarot_spread_key(payload.get("spread"))
-        # 逆位：缺省随牌组；显式 true/false 都下发（此前只发 false，马赛系等默认无逆位的牌组开不了逆位）。
+        # 逆位：缺省随牌组；显式 true/false 都下发。
         if payload.get("usesReversals") is not None:
             js_payload["usesReversals"] = bool(payload.get("usesReversals"))
         for key in ("dignities", "variant", "verdictMode", "birth"):
@@ -534,12 +534,8 @@ class CnDivinationRunners:
         # 其余 19 个引擎判读设置（timingMethod/timingUnit/meaningSystem/reversalMode/…）：键集锚引擎 resolveSettings。
         if isinstance(payload.get("options"), dict):
             js_payload["options"] = payload.get("options")
-        try:
-            result = self.js_client.run("tarot", js_payload)
-        except ToolTransportError as exc:
-            _degrade("tarot JS engine failed: %s", exc)
-            result = {}
-        data = result.get("data") if isinstance(result, dict) and isinstance(result.get("data"), dict) else {}
+        result = self.js_client.run("tarot", js_payload)   # 整份结果都出自引擎：失败原样上抛，不回空牌阵
+        data = result.get("data") if isinstance(result.get("data"), dict) else {}
         if data.get("ok") is False:
             error = data.get("error") if isinstance(data.get("error"), dict) else {}
             code = {
@@ -555,12 +551,11 @@ class CnDivinationRunners:
                     code=code,
                     details={**(error.get("details") or {}), "engine_error": error.get("code")},
                 )
-            _degrade("tarot JS engine produced no reading: %s", error.get("message") or error)
-        snapshot_text = result.get("snapshot_text") if isinstance(result, dict) else ""
+        snapshot_text = require_js_snapshot("tarot", result.get("snapshot_text"), data.get("error"))
         ignored = list(data.get("params_ignored") or [])
         out: dict[str, Any] = {
-            "deck": (isinstance(result, dict) and result.get("deck")) or js_payload["deck"],
-            "spread": (isinstance(result, dict) and result.get("spread")) or js_payload.get("spread"),
+            "deck": result.get("deck") or js_payload["deck"],
+            "spread": result.get("spread") or js_payload.get("spread"),
             "seed": str(seed),
             "cast_method": cast_method,
             "cast": cast_record(cast_method, random=cast_method == "random",
@@ -703,7 +698,7 @@ class CnDivinationRunners:
                 details={"questionType": question_type, "allowed": list(_GEOMANCY_QUESTION_TYPES)},
             )
         parts = _ken_datetime_parts(payload)
-        # 🔴 sync311 F10：时间起卦种子 = 上游 computeTimeSeed（YY 两位年 … mod 2^31−1）；此前 skill 用
+        # 🔴 时间起卦种子 = 上游 computeTimeSeed（YY 两位年 … mod 2^31−1）；此前 skill 用
         # YYYYMMDDHHmm 整数，与上游同一时刻起出不同的母图。
         time_seed = _geomancy_time_seed(parts)
         request: dict[str, Any] = {
@@ -730,7 +725,7 @@ class CnDivinationRunners:
             if seed_mode != "random":
                 request["castMethod"] = seed_mode   # 皮肤四法：同一随机源，如实记所用之法
             cast_method = "random"
-        # 🔴 sync311 F12：所问之时地同发（上游 GeomancyMain.clickCast :1161-1167）——后端只在
+        # 🔴 所问之时地同发（上游 GeomancyMain.clickCast :1161-1167）——后端只在
         # ascSource=real_chart / houseProjection=real_ephemeris 时用它起真实上升/真实星历（webgeomancysrv
         # _parse_time_place），此前不发 → 两档静默回落图形取法。纪元前才发 ad（公元后请求体逐字节不变）。
         for key in ("date", "time", "zone", "lat", "lon"):
@@ -840,7 +835,7 @@ class CnDivinationRunners:
 
     def _run_sixyao_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         # [Q-390/T-372] 占时时间算法：页面 > 全局 > 缺省真太阳时(0)（上游 GuaZhanMain.genParams，
-        # GuaZhanMain.js:666-669）。此前根本不发 timeAlg → 桥恒按真太阳时，用户选「直接时间」静默无效。
+        # GuaZhanMain.js:666-669）。
         # 日界/晚子时两开关与上游同带（genParams 带 defaultAfter23NewDay/defaultLateZiHourUseNextDay）：
         # 仅显式给定时发送，缺省走后端默认 1/1 = 星阙出厂全局默认，字节与此前相同。
         time_alg = payload.get("timeAlg")
@@ -864,7 +859,7 @@ class CnDivinationRunners:
                 code="tool.sixyao_invalid_gender",
                 details={"gender": gender},
             )
-        # 起卦方式先定（v0.50.0）：给了却用不了的 lines / gua_code / numbers 一律报错，不再悄悄改成以时起卦。
+        # 起卦方式先定：给了却用不了的 lines / gua_code / numbers 一律报错，不再悄悄改成以时起卦。
         cast = resolve_sixyao_cast(payload)
         nongli = self._call_remote("/nongli/time", nongli_request)
         lines = cast["lines"]
@@ -949,12 +944,12 @@ class CnDivinationRunners:
         changed_code = _derive_changed_gua_code(lines)
         # 卦辞（v3.15.0「六爻后台起卦补卦辞」）：上游无头路径 buildGuaSnapshotText(fields, await withGuaDesc(st))——按
         # guaDescIdsOf(st) 的 本卦 / 变卦 / 互卦 三码请求 /gua/desc（main/snapshot.js fetchGuaDescByIds 同一请求体），回包
-        # 按码填进 st.guaDesc，[卦辞与断语] 段才有正文（此前无头只有段头）。JS 不发 HTTP：第一遍出三码，这里取回后再跑一遍出快照。
+        # 按码填进 st.guaDesc，[卦辞与断语] 段才有正文。JS 不发 HTTP：第一遍出三码，这里取回后再跑一遍出快照。
         desc_ids = struct_data.get("gua_desc_ids") if isinstance(struct_data.get("gua_desc_ids"), dict) else None
         desc_names = [desc_ids.get(k) for k in ("guaOrg", "guaRes", "guaMiddle")] if desc_ids else [current_code, changed_code]
         descs = self._call_remote("/gua/desc", {"name": desc_names})
         if desc_ids and isinstance(descs, dict) and any(descs.get(name) for name in desc_names):
-            # 第二遍必须装同一卦（v0.53.1）：代摇（yarrow / coins）时第一遍才摇出六爻，第二遍若仍带 castMethod、不带 lines，
+            # 第二遍必须装同一卦：代摇（yarrow / coins）时第一遍才摇出六爻，第二遍若仍带 castMethod、不带 lines，
             # JS 会再摇一卦——快照成了第二卦，lines / current_code / cast.replay 却是第一卦。代摇时钉第一遍的六爻
             # （以时 / 卦名 / 手动三档本就确定，第二遍原样重放即同一卦，不改它们的装卦路径）。
             second = dict(js_request)
@@ -974,7 +969,7 @@ class CnDivinationRunners:
             )
         result = {
             "nongli": nongli,
-            # 起卦方式（v0.50.0）：manual 手动六爻 / gua_code 六位码 / gua_name 卦名 / time 以时起卦。
+            # 起卦方式：manual 手动六爻 / gua_code 六位码 / gua_name 卦名 / time 以时起卦。
             "cast_method": cast["method"],
             # 起卦记录：六爻（初→上）作 lines 传回即原样重开，任何起法都成立（插件等无状态调用方据此重开）。
             "cast": cast_record(cast["method"], random=cast["method"] in ("yarrow", "coins"),

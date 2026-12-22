@@ -129,13 +129,12 @@ def _measured_compute(response_data: dict[str, Any]) -> dict[str, Any]:
     return measured
 
 
-# ---- 结果敏感设置的全表（v0.50.0 深审 F10）：从闸门指引表推出来，不另列 -------------------------------------------------
+# ---- 结果敏感设置的全表：从闸门指引表推出来，不另列 -------------------------------------------------
 # 「闸门会问的设置」= TOOL_GUIDANCE[tool] 的 ask_if_missing（带选项的问题；自由文本问题是事实 / 输入，不是设置）+ safe_defaults。
 # 时刻 / 地点类键（出生数据、起课时刻）不算设置：卡片另有起盘时刻与 place_resolution。伪名按闸门同一张别名表展开，
 # 纯确认类（「技法设置是否沿用默认」）没有对应的键，不列。闸门不拦的问题（NON_BLOCKING：只筛输出 / 只作标注）不算改结果。
 _MOMENT_KEYS = frozenset({"date", "time", "zone", "lat", "lon", "gpsLat", "gpsLon", "place", "location", "datetime"})
 SOURCE_TEXT = {"user": "用户给定", "profile": "命主档案", "place": "按地点推得", "default": "缺省"}
-SOURCE_TEXT_EN = {"user": "given by the user", "profile": "from the saved profile", "place": "derived from the place", "default": "default"}
 _UNSENT = "未下发，引擎按自己的缺省算"
 # 指引表里没有中文问题文字可取的键（只出现在 safe_defaults）：给读者的叫法。
 _EXTRA_LABELS = {
@@ -145,7 +144,7 @@ _EXTRA_LABELS = {
     "transformKind": "变换种类", "transformPlanet": "基准星", "transformShift": "宫位同转", "transformHouse": "对应宫头",
     "transformVariant": "变换口径", "zodiacVersion": "黄道版本",
     "nodeMode": "罗计南北",   # 上游 v3.16.0 七政择日扫描 / 七政择日动盘
-    # 审计 O-13：字段说明里取不到叫法的设置键（含 options 里的嵌套键），逐个按闸门问题与引擎词表的含义写。
+    # 字段说明里取不到叫法的设置键（含 options 里的嵌套键），逐个按闸门问题与引擎词表的含义写。
     "technique": "导出技法", "action": "检索动作", "category": "问事类别", "deck": "牌组", "desc": "排序", "limit": "条数上限",
     "paiPanType": "排盘方式", "options": "口径覆写", "options.timeBasis": "时间基准", "options.style": "盘式", "options.tn": "太乙扫描口径",
     "options.school": "流派", "options.wuxing": "五行口径", "options.流派五键": "流派五项", "options.castMethod": "起课法",
@@ -339,7 +338,7 @@ def _settings_used(
         if chart.get("ayanamsaValue") is not None:
             used["ayanamsaValue"] = {"label": "岁差值（印占）", "value": chart["ayanamsaValue"],
                                      "text": str(chart["ayanamsaValue"]), "source": "default"}
-    # runner 实际钉住的口径（sync311 F16）：调用方没给、却由 skill 按上游缺省**替它定下**的值——
+    # runner 实际钉住的口径：调用方没给、却由 skill 按上游缺省**替它定下**的值——
     # 起筮种子（时刻派生）、「今年」流年/大运年、演法农历月……不回显就无从解释「同样输入明年结果为何变」。
     applied = response_data.get("settings_applied")
     if isinstance(applied, dict):

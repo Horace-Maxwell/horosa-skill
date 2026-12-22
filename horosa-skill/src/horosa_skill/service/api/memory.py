@@ -209,7 +209,7 @@ def query_memory(service: HorosaSkillService, payload: dict[str, Any], trace: di
         applied["time"] = window
 
     scan: dict[str, Any] = {}
-    # 查资料类（注册表 / 知识库 / 卦辞 / 玄史…）的旧 run 缺省不列（审计 S-14：最近 8 条曾全是它们）；点名 tool / run_id / group_id 时照列。
+    # 查资料类（注册表 / 知识库 / 卦辞 / 玄史…）的旧 run 缺省不列（最近 8 条曾全是它们）；点名 tool / run_id / group_id 时照列。
     hidden = None if (tools or request.run_id or request.group_id) else LOOKUP_TOOLS
     if hidden:
         applied["hidden_lookups"] = bilingual(
@@ -232,7 +232,7 @@ def query_memory(service: HorosaSkillService, payload: dict[str, Any], trace: di
             include_payload=request.include_payload,
             scan_report=scan,
             hide_only=hidden,
-            hide_failed=bool(hidden),   # 审计 O-10：只有失败调用的 run 缺省也不列
+            hide_failed=bool(hidden),   # 只有失败调用的 run 缺省也不列
         )
         has_more = len(results) > limit
         results = results[:limit]
@@ -243,7 +243,7 @@ def query_memory(service: HorosaSkillService, payload: dict[str, Any], trace: di
     for row in results:
         row["subject"] = compact_subject(row.get("subject"))
     if not request.include_payload:
-        # 列表行是摘要（审计 O-01）：整条记录 2–8 KB，阅读视图按整块裁，limit ≥ 25 就一行都不剩。要整条：include_payload=true
+        # 列表行是摘要：整条记录 2–8 KB，阅读视图按整块裁，limit ≥ 25 就一行都不剩。要整条：include_payload=true
         # 或 horosa_memory_show(run_id)。
         results = [compact_row(row) for row in results]
     trace["result_count"] = len(results)

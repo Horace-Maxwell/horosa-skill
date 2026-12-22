@@ -162,7 +162,7 @@ def route(request: DispatchInput) -> RouteResult:
     if _contains_any(text, ["八字反查", "反推八字", "四柱反推", "干支反查", "反推出生", "inverse bazi", "reverse bazi", "bazi_inverse"]):
         add("bazi_inverse")
     elif _contains_any(text, ["八字", "bazi", "ba zi", "四柱", "four pillars"]) and not is_zeri:
-        # bazi_direct 与 bazi_birth 同一输出、不再单独广告（审计 S-16）：大运 / 流年也走 bazi_birth。
+        # bazi_direct 与 bazi_birth 同一输出、不再单独广告：大运 / 流年也走 bazi_birth。
         add("bazi_birth")
     # 小六壬 含「六壬」二字 → 大六壬分支须排除，否则「小六壬测走失」误路由 liureng（同「卜卦含卦字」先例）。
     if (
@@ -384,7 +384,7 @@ def route(request: DispatchInput) -> RouteResult:
         add("otherbu")
     if _contains_any(text, ["13宫", "chart13", "十三宫"]):
         add("chart13")
-    # ---- v0.36.0 B2：此前无路由规则的 25 个技法 ----
+    # ---- 此前无路由规则的 25 个技法 ----
     if _contains_any(text, ["一掌经", "掌经", "yizhangjing"]):
         add("yizhangjing")
     # 命 · 其他（上游 v3.14.0）：东亚诸术 / 诸方杂术——说任何一个子术的名字都到它所在的那个工具。

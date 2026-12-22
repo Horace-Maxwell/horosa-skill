@@ -387,7 +387,7 @@ def test_now_for_chart_and_wall_clock_for_chart_semantics(frozen: None) -> None:
 def test_return_picker_seed_mirrors_upstream() -> None:
     now = datetime(2026, 10, 30, 12, 0, 0)
     assert T._return_picker_seed("1995-06-03 05:30:00", now) == "2026-06-03 05:30"
-    # returnPickerSeed.js:15：2/29 生人、今年无 2/29 → 3/1（旧实现拼出不存在的 2026-02-29）。
+    # returnPickerSeed.js:15：2/29 生人、今年无 2/29 → 3/1。
     assert T._return_picker_seed("2000-02-29 08:15:00", now) == "2026-03-01 08:15"
     assert T._return_picker_seed("2000-02-29 08:15", datetime(2028, 1, 1)) == "2028-02-29 08:15"
     # 公元前 / 五位年按日期串解析（旧写法 今年 + birth[4:] 拼出「20263 年」）。
@@ -402,14 +402,14 @@ def test_period_predictive_default_now_follows_the_chart_zone(tmp_path: Path, fr
     birth = {**BIRTH, "zone": "-05:00", "date": "2000-02-29", "time": "08:15:00"}
     _service(tmp_path, client).run_tool(tool, birth, save_result=False)
     sent = client.payloads(f"/predict/{tool}")[-1]
-    # 真实此刻 04:00 UTC = 纽约 2026-10-29 23:00（旧实现取东八区 2026-10-30 12:00）。
+    # 真实此刻 04:00 UTC = 纽约 2026-10-29 23:00。
     expected = "2026-03-01 08:15" if tool == "solarreturn" else "2026-10-29 23:00"
     assert sent["datetime"] == expected and sent["dirZone"] == "-05:00"
 
 
 def test_ephemeris_and_returntimeline_defaults_use_the_chart_zone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     # 此刻 = 2026-12-31 20:00 UTC：+14:00（基里巴斯）已是 2027-01-01 10:00，西半球 / 东八区都还在 2026 年
-    # ——本机钟面（旧实现）在任何本机时区下都给不出 2027，负向对照因此与跑测试的机器无关。
+    # ——本机钟面在任何本机时区下都给不出 2027，负向对照因此与跑测试的机器无关。
     instant = datetime(2026, 12, 31, 20, 0, 0, tzinfo=timezone.utc)
 
     class _Frozen(datetime):

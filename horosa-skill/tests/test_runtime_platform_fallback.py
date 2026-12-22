@@ -19,13 +19,9 @@ import pytest
 from horosa_skill.config import Settings
 from horosa_skill.errors import RuntimeInstallError
 from horosa_skill.runtime import manager as manager_module
-from horosa_skill.runtime.manager import (
-    PLATFORM_FALLBACKS,
-    SUPPORTED_PAYLOAD_PLATFORMS,
-    HorosaRuntimeManager,
-    _assert_min_os,
-    _platform_key,
-)
+from horosa_skill.runtime import hostinfo
+from horosa_skill.runtime.hostinfo import PLATFORM_FALLBACKS, SUPPORTED_PAYLOAD_PLATFORMS, _assert_min_os, _platform_key
+from horosa_skill.runtime.manager import HorosaRuntimeManager
 
 from test_runtime_manager import create_runtime_archive, create_windows_runtime_archive
 
@@ -191,7 +187,7 @@ def test_install_checks_the_manifest_entry_min_os_before_downloading(tmp_path: P
         tmp_path,
         {"win32-x64": {"url": archive.resolve().as_uri(), "sha256": "", "archive_type": "zip", "min_os": "10.0.17763"}},
     )
-    monkeypatch.setattr(manager_module, "host_os_version", lambda: "10.0.10240")
+    monkeypatch.setattr(hostinfo, "host_os_version", lambda: "10.0.10240")
     settings = _settings(tmp_path, "win32-x64")
 
     with pytest.raises(RuntimeInstallError) as excinfo:
@@ -205,7 +201,7 @@ def test_install_checks_the_payload_platform_requirements_min_os(tmp_path: Path,
     """A derived payload (A2) carries `platform_requirements.min_os` inside the archive itself."""
     archive = create_windows_runtime_archive(tmp_path)
     _inject_platform_requirements(archive, {"min_os": "10.0.17763", "arch": "x64"})
-    monkeypatch.setattr(manager_module, "host_os_version", lambda: "6.3.9600")
+    monkeypatch.setattr(hostinfo, "host_os_version", lambda: "6.3.9600")
     settings = _settings(tmp_path, "win32-x64")
 
     with pytest.raises(RuntimeInstallError) as excinfo:
@@ -320,9 +316,9 @@ def test_platform_key_ignores_the_wow64_variable_off_windows(monkeypatch) -> Non
 def test_cli_platform_supported_includes_fallback_hosts(monkeypatch) -> None:
     from horosa_skill.surfaces.doctor import _platform_supported
 
-    monkeypatch.setattr("horosa_skill.runtime.manager._platform_key", lambda: "win32-arm64")
+    monkeypatch.setattr("horosa_skill.runtime.hostinfo._platform_key", lambda: "win32-arm64")
     assert _platform_supported({"installed": False}) is True
-    monkeypatch.setattr("horosa_skill.runtime.manager._platform_key", lambda: "darwin-x64")
+    monkeypatch.setattr("horosa_skill.runtime.hostinfo._platform_key", lambda: "darwin-x64")
     assert _platform_supported({"installed": False}) is False
     assert _platform_supported({"installed": True}) is True
 
@@ -337,7 +333,7 @@ def test_native_machine_sees_through_wow64_on_windows(monkeypatch) -> None:
     monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "AMD64")
     monkeypatch.setenv("PROCESSOR_ARCHITEW6432", "ARM64")
     # no ctypes.windll off Windows → the env fallback is what runs here
-    report = manager_module.arch_report()
+    report = hostinfo.arch_report()
     assert report == {"process": "x64", "native": "arm64", "emulated": True}
 
 
@@ -346,20 +342,20 @@ def test_native_machine_on_a_native_windows_process(monkeypatch) -> None:
     monkeypatch.setattr(manager_module.platform, "machine", lambda: "ARM64")
     monkeypatch.setenv("PROCESSOR_ARCHITECTURE", "ARM64")
     monkeypatch.delenv("PROCESSOR_ARCHITEW6432", raising=False)
-    assert manager_module.arch_report() == {"process": "arm64", "native": "arm64", "emulated": False}
+    assert hostinfo.arch_report() == {"process": "arm64", "native": "arm64", "emulated": False}
 
 
 def test_rosetta_python_still_gets_the_arm64_payload(monkeypatch) -> None:
     """The payload is self-contained; an x86_64 host Python on Apple Silicon must not be sent to the dead end."""
     monkeypatch.setattr(manager_module.platform, "system", lambda: "Darwin")
     monkeypatch.setattr(manager_module.platform, "machine", lambda: "x86_64")
-    monkeypatch.setattr(manager_module, "_darwin_translated", lambda: True)
+    monkeypatch.setattr(hostinfo, "_darwin_translated", lambda: True)
     assert _platform_key() == "darwin-arm64"
     monkeypatch.setattr(manager_module.sys, "platform", "darwin")
     monkeypatch.setattr(manager_module.os, "name", "posix")  # native_machine() checks os.name first (Windows lanes)
-    assert manager_module.native_machine() == "arm64"
+    assert hostinfo.native_machine() == "arm64"
 
-    monkeypatch.setattr(manager_module, "_darwin_translated", lambda: False)
+    monkeypatch.setattr(hostinfo, "_darwin_translated", lambda: False)
     assert _platform_key() == "darwin-x64", "a real Intel Mac stays darwin-x64"
 
 

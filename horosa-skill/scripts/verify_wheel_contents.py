@@ -32,6 +32,7 @@ REQUIRED_ENTRIES = (
     "horosa_skill/knowledge/data/helpdocs/bazi_pithy.json",
     "horosa_skill/benchmark/data/horosa_bench.json",
     "horosa_skill/data/sensitive_settings.json",
+    "horosa_skill/data/mcp_fields.json",
     "horosa_skill/data/report_technique_profiles.json",
     "horosa_skill/data/tarot-art/manifest.json",
     "horosa_skill/data/mcp_apps/chart-card.html",
@@ -41,15 +42,15 @@ REQUIRED_ENTRIES = (
     "horosa_skill/runtime/templates/windows/stop_horosa_local.ps1",
     "horosa_skill/surfaces/mcp_server.py",
     "horosa_skill/surfaces/mcp_schema.py",
-    # v0.40.0 P1：运行期契约的包内副本（Jev 阈值锁 / 技法算源）——缺了就是 v0.39.0 那个「enforce 永不生效」的 bug。
+    # 运行期契约的包内副本（Jev 阈值锁 / 技法算源）——缺了就是 v0.39.0 那个「enforce 永不生效」的 bug。
     "horosa_skill/contracts/jev_thresholds.json",
     "horosa_skill/contracts/technique_provenance.json",
-    # v0.41.0：`setup` 装进客户端 skills 目录的 skill 副本——缺了，只装 wheel 的用户拿不到「先问后调 / 禁手算」规则。
+    # `setup` 装进客户端 skills 目录的 skill 副本——缺了，只装 wheel 的用户拿不到「先问后调 / 禁手算」规则。
     "horosa_skill/agent_skill/horosa-agent/SKILL.md",
     "horosa_skill/agent_skill/horosa-agent/references/troubleshooting.md",
 )
 MIN_HELPDOC_PACKS = 18
-# v0.38.1 A16：知识包的 `source` 字段曾带着维护者机器的绝对路径（`/Users/<name>/Desktop/…`）进了 wheel ——
+# 知识包的 `source` 字段曾带着维护者机器的绝对路径（`/Users/<name>/Desktop/…`）进了 wheel ——
 # 泄露本机目录结构，也让「上游来源」在别的机器上不可解析。任何看起来像**真实用户**主目录的绝对路径都不许进 wheel；
 # 文档示例里的占位用户名（`/Users/<you>/`、`/Users/x/`、`C:\\Users\\张三\\`）放行。
 _HOME_PATH = re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\{1,2}Users\\{1,2})(?P<user>[^/\\\s\"'`<>$*{}]+)[/\\]")

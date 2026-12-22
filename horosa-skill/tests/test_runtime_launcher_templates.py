@@ -71,7 +71,7 @@ def test_launcher_template_parses_under_windows_powershell(name: str) -> None:
     assert "PARSE_OK" in completed.stdout, f"{name} 在 Windows PowerShell 下解析失败: {completed.stdout}{completed.stderr}"
 
 
-# --- v0.38.0 B1: spaced / CJK paths, loopback bind, JSON-escaped bootstrap ---------------------------
+# --- spaced / CJK paths, loopback bind, JSON-escaped bootstrap ---------------------------
 #
 # Start-Process joins -ArgumentList elements with spaces and does NOT quote them: a runtime root under
 # `C:\Users\John Doe\…` split the bootstrap path in two and neither service ever started. The Java line

@@ -128,7 +128,7 @@ def body_blocks(document: dict[str, Any], t: Any = str) -> list[Block]:
     if show_ai and summary:
         blocks += [Block("heading", t("总览摘要"), role="summary"), Block("body", body=str(summary or ""))]
 
-    # 解读在盘面之前（审计 O-09）：以前星盘 35 页里解读从第 33 页开始、关系盘 58 页里从第 56 页开始。
+    # 解读在盘面之前：以前星盘 35 页里解读从第 33 页开始、关系盘 58 页里从第 56 页开始。
     blocks += _ai_body_blocks(ai_report, t) if show_ai else []
     parts = {"chart": t("完整盘面"), "appendix": t("附录")}
     current_group: str | None = None

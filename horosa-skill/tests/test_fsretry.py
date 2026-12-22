@@ -20,6 +20,7 @@ from test_user_knowledge_and_chart_report import _chart_run, _service
 
 from horosa_skill import fsretry
 from horosa_skill.reports import renderers
+from horosa_skill.reports import pdf_report
 from horosa_skill.runtime import pidlock, registry
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
@@ -244,7 +245,7 @@ def test_degraded_report_is_not_announced_as_a_pdf(tmp_path: Path, monkeypatch: 
     def boom(*_args, **_kwargs):
         raise RuntimeError("renderer exploded")
 
-    monkeypatch.setattr(renderers, "_render_pdf", boom)
+    monkeypatch.setattr(pdf_report, "_render_pdf", boom)
     result = service.report_render({"run_id": run.memory_ref.run_id, "tool_name": "chart", "format": "pdf", "style": "chart"})
     assert result["artifact_path"].endswith(".txt")
     assert result["format"] == "txt", "存档与结果记的是真实格式，不是请求的格式"

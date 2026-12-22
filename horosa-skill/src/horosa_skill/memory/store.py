@@ -388,7 +388,7 @@ class MemoryStore:
             self._ensure_column(conn, "runs", "answer_history_json", "TEXT")
             self._ensure_column(conn, "entities", "search_key", "TEXT")
             # 检索文档：每个 run 一行（head = 库里的字，body = 产物里的盘面正文）。state 0 = 正文还没从产物文件读进来；
-            # stamp = 建 head 时的 runs.updated_at，对不上就是过期（旧版本进程或绕过 store 写的行），查询前自动补。
+            # stamp = 建 head 时的 runs.updated_at，对不上就是过期，查询前自动补。
             conn.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -965,13 +965,13 @@ class MemoryStore:
         sql: list[str] = []
         params: list[Any] = []
         if hide_failed:
-            # 只有失败调用的 run 不列（审计 O-10：export_parse / knowledge_read 失败也各落一个 run，排在检索最前）。
+            # 只有失败调用的 run 不列（export_parse / knowledge_read 失败也各落一个 run，排在检索最前）。
             sql.append(
                 "AND (NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.run_id = runs.id)"
                 " OR EXISTS (SELECT 1 FROM tool_calls t WHERE t.run_id = runs.id AND t.ok = 1))"
             )
         if hide_only:
-            # 只调用过这些工具的 run 不列（查资料类的旧记录，审计 S-14）；没有 tool_calls 行的 run（门面记录）照列。
+            # 只调用过这些工具的 run 不列（查资料类的旧记录）；没有 tool_calls 行的 run（门面记录）照列。
             marks = ",".join("?" for _ in hide_only)
             sql.append(
                 "AND (NOT EXISTS (SELECT 1 FROM tool_calls t WHERE t.run_id = runs.id)"
@@ -1507,7 +1507,7 @@ class MemoryStore:
         elif not record.get("sha256"):
             record["file_size"], record["sha256"] = _file_hash_info(path)
         # 只有 JSON 产物有载荷可读；报告（PDF / DOCX / PNG / ICS / Markdown…）存在即完整——当 UTF-8 JSON 读必然报错，
-        # 曾让出过报告的记录被判成「不完整、缺的盘面要重新起盘」（审计 S-02）。
+        # 曾让出过报告的记录被判成「不完整、缺的盘面要重新起盘」。
         if include_payload and artifact_io.is_json_artifact(path):
             if record["exists"]:
                 try:

@@ -526,6 +526,16 @@ pydantic 联合的校验错误统一过 `errors.one_error_per_field`（服务层
 `ywastro_paths.json` 的字形路径（字体换了重跑 `uv run --with fonttools python scripts/gen_mcp_app_glyph_paths.py`）；宿主消息形状照 ext-apps 规范原文
 （`ui/message` 的 content 是单个对象）；繁体输出时盘面与查看器名表随 `output_script` 转写（`card_html(script)` / `build_card(…, script)`）。带 UI 的改动要在浏览器里真画一遍（面板加载不了 iframe：直接开页面、`window.postMessage` 喂 tool-result）。
 
+### 4.4.1 启动与出盘速度（v0.57.1-dev）
+
+🔴 **工具注册与字段表（v0.57.1-dev）。** 各工具的入参字段说明随包预生成（`data/mcp_fields.json`），`surfaces/mcp_register.py` 直接拿它登记，启动时不再逐个工具建一遍
+输入模型（模型用到才建：`schemas/tools/base.py` 的 `defer_build`）。**改了 `schemas/tools/` 里任何字段、描述或缺省，跑 `uv run python scripts/gen_mcp_fields.py`**；
+忘了跑不会给出旧说明（对不上的模型当场现算，只是启动变慢），`tests/test_mcp_fields.py` 会红。
+
+🔴 **互不依赖的步骤一起跑（v0.57.1-dev，`service/_context.py` 的 `in_parallel` / `attach_together`）。** 每次 JS 引擎调用是一个新的 node 进程，几段富化排队等就是几倍的时间。
+只读同一张盘、各加各的键的步骤交给它：键与 `warnings` 仍按步骤次序，失败抛次序在前的那个，与逐个跑逐字相同。步骤要读前一步加的键就不能放进去。
+**不要改成常驻复用一个 node 进程**：vendored 引擎有页面级状态（localStorage 垫片、globalThis 缓存），上一次调用会悄悄改变下一次的结果。
+
 ### 4.5 输出文字：简体（缺省）/ 繁体（v0.42.0，`src/horosa_skill/textscript/`）——**以后加东西必须同步**
 
 **古籍档（v0.47.0 / v0.47.1）**：玄史「原文」区段走上游 toHantClassic（范 / 里缺省保留原字，只在整词表里作 範 / 裡）；span 必须覆盖**多行**原文
@@ -714,7 +724,9 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
    两个检查脚本（self_check.py / verify_geometry.py，第三方、不进仓）拉到 scratch 跑，但后者不认 16 px 高的中文遮罩——这一条靠 `bilingual_problems` 测试兜。
    社交预览图 `docs/assets/social-preview.png` 与真实盘图 `docs/assets/shot-*.png` 是位图：源在 `docs/assets/src/`（`social.html` 在 COUNT_DOCS 里，数一变改源再跑
    `sh docs/assets/src/render.sh` 重渲，并提醒维护者重新上传社交预览）。用 `gh api markdown` 核 README 渲染时用 `mode: markdown`——`gfm` 是评论模式，软换行变 `<br>`。
-9. **勿静默回退**：解析失败一律 raise 结构化错误，不许换默认值蒙混（`zone` 认不出 = `tool.invalid_zone`，曾回落 +08:00）；快照失败 log + `snapshot_error`，
+9. **正文整份出自 JS 引擎的技法不降级**：`js_engine.*` 原样上抛，空正文走 `service/_context.py::require_js_snapshot` 报 `tool.<技法>_engine_failed`
+   （v0.57.1：塔罗 / 择时曾回 ok=true + 一整份占位假报告）。`_degrade` 只给「盘还在、少一段」的附加段用。守卫 `tests/test_js_core_failure.py`。
+   **勿静默回退**：解析失败一律 raise 结构化错误，不许换默认值蒙混（`zone` 认不出 = `tool.invalid_zone`，曾回落 +08:00）；快照失败要报错或记降级，
    不许裸 `except: pass`。同族陷阱：`f"{response.get('x')}"` 键缺失时产出字面 `"None"`（6 字符真值串）——
    先判空再格式化，`f"{... or ''}"` 只有显式 `or ''` 才安全。
 10. **算源声明**：`contracts/technique_provenance.json` **只由** `scripts/gen_technique_provenance.py` 生成
@@ -1011,12 +1023,17 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
   `test_release_pipeline_shape.py::test_publish_requires_the_matrix_and_the_same_bytes` 锁两条。**tag 只在 release 仍是 draft 时允许重指**
   （draft 矩阵抓到产品缺陷 → 修 → 删 tag 重打 → seed / .mcpb / wheel 从新 commit 重建，`server.json` 的 mcpb sha 回填来自同一次 `--draft`）；公开后永不移动。
 - **schedule 首跑要观察（v0.38.1 R2）。** GitHub 的整点 cron 槽会延迟或丢弃（2026-09-14 的 03:00 槽 5.5 h 后才跑），矩阵 cron 放在
-  `23 4 * * 1`，`release-completeness.yml`（6 小时一次、稳定）的 `weekly-matrix-kick` 在 6 天无矩阵运行时 dispatch 一次。README 平台表
+  `23 4 * * 1`，`release-completeness.yml`（6 小时一次、稳定）的 `weekly-matrix-kick` 在 6 天无矩阵运行时 dispatch 一次（判断在 `scripts/matrix_watch.py`）。README 平台表
   写「每周巡检」之前，先观察到一次 `schedule` 事件的 release 模式矩阵跑绿。
 - **盯流水线只留一个 watcher、刷新放慢（v0.44.2）。** `gh run watch` 默认 3 秒刷新；`publish_release.sh --dispatch` 已在 watch 时再开 watch
   会撞 GitHub 二级限流（全部 `gh` 调用 403，core 额度还剩一大半）。脚本用 `--interval 60`（守卫 `test_publish_script_watches_the_pipeline_slowly`）；
   其他地方查进度用 `gh run view`，间隔 ≥ 2 分钟；撞了就停掉所有轮询，过几分钟再查。
-  回填 mcpb sha 推上 main 之后、翻公开之前，定时 completeness 会因「main 的 sha ≠ 公开 latest（旧版）的 .mcpb」红——窗口误报，以翻公开后 publish job 派发的那次为准。
+  回填 mcpb sha 推上 main 之后、翻公开之前，main 的 server.json 写的是下一版：completeness 在这个窗口只出 notice（v0.57.1），
+  server.json 最后一次改动 72 小时后还没公开才红（`verify_published_release.py mcpb`）。同版本 sha 不符照旧立刻红。
+- **没分到机器的 lane 会自动补跑，真失败不会（v0.57.1）。** GitHub 的 macOS 机器排不上时 lane 以 `cancelled` 收场、零 step，标注写
+  「not acquired by Runner」；五次每周定时跑里三次如此，旧 kick 却算「跑过了」。`matrix_watch.py` 每 6 小时看最新一次矩阵：没成功的 lane 全部
+  带「没机器 / 失联」标注才 `gh run rerun --failed`，最多 4 次；有一条是真失败、超时或人手取消就整个不碰。`release-runtime` 不自动补跑
+  （重跑可能走到 publish）：看过标注确认是机器问题后，由人执行 `gh run rerun <run> --failed`。
 - **发布步骤只允许以脚本形态存在**（v0.27.0：SBOM 生成器一直在仓里、却因发布流程是手打清单而漏传）：
   维护机半边一律走 `scripts/publish_release.sh`（步骤见上；无参数是安全默认，只构建校验）。资产契约由
   `release-completeness.yml` 断言（manifest 双平台 + 两包可达 + **SBOM 在场** + **`.mcpb` 在场**）。
@@ -1964,7 +1981,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   CI 不设它：这批测试只在 preflight / 维护机跑，计数见每次运行末尾的 `upstream-checkout N`。
 - **并发测真路径**：sleep 桩只能量「事件循环让不让路」；串扰要用真 MCP 客户端打真技法（`test_real_local_techniques_run_concurrently_without_cross_talk`）。
 - **本机绿 ≠ CI 绿：结论取决于本机环境的用例，把环境当参数**（台账 2026-11-12「macOS 绿 ≠ CI 绿（又一次）」）。字体：`conftest.font_host`
-  （host / no_cjk_font / no_fonts，模拟 CI ubuntu 没有中文 TrueType、精简容器连补字字体也没有）；平台：钉 `runtime.manager._platform_key`（`test_doctor_modes.host`）。
+  （host / no_cjk_font / no_fonts，模拟 CI ubuntu 没有中文 TrueType、精简容器连补字字体也没有）；平台：钉 `runtime.hostinfo._platform_key`（`test_doctor_modes.host`）。
   「CI 上走另一支」不是 `[host]` skip 的理由——v0.50.0 那 8 条红里 4 条是产品缺陷。疑似平台分支时推前在 Linux 容器里跑受影响的用例
   （维护机是 colima：`/private/tmp` 不共享，把 `git ls-files` 打 tar 管道进容器）。
 

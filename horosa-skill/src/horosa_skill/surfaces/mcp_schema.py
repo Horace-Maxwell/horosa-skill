@@ -33,7 +33,8 @@ from horosa_skill.profiles import PROFILE_KEY, owns_profile_key
 from horosa_skill.schemas.tools import BirthInput
 from horosa_skill.schemas.tools.advertised_types import UNTYPED_FIELD_TYPES
 from horosa_skill.schemas.tools.base import advertise_hidden_fields
-from horosa_skill.surfaces.mcp_requests import COMMON_TECHNIQUE_PARAMS, tool_run_field_docs
+from horosa_skill.surfaces.mcp_fields import COMMON_TECHNIQUE_PARAMS
+from horosa_skill.surfaces.mcp_requests import tool_run_field_docs
 
 GATE_KEYS: tuple[str, ...] = ("agent_confirmed_settings", "defaults_accepted", "clarification_notes")
 # name/pos（显示名）已声明、顶层照收，但不进广告层：两字段 × 80 工具 ≈ 10 KB，只是盘头文字。
@@ -101,7 +102,7 @@ def _enum_for(field: str, tool_name: str) -> dict[str, Any]:
         # 47 制的 enum 每工具 600 B × 80 工具 = 48 KB，超预算；只给常用键，全表见 guidance。
         # 只举三制：印度标准 lahiri、西方恒星派 fagan_bradley、raman（v0.46.x 预算收紧，其余见 guidance）。
         common = [k for k in ("lahiri", "fagan_bradley", "raman") if k in SIDEREAL_AYANAMSA_LABELS]
-        # 「见 guidance」不重复：工具描述末行已指 horosa_agent_guidance（v0.48.0）。
+        # 「见 guidance」不重复：工具描述末行已指 horosa_agent_guidance。
         return {"description": f"zodiacal=1 时：{'/'.join(common)}…共 {len(SIDEREAL_AYANAMSA_LABELS)} 制"}
     return {}
 
@@ -200,14 +201,14 @@ def advertised_technique_schema(tool_name: str, full_schema: dict[str, Any]) -> 
         keep = [f for f in model.model_fields if f in props and f not in unadvertised and f not in silent]
     # `knowledge`（自备知识库）与 `profile`（命主档案名）是全技法通用的附加参数，不是本技法的旋钮：不计数，否则 44 个原本没有
     # 隐藏旋钮的技法平白多一句「另 1 个高级旋钮」（全量面 +2.9 KB）。它们在 SKILL.md、tool_run 的 schema 与 server_profile 里说明。
-    # `place` / `name`（v0.50.0，mcp_requests.COMMON_TECHNIQUE_PARAMS）同理不计数；模型自己声明的 name 照旧计入。
+    # `place` / `name`（v0.50.0，mcp_fields.COMMON_TECHNIQUE_PARAMS）同理不计数；模型自己声明的 name 照旧计入。
     common_added = {key for key in COMMON_TECHNIQUE_PARAMS if key not in model.model_fields}
     if "place" in props and "place" not in model.model_fields and "place" not in keep:
         keep.append("place")  # 地名是给位置的首选写法（SKILL.md），广告给每个收地点的技法
     docs = _field_docs()
     out: dict[str, Any] = {}
     # 收地名的技法：zone / lat / lon 不标 [required]——`place` 一个键就补齐三者（且按出生当日取时区，夏令时也对），
-    # 标成必填会把模型引去自填「+08:00 + 凭记忆的坐标」，1986–1991 夏令时就此静默丢掉（审计 S-06 / F20）。校验层照旧：
+    # 标成必填会把模型引去自填「+08:00 + 凭记忆的坐标」，1986–1991 夏令时就此静默丢掉。校验层照旧：
     # 三者与 place 都没给仍按字段报缺。
     place_covers = "place" in keep
     for key in keep:
@@ -238,7 +239,7 @@ def _field_docs() -> dict[str, str]:
 
 _FIELD_DOCS: dict[str, str] | None = None
 _PLACE_COVERED = frozenset({"zone", "lat", "lon"})
-# 这两个工具的 name 是卦名列表，不是当事人姓名：走它自己的字段 schema（审计 S-22：以前广告成 string「当事人姓名（透传盘头）」）。
+# 这两个工具的 name 是卦名列表，不是当事人姓名：走它自己的字段 schema（以前广告成 string「当事人姓名（透传盘头）」）。
 _HEXAGRAM_NAME_TOOLS = frozenset({"gua_desc", "gua_meiyi"})
 
 # 嵌套的一方（合盘 inner / outer）：广告成带 properties 的对象，模型才知道里面放什么（MCP-11：旧广告是一个无形状的值）。
@@ -349,7 +350,7 @@ def advertised_description(tool_name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 可移植广告层（v0.37.0）
+# 可移植广告层
 #
 # 广告层与校验层是分开的：校验走 `_signature_for_input_model` 的 `Annotated[Any, …]`（一律宽松），
 # 广告层只影响客户端**看到**什么。所以把广告层收窄到「最低公分母客户端也能吃」是**零功能损失**的：
@@ -443,7 +444,7 @@ def _with_tool_run_docs(schema: dict[str, Any]) -> dict[str, Any]:
     return {**schema, "properties": props}
 
 
-# 审计 S-30：HOROSA_OUTPUT_SCHEMA=1 时每个工具各带一份完整的 ToolEnvelope schema，tools/list 涨到 485 KB。
+# HOROSA_OUTPUT_SCHEMA=1 时每个工具各带一份完整的 ToolEnvelope schema，tools/list 涨到 485 KB。
 # 改成全体共用一个极小的 outputSchema（只约束 ok / result 外形）；服务端仍按函数的返回模型校验结构化结果（SDK 的 output_model 不动）。
 MINIMAL_OUTPUT_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"], "additionalProperties": True}
 MINIMAL_WRAPPED_OUTPUT_SCHEMA: dict[str, Any] = {"type": "object", "properties": {"result": {}}, "required": ["result"], "additionalProperties": True}

@@ -14,7 +14,7 @@ PACKAGE = Path(__file__).resolve().parents[1] / "src" / "horosa_skill"
 
 # 入口：`python -m horosa_skill` 本来就从这里进 CLI。
 SURFACE_IMPORT_ALLOWED = frozenset({"__main__.py"})
-# 向上依赖已经清零（v0.47.2）：名单只许缩短，也就是说它现在只能是空的。
+# 向上依赖已经清零：名单只许缩短，也就是说它现在只能是空的。
 SERVICE_IMPORT_ALLOWED: frozenset[str] = frozenset()
 
 

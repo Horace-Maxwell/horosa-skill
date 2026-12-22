@@ -159,7 +159,7 @@ def test_appears_as_term_answers_like_the_lookaround_regex() -> None:
 def test_plain_defaults_generator_is_byte_identical_to_pydantics() -> None:
     """`_PlainDefaultsJsonSchema` 只短路 JSON 原生默认值的编码：每个技法输入模型的 schema 必须与默认生成器逐字节相同。
     负向对照：int 默认值改成按字符串编码，本例即红（实跑过）。"""
-    from horosa_skill.surfaces.mcp_requests import _PlainDefaultsJsonSchema
+    from horosa_skill.surfaces.mcp_fields import _PlainDefaultsJsonSchema
 
     for name, definition in TOOL_DEFINITIONS.items():
         model = definition.input_model
@@ -168,9 +168,9 @@ def test_plain_defaults_generator_is_byte_identical_to_pydantics() -> None:
 
 
 def test_cached_signatures_build_the_same_tools_list_as_a_cold_build(tmp_path) -> None:
-    """签名按进程缓存：第二次起不重算。缓存命中的构建必须与清空缓存后的冷构建逐字节相同——广告层若原地改了缓存里的
-    schema，第二次构建就会不同。负向对照：`_factory` 每次构建都往缓存签名的字段 schema 里原地追加一个字符，本例即红（实跑过）。"""
-    from horosa_skill.surfaces.mcp_requests import _signature_for_input_model
+    """字段表按进程缓存：第二次起不重算。缓存命中的构建必须与清空缓存后的冷构建逐字节相同——广告层若原地改了缓存里的
+    schema，第二次构建就会不同。负向对照：`_factory` 每次构建都往缓存的字段 schema 里原地追加一个字符，本例即红（实跑过）。"""
+    from horosa_skill.surfaces.mcp_fields import tool_fields
 
     settings = Settings(db_path=tmp_path / "memory.db", output_dir=tmp_path / "runs", mcp_compact=False)
     service = HorosaSkillService(settings, client=FakeClient(), store=MemoryStore(settings), js_client=FakeJsClient())
@@ -179,8 +179,8 @@ def test_cached_signatures_build_the_same_tools_list_as_a_cold_build(tmp_path) -
         tools = asyncio.run(create_mcp_server(service, settings).list_tools())
         return json.dumps([t.model_dump(mode="json", exclude_unset=True) for t in tools], ensure_ascii=False, sort_keys=True)
 
-    _signature_for_input_model.cache_clear()
+    tool_fields.cache_clear()
     cold = build()
-    assert _signature_for_input_model.cache_info().currsize > 100
+    assert tool_fields.cache_info().currsize > 100
     assert build() == cold
     assert build() == cold

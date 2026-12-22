@@ -105,7 +105,7 @@ def test_after23_not_sent_to_java_when_unset_and_explicit_zero_reaches_ken(tmp_p
     base = {"date": "2026-05-27", "time": "23:30:00", **_SH}
     for tool, endpoint in (("nongli_time", "/nongli/time"), ("liureng_gods", "/liureng/gods"), ("ziwei_birth", "/ziwei/birth")):
         client.calls.clear()
-        # v0.50.0：紫微没有性别不起盘（与本用例无关的事实，补上）。
+        # 紫微没有性别不起盘（与本用例无关的事实，补上）。
         assert service.run_tool(tool, dict(base, **({"gender": 1} if tool == "ziwei_birth" else {})), save_result=False).ok
         sent = [p for ep, p in client.calls if ep == endpoint]
         assert sent and "after23NewDay" not in sent[0], f"{tool} 缺省时不得下发日界（旧代码下发 False）"
@@ -230,7 +230,7 @@ def test_bazi_upstream_options_are_reachable(tmp_path) -> None:
     shensha = _section(text, "神煞（四柱与三元）")
     assert "年柱：整柱=福星贵人、沐浴、月德贵人、德秀贵人、灾煞；" in shensha and "月柱：整柱=学堂、暗禄、亡神、病符、劫煞、" in shensha
     bad = service.run_tool("bazi_birth", {**base, "godKeyPos": "月"}, save_result=False)
-    # 审计 F17：认不出的口径拒绝并列可选值（tool.invalid_option），不再按缺省起盘、只附告警
+    # 认不出的口径拒绝并列可选值（tool.invalid_option），不再按缺省起盘、只附告警
     assert bad.ok is False and bad.error.code == "tool.invalid_option" and bad.error.details["field"] == "godKeyPos", bad.error
 
 
@@ -502,5 +502,5 @@ def test_live_mingli_tools(tmp_path) -> None:
     assert sz.ok and sz.data["compute_sources"] == {"chart": "java"} and not sz.warnings
     jq = service.run_tool("jieqi_year", {"year": 2024, **_SH, "jieqis": ["春分"], "zodiacal": 1, "siderealAyanamsa": "raman"},
                           save_result=False)
-    # v0.40.0：嵌入盘黄道行按上游 zodiacalDisplayText「恒星黄道·<岁差名>，<宫制>」（jieqi_year 缺省整宫）。
+    # 嵌入盘黄道行按上游 zodiacalDisplayText「恒星黄道·<岁差名>，<宫制>」（jieqi_year 缺省整宫）。
     assert jq.ok and "恒星黄道·Raman，整宫制" in _section(jq.data["snapshot_text"], "春分星盘")

@@ -199,7 +199,7 @@ class _FrozenDatetime(datetime):
 
 @pytest.fixture()
 def frozen(monkeypatch: pytest.MonkeyPatch) -> None:
-    # 服务层的「现在」只经 service._clock 读（v0.41.1）；patch 包根的 datetime 已经够不着拆进子模块的代码。
+    # 服务层的「现在」只经 service._clock 读；patch 包根的 datetime 已经够不着拆进子模块的代码。
     monkeypatch.setattr(_clock, "datetime", _FrozenDatetime)
 
 

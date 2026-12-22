@@ -136,7 +136,7 @@ def test_classical_calibre_line_lists_only_non_default_keys() -> None:
     assert snap.build_classical_calibre_line({"vocIncludeOuter": 1, "orbSystem": "whole_sign", "luminaryOrbBonus": 15}) == \
         "古典口径（非默认项）：空亡计三王星=开。"
     assert snap.build_classical_calibre_line({"orbSystem": "whole_sign", "luminaryOrbBonus": 15}) == ""
-    # skill 偏离（v0.50.0）：float 键（容许度）表外的有限数照写——headless 请求体可以给 7°，后端 /chart 与判读层照算 7°，
+    # skill 偏离：float 键（容许度）表外的有限数照写——headless 请求体可以给 7°，后端 /chart 与判读层照算 7°，
     # 上游这里卡档只因页面写不进表外值；照搬就成了「盘按 7° 算、口径行按缺省」（入参词表 western_vocab 收量程内任意数）。
     assert snap.build_classical_calibre_line({"antisciaOrb": 7}) == "古典口径（非默认项）：映点容许度=7°。"
 

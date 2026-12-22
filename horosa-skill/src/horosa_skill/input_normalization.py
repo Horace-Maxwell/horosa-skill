@@ -53,7 +53,7 @@ FIELD_ALIASES: dict[str, str] = {
     # 择日主题：runner 曾私下 `topicId or topic` 读它，不经词表、入口却说「没有哪个设置读它」（深审余项）。
     "topic": "topicId",
 }
-# 只在知道技法、且它声明了 datetime（推运目标）时才改名（审计 S-13：`target_year: 2027` 曾只换来一句告警，照样按 2026 算返照）。
+# 只在知道技法、且它声明了 datetime（推运目标）时才改名（`target_year: 2027` 曾只换来一句告警，照样按 2026 算返照）。
 # 不进 FIELD_ALIASES：那张表在不知道技法时也改名，会把 dispatch 层的键改掉。
 TARGET_ALIASES: dict[str, str] = {
     "target_year": "datetime", "targetYear": "datetime", "target_date": "datetime", "targetDate": "datetime",
@@ -179,7 +179,7 @@ def _normalize_party(
     for key in _TIME_KEYS:
         # 空串钟点：模型要求钟点 → 「钟点未知」问用户；否则等于没给。
         _strict(out, key, path, issues, F.parse_time, drop_blank=key not in required)
-    # 审计 F06：用户确认「就按约 8 点算」→ time + time_approximate: true（不广告，只出现在 tool.time_approximate 的示例里）。结果写明是约数。
+    # 用户确认「就按约 8 点算」→ time + time_approximate: true（不广告，只出现在 tool.time_approximate 的示例里）。结果写明是约数。
     out.pop("zone_confirmed", None)   # 待决项 3 的确认位：地名解析时已读过（service/api/place.py），不进引擎
     approximate = out.pop("time_approximate", None)
     if approximate is True and isinstance(out.get("time"), str):
@@ -199,7 +199,7 @@ def _normalize_party(
     return out
 
 
-# 「这个日期是农历」的结构化写法（审计 F02）：模型知道是农历却没有字段可写，就会加这些键。以前它们只换来一句「不是本技法的参数」，
+# 「这个日期是农历」的结构化写法：模型知道是农历却没有字段可写，就会加这些键。以前它们只换来一句「不是本技法的参数」，
 # 然后按公历同号日起盘、ok:true——另一张盘。现在：说是农历 → 按农历换算（与文字写法同一条路）；说是儒略历 → 按字段拒；说是公历 → 照常。
 _CALENDAR_KEYS = ("calendar", "calendarType", "calendar_type", "dateType", "date_type")
 _LUNAR_BOOL_KEYS = ("lunar", "isLunar", "is_lunar")
@@ -571,7 +571,7 @@ def _lift_nested_party(out: dict[str, Any], fields: frozenset[str]) -> None:
                          f"Fields inside `{key}` were read as top-level arguments ({', '.join(lifted) or 'none new'}).")
 
 
-# 地点的常见别名 → `place`（审计 S-07）：模型写 city / location 时以前一律被当成「没人读的参数」，再让它去问用户时区和经纬度。
+# 地点的常见别名 → `place`：模型写 city / location 时以前一律被当成「没人读的参数」，再让它去问用户时区和经纬度。
 PLACE_ALIASES = ("location", "city", "birthplace", "birth_place", "birthPlace", "出生地", "地点", "城市")
 
 
@@ -725,7 +725,7 @@ def _report_unknown_keys(
         typo_of = _near_miss(key, fields) if out[key] is not None else None
         if typo_of and issues is not None:
             hint = typo_of
-            # 写错的是本技法的参数（审计 S-13）：照算就是拿缺省值算另一张盘、只附一句告警——拒绝，给最接近的合法键。
+            # 写错的是本技法的参数：照算就是拿缺省值算另一张盘、只附一句告警——拒绝，给最接近的合法键。
             issues.add(path + key, out[key], F.FieldIssue(
                 "tool.unknown_argument",
                 f"`{path}{key}` 不是本技法的参数；是不是 `{path}{hint}`？照算会按 `{hint}` 的缺省值起盘。",
@@ -816,7 +816,7 @@ _MISSING_TEXT: dict[str, tuple[str, str, Any]] = {
     "lat": ("纬度 31n13 / 31.22；或传 `place`（地名）", "the latitude 31n13 / 31.22; or pass `place` (a place name)", "31n13"),
     "lon": ("经度 121e28 / 121.47；或传 `place`（地名）", "the longitude 121e28 / 121.47; or pass `place` (a place name)", "121e28"),
     "gender": ("性别 1 男 / 0 女", "the gender, 1 male / 0 female", 1),
-    # 卦义查询的 name 是卦名（审计 S-22：以前缺它时只说「缺 `name`：`name`」）
+    # 卦义查询的 name 是卦名
     "name": ("卦名或卦码的列表（如 [\"乾\", \"既济\"]）", "a list of hexagram names or codes (e.g. [\"乾\", \"既济\"])", ["乾"]),
     "q": ("检索词 q（事件 / 人物 / 术数名，取自用户的问题；按条件浏览请换 action，如 events / figures / timeline）",
           "the search term q (an event, person or technique, taken from the user's question; to browse instead, use another action such as events / figures / timeline)",
@@ -860,7 +860,7 @@ def _missing_entry(field: str, leaf: str, tool_name: str, payload: dict[str, Any
         zh = "时区：给了 place，但这个技法没有日期，地名换算不出当天的 UTC 偏移（夏令时、历史改制）——请直接给 zone（如 +08:00）"
         en = "the time zone: place was given, but this technique has no date, so the place cannot be turned into that day's UTC offset; pass zone (e.g. +08:00)"
     if leaf in ("date", "time") and _is_cast_tool(tool_name):
-        # 起课的时刻是「此刻」（审计 F10）：以前沿用出生盘的话术（「缺 date：公历日期」，example 1990-05-03，ask_user:true），
+        # 起课的时刻是「此刻」：以前沿用出生盘的话术（「缺 date：公历日期」，example 1990-05-03，ask_user:true），
         # 等于让模型去问用户「今天几号」或照抄 1990 年的示例。服务端不拿自己的钟当用户的此刻（SKILL §4），由客户端传。
         if leaf == "date":
             zh = "起课日期：传用户提问那一刻的日期（你知道今天几号，不要问用户；用户说了别的时刻就用那个）"
@@ -880,7 +880,7 @@ def _missing_entry(field: str, leaf: str, tool_name: str, payload: dict[str, Any
             example = {"date": "1990-05-03", "time": "08:00:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28"}
             ask = False
         else:
-            # 整个人没给：那是只有用户知道的事实（审计 F11：以前标 ask_user=false 并给一组现成出生数据当示例，等于教模型自己编一个人）。
+            # 整个人没给：那是只有用户知道的事实。
             who = "第一个人（本人）" if leaf == "inner" else "第二个人"
             zh = f"合盘需要{who}的出生日期、时间与地点：请向用户问（填 `{leaf}`：{{date, time, place}}）"
             en = f"synastry needs the {'first' if leaf == 'inner' else 'second'} person's birth date, time and place: ask the user (as `{leaf}`: {{date, time, place}})"
@@ -888,7 +888,7 @@ def _missing_entry(field: str, leaf: str, tool_name: str, payload: dict[str, Any
             ask = True
     code = "tool.missing_field"
     if leaf == "time" and _is_natal_tool(tool_name):
-        # 审计 F28：省略 time 与写「不详」以前两种码两种话（tool.invalid_payload「缺 time：钟表时刻」对 tool.time_unknown 一整段说明）——
+        # 省略 time 与写「不详」以前两种码两种话（tool.invalid_payload「缺 time：钟表时刻」对 tool.time_unknown 一整段说明）——
         # 省略才是最常见的「不知道」。同码同文案。
         try:
             F.parse_time("")
@@ -1079,7 +1079,7 @@ def _cn_unified_enabled(payload: dict[str, Any]) -> bool:
     return payload.get("cnUnifiedZone") not in _OPT_OUT_VALUES
 
 
-# 上游 utils/timezone.js TZ_RULE_OVERRIDES 的逐值抄本（v0.48.0）：IANA 新规先于 ICU / tzdata 落地时的前瞻覆盖——
+# 上游 utils/timezone.js TZ_RULE_OVERRIDES 的逐值抄本：IANA 新规先于 ICU / tzdata 落地时的前瞻覆盖——
 # 当日（含）起恒为该偏移，只收「永久废除夏令时」类已立法规则。上游用它补 ICU，本仓用它补 zoneinfo（tzdata>=2025.2 的下限
 # 早于 2026b/2026c，系统 tzdata 更旧）：否则同一个 IANA 名在 2026-11-01 之后比星阙选点差 1 小时。
 # 守卫：tests/test_place_search.py 把本表与 vendored horosa-core-js/src/vendor/utils/timezone.js 逐条比对（vendored 文件

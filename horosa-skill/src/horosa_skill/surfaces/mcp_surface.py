@@ -39,12 +39,12 @@ _SERVER_ICON = mcp_types.Icon(
 # 判定口径（如实标注，见 AGENTS.md §4 / LESSONS）：
 # - 全部工具 openWorldHint=False（local-first：只打本机 runtime，不出网）。
 # - 查询类（registry/knowledge/guidance/memory 读、报告模板、LOOKUP_TOOLS 查资料技法）readOnlyHint=True + idempotent=True；
-#   查资料技法 run_tool 缺省不存档，这个注解才是真的（审计 S-14）。
+#   查资料技法 run_tool 缺省不存档，这个注解才是真的。
 # - 技法计算类 readOnlyHint=False（默认会写一条本地 run 记录，memory_query 可见）、
 #   destructiveHint=False（只追加、不改不删）、idempotentHint=False（重复调用会追加新 run 行）。
 # - 报告渲染 readOnly=False + idempotent=True（同 run_id+format 原子覆盖同一产物）；
 #   report_from_tool 会重新起盘+新 run → idempotent=False。
-# - v0.40.0 P0：三个报告类工具会按 output_path **覆盖**磁盘文件（虽已限定在输出目录 / 白名单根内）→ destructiveHint=True，
+# - 三个报告类工具会按 output_path **覆盖**磁盘文件（虽已限定在输出目录 / 白名单根内）→ destructiveHint=True，
 #   如实标注让客户端对它们保留确认摩擦；memory_record_answer 只追加记录，仍非 destructive。
 _ANN_QUERY = mcp_types.ToolAnnotations(
     readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
@@ -73,7 +73,7 @@ _ANN_REPORT_FROM_TOOL = mcp_types.ToolAnnotations(
 )
 
 def _tool_annotations(tool_name: str) -> mcp_types.ToolAnnotations:
-    # 查资料类（engine/registry.LOOKUP_TOOLS）缺省不写 run（审计 S-14：以前标只读却每次落一个 run，并把记忆检索刷屏）。
+    # 查资料类（engine/registry.LOOKUP_TOOLS）缺省不写 run。
     if tool_name in LOOKUP_TOOLS:
         return _ANN_QUERY
     return _ANN_CALC

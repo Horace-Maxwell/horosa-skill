@@ -14,7 +14,7 @@ from weakref import WeakKeyDictionary
 import pytest
 import reportlab
 
-from horosa_skill.reports.renderers import _face_index, _load_ttf
+from horosa_skill.reports.report_fonts import _face_index, _load_ttf
 
 
 class CountingFont:

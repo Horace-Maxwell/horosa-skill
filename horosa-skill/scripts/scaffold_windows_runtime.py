@@ -46,7 +46,7 @@ def main() -> None:
 
     payload_root = Path(args.output).expanduser().resolve() / "runtime-payload"
 
-    # v0.38.1 R19：脚手架启动器**绝不**「成功什么都不做」——那会让 install 通过、start 报 start_timeout 而没有任何线索。
+    # 脚手架启动器**绝不**「成功什么都不做」——那会让 install 通过、start 报 start_timeout 而没有任何线索。
     # 明确退出 3 + 一句话：这是脚手架，不是可运行的载荷。
     write_text(
         payload_root / "Horosa-Web/start_horosa_local.ps1",

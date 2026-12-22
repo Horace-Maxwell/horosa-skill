@@ -4,7 +4,6 @@ from __future__ import annotations
 from datetime import timezone
 from typing import Any
 
-from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.exports.contract import (  # noqa: F401 - 这里是这几个名字的历史出处
     _EXPORT_TECHNIQUE_OVERRIDES,
     TOOL_EXPORT_TECHNIQUE_MAP,
@@ -121,7 +120,7 @@ def _build_export_provenance(technique: str, snapshot_text: str | None) -> dict[
         "bundle_version": registry.get("settings_version"),
         "section_migration_version": registry.get("section_migration_version"),
         "upstream_source_marker": "aiExport.js",
-        # v0.36.0 C6：快照排版口径 = 镜像的上游 aiExport 版本（与 exports.registry 常量锁步；v57 切换时同批动）
+        # 快照排版口径 = 镜像的上游 aiExport 版本（与 exports.registry 常量锁步；v57 切换时同批动）
         "astro_snapshot_format_version": MIRRORED_UPSTREAM_AIEXPORT_VERSION,
         "build_timestamp": _clock.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
         "snapshot_text_present": bool(snapshot_text),
@@ -202,7 +201,7 @@ def _pick_section_data(title: str, *, input_normalized: dict[str, Any], response
         return input_normalized
     if normalized_title in {"主限法设置", "主/界限法设置", "主限法盘设置", "十年大运设置"}:
         return {"input": input_normalized}
-    # 其余段一律不带 data（v0.36.0）：引擎对象 chart/pan/liureng/bazi/jinkou/predictives 只在
+    # 其余段一律不带 data：引擎对象 chart/pan/liureng/bazi/jinkou/predictives 只在
     # `data.<key>` 出现一次。此前这里兜底 `return response_data` / `X or response_data` 把整份引擎
     # 对象复制进每个段，见 LESSONS v0.36.0「导出段 data 逐段整份复制」。
     return None
@@ -260,7 +259,7 @@ def _build_generated_export_snapshot(
     if technique_info is None:
         return None
     if technique == "generic" and tool_name:
-        # 「其他页面」是桌面端的页签名（审计 O-14）：快照的技法名与报告标题同源。
+        # 「其他页面」是桌面端的页签名：快照的技法名与报告标题同源。
         from horosa_skill.reports.source import report_technique_name
 
         technique_info = {**technique_info, "label": report_technique_name(tool_name, technique_info.get("label") or "")}
@@ -300,7 +299,7 @@ def _build_generated_export_snapshot(
         unknown_detected_sections = list(parsed_snapshot.get("unknown_detected_sections", []) or [])
         missing_selected_sections = list(parsed_snapshot.get("missing_selected_sections", []) or [])
 
-    # 这次调用没要的段（节气盘只查「立春」/ seedOnly：二分二至的盘本就不算）：不选、不占位、不算缺（深审 F13）。
+    # 这次调用没要的段（节气盘只查「立春」/ seedOnly：二分二至的盘本就不算）：不选、不占位、不算缺。
     produced = {title for title, section in parsed_sections_by_title.items() if f"{section.get('body') or ''}".strip()}
     not_requested = _sections_not_requested(technique, input_normalized, preset_sections, tool_name=tool_name, produced=produced)
     if not_requested:
@@ -314,7 +313,7 @@ def _build_generated_export_snapshot(
         parsed_section = parsed_sections_by_title.get(title, {})
         body = f"{parsed_section.get('body') or ''}".strip()
         if not body:
-            # 段未进快照时才生成兜底正文（此前对每段都算一遍、还把整份引擎对象塞进段 data）。
+            # 段未进快照时才生成兜底正文。
             section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
             if isinstance(section_data, dict) and "__export_body__" in section_data:
                 body = _stringify_export_body(section_data.get("__export_body__"))
@@ -367,7 +366,7 @@ def _build_generated_export_snapshot(
     }
 
 
-# 审计 O-16：一掌经 554 个繁体字、正传 83、河洛 28、策天段名全繁——条文是引文，照原书保留，但要说一声，免得读者以为输出乱了。
+# 一掌经 554 个繁体字、正传 83、河洛 28、策天段名全繁——条文是引文，照原书保留，但要说一声，免得读者以为输出乱了。
 SCRIPT_NOTE = "条文保留繁体原文（引文照原书，不折简体）；段名与说明文字按输出文字设定。"
 _TRADITIONAL_QUOTE_THRESHOLD = 20
 

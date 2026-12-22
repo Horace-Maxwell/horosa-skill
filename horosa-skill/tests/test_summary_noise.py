@@ -2,7 +2,6 @@
 节气盘只查某个节气 / seedOnly 时，没要的二分二至盘不占位、不算「结果不完整」。"""
 from __future__ import annotations
 
-from pathlib import Path
 
 import pytest
 from fakes import FakeClient, FakeJsClient

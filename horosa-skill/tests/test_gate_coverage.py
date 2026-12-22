@@ -41,11 +41,11 @@ def _arguments(mcp_name: str, *, confirmed: bool) -> dict:
     if mcp_name in _BY_MCP_NAME:
         sample = {k: v for k, v in SAMPLES[_BY_MCP_NAME[mcp_name]].items() if k not in CONFIRM and k != "defaults_accepted"}
         if confirmed and _BY_MCP_NAME[mcp_name] in GENDER_FACT_TOOLS:
-            sample.setdefault("gender", 1)  # 性别是事实：确认标记代替不了它（v0.50）
+            sample.setdefault("gender", 1)  # 性别是事实：确认标记代替不了它
         return {**sample, **extra}
     return {
         **BIRTH, **extra, "gender": 1, "query": "看看八字", "tools": ["bazi_birth"], "tool_name": "bazi_birth",
-        # dispatch / hecan 逐技法规划载荷（v0.50）：缺出生数据就结构化拒绝、根本不到 run_tool——出生数据放进 birth。
+        # dispatch / hecan 逐技法规划载荷：缺出生数据就结构化拒绝、根本不到 run_tool——出生数据放进 birth。
         "birth": {**BIRTH, "gender": 1},
         "payload": {**BIRTH, "gender": 1, **extra}, "format": "json", "run_id": "r",
     }
@@ -204,7 +204,7 @@ def test_hecan_gate_is_the_dispatch_gate_with_a_named_operation() -> None:
     for name in ("hecan", "horosa_hecan"):
         verdict = validate_agent_preflight(name, {"query": "看看八字"})
         assert verdict["ok"] is False and verdict["code"] == "agent_guidance.required"
-        # v0.50：先路由再问——缺的是出生数据（事实），不是写死的「用哪种技法」。合参没点名第二种时按领域配一对（八字 + 紫微），
+        # 先路由再问——缺的是出生数据（事实），不是写死的「用哪种技法」。合参没点名第二种时按领域配一对（八字 + 紫微），
         # 两个技法缺同一件事实只问一次。
         assert [item["fact"] for item in verdict["missing_facts"]] == ["birth_data"]
         assert verdict["missing_facts"][0]["tools"] == ["bazi_birth", "ziwei_birth"]

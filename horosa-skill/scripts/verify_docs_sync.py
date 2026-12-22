@@ -173,7 +173,7 @@ TOOL_COUNT_CLAIMS = {
         r"call <strong>(\d+)</strong> real techniques",
         r"Capability map \((\d+) tools\)",
     ),
-    # 多语言首页（v0.56.0-dev）：精简版只写一处技法数，照样要跟 registry 走
+    # 多语言首页：精简版只写一处技法数，照样要跟 registry 走
     "README_ZH_HANT.md": (r"\*\*(\d+) 個真技法\*\*", r"星闕（Horosa）的 (\d+) 個"),
     "README_JA.md": (r"\*\*(\d+) 種の本物の占術\*\*", r"東洋占術 (\d+) 種"),
     "README_KO.md": (r"\*\*진짜 기법 (\d+)가지\*\*", r"동양 술수 (\d+)가지"),
@@ -251,7 +251,7 @@ def check_tool_coverage() -> None:
     #   后者：不登记也能抓，且覆盖 AGENTS/CLAUDE/manifest/banner/plugin 与 _SERVER_INSTRUCTIONS，
     #         并断言同一行 badge 与 alt 不得自相矛盾。
     check_counted_claims(TOOL_COUNT_CLAIMS, len(TOOL_DEFINITIONS), "tool count")
-    # 「已建模 N 个导出 technique」= len(AI_EXPORT_TECHNIQUES)（曾停在 63 而实际 86）。
+    # 「已建模 N 个导出 technique」= len(AI_EXPORT_TECHNIQUES)。
     check_counted_claims(EXPORT_COUNT_CLAIMS, len(AI_EXPORT_TECHNIQUES), "export-technique count")
 
 
@@ -331,7 +331,7 @@ COUNT_PROSE = re.compile(r"(\d+)\s*(?:个)?\s*(?:真实)?(技法|工具|tools\b|
 # manifest.json phrases it as "83 real technique tools" / "83 real 术数/占星 techniques" — a bounded
 # lazy filler catches those without the tight form's false-positive risk.
 # marketplace.json phrased it "97 local Horosa (星阙) technique tools" — `local` instead of `real`, and the
-# noun 20 chars later — and sat stale at 97 through 106 while this file listed it in COUNT_DOCS (v0.38.0).
+# noun 20 chars later — and sat stale at 97 through 106 while this file listed it in COUNT_DOCS.
 # The reach of a count guard must not depend on which adjective a sentence happens to use.
 # server.json phrased it "106 technique tools" — the noun doubles as the adjective — and sat at 106 through 110 because
 # server.json was not in COUNT_DOCS and this pattern needed `real|local` (2026-10 surface audit).
@@ -376,14 +376,14 @@ COUNT_DOCS = [
     "horosa-skill/examples/clients/codex-config.toml",
     "horosa-skill/examples/clients/claude-code.md",
     ".agents/skills/horosa-agent/SKILL.md",
-    # v0.38.0 B5：四份薄镜像也写工具数——它们是各家 agent 打开仓库第一眼看到的文件，数字不许陈旧。
+    # 四份薄镜像也写工具数——它们是各家 agent 打开仓库第一眼看到的文件，数字不许陈旧。
     "GEMINI.md",
     ".github/copilot-instructions.md",
     ".windsurf/rules/horosa-skill.md",
     ".clinerules/horosa-skill.md",
     # 2026-10 表面审计：MCP Registry 的卡片描述（server.json）写「106 technique tools」两个版本没人发现。
     "server.json",
-    # v0.41.0：Agent Plugins v1 的根清单（VS Code / Copilot CLI / Codex / Kiro 读它）也写工具数。
+    # Agent Plugins v1 的根清单（VS Code / Copilot CLI / Codex / Kiro 读它）也写工具数。
     "plugin.json",
 ]
 
@@ -570,7 +570,7 @@ def check_stale_claims(version: str) -> None:
 PINNED_DOCS = [
     "README.md", "README_EN.md", "docs/INSTALL_RESTRICTED_NETWORK.md",
     "skills/horosa-agent/SKILL.md", ".agents/skills/horosa-agent/SKILL.md", "server.json",
-    # v0.41.0：Agent Plugins v1 的根 mcp.json 钉着当前版本的 wheel（VS Code / Copilot CLI / Codex 装插件时直接执行它）。
+    # Agent Plugins v1 的根 mcp.json 钉着当前版本的 wheel（VS Code / Copilot CLI / Codex 装插件时直接执行它）。
     "mcp.json",
 ]
 PIN_PATTERNS = (
@@ -598,7 +598,7 @@ def check_pinned_install_commands(version: str) -> None:
                             f"(add {IGNORE_VERSION} only for a frozen historical record)")
 
 
-# --- 3b2. thin agent mirrors (v0.38.0 B5) --------------------------------------------------------
+# --- 3b2. thin agent mirrors --------------------------------------------------------
 # Gemini CLI / GitHub Copilot / Windsurf / Cline each read a file of their own before they ever see SKILL.md.
 # Those files must exist, stay thin (policy lives in SKILL.md), point at the policy source, and name the
 # three contract words plus the one-command onboarding — otherwise an agent on that client starts with no gate.
@@ -610,10 +610,10 @@ AGENT_MIRRORS = {
     ".clinerules/horosa-skill.md": "../skills/horosa-agent/SKILL.md",
 }
 AGENT_MIRROR_MAX_LINES = 30
-# v0.38.1 C13：精简面下技法不平铺，agent 必须知道 `horosa_tool_run` 才不会把「平铺名不在」读成「技法不存在」。
+# 精简面下技法不平铺，agent 必须知道 `horosa_tool_run` 才不会把「平铺名不在」读成「技法不存在」。
 AGENT_MIRROR_KEYWORDS = ("agent_confirmed_settings", "agent_guidance.required", "export_snapshot", "setup --client", "horosa_tool_run")
 
-# v0.38.1 C12：另两份入口文档（Cursor 规则 / Codex-agentskills 入口）。没有行数上限（.agents 那份是 agentskills.io
+# 另两份入口文档（Cursor 规则 / Codex-agentskills 入口）。没有行数上限（.agents 那份是 agentskills.io
 # 的完整入口，带 frontmatter），但同样必须指向策略源、指针必须**能解析**（它曾指向不存在的
 # `horosa-skill/skills/horosa-agent/SKILL.md`），且带全部契约词。
 AGENT_ENTRY_DOCS = {
@@ -673,7 +673,7 @@ def check_agent_mirrors() -> None:
 
 # --- 3c. README platform table ↔ contracts/release_platforms.json ---------------------------------
 # The platform table is the first thing an Intel-Mac / Windows-on-ARM user reads. Its rows are locked to
-# the contract (v0.38.0 A3): every shipped platform, alias and unsupported host must have a row, so the
+# the contract: every shipped platform, alias and unsupported host must have a row, so the
 # table cannot promise a payload the contract does not ship, nor stay silent about one it does.
 
 PLATFORM_ROW_LABELS = {
@@ -741,7 +741,7 @@ def check_no_pypi_install_claims() -> None:
             err(problem)
 
 
-# --- 3e. remote-connector rows must describe the OAuth gateway, not promise a static token (v0.38.1 C11) ---
+# --- 3e. remote-connector rows must describe the OAuth gateway, not promise a static token ---
 CONNECTOR_ROWS = {"README.md": ("远程连接器", ("网关", "OAuth")), "README_EN.md": ("remote connectors", ("gateway", "OAuth"))}
 
 
@@ -759,7 +759,7 @@ def check_client_matrix_connectors() -> None:
                     err(f"{rel}: the `{marker}` row must mention `{needle}` — claude.ai / ChatGPT connectors only speak OAuth; a static Bearer alone cannot connect")
 
 
-# --- 3f. shipped example configs must not carry a bare `uv` command (v0.38.1 C17) ---
+# --- 3f. shipped example configs must not carry a bare `uv` command ---
 EXAMPLE_JSON_CONFIGS = ("horosa-skill/examples/clients/claude_desktop_config.json",)
 
 
@@ -1044,7 +1044,7 @@ def check_envelope_schema_version() -> None:
         )
 
 
-# --- 7. doc-currency institution (v0.40.0) ----------------------------------------------------------
+# --- 7. doc-currency institution ----------------------------------------------------------
 # Four guards that make "keep the docs current" a machine fact instead of a habit (AGENTS.md §2 protocol v3):
 # the doc map must list every guidance doc; every lesson must be indexed and (for the newest versions) distilled;
 # the thin mirrors are build output; third-party facts carry a source and a date and get re-verified on a clock.
@@ -1152,7 +1152,7 @@ def check_agent_mirrors_generated() -> None:
     spec.loader.exec_module(module)
     for rel in module.drift():
         err(f"{rel}: differs from scripts/gen_agent_mirrors.py's render — the mirrors are build output; edit the template and rerun the generator")
-    # v0.41.0：wheel 里的 skill 副本（`setup` 装进客户端 skills 目录的就是它）也是生成件——改了 skills/horosa-agent 忘了重跑，
+    # wheel 里的 skill 副本（`setup` 装进客户端 skills 目录的就是它）也是生成件——改了 skills/horosa-agent 忘了重跑，
     # 用户装到的就是旧规则。
     for rel in module.bundle_drift():
         err(f"{module.SKILL_BUNDLE_REL}/{rel}: packaged skill bundle differs from skills/horosa-agent — rerun scripts/gen_agent_mirrors.py")

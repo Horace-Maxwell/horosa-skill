@@ -129,6 +129,8 @@ gh release view vX.Y.Z --json assets                                     # 两�
 （`io.github.Horace-Maxwell/…`），已公开的版本补登记用 `gh workflow run publish-mcp-registry.yml -f tag=vX.Y.Z`；tag 只在 release 仍是 draft 时允许重指；每周一 04:23Z 的 schedule
 矩阵拿 main 打公开 latest（lane pytest 预算按主机：Windows 2700 s / macOS 1500 s，pytest.log 流式落盘）；
 `release-completeness.yml` 每 6 小时校资产（SBOM / mcpb 解包 + sha / wheel 零安装 / 清单 min_os / digest vs SHA256SUMS）；清单那一段是 `scripts/verify_published_release.py`（有单测，本机可对任意 tag 复跑：先下载 `runtime-manifest.json` 与 `SHA256SUMS.txt`，再 `python3 horosa-skill/scripts/verify_published_release.py --tag vX.Y.Z --repo Horace-Maxwell/horosa-skill --manifest … --sums …`）。
+矩阵 lane 没分到机器（标注「not acquired by Runner」或「lost communication」）时，同一个 6 小时任务会自动重跑它（`scripts/matrix_watch.py`，最多 4 次；`--dry-run` 可在本机看它会怎么判）；
+`release-runtime` 遇到同样情况要人工执行 `gh run rerun <run> --failed`。
 Windows 半边由 `build_runtime_release_windows.py --seed` 在 windows-latest 上派生。v0.38.0 之前的本地双平台构建脚本与 Linux 实验构建器已于 v0.41.1 删除（git 历史可找回）。
 
 - 必要资产：`horosa-runtime-darwin-arm64-v<version>.tar.gz`、`horosa-runtime-win32-x64-v<version>.zip`、`runtime-manifest.json`、
@@ -197,6 +199,7 @@ v0.38.0 起 attestation 由 `release-runtime.yml` 的 `assemble` job 对两份�
 | --- | --- | --- |
 | 踩坑 / 修 bug | LESSONS 原文 + 索引行；AGENTS 蒸馏；CHANGELOG；守卫 | `verify_docs_sync.py::check_lessons_distilled` |
 | 新增 / 删除一份指导性文档 | `docs/DOC_MAP.md` 加/删行 | `check_doc_map` |
+| 改技法输入模型（`schemas/tools/` 的字段 / 描述 / 缺省） | `uv run python scripts/gen_mcp_fields.py` | `tests/test_mcp_fields.py` |
 | 改 30 秒摘要（薄镜像内容） | 改 `horosa-skill/scripts/gen_agent_mirrors.py` 模板 → `python scripts/gen_agent_mirrors.py` | `check_agent_mirrors_generated` |
 | 任何第三方事实变了（客户端路径 / 超时 / 预算 / SDK / CI 运行时） | `horosa-skill/contracts/third_party_facts.json`：改 `fact`、更新 `verified_on`、修 `affects` 里的代码与文档 | `check_third_party_facts`（CI 警告）+ `.github/workflows/docs-currency.yml`（每周一严格，开 issue） |
 | 发版 | `python scripts/bump_version.py X.Y.Z` → `uv lock` → `verify_docs_sync.py` | `check_versions` / `bump_version.py --check` |

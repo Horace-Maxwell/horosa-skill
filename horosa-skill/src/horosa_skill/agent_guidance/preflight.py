@@ -150,7 +150,7 @@ def _unanswered_defaults(defaults: list[dict[str, Any]], payload: dict[str, Any]
             or (payload.get(str(item.get("field") or "")) in (None, "") and relevant(str(item.get("field") or "")))]
 
 
-# 念给用户的话里不夹给 AI 看的键名（审计 F26）：括号里带 options_keys / 驼峰键 / 全大写常量 / 「=」/ 上游表索引的整段去掉。
+# 念给用户的话里不夹给 AI 看的键名：括号里带 options_keys / 驼峰键 / 全大写常量 / 「=」/ 上游表索引的整段去掉。
 # 结构化的 ask_if_missing / safe_defaults 照旧带键，给 AI 用。
 _INTERNAL_PAREN = re.compile(
     r"\s*[（(][^（）()]*(?:options_keys|horosa_|[a-z]+[A-Z][A-Za-z]*|[A-Z][A-Z_]{3,}|=|上游表|upstream index|see the upstream)[^（）()]*[）)]")
@@ -167,14 +167,6 @@ def _default_phrase(item: dict[str, Any]) -> str:
     meaning = re.sub(r"^\[([^\]]+)\]\s*", r"\1：", meaning)
     head = re.split(r"[（(；;]", meaning, maxsplit=1)[0].strip()
     return "" if head in ("", "星阙默认", "星阙缺省", "默认", "缺省") else head   # 只说了「默认」的条目不念（如 byLon）
-
-
-def _filter_provided_questions(ask_if_missing: list[dict[str, Any]], payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """兼容旧调用点：按载荷过滤（不分技法覆盖）。新代码用 open_questions。"""
-    return [
-        item for item in ask_if_missing
-        if not isinstance(item, dict) or not gate_questions.answered("", item, payload)
-    ]
 
 
 def _block(tool_name: str, ask_if_missing: list[dict[str, Any]], safe_defaults: list[dict[str, Any]],
@@ -264,7 +256,7 @@ def build_clarification_recovery(
 ) -> dict[str, Any]:
     """闸门之后才发现的「必须问用户」（v0.48.0：地名有歧义 / 找不到）：与闸门同一份 agent_recovery 形状
     （must_ask_user、双语 prompt_to_user、带 options 的 ask_if_missing、retry 三件），只是不给「按星阙默认」——地点没有默认值。"""
-    # 地点 / 时区是只有用户知道的事实，不是「设置」（审计 F26：地名歧义的抬头曾是「需要先确认这些会影响结果的设置」）。
+    # 地点 / 时区是只有用户知道的事实，不是「设置」（地名歧义的抬头曾是「需要先确认这些会影响结果的设置」）。
     facts = [{**item, "fact": True} if isinstance(item, dict) else item for item in ask_if_missing]
     return _agent_recovery(
         tool_name=tool_name, ask_if_missing=facts, safe_defaults=[], do_not_assume=do_not_assume, reason=reason,
@@ -372,7 +364,7 @@ def build_validation_recovery(
         return _agent_fixable_recovery(operation, errors)
     target = tool_name or operation_name
     if tool_name in TOOL_GUIDANCE or tool_name in {"dispatch", "horosa_dispatch", "hecan", "horosa_hecan"}:
-        # v0.50：只问校验真正卡住的字段——旧做法拿空载荷重放整份闸门问卷（用户给过的也重问，17 KB 起）。
+        # 只问校验真正卡住的字段——旧做法拿空载荷重放整份闸门问卷（用户给过的也重问，17 KB 起）。
         ask_if_missing = _validation_questions(errors)
         safe_defaults = []
         do_not_assume = ["Do not invent the missing values; ask the user for exactly these fields."]

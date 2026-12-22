@@ -351,7 +351,7 @@ def uninstall(
                                    engine_only=bool(_opt(engine_only, False)))
     except RuntimeError as exc:
         _refuse(exc)
-    # 审计 PF-07：客户端条目、装进去的 skill、wheel 缓存都在别处——列出来并给命令（--clients 时顺手把条目拿掉）。
+    # 客户端条目、装进去的 skill、wheel 缓存都在别处——列出来并给命令（--clients 时顺手把条目拿掉）。
     from horosa_skill.client_config.audit import elsewhere_report, remove_client_entries
 
     elsewhere = elsewhere_report()
@@ -368,13 +368,13 @@ def doctor(
     exit_code: bool = typer.Option(False, "--exit-code", help="Exit 1 when the report says ok: false (default: always 0, the report is the result)."),
 ) -> None:
     settings = Settings.from_env()
-    settings.trace_enabled = False   # 审计 PF-17(1)：体检不写追踪（以前每跑一次在 traces/ 下多一行）
+    settings.trace_enabled = False   # 体检不写追踪
     report = _doctor_report(settings, runtime_helpers._runtime_manager(settings), probe_network=bool(_opt(probe_network, False)))
     if _opt(explain, False):
         for line in _explain_lines(report):
             typer.echo(line, err=True)
     _print_json(report)
-    # 审计 PF-17(3)：脚本要按退出码判；缺省仍是 0（报告本身就是结果，老脚本不变）。
+    # 脚本要按退出码判；缺省仍是 0（报告本身就是结果，老脚本不变）。
     if _opt(exit_code, False) and report.get("ok") is False:
         raise typer.Exit(1)
 
@@ -476,7 +476,7 @@ def selfcheck() -> None:
     try:
         doctor_report = manager.doctor()
         report["steps"]["doctor"] = {"ok": not doctor_report.get("issues"), "issues": doctor_report.get("issues", [])}
-        # 🔴 v0.38.1 R11：工具路径只为「等 runtime 起来」阻塞 5 s（HOROSA_RUNTIME_CALL_WAIT_SECONDS），够覆盖
+        # 🔴 工具路径只为「等 runtime 起来」阻塞 5 s（HOROSA_RUNTIME_CALL_WAIT_SECONDS），够覆盖
         # 「已经起好、探针慢一拍」，不够一次冷启动。`setup` 之后紧跟 `selfcheck` 在每个平台上都会以
         # runtime.starting 退出 1 —— 用户看到的是「刚装完就坏了」。selfcheck 是活体体检，先用**全预算**把
         # runtime 拉起来（外部模式 / 已可达时跳过），再做探针。
@@ -1450,7 +1450,7 @@ def report_technique(
             {
                 "run_id": run_id,
                 "group_id": group_id,
-                # 终端里不带 id = 最近一条（MCP 面不带 id 会被拒并列出最近几条，审计 PF-09）
+                # 终端里不带 id = 最近一条（MCP 面不带 id 会被拒并列出最近几条）
                 **({"latest": True} if not run_id and not group_id else {}),
                 "format": format_name,
                 "title": title,

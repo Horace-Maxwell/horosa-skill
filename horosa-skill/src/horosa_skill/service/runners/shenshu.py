@@ -33,7 +33,7 @@ from horosa_skill.shenshu_options import SHENSHU_OPTION_KNOBS, resolve_shenshu_o
 
 
 
-# 审计 O-14：两门神数的后端把 dict / dict 列表直接交给 row()，正文印成「palace_index：2；branch：2；branch_name：寅…」
+# 两门神数的后端把 dict / dict 列表直接交给 row()，正文印成「palace_index：2；branch：2；branch_name：寅…」
 # 「name：蛟吞日月；ganzhi：壬午、name：…」。按响应里的结构化值重排这几行（值一字不改，只换排版）；上游 bug 已记，AGENTS §10 登记。
 _XIANQIN_LITERATURE_ROWS = (("贵格", "gui"), ("贱格", "jian"), ("福禄上格", "fulu"), ("贫贱下命", "pinjian"))
 
@@ -383,7 +383,7 @@ class ShenshuRunners:
                 "/nongli/time",
                 {
                     "date": payload.get("date"),
-                    "time": payload.get("time"),  # 缺时刻在入口就拒（审计 F08），这里不再按 00:00 兜
+                    "time": payload.get("time"),  # 缺时刻在入口就拒，这里不再按 00:00 兜
                     # 上游域外农历远程桥缺时地时的兜底（divinationTimeDraft.deriveNongliRemote :306-307）。
                     "zone": payload.get("zone") or "+08:00",
                     "lat": payload.get("lat") or "0n00",

@@ -17,7 +17,7 @@ import pytest
 import typer
 
 from horosa_skill.client_config import payload as client_payload
-from horosa_skill.runtime import manager
+from horosa_skill.runtime import hostinfo
 from horosa_skill.surfaces import setup_flow
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +65,7 @@ def test_module_entry_leaves_unrecognised_commands_alone() -> None:
 
 def test_entry_auto_follows_smart_app_control(monkeypatch: pytest.MonkeyPatch) -> None:
     for state, expected in (("on", "module"), ("evaluation", "script"), ("off", "script"), (None, "script")):
-        monkeypatch.setattr(manager, "smart_app_control_state", lambda state=state: state)
+        monkeypatch.setattr(hostinfo, "smart_app_control_state", lambda state=state: state)
         assert client_payload.resolve_entry("auto")[0] == expected, state
     assert client_payload.resolve_entry("module")[0] == "module"
     assert client_payload.resolve_entry("SCRIPT")[0] == "script"
@@ -74,7 +74,7 @@ def test_entry_auto_follows_smart_app_control(monkeypatch: pytest.MonkeyPatch) -
 
 
 def _desktop_args(monkeypatch: pytest.MonkeyPatch, entry: str, state: str | None) -> list[str]:
-    monkeypatch.setattr(manager, "smart_app_control_state", lambda: state)
+    monkeypatch.setattr(hostinfo, "smart_app_control_state", lambda: state)
     payload, command, _env = client_payload._build_client_config_payload(
         format_name="claude-desktop", skill_root=PKG_ROOT, server_name="horosa", launcher="uv", surface="auto", entry=entry,
     )
@@ -113,17 +113,17 @@ def test_setup_probe_other_shapes_are_unchanged() -> None:
 
 
 def test_smart_app_control_registry_values() -> None:
-    assert [manager.smart_app_control_label(v) for v in (0, 1, 2, "1", 7, None, "x")] == [
+    assert [hostinfo.smart_app_control_label(v) for v in (0, 1, 2, "1", 7, None, "x")] == [
         "off", "on", "evaluation", "on", None, None, None,
     ]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="[platform] registry + doctor.windows only exist on Windows")
 def test_doctor_windows_block_reports_smart_app_control(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert manager.read_smart_app_control_state() in {"on", "off", "evaluation", None}  # 真读本机注册表不抛
+    assert hostinfo.read_smart_app_control_state() in {"on", "off", "evaluation", None}  # 真读本机注册表不抛
     for state in ("on", "off", None):
-        monkeypatch.setattr(manager, "smart_app_control_state", lambda state=state: state)
-        report = manager.windows_path_report(tmp_path)
+        monkeypatch.setattr(hostinfo, "smart_app_control_state", lambda state=state: state)
+        report = hostinfo.windows_path_report(tmp_path)
         assert report["smart_app_control"] == state
         assert (report["app_control_note"] is None) == (state != "on")
 

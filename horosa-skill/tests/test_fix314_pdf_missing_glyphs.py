@@ -11,7 +11,7 @@ import pytest
 from conftest import simulate_fonts
 from test_user_knowledge_and_chart_report import _chart_run, _service
 
-from horosa_skill.reports.renderers import _PDF_GLYPH_FALLBACK_CANDIDATES, _wrap_missing_glyphs_chain
+from horosa_skill.reports.report_fonts import _PDF_GLYPH_FALLBACK_CANDIDATES, _wrap_missing_glyphs_chain
 
 NOBODY = "\U0002B820"   # 扩展 E；不在罕见字回退表里（Windows 11 的 SimSun-ExtG 收它，所以第一条用例模拟无字体）
 

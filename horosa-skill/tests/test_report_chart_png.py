@@ -25,7 +25,8 @@ from PIL import Image
 from horosa_skill.config import Settings
 from horosa_skill.errors import RECOVERY_TABLE, ToolValidationError, classify_code, recovery_for
 from horosa_skill.memory.store import MemoryStore
-from horosa_skill.reports import chart_png, renderers
+from horosa_skill.reports import chart_png
+from horosa_skill.reports import report_fonts
 from horosa_skill.reports.figures import extract_figures, grid_position
 from horosa_skill.service import HorosaSkillService
 from horosa_skill.testing_payloads import build_sample_payloads
@@ -40,7 +41,7 @@ GRIDS = json.loads((Path(__file__).parent / "fixtures" / "chart_png_live.json").
 @pytest.fixture
 def latin_font(monkeypatch: pytest.MonkeyPatch) -> None:
     pair = (str(VERA / "Vera.ttf"), None, str(VERA / "VeraBd.ttf"), None)
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [pair], "tc": [pair]})
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [pair], "tc": [pair]})
 
 
 @pytest.fixture
@@ -65,7 +66,7 @@ def _png_size(path: Path) -> tuple[int, int]:
     assert data.startswith(PNG_SIGNATURE)
     with Image.open(io.BytesIO(data)) as image:
         assert image.format == "PNG"
-        # 带物理分辨率（pHYs）：每 pt 放大 scale 倍画，dpi = 72 × scale；不写时排版软件按 72 dpi 读，盘图被当成半米宽（评审 R-17）
+        # 带物理分辨率（pHYs）：每 pt 放大 scale 倍画，dpi = 72 × scale；不写时排版软件按 72 dpi 读，盘图被当成半米宽
         dpi = image.info.get("dpi")
         assert dpi and round(dpi[0]) == round(dpi[1]) and 72 < round(dpi[0]) <= 216, dpi
         return image.size
@@ -128,7 +129,7 @@ def test_png_refuses_a_run_without_a_figure_and_writes_nothing(tmp_path: Path, g
 
 def test_png_refuses_without_a_cjk_truetype_font(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """没有可用的 TrueType（只剩 reportlab 内置 CID 字体，CI 的 Linux 就是这样）：拒绝，不画方块，不写文件。"""
-    monkeypatch.setattr(renderers, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
+    monkeypatch.setattr(report_fonts, "_PDF_FONT_CANDIDATES", {"sc": [], "tc": []})
     service = _service(tmp_path)
     run_id = _run(service, "chart")
     with pytest.raises(ToolValidationError) as refused:
@@ -157,14 +158,14 @@ def test_png_with_this_machines_fonts_draws_without_tofu_or_refuses(tmp_path: Pa
     """本机真实字体：有中文 TTF（macOS 宋体 / Windows 雅黑 / 装了 Noto CJK 的 Linux）→ 画成且零缺字；没有 → 拒绝。"""
     service = _service(tmp_path)
     run_id = _run(service, "chart")
-    if renderers._drawing_font_files(SIMPLIFIED) is None:  # noqa: SLF001
+    if report_fonts._drawing_font_files(SIMPLIFIED) is None:  # noqa: SLF001
         with pytest.raises(ToolValidationError) as refused:
             service.report_render({"run_id": run_id, "format": "png"})
         assert refused.value.code == "report.png_font_unavailable"
         return
     run, source = service._load_report_source(run_id, None)  # noqa: SLF001
     figures = service.report_builder.build_figures(run=run, source_artifact=source)
-    fonts = renderers._drawing_font_files(SIMPLIFIED)  # noqa: SLF001
+    fonts = report_fonts._drawing_font_files(SIMPLIFIED)  # noqa: SLF001
     from reportlab.lib import colors
 
     drawing = chart_png._figure_drawing(figures[0], *fonts["names"], colors)  # noqa: SLF001
@@ -195,7 +196,7 @@ def test_grid_charts_put_every_palace_in_its_branch_or_gua_cell(tool: str, latin
     from reportlab.lib import colors
 
     (spec,) = extract_figures(tool, GRIDS[tool], tool)
-    fonts = renderers._drawing_font_files(SIMPLIFIED)  # noqa: SLF001
+    fonts = report_fonts._drawing_font_files(SIMPLIFIED)  # noqa: SLF001
     drawing = chart_png.grid_drawing(spec, 560.0, *fonts["names"], colors)
     n = 4 if spec["kind"] == "grid12" else 3
     rects = sorted({(round(s.x, 3), round(s.y, 3), round(s.width, 3), round(s.height, 3)) for s in drawing.contents

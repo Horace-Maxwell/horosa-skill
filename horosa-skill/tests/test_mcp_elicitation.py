@@ -154,7 +154,7 @@ def test_apply_gate_decision_is_pure() -> None:
     assert "user_notes" not in error["details"]
 
 
-# ---- v0.36.0 B3：表单从闸问题生成，答案只写回策略声明过的值 ----
+# ---- 表单从闸问题生成，答案只写回策略声明过的值 ----
 def _gate_error_with_questions() -> dict:
     return {
         "ok": False,
@@ -269,7 +269,7 @@ def test_end_to_end_the_client_answers_the_form_and_the_gate_opens(tmp_path, mod
 
     async def answer(context, params):  # noqa: ANN001, ANN202
         asked.append(params.message)
-        # 表单里的事实题是必填（审计 S-27）：像真客户端一样，必填项要填（取第一个选项）。
+        # 表单里的事实题是必填：像真客户端一样，必填项要填（取第一个选项）。
         schema = params.requested_schema or {}
         required = {key: (schema.get("properties", {}).get(key, {}).get("enum") or [""])[0] for key in schema.get("required") or []
                     if key != "decision"}

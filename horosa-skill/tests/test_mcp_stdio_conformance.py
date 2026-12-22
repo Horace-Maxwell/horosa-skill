@@ -120,7 +120,7 @@ def test_stdio_bad_request_is_recoverable_not_iserror(tmp_path) -> None:
 
     result = anyio.run(_with_session, _server_params(tmp_path), body)
     # 坏 payload 必须是结构化信封，不能是 SDK 的裸文本；它是模型自己能改的入参错，所以 isError:true（审计待决项 1(c)，
-    # 「在问用户」的回包才不标）。以前这里断言 is_error 不为真——那时所有失败都不标。
+    # 「在问用户」的回包才不标）。
     assert result.is_error is True
     payload = json.loads(result.content[0].text)
     assert payload["ok"] is False

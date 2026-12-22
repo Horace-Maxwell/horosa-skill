@@ -27,10 +27,10 @@ SCRIPTS = PKG_ROOT / "scripts"
 # to be in one of these, or it is decoration.
 RUNNERS = (
     REPO_ROOT / ".github/workflows/ci.yml",
-    # v0.38.0 A5：托管发布流水线与真机矩阵也是守卫的运行者（verify_runtime_live / verify_runtime_python_lock --seed …）
+    # 托管发布流水线与真机矩阵也是守卫的运行者（verify_runtime_live / verify_runtime_python_lock --seed …）
     REPO_ROOT / ".github/workflows/release-runtime.yml",
     REPO_ROOT / ".github/workflows/runtime-matrix.yml",
-    # v0.41.1：发布后的完整性巡检（每 6 小时 + 发版时）跑 verify_published_release.py。
+    # 发布后的完整性巡检（每 6 小时 + 发版时）跑 verify_published_release.py。
     REPO_ROOT / ".github/workflows/release-completeness.yml",
     SCRIPTS / "publish_release.sh",
     SCRIPTS / "preflight_release.py",
@@ -119,9 +119,9 @@ def test_release_asset_contract_is_asserted_not_just_documented() -> None:
     才发现。文档列的必要资产必须有 CI 断言 + 脚本化的生成步骤。"""
     workflow = (REPO_ROOT / ".github/workflows/release-completeness.yml").read_text(encoding="utf-8")
     assert "horosa-skill-sbom.json" in workflow, "completeness 必须断言 SBOM 资产在场"
-    # v0.37.0：`.mcpb` 同理 —— server.json 的 mcpb package 直指这个资产 URL，缺了它注册表那条记录 404。
+    # `.mcpb` 同理 —— server.json 的 mcpb package 直指这个资产 URL，缺了它注册表那条记录 404。
     assert ".mcpb" in workflow, "completeness 必须断言 MCPB 包在场"
-    # v0.38.0 A6：mcpb 打包不可复现，server.json 的 fileSha256 必须对得上**发布上**那份（本次首发就漂了一次）
+    # mcpb 打包不可复现，server.json 的 fileSha256 必须对得上**发布上**那份（本次首发就漂了一次）
     assert "fileSha256" in workflow and "sha256sum" in workflow, "completeness 必须把 server.json 的 mcpb sha 与发布资产对齐"
     sync = (SCRIPTS / "sync_windows_release.py").read_text(encoding="utf-8")
     assert "has_mcpb" in sync, "双平台完整性判据必须把 .mcpb 算进去"
@@ -129,7 +129,7 @@ def test_release_asset_contract_is_asserted_not_just_documented() -> None:
     for step in ("package_runtime_payload.sh", "generate_release_manifest.py", "generate_sbom.py",
                  "build_mcpb.sh", "SHA256SUMS.txt", "verify_runtime_release.py"):
         assert step in publish, f"darwin 半边发布脚本缺步骤：{step}（手打清单必漏）"
-    # v0.37.0：mcpb 的 sha 必须在发布流程里回填进 server.json —— 客户端安装前会校验它，
+    # mcpb 的 sha 必须在发布流程里回填进 server.json —— 客户端安装前会校验它，
     # 留空发出去 = 注册表那条记录装不上。
     assert "fileSha256" in publish, "publish 必须把 mcpb 的 sha 回填进 server.json"
     assert ".mcpb" in publish, "publish 的资产列表必须含 .mcpb"
@@ -148,7 +148,7 @@ def test_vendored_instance_scripts_keep_the_boot_and_kill_disciplines() -> None:
     java_code = "\n".join(java_lines)
     for flag in ("HOROSA_DESKTOP_MONGO_OPTIONAL=1", "HOROSA_MONGO_FALLBACK_DIR=", "needtranslog=false", "--mongodb.ip="):
         assert flag in java_code, f"Java 起法缺桌面模式开关 {flag}（裸 -jar = 全 Java 族 9999）"
-    # v0.37.0：log4j 的 basedir 不改写，日志会落进 CWD 下一个字面量 `${env:HOME…}` 目录
+    # log4j 的 basedir 不改写，日志会落进 CWD 下一个字面量 `${env:HOME…}` 目录
     # （仓根 / horosa-skill/ / vendor/runtime-source/ 下各攒了一份）。`-Dbasedir=` 覆盖不了它。
     assert "log4j2.configurationFile" in java_code, "必须指一份改写过的 log4j 配置，否则日志落进字面量目录"
     assert "-jar" in java_code and "mongodb.host" not in java_code, "主机名必须被 --mongodb.ip 覆盖，不能把 mongodb.host 写进命令"
@@ -168,7 +168,7 @@ def test_provenance_contract_is_regenerable_from_a_checked_in_generator() -> Non
     assert "parents[1]" in source and "/Users/" not in source, "生成器必须用仓内相对路径"
 
 
-# --- v0.38.0：CI 闸（主干红了 19 个 commit 没人看） ----------------------------------------------
+# --- CI 闸（主干红了 19 个 commit 没人看） ----------------------------------------------
 
 
 def _fake_gh(stdout: str, returncode: int = 0):

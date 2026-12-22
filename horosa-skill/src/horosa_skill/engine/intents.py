@@ -91,7 +91,7 @@ DATE_SELECTION = IntentClass(
            "哪个日子", "什么日子", "宜不宜", "wedding date", "lucky day"),
     patterns=(
         r"适[合宜][^,，。?？]{0,10}[吗么不]",
-        r"[挑选找择][一个]{0,2}[^,，。?？]{0,8}(日子|吉日|好日|黄道吉日)",   # 审计 F21：「帮我在 12 月挑个结婚的日子」
+        r"[挑选找择][一个]{0,2}[^,，。?？]{0,8}(日子|吉日|好日|黄道吉日)",   # 「帮我在 12 月挑个结婚的日子」
         r"(pick|choose|find|select) (a|an|the) ((good|lucky|auspicious|wedding|moving|opening) )?(date|day)",
         r"auspicious (date|day|time)",
         r"(good|best|lucky) (day|date|time) (to|for)",
@@ -106,7 +106,7 @@ DATE_SELECTION = IntentClass(
     label_zh="择日", label_en="date selection",
 )
 
-# 审计 F21：「明天适合搬家吗」——点名了一天、问那一天宜不宜做一件事 → 缺省老黄历（披露），不是「在一段时间里找日子」。
+# 「明天适合搬家吗」——点名了一天、问那一天宜不宜做一件事 → 缺省老黄历（披露），不是「在一段时间里找日子」。
 # 文本已折成简体小写（query_text.normalize_query）。
 SINGLE_DAY_PATTERN = (
     r"(今天|今日|明天|明日|大后天|后天|[这本下]周[一二三四五六日天]|[这本下]个?星期[一二三四五六日天]|周[一二三四五六日天]|星期[一二三四五六日天]"

@@ -22,7 +22,7 @@ from horosa_skill.service._common import (
     _render_snapshot_text,
     _to_slash_date,
 )
-from horosa_skill.service._context import _degrade
+from horosa_skill.service._context import _degrade, attach_together
 from horosa_skill.service.text.astro_core import (
     _astro_msg,
     _round3,
@@ -249,7 +249,7 @@ class WesternRunners:
         planets = response.get("planets") if isinstance(response.get("planets"), dict) else {}
         # 上游 locastro 是**辅盘 tab**：导出走 extractAstroContent（与 astrochart 逐字同一套本命盘段），
         # 再把地图段拼在尾巴上。这里补拉一次 /chart 并复用通用盘面渲染器；失败只是盘段不出，地图段照常。
-        # 本命盘的口径 = 页面同一套 fields（黄道/岁差/宫制/古典全局键），不是只有经纬时区（此前只传 7 键）。
+        # 本命盘的口径 = 页面同一套 fields（黄道/岁差/宫制/古典全局键），不是只有经纬时区。
         chart_body = ""
         chart_details: Any = None
         try:
@@ -259,10 +259,12 @@ class WesternRunners:
                 "/chart", {k: v for k, v in chart_payload.items() if v is not None and k not in _CHART_DETAIL_ONLY_KEYS}
             )
             if _is_astro_chart_payload(chart_response):
-                chart_response = self._attach_natal_extras("chart", chart_response, payload)
-                chart_response = self._attach_classical_analysis("chart", chart_payload, chart_response)
-                # [盘面细节]（上游 v3.14.0：locastro preset 同有此段，按本命盘参数算）。
-                chart_response = self._attach_chart_details("chart", chart_payload, chart_response)
+                chart_response = attach_together(chart_response, [
+                    lambda chart: self._attach_natal_extras("chart", chart, payload),
+                    lambda chart: self._attach_classical_analysis("chart", chart_payload, chart),
+                    # [盘面细节]（上游 v3.14.0：locastro preset 同有此段，按本命盘参数算）。
+                    lambda chart: self._attach_chart_details("chart", chart_payload, chart),
+                ])
                 chart_details = {k: chart_response[k] for k in ("chart_details", "settings_applied") if isinstance(chart_response.get(k), dict)}
                 chart_body = _build_astro_snapshot_text(chart_payload, chart_response)
         except Exception as exc:  # noqa: BLE001 — 盘面富化失败不许带崩地图段
@@ -692,7 +694,7 @@ class WesternRunners:
                 details={"invalid": invalid},
             )
         if isinstance(js, dict) and js.get("error") == "no_planet_positions":
-            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照（此前铺出六段空壳）。
+            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照。
             raise ToolTransportError(
                 bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
                 code="tool.babylon_chart_unavailable",

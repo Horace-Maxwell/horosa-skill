@@ -137,7 +137,7 @@ def test_examples_in_prompts_really_resolve(tmp_path: Path) -> None:
     assert [v["query"] for v in verdicts if v["status"] != "resolved"] == []
 
 
-# ── P0：错城市不再 high ────────────────────────────────────────────────────────────────────────────
+# ── 错城市不再 high ────────────────────────────────────────────────────────────────────────────
 
 
 @requires_engine

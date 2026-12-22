@@ -34,7 +34,7 @@ ENV_FLAG_REGISTRY: dict[str, str] = {
     "HOROSA_SKILL_DATA_DIR": "stable",
     "HOROSA_SKILL_DB_PATH": "stable",
     "HOROSA_SKILL_OUTPUT_DIR": "stable",
-    # v0.40.0 P0：报告类工具 output_path 只许落在输出目录内；本变量（os.pathsep 分隔）加白名单根。
+    # 报告类工具 output_path 只许落在输出目录内；本变量（os.pathsep 分隔）加白名单根。
     "HOROSA_REPORT_OUTPUT_ROOTS": "stable",
     "HOROSA_RUNTIME_ROOT": "stable",
     "HOROSA_RUNTIME_MANIFEST_URL": "stable",
@@ -107,7 +107,7 @@ ENV_FLAG_REGISTRY: dict[str, str] = {
     "HOROSA_RUNTIME_RELEASE_BASE_URL": "internal",
     "HOROSA_SKILL_PYPROJECT": "internal",
     "HOROSA_LAUNCH_NONCE": "internal",
-    # v0.38.1 C7：宿主（Claude Code 插件 / MCPB）告诉我们「你是从哪个目录被启动的」，
+    # 宿主（Claude Code 插件 / MCPB）告诉我们「你是从哪个目录被启动的」，
     # runtime.not_installed 的修复命令据此写成 `uv run --directory <该目录> …`（用户能直接复制）。
     "HOROSA_INSTALL_CONTEXT": "stable",
     "HOROSA_PLUGIN_ROOT": "stable",
@@ -121,7 +121,7 @@ ENV_FLAG_REGISTRY: dict[str, str] = {
     "HOROSA_JEV_TIMEOUT_MS": "experimental",
     "HOROSA_JEV_LEDGER": "experimental",
     "HOROSA_JEV_LIVE": "internal",
-    # v0.47.2-dev：skill 自己不读、但维护机 / 用户 shell 里合法存在的变量——不登记，每次启动都报「未知环境变量」。
+    # skill 自己不读、但维护机 / 用户 shell 里合法存在的变量——不登记，每次启动都报「未知环境变量」。
     # 测试开关：veraPDF 可执行文件（tests/test_pdf_tagged.py 的 PDF/UA-1 全量校验）。
     "HOROSA_VERAPDF": "internal",
     # 启动器（start_horosa_local.ps1 / start_vendored_instance.sh）交给上游 Java / chart 进程的引擎旋钮。
@@ -195,7 +195,7 @@ def _default_home_dir() -> Path:
 
 
 DEFAULT_START_TIMEOUT_SECONDS = 45.0
-# v0.38.1 R11：仿真宿主（Windows on ARM 跑 x64 载荷 / Rosetta 下的 x64 Python）冷启动实测 59.6 s（真机矩阵 ARM lane），
+# 仿真宿主（Windows on ARM 跑 x64 载荷 / Rosetta 下的 x64 Python）冷启动实测 59.6 s（真机矩阵 ARM lane），
 # 45 s 的出厂预算会让 `selfcheck` / `runtime start` 在健康机器上以 starting 收场。仿真时缺省放大到 120 s；
 # 用户显式设 HOROSA_RUNTIME_START_TIMEOUT_SECONDS 时永远以用户为准。
 EMULATED_START_TIMEOUT_SECONDS = 120.0
@@ -203,11 +203,11 @@ EMULATED_START_TIMEOUT_SECONDS = 120.0
 
 def _host_runs_emulated() -> bool:
     try:
-        from horosa_skill.runtime import manager as _manager
+        from horosa_skill.runtime import hostinfo
 
-        if _manager.arch_report().get("emulated") is True:
+        if hostinfo.arch_report().get("emulated") is True:
             return True
-        return _manager.host_platform_key() in _manager.PLATFORM_FALLBACKS
+        return hostinfo.host_platform_key() in hostinfo.PLATFORM_FALLBACKS
     except Exception:  # noqa: BLE001 - 探测失败就按原生算，绝不让配置加载失败
         return False
 
@@ -411,7 +411,7 @@ def _env_result_view(name: str) -> str:
         return READING
     view = normalize_view(raw_value)
     if view is None:
-        # 登记成「被拒」：doctor / client check 才看得见（审计 PF-08：以前只在 stderr 说一句）。
+        # 登记成「被拒」：doctor / client check 才看得见。
         _record_rejection(name, raw_value, "not one of reading / sections / titles / full", used=READING)
         if name not in _warned_unexpanded:
             _warned_unexpanded.add(name)

@@ -19,7 +19,7 @@ import pytest
 from horosa_skill.errors import RuntimeInstallError, RuntimeValidationError
 from horosa_skill.runtime import HorosaRuntimeManager, pidlock
 from horosa_skill.config import Settings
-from horosa_skill.runtime.manager import INSTALL_TEMP_OWNER
+from horosa_skill.runtime.hostinfo import INSTALL_TEMP_OWNER
 from test_runtime_manager import _archive_of, _endpoints, _install_fake_spawn, _managed_mode, _manager_with_runtime  # noqa: F401 - _managed_mode 是 autouse fixture
 
 LOCK = ".runtime-start.lock"
@@ -152,7 +152,7 @@ def test_a_client_start_during_the_swap_is_told_to_wait(tmp_path: Path, monkeypa
 def test_the_swap_lock_is_released_when_the_swap_fails(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     manager = _manager_with_runtime(tmp_path)
     monkeypatch.setattr(manager, "endpoint_identities", lambda endpoints=None: _endpoints(verdict="foreign"))
-    monkeypatch.setattr("horosa_skill.runtime.manager.holders_outside_runtime_root", lambda port, root: [])
+    monkeypatch.setattr("horosa_skill.runtime.service_control.holders_outside_runtime_root", lambda port, root: [])
     with pytest.raises(RuntimeInstallError) as excinfo:
         manager.install(archive=_archive_of(tmp_path), force=True)
     assert excinfo.value.code == "runtime.install_refused_running_foreign"

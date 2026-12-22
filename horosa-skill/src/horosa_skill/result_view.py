@@ -176,7 +176,7 @@ def take_view_request(arguments: Any, *, default_view: str) -> tuple[Any, ViewRe
             ))
     tool = str(found["response_tool"]).strip() if found.get("response_tool") not in (None, "") else None
     if tool:
-        # MCP 名（horosa_astro_chart）与中文名也收（审计 O-12：别处两种写法都收，这里以前直接比字符串）。
+        # MCP 名（horosa_astro_chart）与中文名也收（别处两种写法都收，这里以前直接比字符串）。
         from horosa_skill.agent_guidance import resolve_technique
 
         tool = resolve_technique(tool)[0] or tool
@@ -262,8 +262,8 @@ class _TextSlot:
     chosen: list[int]                   # 要给的段在 sections 里的位置（按原顺序）
     offset: int                         # 第一个要给的段从第几个字符起
     explicit: bool                      # 调用方点名了段 / 给了续读位置
-    merged: list[int] = field(default_factory=list)   # 合成末尾一段的「未返回」占位段（审计 O-15，只在缺省阅读视图）
-    priority: tuple[str, ...] = ()      # 超预算时先放的段（exports.registry.READING_PRIORITY，审计 O-07）
+    merged: list[int] = field(default_factory=list)   # 合成末尾一段的「未返回」占位段（只在缺省阅读视图）
+    priority: tuple[str, ...] = ()      # 超预算时先放的段（exports.registry.READING_PRIORITY）
     own: list[str] = field(default_factory=list)
     demand: float = 0.0
 
@@ -338,7 +338,7 @@ class _TextSlot:
             # 一整段只有一行（长表）：按字符截，每字符按最贵的算，保证不超。
             per_char = max(2 / budget.max_chars, 1.5 / budget.max_tokens)
             end = min(start + int(room / per_char), len(body))
-            # 截在分隔符后（审计 O-26：「关键岁数」一行 4,605 字，以前截在半个条目中间）：退回到最后一个「；。，、」之后，最多退 25%。
+            # 截在分隔符后（「关键岁数」一行 4,605 字，以前截在半个条目中间）：退回到最后一个「；。，、」之后，最多退 25%。
             if end < len(body):
                 floor = start + (end - start) * 3 // 4
                 cut = max(body.rfind(mark, floor, end) for mark in "；。;，、")
@@ -484,7 +484,7 @@ def _plan_envelope(
         return envelope, None
     tool = str(envelope.get("tool") or "")
     run_id = _run_id(envelope) or run_id
-    # 段名按简体给（审计 O-16：策天「[命宮]」而正文「宫名：命宫」）；繁体输出在进程出口再统一转。正文一字不动。
+    # 段名按简体给（策天「[命宮]」而正文「宫名：命宫」）；繁体输出在进程出口再统一转。正文一字不动。
     sections = [
         {"index": row.get("index", pos + 1), "title": fold_to_simplified(str(row.get("title") or "")), "body": str(row.get("body") or "")}
         for pos, row in enumerate(snapshot.get("sections") or []) if isinstance(row, dict)
@@ -563,7 +563,7 @@ def _plan_envelope(
         chosen = [0]
     merged: list[int] = []
     if request.view == READING and not explicit:
-        # 占位段逐段各印一份护栏句：mundane 57 段里 25 段、cetian 56 段里 20 段，读起来像失败（审计 O-15）。
+        # 占位段逐段各印一份护栏句：mundane 57 段里 25 段、cetian 56 段里 20 段，读起来像失败。
         # 缺省阅读视图把它们合成末尾一段；点名段 / 续读 / sections 视图 / 全量视图 / 存档不变。
         holders = [pos for pos in chosen if is_missing_placeholder(sections[pos]["body"])]
         if len(holders) >= 2:
@@ -620,7 +620,7 @@ def _fill(result: dict[str, Any], slots: list[_TextSlot], budget: Budget) -> dic
 def shape_result(raw: Any, request: ViewRequest, budget: Budget) -> Any:
     """按视图与模型预算整形一个工具结果。`full` 视图原样返回（只并入参数说明）。"""
     if request.view == FULL:
-        # 审计 S-28：full 以前没有上限（八字一次 36 万字节、单个 text 块）。放得下照原样；放不下回键目录 + 各子树字节数，
+        # full 以前没有上限（八字一次 36 万字节、单个 text 块）。放得下照原样；放不下回键目录 + 各子树字节数，
         # 用 response_path 取子树（同一次调用 / memory_show 都认）。
         full = raw.model_dump(mode="json") if hasattr(raw, "model_dump") else raw
         if request.path:
@@ -702,7 +702,7 @@ def _full_subtree(root: Any, path: str, budget: Budget) -> dict[str, Any]:
     return _full_directory(root, node, path, budget, note_zh=f"「{path}」本身也放不下", note_en=f"'{path}' itself does not fit")
 
 
-# 失败 / 闸门回包的定型（审计 S-04）：审计时 71 个技法的闸门回包中位 8 KB、最大 12.5 KB，给用户的话只有 725 B——
+# 失败 / 闸门回包的定型：审计时 71 个技法的闸门回包中位 8 KB、最大 12.5 KB，给用户的话只有 725 B——
 # error.details 与顶层 details 逐字节相同，两份里 ask_if_missing / safe_defaults 又各出现两次，外加空字段与自指的 hint。
 # 缺省视图只留一份：顶层 ok / code / message / details（agent_recovery 在里面）；error 只剩 code / message。full 视图与 CLI 原样。
 _RECOVERY_KEYS = frozenset({"ask_if_missing", "safe_defaults", "do_not_assume", "next_action", "must_ask_user", "kind", "reason",
@@ -746,10 +746,6 @@ def _with_notes(raw: Any, notes: tuple[str, ...] | list[str]) -> Any:
     if hasattr(raw, "warnings") and hasattr(raw, "model_copy"):
         return raw.model_copy(update={"warnings": [*raw.warnings, *notes]})
     return raw
-
-
-def with_notes(raw: Any, notes: list[str]) -> Any:
-    return _with_notes(raw, notes)
 
 
 def _shape_results_map(value: dict[str, Any], request: ViewRequest, budget: Budget) -> dict[str, Any]:

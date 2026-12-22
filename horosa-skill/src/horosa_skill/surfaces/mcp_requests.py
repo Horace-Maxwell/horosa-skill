@@ -1,35 +1,29 @@
 """MCP 请求的入参：各家客户端的参数形状归一（request 字符串 / 平铺 / 嵌套）、按输入模型生成工具签名（数值字段放宽）、horosa_tool_run 的公共字段。"""
 from __future__ import annotations
 
-import functools
 import json
-import math
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from inspect import Parameter, Signature
 from typing import Annotated, Any
 
-from pydantic import BaseModel, Field, WithJsonSchema
-from pydantic.json_schema import GenerateJsonSchema
-
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError, WithJsonSchema
 
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.errors import ToolValidationError, bilingual
 from horosa_skill.input_normalization import normalize_request_payload, tool_error_from_validation
 from horosa_skill.profiles import carries_profile
+from horosa_skill.surfaces.mcp_fields import TECHNIQUE_MODELS, tool_fields
 
 # 一次工具调用里 `request` 与顶层参数的冲突说明：合并发生在工具函数体里，警告要等结果出门时才有地方放，
 # 所以由 `HorosaMCPServer.call_tool` 开作用域、把这张表并进 warnings。
 _REQUEST_NOTES: ContextVar[list[str] | None] = ContextVar("horosa_mcp_request_notes", default=None)
-# 客户端发来的原始参数（v0.50.0）：SDK 按签名生成的 arg model 会在函数体之前丢掉未声明的顶层键（`place`、`name`、别名键、
+# 客户端发来的原始参数：SDK 按签名生成的 arg model 会在函数体之前丢掉未声明的顶层键（`place`、`name`、别名键、
 # 嵌套 `birth`…）。`call_tool` 把原始参数放在这里，`_merge_mcp_arguments` 把签名之外的键接回来，交给归一化去认或报「未知参数」。
 _RAW_ARGUMENTS: ContextVar[dict[str, Any] | None] = ContextVar("horosa_mcp_raw_arguments", default=None)
-# 技法输入模型：这一层只校验、原样交给 run_tool（它再归一化一次并把解读说明写进 warnings）。
-_TECHNIQUE_MODELS = frozenset(definition.input_model for definition in TOOL_DEFINITIONS.values())
 # 错误文案里的技法名：一个模型只服务一个技法时用它的名字（神数 14 支共用一个模型，写不出具体哪支就写「technique」）。
-# 放进函数里算（v0.52.0）：原先模块级推导式里的 `names := …` 会泄漏成模块全局 `names`，值取决于 frozenset 按对象地址的遍历顺序；
+# 放进函数里算：原先模块级推导式里的 `names := …` 会泄漏成模块全局 `names`，值取决于 frozenset 按对象地址的遍历顺序；
 # 最后一个碰上多技法共用的模型（推运 6 个 / 神数 11 个 / 星盘 3 个）时，技法普查把它当成一张登记表，Windows ARM lane 因此随机红（tests/test_no_leaked_walrus.py）。
 def _single_tool_models() -> dict[type[BaseModel], str]:
     by_model: dict[type[BaseModel], list[str]] = {}
@@ -58,11 +52,11 @@ def _normalize_mcp_request(raw_request: Any, model: type[BaseModel], *, tool_nam
     try:
         normalized = model.model_validate(normalize_request_payload(body, model=model))
     except ValidationError as exc:
-        if model not in _TECHNIQUE_MODELS:
+        if model not in TECHNIQUE_MODELS:
             raise
         # 技法模型：与 run_tool 同一份逐字段错误（每个字段一条恢复条目），不是整份闸门问卷。
         raise tool_error_from_validation(exc, tool_name=tool_name or _MODEL_TOOL_NAMES.get(model, "technique"), payload=body) from exc
-    # dispatch / hecan：只交调用方给了的字段（审计 S-11）——`birth` 联合选中分支的缺省值（ad / byLon / hsys …）一旦在这里
+    # dispatch / hecan：只交调用方给了的字段——`birth` 联合选中分支的缺省值（ad / byLon / hsys …）一旦在这里
     # 写成显式值，就一路下发给子技法，CLI 与 MCP 的 normalized_inputs 也不一样。service 会再校验一遍，缺省值由它补。
     return normalized.model_dump(exclude_none=True, exclude_unset=model.__name__ in _GIVEN_FIELDS_ONLY)
 
@@ -82,7 +76,7 @@ def _mcp_payload(raw_request: Any, model: type[BaseModel]) -> dict[str, Any]:
     if carries_profile(body, model):
         return body
     validated = _normalize_mcp_request(body, model)
-    return body if model in _TECHNIQUE_MODELS else validated
+    return body if model in TECHNIQUE_MODELS else validated
 
 
 _CONFIRMATION_FLAGS = ("agent_confirmed_settings", "defaults_accepted")
@@ -191,160 +185,13 @@ def _request_object(raw_request: Any) -> dict[str, Any]:
     return payload
 
 
-# 输入归一化能吸收的字段：`input_normalization.normalize_request_payload` 会把这些键的数字/别名
-# 形态转成引擎要的字符串（如 lat=39.9 → "39n54"）。但 FastMCP 在**进入函数体之前**就按 arg model
-# 校验，纯 `"string"` 的广告类型会让 `{"lat": 39.9}`（模型极高频输出）在归一化之前就被拒，回一条裸
-# pydantic 错误，绕过整套 agent_recovery 契约。故对这些键放宽广告类型。
-_NUMERIC_TOLERANT_FIELDS = frozenset(
-    {"lat", "lon", "dirLat", "dirLon", "gpsLat", "gpsLon", "zone", "dirZone", "gender", "date", "time", "datetime"}
-)
-
-
-def _inline_refs(node: Any, defs: dict[str, Any], seen: frozenset[str] = frozenset(), depth: int = 0) -> Any:
-    """把 `#/$defs/X` 就地展开——单个 property 会被摘出来独立广告，`$ref` 在那里解析不到根。
-
-    **不变量：返回值里绝不残留 `$ref`。** 模型之间存在自引用（如嵌套 BirthInput），一旦把带 `$ref`
-    的片段塞进 `WithJsonSchema`，pydantic 生成 arg model 时会 `KeyError: '#/$defs/…'` 而整个服务器
-    起不来。故遇环 / 超深 / 目标缺失时一律降级为「无约束对象」，宁可广告得宽松也不能构不出来。
-    """
-    if not isinstance(node, (dict, list)):
-        return node
-    if isinstance(node, list):
-        return [_inline_refs(item, defs, seen, depth + 1) for item in node]
-
-    ref = node.get("$ref")
-    if isinstance(ref, str):
-        name = ref.split("/")[-1]
-        target = defs.get(name) if ref.startswith("#/$defs/") else None
-        rest = {key: value for key, value in node.items() if key != "$ref"}
-        if not isinstance(target, dict) or name in seen or depth > 6:
-            return {**({"type": "object"} if not rest else {}), **rest}
-        return {
-            **_inline_refs(target, defs, seen | {name}, depth + 1),
-            **{key: _inline_refs(value, defs, seen, depth + 1) for key, value in rest.items()},
-        }
-    return {key: _inline_refs(value, defs, seen, depth + 1) for key, value in node.items()}
-
-
-def _widen(field_name: str, schema: dict[str, Any]) -> dict[str, Any]:
-    if field_name not in _NUMERIC_TOLERANT_FIELDS:
-        return schema
-    widened = dict(schema)
-    declared = widened.get("type")
-    if declared == "string":
-        widened["type"] = ["string", "number"]
-    if declared is None and "anyOf" in widened:
-        # 🔴 以前这里是一句表达式语句 `widened.pop("anyOf", None) if … else None`：它把唯一的类型
-        # 信息摘掉却不补回去。pydantic 给 `float | None` 的形状是 anyOf:[{number},{null}]，pop 完
-        # 只剩 {"title": "Gpslat"}，再经 _own_property 的键白名单过滤后就是**空对象 {}**。
-        # 实测 70 个属性（gpsLat/gpsLon×26、datetime/dirZone×6、dirLat/dirLon×3 …）广告成 {}，
-        # 而 Gemini/Vertex 的 FunctionDeclaration 与 OpenAI strict 都要求每个属性有 type ——
-        # 它们拒的不是这一个字段，是**整张工具表**。
-        members = {
-            str(entry.get("type"))
-            for entry in widened.get("anyOf", [])
-            if isinstance(entry, dict) and entry.get("type") and entry.get("type") != "null"
-        }
-        widened.pop("anyOf", None)
-        # 这批字段的引擎口径都能吃字符串（normalize_request_payload 会把 "31.22" 归一成 "31n13"），
-        # 所以多类型时统一广告成 string，是**无损**的收窄。
-        widened["type"] = "string" if len(members) != 1 else members.pop()
-    return widened
-
-
-class _PlainDefaultsJsonSchema(GenerateJsonSchema):
-    """与 pydantic 默认生成器逐字节同形，只把「编码一个 JSON 原生默认值」短路掉。
-
-    默认实现为**每个**字段默认值新建一个 TypeAdapter 再 dump（114 个输入模型约 9500 次，占 create_mcp_server 的三成）；
-    None / bool / int / str / 有限 float 的 JSON 形式就是它自己，结果相同。其余类型（Enum、容器、模型）照走父类。
-    """
-
-    def encode_default(self, dflt: Any) -> Any:
-        kind = type(dflt)
-        if dflt is None or kind in (bool, int, str) or (kind is float and math.isfinite(dflt)):
-            return dflt
-        return super().encode_default(dflt)
-
-
-@functools.lru_cache(maxsize=None)
 def _signature_for_input_model(model: type[BaseModel], *, return_type: Any = Signature.empty) -> Signature:
-    """Build the advertised MCP signature: **faithful schema, loose validation**.
-
-    FastMCP registers tools with `validate_input=False`, so the advertised inputSchema and the actual
-    validation are decoupled — the real validation is the pydantic model inside the function body, which
-    runs *after* `normalize_request_payload`. We exploit that: every parameter is optional with a
-    permissive annotation (so nothing is rejected before normalization, and the documented `request={…}`
-    escape hatch actually works), while the per-field JSON schema — description, enum, required-ness as
-    a `[required]` marker — is still advertised verbatim so the model sees the real contract.
-
-    Cached per process (C-20): the signature is a pure function of the model class, and every `create_mcp_server`
-    after the first (tests, the HTTP transport's per-session servers) reuses it. Signature / Parameter are immutable;
-    the advertising layer replaces `Tool.parameters` with new dicts and never edits these schemas in place
-    (`tests/test_mcp_list_slim.py` compares a second build in the same process byte-for-byte).
-    """
-    json_schema = model.model_json_schema(schema_generator=_PlainDefaultsJsonSchema)
-    defs = json_schema.get("$defs", {})
-    properties = json_schema.get("properties", {})
-    required = set(json_schema.get("required", []))
-
-    parameters: list[Parameter] = [
-        Parameter(
-            "request",
-            kind=Parameter.KEYWORD_ONLY,
-            default=None,
-            annotation=Annotated[
-                Any,
-                WithJsonSchema(
-                    {
-                        "type": ["object", "string"],
-                        # 与 dispatch / hecan 同一句（v0.48.0：原英文长句 113 B × 9 个门面，两面都付）。
-                        # 技法工具的 request 描述由广告层 `mcp_schema._request_property` 重写。
-                        "description": "整包载荷（对象或 JSON 串）；未声明的键放这里",
-                    }
-                ),
-            ],
-        )
-    ]
-
-    for field_name in model.model_fields:
-        field_schema = _inline_refs(properties.get(field_name, {}), defs)
-        if not isinstance(field_schema, dict):
-            field_schema = {}
-        field_schema = _widen(field_name, dict(field_schema))
-        field_schema.pop("default", None)
-        if field_name in required:
-            description = str(field_schema.get("description") or "").strip()
-            field_schema["description"] = f"[required] {description}".strip()
-            field_schema["x-horosa-required"] = True
-        parameters.append(
-            Parameter(
-                field_name,
-                kind=Parameter.KEYWORD_ONLY,
-                default=None,
-                annotation=Annotated[Any, WithJsonSchema(field_schema)],
-            )
-        )
-
-    if model in _TECHNIQUE_MODELS:
-        # 全技法通用的两个入口参数（v0.50.0）：`place` = 地名（service.resolve_place_fields 解析成坐标 + 时区，可代替 lat / lon / zone）、
-        # `name` = 当事人（存档按人查找用；也收 subject.name）。声明在签名上是为了 SDK 不丢它；广告层只广告 place（预算）。
-        for common, doc in COMMON_TECHNIQUE_PARAMS.items():
-            if common in model.model_fields or (common == "place" and not _takes_location(model)):
-                continue
-            parameters.append(Parameter(common, kind=Parameter.KEYWORD_ONLY, default=None,
-                                        annotation=Annotated[Any, WithJsonSchema({"type": "string", "description": doc})]))
-    return Signature(parameters=parameters, return_annotation=return_type)
-
-
-COMMON_TECHNIQUE_PARAMS: dict[str, str] = {
-    "place": "地名（解析出坐标与时区，可代替 lat/lon/zone）",
-    "name": "当事人姓名（存档按人查找）",
-}
-
-
-def _takes_location(model: type[BaseModel]) -> bool:
-    fields = model.model_fields
-    return "lat" in fields or "lon" in fields or "inner" in fields
+    """工具字段表 → 函数签名（只有声明了 outputSchema、要交给 SDK 注册的工具才用得上）。"""
+    return Signature(
+        parameters=[Parameter(name, kind=Parameter.KEYWORD_ONLY, default=None, annotation=Annotated[Any, WithJsonSchema(schema)])
+                    for name, schema in tool_fields(model).items()],
+        return_annotation=return_type,
+    )
 
 
 def _merge_mcp_arguments(kwargs: dict[str, Any]) -> dict[str, Any] | str | None:

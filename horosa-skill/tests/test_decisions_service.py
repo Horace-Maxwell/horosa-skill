@@ -169,7 +169,7 @@ def test_gender_is_filled_only_with_lexicon_and_jev_agreeing_in_enforce(tmp_path
 
     shadow_jev = FakeJev({"subject_gender": choice_answer("female", confidence=0.97)})
     shadow = _service(tmp_path / "s", DecisionLayer(_policy("shadow"), shadow_jev))
-    # v0.50.0：影子模式不采纳 → 紫微没有性别 → 拒绝并请问用户（tool.missing_gender），不再按男命排。决策层确实问过（shadow 只记不填）。
+    # 影子模式不采纳 → 紫微没有性别 → 拒绝并请问用户（tool.missing_gender），不再按男命排。决策层确实问过（shadow 只记不填）。
     with pytest.raises(ToolValidationError) as caught:
         shadow.dispatch({"query": query, "birth": BIRTH, "save_result": False, "agent_confirmed_settings": True})
     assert caught.value.code == "tool.missing_gender" and caught.value.details["agent_recovery"]["must_ask_user"] is True

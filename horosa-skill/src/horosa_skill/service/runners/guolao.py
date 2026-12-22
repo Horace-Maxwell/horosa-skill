@@ -16,7 +16,7 @@ from horosa_skill.errors import (
 from horosa_skill.schemas.tools.cn_divination import SUZHAN_DEAD_CLASSICAL_KEYS
 from horosa_skill.service import _clock
 from horosa_skill.service._common import _ad_of_date, _finite_number, _ganzhi_year
-from horosa_skill.service._context import _capture_figure_data, _degrade, figure_capture
+from horosa_skill.service._context import _capture_figure_data, _degrade, figure_capture, in_parallel
 from horosa_skill.service.options_cn import _day_boundary_switches, _warn_asc_ra_mode_inert
 from horosa_skill.service.text.chinese import (
     _apply_guolao_node_mode,
@@ -497,40 +497,42 @@ class GuolaoRunners:
         _guolao_warn_missing_life_master(response, guolao_settings.get("guolaoLifeMode", "asc"))
         # 政余格局 (星阙 v2.6.x Moira DSL)：vendored JS buildLocalMoiraPatterns 评估盘面物象格局。
         # 失败不阻塞既有段（→ '无'），与 星阙 buildGuolaoPatternSection 的 try/catch 一致。
-        pattern_text: str | None = None
-        patterns: Any = None
-        try:
-            # 🔴 params 必须是**起盘时刻**，不是 /chart 信封。引擎读 `params.time`（判昼夜，
-            # guolaoMoira.js:390）与 `params.date`（判冬令，:397），而信封顶层与其 `params` 子对象
-            # 都没有 date/time（只有 `birth`）——此前传 `response` 等于两者恒缺省：
-            # isDay 恒真（夜生盘拿天贵而非玉贵、孤月独明永不触发），isWinter 恒假（冬令排除永不生效）。
-            # 段照出、格局照列，只有判据是错的。
-            js = self.js_client.run("guolao_moira", {
-                "chart": response,
-                # 命度法/宿度制随 fields（上游 buildGuolaoPatternSection(result, fields, params) 同参）；恒星制判据读
-                # params.doubingSu28 / guolaoZhengSidereal（guolaoMoira.js:610）。
-                "fields": guolao_fields,
-                "params": {
-                    "date": payload.get("date"), "time": payload.get("time"),
-                    "doubingSu28": su28, "guolaoZhengSidereal": remote_payload.get("guolaoZhengSidereal"),
-                },
-            })
-            if isinstance(js, dict):
-                pattern_text = js.get("snapshot_text")
-                patterns = js.get("data", {}).get("patterns") if isinstance(js.get("data"), dict) else None
-        except Exception as exc:  # noqa: BLE001 - degrade to '无', never break the guolao chart
-            _degrade("guolao_moira pattern eval failed: %s", exc)
+        def _patterns() -> tuple[str | None, Any]:
+            try:
+                # 🔴 params 必须是**起盘时刻**，不是 /chart 信封。引擎读 `params.time`（判昼夜，
+                # guolaoMoira.js:390）与 `params.date`（判冬令，:397），而信封顶层与其 `params` 子对象
+                # 都没有 date/time（只有 `birth`）——此前传 `response` 等于两者恒缺省：
+                # isDay 恒真（夜生盘拿天贵而非玉贵、孤月独明永不触发），isWinter 恒假（冬令排除永不生效）。
+                # 段照出、格局照列，只有判据是错的。
+                js = self.js_client.run("guolao_moira", {
+                    "chart": response,
+                    # 命度法/宿度制随 fields（上游 buildGuolaoPatternSection(result, fields, params) 同参）；恒星制判据读
+                    # params.doubingSu28 / guolaoZhengSidereal（guolaoMoira.js:610）。
+                    "fields": guolao_fields,
+                    "params": {
+                        "date": payload.get("date"), "time": payload.get("time"),
+                        "doubingSu28": su28, "guolaoZhengSidereal": remote_payload.get("guolaoZhengSidereal"),
+                    },
+                })
+                data = js.get("data")
+                return js.get("snapshot_text"), data.get("patterns") if isinstance(data, dict) else None
+            except Exception as exc:  # noqa: BLE001 - degrade to '无', never break the guolao chart
+                _degrade("guolao_moira pattern eval failed: %s", exc)
+                return None, None
+
         # [星曜庙旺与星点动态]：上游导出的纯函数，只吃 /chart 响应（不需要 Moira 规则服务）。
         # 同批的 [虚实]/[本命化曜]/[流年流曜] 读 moiraRules.weakSolid / .yearStars，来自 **Java** 聚合层的
         # /qizheng/moira（v0.36.0 接活；此前误记为「开源 astropy 无该路由」而永久排除，见 LESSONS）。
-        dignity_text: str | None = None
-        try:
-            js2 = self.js_client.run("guolao_star_dignity", {"chart": response, "fields": guolao_fields})
-            if isinstance(js2, dict):
-                dignity_text = f"{js2.get('text') or ''}".strip() or None
-        except Exception as exc:  # noqa: BLE001 - 富化失败只是该段不出
-            _degrade("guolao star dignity build failed: %s", exc)
-        # [虚实]/[本命化曜]/[流年流曜]（v0.36.0 C1）：Java /qizheng/moira 规则层 + 流年盘二次铸盘。
+        def _dignity() -> str | None:
+            try:
+                js = self.js_client.run("guolao_star_dignity", {"chart": response, "fields": guolao_fields})
+                return f"{js.get('text') or ''}".strip() or None
+            except Exception as exc:  # noqa: BLE001 - 富化失败只是该段不出
+                _degrade("guolao star dignity build failed: %s", exc)
+                return None
+
+        (pattern_text, patterns), dignity_text = in_parallel([_patterns, _dignity])
+        # [虚实]/[本命化曜]/[流年流曜]：Java /qizheng/moira 规则层 + 流年盘二次铸盘。
         # Java 不可用（A5 冷却快速失败 / 降级）→ 三段缺席并进 envelope.warnings，其余段不受影响（optional 段）。
         moira_sections: dict[str, str] = {}
         # 上游 v3.16.0 [天星择日双轮]：择时时刻 = 流年时刻，借流年盘与 Moira 规则（双轮「态」列 = 规则层殿旺喜庙）

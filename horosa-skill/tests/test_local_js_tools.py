@@ -599,7 +599,7 @@ def test_acg_lines_via_chart_service(tmp_path) -> None:
     assert "[起盘信息]" in snapshot
     # 上游 v50 起旧段名 [行星线经度] 已并入单段 [占星地图]（见 registry.map_legacy_section_title）。
     assert "[占星地图]" in snapshot
-    # v0.40.0：段正文改 vendored 上游 [占星地图] builder（口径行 + 「主要行星角化线」逐星 MC/IC/ASC/DSC 经度），旧自拟「MC线经度」标签不再有。
+    # 段正文改 vendored 上游 [占星地图] builder（口径行 + 「主要行星角化线」逐星 MC/IC/ASC/DSC 经度），旧自拟「MC线经度」标签不再有。
     assert "主要行星角化线" in snapshot
     assert any(line.startswith("- 太阳:MC ") and " / IC " in line for line in snapshot.split("\n")), "太阳角化线行"
     # 线交点若产出，角色标签必须落地（源返回键 aAngle/bAngle；曾误读 av/aEvent 致标签恒空）。
@@ -645,7 +645,7 @@ def test_astrodata_search_and_person_detail(tmp_path) -> None:
         assert r.data["astrodata"].get("available") is True
 
     # v3.3.2 中文化：中文名/中文地点/中文分类均可检索（多列 LIKE name_zh/pos_zh + category_zh JOIN），
-    # 英文名仍可（曾走英文-only FTS → 中文查询静默返回空）。
+    # 英文名仍可。
     zh_name = service.run_tool("astrodata", {"query": "爱因斯坦", "limit": 3}, save_result=False)
     assert zh_name.ok is True and zh_name.data["astrodata"]["total"] >= 1
     en_name = service.run_tool("astrodata", {"query": "Einstein", "limit": 3}, save_result=False)
@@ -900,7 +900,7 @@ def test_ziwei_patterns_and_enriched_overview(tmp_path) -> None:
     )
     assert result.ok is True, result.error
     snap = result.data["snapshot_text"]
-    # v0.40 F8：快照改由 vendored buildZiWeiSnapshotText 出（上游 ZiWeiMain.js）——起盘信息是「命局：阴男 土五局」
+    # 快照改由 vendored buildZiWeiSnapshotText 出（上游 ZiWeiMain.js）——起盘信息是「命局：阴男 土五局」
     # （旧 Python port 写「五行局：」）；宫位总览是上游 GFM 表，主/辅/煞/杂曜同列（旧 port 分「主星：/杂曜：」行）。
     assert "命主：" in snap and "命局：" in snap and "斗君：" in snap  # 起盘信息 enriched
     assert "| 宫位 | 干支 | 大限 | 星曜（四化括注） |" in snap and "天德" in snap  # 宫位总览（杂曜天德补显）
@@ -1051,13 +1051,13 @@ def test_bazi_carries_geju_sections(tmp_path) -> None:
     snap = result.data["snapshot_text"]
     for header in ("[五行力量]", "[格局·用神]", "[盲派结构]"):
         assert header in snap, header
-    # v0.40 F9：[五行力量] 改由 vendored buildBaziSnapshotText 出（上游 BaZi.js GFM 表「| 五行 | 占比 |」，
+    # [五行力量] 改由 vendored buildBaziSnapshotText 出（上游 BaZi.js GFM 表「| 五行 | 占比 |」，
     # 旧 baziGeju 引擎的「分布：」行不再出现）。
     assert "| 五行 | 占比 |" in snap and "宾主：" in snap
     export = result.data.get("export_snapshot") or {}
     assert export.get("unknown_detected_sections") == []
     # 导出文本不因条件段回退而暴涨（_pick_section_data 兜底 dump 守卫）：合理上限。
-    # v0.40 F9：上游 [大运] 含逐年小运/流年表（BaZi.js:537-569，约百行），本盘实出 217 行 → 上限放到 300。
+    # 上游 [大运] 含逐年小运/流年表（BaZi.js:537-569，约百行），本盘实出 217 行 → 上限放到 300。
     assert len((export.get("export_text") or "").splitlines()) < 300
 
 
@@ -1134,7 +1134,7 @@ def test_chart_sidereal_ayanamsa_and_nakshatra(tmp_path) -> None:
     raman = service.run_tool("chart", {**base, "zodiacal": 1, "siderealAyanamsa": "raman"}, save_result=False)
     assert raman.ok is True, raman.error
     rsnap = raman.data["snapshot_text"]
-    # v0.40.0：[起盘信息] 黄道行按上游 zodiacalDisplayText（astroAiSnapshot.js）「恒星黄道·<岁差名>，<宫制>」；宫制按请求 hsys=1（Alcabitus）。
+    # [起盘信息] 黄道行按上游 zodiacalDisplayText（astroAiSnapshot.js）「恒星黄道·<岁差名>，<宫制>」；宫制按请求 hsys=1（Alcabitus）。
     assert "恒星黄道·Raman，Alcabitus" in rsnap  # 真实岁差，非硬编码 Lahiri
     assert "[月宿]" in rsnap and "宿主" in rsnap
     rexp = raman.data["export_snapshot"]
@@ -1180,7 +1180,7 @@ def test_india_chart_houses_and_ayanamsa(tmp_path) -> None:
     assert abs((_india_sun_lon(lahiri) - _india_sun_lon(fagan)) - 0.88) < 0.10
 
     # 岁差名按制标注（非硬编码 Lahiri）
-    # v0.40.0：印占 [起盘信息] 首条黄道行 = 上游 indiaCalibreLine（IndiaChart.js:1113-1123）「恒星黄道·<岁差名>，<印占分宫制名>」。
+    # 印占 [起盘信息] 首条黄道行 = 上游 indiaCalibreLine（IndiaChart.js:1113-1123）「恒星黄道·<岁差名>，<印占分宫制名>」。
     assert "恒星黄道·Raman，整宫制 Whole Sign" in raman.data["snapshot_text"]
     assert "恒星黄道·Fagan/Bradley，整宫制 Whole Sign" in fagan.data["snapshot_text"]
     assert "恒星黄道·Lahiri / Chitrapaksha，整宫制 Whole Sign" in lahiri.data["snapshot_text"]
@@ -1245,7 +1245,7 @@ def test_mundane_ingress_chart(tmp_path) -> None:
     assert "夏至入宫：" in snapshot
     # 地区盘按格林尼治（0°经线 51°29′N）定盘；定局段给出入宫图效力定则。
     assert "格林尼治" in snapshot
-    # v0.40.0：定局段改由 vendored 上游 buildMundaneAiSnapshotParts 产出（[定局·年主/盘主] 首行「年主星：…；取点 …」），旧自拟「定局：」行不再有。
+    # 定局段改由 vendored 上游 buildMundaneAiSnapshotParts 产出（[定局·年主/盘主] 首行「年主星：…；取点 …」），旧自拟「定局：」行不再有。
     assert "年主星：" in snapshot and "；取点 太阳 / 月亮 / 上升 / 福点 / 产前朔望" in snapshot
     detected = (data.get("export_snapshot") or {}).get("section_titles_detected") or []
     assert "世俗入宫" in detected
@@ -1531,7 +1531,7 @@ _SHENSHU_PAYLOAD_EXTRA = {
     "fendjing": {"zone": "+08:00"},
     "taixuan": {"zone": "+08:00"},
     "shaozi": {"gender": 1},
-    # v0.50.0：北极 / 南极 / 淳子缺性别也拒（与闸门同一份名单；实测北极 / 南极的大运条文随性别变）。
+    # 北极 / 南极 / 淳子缺性别也拒（与闸门同一份名单；实测北极 / 南极的大运条文随性别变）。
     "beiji": {"gender": 1, "zone": "+08:00"},
     "nanji": {"gender": 1, "zone": "+08:00"},
     "chunzi": {"gender": 1, "zone": "+08:00"},
@@ -1793,7 +1793,7 @@ def test_lingqi_is_deterministic_per_query_moment_and_honours_frozen_counts(tmp_
     assert frozen.data["snapshot_text"] != first.data["snapshot_text"]
 
 
-# ---- v0.36.0 A4：半成品收官——schema 声明的旋钮必须真的改变结果（值金标在 selfcheck.mjs，这里守 Python 面）----
+# ---- 半成品收官——schema 声明的旋钮必须真的改变结果（值金标在 selfcheck.mjs，这里守 Python 面）----
 def test_heluo_liunian_step2_and_zishu_mode_reach_engine(tmp_path) -> None:
     service = make_service(tmp_path)
     base = {"date": "2026-02-17", "time": "21:50:07", "zone": "+08:00", "lon": "120e00", "gender": 1, "timeAlg": 1}

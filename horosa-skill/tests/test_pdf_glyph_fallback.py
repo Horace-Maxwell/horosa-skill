@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from horosa_skill.reports import renderers
+from horosa_skill.reports import report_fonts
 
 RARE = "𡛸𤣥𥦗"  # 均出自 vendor/lingqi/data/lingqiJing.js
 
@@ -20,12 +21,12 @@ def test_only_chars_the_primary_lacks_get_wrapped() -> None:
     primary = {ord(c) for c in "灵棋经卦"}
     fallback = {ord(c) for c in RARE + "灵"}
     markup = f'<b>灵棋</b>经：{RARE}卦<a href="#h0">{RARE[0]}</a> &amp; x'
-    wrapped = renderers._wrap_missing_glyphs(markup, primary, fallback, "G")
+    wrapped = report_fonts._wrap_missing_glyphs(markup, primary, fallback, "G")
     assert wrapped == (
         f'<b>灵棋</b>经：<font name="G">{RARE}</font>卦<a href="#h0"><font name="G">{RARE[0]}</font></a> &amp; x'
     )
     # 两边都没有的字原样留着（补不了就别动），主字体有的字永不被包
-    assert renderers._wrap_missing_glyphs("㐀灵", primary, fallback, "G") == "㐀灵"
+    assert report_fonts._wrap_missing_glyphs("㐀灵", primary, fallback, "G") == "㐀灵"
 
 
 def test_no_fallback_font_means_byte_identical_markup(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -33,13 +34,13 @@ def test_no_fallback_font_means_byte_identical_markup(monkeypatch: pytest.Monkey
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
     from reportlab.pdfbase.ttfonts import TTFont
 
-    monkeypatch.setitem(renderers._PDF_GLYPH_FALLBACK_CANDIDATES, "sc", ("/nonexistent/font.ttf",))
+    monkeypatch.setitem(report_fonts._PDF_GLYPH_FALLBACK_CANDIDATES, "sc", ("/nonexistent/font.ttf",))
     pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-    patch = renderers._pdf_glyph_fallback(pdfmetrics, TTFont, "STSong-Light", "STSong-Light", renderers.SIMPLIFIED)
+    patch = report_fonts._pdf_glyph_fallback(pdfmetrics, TTFont, "STSong-Light", "STSong-Light", renderers.SIMPLIFIED)
     # 上游 v3.14.0 同步：没登记进星阙罕见字表的扩展 B 字照旧一字不动（𠀀 / 𪜀 不在表里）……
     assert patch("灵𠀀𪜀") == "灵𠀀𪜀"
     # ……登记过的三个（灵棋经四库本异体字）哪款字体都画不出时换成表里的通行写法（reports/rare_chars.py，
-    # tests/test_sync314_appcharts_rare_chars.py）。此前这里断言原样不动——那正是印成方块的那条路。
+    # tests/test_sync314_appcharts_rare_chars.py）。
     assert patch(f"灵{RARE}") == "灵姻玄窗"
 
 
@@ -58,14 +59,14 @@ def test_windows_pdf_embeds_the_extb_font_for_rare_chars(tmp_path: Path) -> None
     assert b"SimSun-ExtB" not in base_fonts(tmp_path / "plain.pdf"), "没有生僻字时不嵌补字字体"
 
 
-# ---- v0.50.2-dev：基本平面以外的字（扩展 B、emoji）在 ToUnicode 里写成 UTF-16 代理对，复制 / 检索才拿得回原字 ----
+# ---- 基本平面以外的字（扩展 B、emoji）在 ToUnicode 里写成 UTF-16 代理对，复制 / 检索才拿得回原字 ----
 
 
 def test_to_unicode_cmap_writes_astral_code_points_as_surrogate_pairs() -> None:
     from reportlab.pdfbase import ttfonts
 
-    renderers._patch_to_unicode_cmap()
-    renderers._patch_to_unicode_cmap()  # 幂等：不会层层包
+    report_fonts._patch_to_unicode_cmap()
+    report_fonts._patch_to_unicode_cmap()  # 幂等：不会层层包
     cmap = ttfonts.makeToUnicodeCMap("F", [0x41, 0x4E00, 0x216F8, 0x1F680])
     entries = re.findall(r"^<([0-9A-F]{2})> <([0-9A-F]+)>$", cmap.split("beginbfchar", 1)[1], re.M)
     assert entries == [("00", "0041"), ("01", "4E00"), ("02", "D845DEF8"), ("03", "D83DDE80")], cmap

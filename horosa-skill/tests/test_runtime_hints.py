@@ -103,7 +103,7 @@ def test_windows_on_arm_and_linux_x64_are_not_a_dead_end(tmp_path: Path, platfor
 
 
 def test_platform_advice_is_bilingual() -> None:
-    from horosa_skill.runtime.manager import _platform_dead_end_advice
+    from horosa_skill.runtime.hostinfo import _platform_dead_end_advice
 
     for key in ("darwin-x64", "linux-arm64", "win32-arm64", "sunos-sparc"):
         advice = _platform_dead_end_advice(key)

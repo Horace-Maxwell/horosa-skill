@@ -20,6 +20,7 @@ from typer.testing import CliRunner
 from horosa_skill.config import Settings
 from horosa_skill.errors import RuntimeInstallError
 from horosa_skill.runtime import manager as manager_module
+from horosa_skill.runtime import hostinfo
 from horosa_skill.runtime.manager import DOCTOR_ISSUE_CODES, HorosaRuntimeManager
 from horosa_skill.surfaces import runtime_helpers as runtime_helpers
 from horosa_skill.surfaces import doctor as doctor_checks
@@ -177,20 +178,20 @@ def test_long_path_guard_refuses_when_long_paths_are_off(tmp_path: Path, monkeyp
     """🔴 首个测试：注册表关 + 深条目 → runtime.install_long_path（此前只在 Windows 真机上才会走到）。"""
     manager = HorosaRuntimeManager(_settings(tmp_path))  # build first: Settings() needs Path.home(), which os.name="nt" breaks
     monkeypatch.setattr(manager_module.os, "name", "nt")
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: False)
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: False)
     deep = "runtime-payload/" + "/".join(["d" * 20] * 12) + "/file.bin"  # > 250 chars on its own
     archive = _zip_with_entry(tmp_path, deep)
 
     with pytest.raises(RuntimeInstallError) as excinfo:
         manager._guard_windows_long_paths(archive, tmp_path / "x")
     assert excinfo.value.code == "runtime.install_long_path"
-    assert excinfo.value.details["projected_length"] > manager_module.WINDOWS_PATH_LIMIT
+    assert excinfo.value.details["projected_length"] > hostinfo.WINDOWS_PATH_LIMIT
     assert "HOROSA_RUNTIME_ROOT" in excinfo.value.details["next_action"]
 
     # negative controls: registry on → pass; short entry → pass
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: True)
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: True)
     manager._guard_windows_long_paths(archive, tmp_path / "x")
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: False)
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: False)
     manager._guard_windows_long_paths(_zip_with_entry(tmp_path, "runtime-payload/short.bin"), tmp_path / "x")
 
 
@@ -204,28 +205,28 @@ def test_long_path_guard_is_a_no_op_off_windows(tmp_path: Path, monkeypatch: pyt
 def test_install_temp_dir_uses_the_short_prefix() -> None:
     """`.horosa-install-XXXXXXXX/extract/` → `.hi-XXXXXXXX/x/`：20 个字符的余量，doctor 按同一常量估。"""
     source = inspect.getsource(HorosaRuntimeManager.install)
-    assert "prefix=_INSTALL_TEMP_PREFIX" in source and "_INSTALL_EXTRACT_DIRNAME" in source
-    assert manager_module._INSTALL_TEMP_PREFIX == ".hi-" and manager_module._INSTALL_EXTRACT_DIRNAME == "x"
-    assert manager_module._INSTALL_TEMP_OVERHEAD == len(".hi-abcdefgh/x/")
-    assert len(".horosa-install-abcdefgh/extract/") - manager_module._INSTALL_TEMP_OVERHEAD >= 18
+    assert "prefix=hostinfo._INSTALL_TEMP_PREFIX" in source and "_INSTALL_EXTRACT_DIRNAME" in source
+    assert hostinfo._INSTALL_TEMP_PREFIX == ".hi-" and hostinfo._INSTALL_EXTRACT_DIRNAME == "x"
+    assert hostinfo._INSTALL_TEMP_OVERHEAD == len(".hi-abcdefgh/x/")
+    assert len(".horosa-install-abcdefgh/extract/") - hostinfo._INSTALL_TEMP_OVERHEAD >= 18
 
 
 def test_windows_path_report_headroom(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(manager_module.os, "name", "nt")
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: False)
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: False)
     short_root = Path("C:/horosa")
-    report = manager_module.windows_path_report(short_root)
+    report = hostinfo.windows_path_report(short_root)
     assert report["long_paths_enabled"] is False and report["ok"] is True
-    assert report["headroom_chars"] == manager_module.WINDOWS_PATH_LIMIT - (
-        len(str(short_root)) + 1 + manager_module._INSTALL_TEMP_OVERHEAD + manager_module.PAYLOAD_LONGEST_ENTRY_CHARS
+    assert report["headroom_chars"] == hostinfo.WINDOWS_PATH_LIMIT - (
+        len(str(short_root)) + 1 + hostinfo._INSTALL_TEMP_OVERHEAD + hostinfo.PAYLOAD_LONGEST_ENTRY_CHARS
     )
     long_root = Path("C:/Users/" + "n" * 80 + "/OneDrive/Documents/horosa/runtime")
-    report = manager_module.windows_path_report(long_root)
+    report = hostinfo.windows_path_report(long_root)
     assert report["ok"] is False and report["headroom_chars"] < 0 and "HOROSA_RUNTIME_ROOT" in report["fix"]
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: True)
-    assert manager_module.windows_path_report(long_root)["ok"] is True
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: True)
+    assert hostinfo.windows_path_report(long_root)["ok"] is True
     monkeypatch.setattr(manager_module.os, "name", "posix")
-    assert manager_module.windows_path_report(long_root) is None
+    assert hostinfo.windows_path_report(long_root) is None
 
 
 # ---------------------------------------------------------------- disk precheck
@@ -302,14 +303,14 @@ def test_quarantine_check_is_skipped_off_macos_and_when_not_installed(tmp_path: 
 
 
 def test_emulated_process_becomes_a_warning_with_advice(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "x64", "native": "arm64", "emulated": True})
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "x64", "native": "arm64", "emulated": True})
     settings = Settings.from_env()
     report = doctor_checks._doctor_report(settings, runtime_helpers._runtime_manager(settings))
     codes = [w["code"] for w in report["warnings"]]
     assert "platform:emulated_process" in codes
     assert any(a["code"] == "platform:emulated_process" for a in report["advice"])
 
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
     report = doctor_checks._doctor_report(settings, runtime_helpers._runtime_manager(settings))
     assert "platform:emulated_process" not in [w["code"] for w in report["warnings"]]
 
@@ -345,8 +346,8 @@ def test_download_loop_honours_attempts_and_timeout(tmp_path: Path, monkeypatch:
         def stream(self, *args, **kwargs):
             raise httpx.ConnectError("refused")
 
-    monkeypatch.setattr(manager_module.httpx, "Client", FailingClient)
-    monkeypatch.setattr(manager_module.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(httpx, "Client", FailingClient)
+    monkeypatch.setattr("horosa_skill.runtime.payload_files.time.sleep", lambda seconds: None)
     settings = _settings(tmp_path)
     settings.runtime_download_attempts = 2
     settings.runtime_download_timeout_seconds = 300.0
@@ -428,7 +429,7 @@ def test_doctor_skips_subprocess_probes_once_the_budget_is_gone(tmp_path: Path, 
     ports.clear_run_cache()
 
 
-# ---------------------------------------------------------------- v0.38.1 R4：载荷新鲜度
+# ---------------------------------------------------------------- 载荷新鲜度
 
 
 def _installed_manager(tmp_path: Path) -> HorosaRuntimeManager:
@@ -438,7 +439,7 @@ def _installed_manager(tmp_path: Path) -> HorosaRuntimeManager:
 
 
 def test_version_is_newer_is_three_valued() -> None:
-    from horosa_skill.runtime.manager import version_is_newer
+    from horosa_skill.runtime.hostinfo import version_is_newer
 
     assert version_is_newer("0.38.1", "0.38.0") is True
     assert version_is_newer("v0.40.0", "0.38.1") is True

@@ -21,7 +21,7 @@ def build_transport_security(host: str, port: int) -> Any:
     hosts = [
         f"{host}:*", "127.0.0.1:*", "localhost:*", "[::1]:*", "host.docker.internal:*", *extra
     ]
-    # 审计 PF-23：Origin 白名单以前跟 Host 走（任意本机端口的网页都放行）。MCP 客户端不是浏览器、不带 Origin；
+    # Origin 白名单以前跟 Host 走（任意本机端口的网页都放行）。MCP 客户端不是浏览器、不带 Origin；
     # 浏览器页面（MCP Inspector 网页模式这类）要显式经 HOROSA_MCP_ALLOWED_ORIGINS 加（逗号分隔的完整 origin）。
     origins = allowed_origins_extra()
     # 去重但保序（列表进日志/报错时可读）

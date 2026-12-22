@@ -59,7 +59,7 @@ def test_advertised_schema_shape_is_flat_and_open(full_tools) -> None:
     schema = full_tools["horosa_astro_chart"]["inputSchema"]
     text = json.dumps(schema)
     assert "$ref" not in text and "$defs" not in text
-    # v0.37.0：不再写 additionalProperties: true —— 2020-12 里「缺省」本就等于允许，而
+    # 不再写 additionalProperties: true —— 2020-12 里「缺省」本就等于允许，而
     # OpenAI strict 见到显式 true 会拒。顶层塞隐藏旋钮的能力不受影响（服务端不校验广告层）。
     assert "additionalProperties" not in schema
     props = schema["properties"]

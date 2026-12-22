@@ -169,7 +169,7 @@ def test_advertised_schema_is_faithful_but_validation_is_loose() -> None:
     schema = qimen.input_schema
     assert not schema.get("required"), "MCP 层不应有必填参数（必填语义走 [required] 标记 + 内层校验）"
     assert schema["properties"]["date"]["description"].startswith("[required]")
-    # v0.37.0：广告层收窄成**恰一个** type。数组 type（["string","number"]）被 Gemini/Vertex 的
+    # 广告层收窄成**恰一个** type。数组 type（["string","number"]）被 Gemini/Vertex 的
     # FunctionDeclaration 与 OpenAI strict 拒收 —— 拒的是整张工具表，不是这一个字段。
     # 收窄到 string 是无损的：校验层照旧宽松，`{"lat": 39.9}` 仍会被 normalize 吸收
     # （下一条 test_numeric_coordinates_reach_normalization_instead_of_being_rejected 就是它的活证）。
@@ -260,7 +260,7 @@ def test_error_paths_return_a_conformant_envelope() -> None:
     )
     for key in ("ok", "tool", "version", "input_normalized", "error"):
         assert key in failed, f"tool error missing envelope key {key}: {failed}"
-    # v0.37.0：本用例把 HOROSA_SERVER_ROOT 指向一个不可达地址（127.0.0.1:9），那正是**外部模式**
+    # 本用例把 HOROSA_SERVER_ROOT 指向一个不可达地址（127.0.0.1:9），那正是**外部模式**
     # 的定义 —— 用户明说了后端在别处。此时正确答案是 runtime.external_unreachable（去修那个地址
     # 或取消变量），而不是 runtime.not_installed（那会把人打发去下载 730 MB 他根本不需要的 runtime，
     # 而且外部模式下我们**绝不**在本机启动 runtime）。旧断言锁的是「显式指了地址也照样按本机没装
@@ -268,7 +268,7 @@ def test_error_paths_return_a_conformant_envelope() -> None:
     assert failed["ok"] is False and failed["error"]["code"] == "runtime.external_unreachable"
     assert failed["code"] == failed["error"]["code"]
     assert failed["message"] == failed["error"]["message"]
-    # 审计 S-04：缺省视图只留一份 details（顶层）；error 只剩 code / message
+    # 缺省视图只留一份 details（顶层）；error 只剩 code / message
     assert isinstance(failed["details"], dict) and "details" not in failed["error"]
 
 

@@ -17,7 +17,7 @@ class LiuRengGodsInput(FlexibleModel):
     lon: str
     gpsLat: float | None = None
     gpsLon: float | None = None
-    # 日界（F2）：None=不发送 → Java /liureng/gods 缺省 1=23 点换日（= 上游出厂缺省 dayBoundary.js:39-45）；
+    # 日界：None=不发送 → Java /liureng/gods 缺省 1=23 点换日（= 上游出厂缺省 dayBoundary.js:39-45）；
     # 此前硬缺省 False 下发 → 六壬（及金口诀前置、三式合一六壬腿）静默按 24 点换日，与同盘奇门/太乙不同日柱。
     after23NewDay: bool | None = None
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
@@ -68,7 +68,7 @@ class LiuRengGodsInput(FlexibleModel):
 
 
 class LiuRengRunYearInput(LiuRengGodsInput):
-    gender: bool | None = None  # v0.50.0：行年男女起点不同，缺省不再是男，没给就拒绝（tool.missing_gender）
+    gender: bool | None = None  # 行年男女起点不同，缺省不再是男，没给就拒绝（tool.missing_gender）
     guaYearGanZi: str | None = None
     guaDate: str | None = None
     guaTime: str | None = None
@@ -85,7 +85,7 @@ class GuaNamesInput(FlexibleModel):
 
 class GuaDescInput(GuaNamesInput):
     # 卦义查询（/gua/desc）只认六位码；卦名（全名 / 简名 / 繁体）按六十四卦表换成码，认不出的拒（cn_vocab.parse_gua_desc_names）。
-    # 描述以前套了「当事人姓名（透传盘头）」的共用文案（审计 S-22）。
+    # 描述以前套了「当事人姓名（透传盘头）」的共用文案。
     name: list[str] = Field(description="卦名或六位卦码的列表，如 [\"乾\", \"既济\", \"111111\"]（不是人名）")
     @field_validator("name", mode="before")
     @classmethod
@@ -167,7 +167,7 @@ class XiaoLiuRenInput(FlexibleModel):
     # 晚子时双开关（占时影响时支序，见 references/late-zi.md）。
     after23NewDay: int | None = None
     lateZiHourUseNextDay: int | None = None
-    # v0.50.0：流派一张词表（cn_vocab）——此前「道家」「bogus」都悄悄按主流六宫起。
+    # 流派一张词表（cn_vocab）——此前「道家」「bogus」都悄悄按主流六宫起。
     _vocab = cn_field_validator("xiaoliuren", "school")
 
 
@@ -185,7 +185,7 @@ class FeiGongInput(FlexibleModel):
     dayZhi: str | None = None
     mingAge: int | None = None
     # 命主性别：同一个性别解析器（1 / 男 / male / 乾造…、0 / 女 / female / 坤造…）；缺省时读 `gender`，都没给按男（上游缺省）。
-    # 此前只认字面 "female"：「女」「Female」「0」都按男排命宫（v0.50.0 深审 C-14）。
+    # 此前只认字面 "female"：「女」「Female」「0」都按男排命宫。
     mingGender: int | str | None = None
     gender: int | str | None = _unadvertised()  # mingGender 的别名（同一解析器；两者不同 → tool.field_conflict）
     liuYueMonth: int | None = None
@@ -329,7 +329,7 @@ class ZhengChuanInput(FlexibleModel):
     suijun: str | None = None
     age: int | None = None
     # xinyi 查询层（铁算心易·条文秘数/性情项查询，任一即可）：
-    # sync311 F14：上游挂载缺省（aiAnalysisContext.js:3240-3243，F-53）父母/日/一刻/乾/子；ke 收 1–8 或 一刻…八刻
+    # 上游挂载缺省（aiAnalysisContext.js:3240-3243，F-53）父母/日/一刻/乾/子；ke 收 1–8 或 一刻…八刻
     # （查表键是「一刻…八刻」，此前 int 直送 → 八刻分命恒空）；简体项目/宫/声音归一到表内繁体。
     item: str | None = None
     sound: str | None = None
@@ -407,7 +407,7 @@ class SuZhanInput(BirthInput, _AscRaModeKnob):
     @field_validator("houseStartMode", mode="before")
     @classmethod
     def _house_start_vocabulary(cls, value: Any) -> Any:
-        # v0.50.0：只有 0 / 1 两档（runner 曾 `in (1, True, "1") else 0`，2 静默按 0）；western_vocab.SUZHAN_HOUSE_START。
+        # 只有 0 / 1 两档（runner 曾 `in (1, True, "1") else 0`，2 静默按 0）；western_vocab.SUZHAN_HOUSE_START。
         from horosa_skill.input_fields import parse_with
         from horosa_skill.western_vocab import SUZHAN_HOUSE_START
 
@@ -429,7 +429,7 @@ class GeomancyInput(BirthInput):
                                    "如实记所用之法）/ time_seed 按起卦时刻派生（同刻同盘）。给了 seed 或报数时不看本项。")
     seed: str | None = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一盘）。")
     # 问类（后端 _QTYPES 十一类，webgeomancysrv.py:42-46）：custom/life/health/wealth/marriage/career/children/
-    # journey/religion/enemy/death；其它值结构化报错（此前 lawsuit/theft/… 被后端静默改回 custom）。
+    # journey/religion/enemy/death；其它值结构化报错。
     questionType: str | None = "custom"
     # 十六卦目录（v0.33.0 批 I-5，/geomancy/catalog）：includeCatalog=true 加产 [十六卦目录] 段（16 图形属性总表）。
     includeCatalog: bool | None = Field(default=None, description="附十六图形属性总表（五行/主星/星座/性/象意，agent grounding 用）")
@@ -446,10 +446,10 @@ class GeomancyInput(BirthInput):
     turnTo: int | None = None
     # 传本粒度覆盖 passthrough（markStyle/direction/houseProjection/wrapHouses/reconciler/reconcilerMode/
     # haltEnabled/compoundMode/numberSystem/chartMode/houseSystem/ascSource/namesSystem/parityScope +
-    # sync311 F12：housePlacement 图形入宫 / castNumbers 报数起卦十六数 / planetaryChart* 行星地占盘四键）；
+    # housePlacement 图形入宫 / castNumbers 报数起卦十六数 / planetaryChart* 行星地占盘四键）；
     # 未传=None → 内核回落 profile 默认，旧盘字节零变；认不出的键回执 data.params_ignored。
     options: dict[str, Any] | None = None
-    # v0.50.0：传本 / 判读深度 / 黄道体系各一张词表（cn_vocab）——此前认不出的传本悄悄换成 european_classical。
+    # 传本 / 判读深度 / 黄道体系各一张词表（cn_vocab）——此前认不出的传本悄悄换成 european_classical。
     _vocab = cn_field_validator("geomancy", "profile", "readingScope", "zodiacSystem")
 
 
@@ -468,7 +468,7 @@ class TarotInput(BirthInput):
     # 上游 v3.16.0 实体牌（逐张录入）：用户自己抽的牌按牌阵位序报出（牌名如「权杖五 逆位」/ The Emperor，或 {card, reversed}），
     # 给了就不洗牌、不取种子；张数、重复、指示牌、大牌子集阵由引擎 drawnFits 核（不合即 tool.tarot_invalid_cards）。
     cards: list[Any] | None = Field(default=None, description="实体牌：按牌阵位序报出的牌（名或 {card,reversed}）；给了就不洗牌")
-    # 缺省随牌组（deck.usesReversals）；显式 true/false 一律下发（此前 true 从不下发，马赛系开不了逆位）。
+    # 缺省随牌组（deck.usesReversals）；显式 true/false 一律下发。
     usesReversals: bool | None = None
     # dignities 元素尊位强弱、variant 对应体系（A/B/C），影响逐牌详解与综合断语。
     dignities: bool | None = None

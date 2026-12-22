@@ -10,7 +10,6 @@ from horosa_skill.engine.client import (
     DEFAULT_CLIENT_APP,
     DEFAULT_CLIENT_CHANNEL,
     DEFAULT_CLIENT_RSA_MODULUS,
-    DEFAULT_CLIENT_RSA_PUBLIC_EXP,
     DEFAULT_CLIENT_VER,
     DEFAULT_SIGNATURE_KEY,
     HorosaApiClient,

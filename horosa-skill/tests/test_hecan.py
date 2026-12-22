@@ -91,7 +91,7 @@ def test_service_and_gate_select_the_same_pair(tmp_path: Path) -> None:
     assert result["ok"] is True and result["selected_tools"] == ["liureng_gods", "qimen"]
 
 
-# ---- F16：复用 run_id、转发原话与设置、memory_show 打开子 run --------------------------------------------------------
+# ---- 复用 run_id、转发原话与设置、memory_show 打开子 run --------------------------------------------------------
 
 
 def test_earlier_runs_are_reused_not_recomputed(tmp_path: Path) -> None:

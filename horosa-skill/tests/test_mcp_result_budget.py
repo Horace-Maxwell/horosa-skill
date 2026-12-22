@@ -31,7 +31,7 @@ def _server(tmp_path: Path):
                         data_dir=tmp_path / "data")
     service = HorosaSkillService(settings, store=MemoryStore(settings))
     mcp = create_mcp_server(service, settings)
-    # 这里测的是线上预算这一层：模型预算放开。缺省模型预算下 full 超了回键目录（审计 S-28，tests/test_fix314_full_view_budget.py）。
+    # 这里测的是线上预算这一层：模型预算放开。缺省模型预算下 full 超了回键目录（tests/test_fix314_full_view_budget.py）。
     from horosa_skill.result_view import Budget
 
     mcp.result_budget = Budget(max_tokens=10**9, max_chars=10**9)

@@ -201,7 +201,7 @@ def _with_common_fields(tool_name: str, policy: dict[str, Any]) -> dict[str, Any
     for doc in doc_sources:
         if doc:
             result["options_keys"] = {**(result.get("options_keys") or {}), **doc}
-    # 择日十技法：每类条件一行中英说明 + negate 的规则（深审 F5；生成件 data/zeri_condition_meanings.json，读上游注册表）。
+    # 择日十技法：每类条件一行中英说明 + negate 的规则（生成件 data/zeri_condition_meanings.json，读上游注册表）。
     from horosa_skill.zeri_conditions import guidance_block
 
     conditions_doc = guidance_block(tool_name)
@@ -239,7 +239,7 @@ EXAMPLE_NOTE = (
     "accepted defaults). 示例取自 live 跑通的载荷：值全部换成用户自己的数据；示例故意不带确认位——用户真回答了闸门的问题才加 "
     "agent_confirmed_settings（接受默认才加 defaults_accepted）。"
 )
-# 对外示例不带确认位、只留该技法读的键、用 place（审计 S-09）：以前 114 个里 106 个带 `agent_confirmed_settings: true` 和一句编好的
+# 对外示例不带确认位、只留该技法读的键、用 place：以前 114 个里 106 个带 `agent_confirmed_settings: true` 和一句编好的
 # 「User confirmed…」，弱模型照抄就自我确认过闸；还带测试夹具值（name: Horosa Smoke）和塔罗 / 择日用不上的八个西占键。
 # live 测试样例（testing_payloads）照旧带确认位：section_harness / 面审计自己用它。
 _CONFIRMATION_KEYS = frozenset({"agent_confirmed_settings", "defaults_accepted", "clarification_notes"})
@@ -314,7 +314,7 @@ def verified_example_payload(tool_name: str) -> dict[str, Any] | None:
     ):
         example["agent_confirmed_settings"] = True
         example["clarification_notes"] = _EXAMPLE_NOTES_TEXT
-    # v0.50：性别在这些技法里是事实（确认标记代替不了）——示例也得带上，复制即可过闸。
+    # 性别在这些技法里是事实（确认标记代替不了）——示例也得带上，复制即可过闸。
     from horosa_skill.agent_guidance.questions import GENDER_FACT_TOOLS
 
     if tool_name in GENDER_FACT_TOOLS:

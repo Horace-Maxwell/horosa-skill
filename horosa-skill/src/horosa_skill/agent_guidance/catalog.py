@@ -200,7 +200,7 @@ def build_agent_guidance(
         "usage_help": SOFTWARE_USAGE_HELP,
     }
     if intent and not include_all and not tool_name:
-        # 「先问我」那一调只回随问题变的部分（审计 S-19：以前 6.9 KB 里随问题变的只有 suggested_tools 约 1.6 KB，其余每次照发
+        # 「先问我」那一调只回随问题变的部分（以前 6.9 KB 里随问题变的只有 suggested_tools 约 1.6 KB，其余每次照发
         # 9 条 global_rules、安装说明、default_workflow）。全套规则与软件用法在不带参数 / include_all 时给。
         return {
             "ok": True,
@@ -212,7 +212,7 @@ def build_agent_guidance(
                           "for its fields and the settings to ask about, or call it directly (the gate asks what is needed); unsure → horosa_dispatch."),
         }
     if tool_name and not include_all:
-        result.pop("usage_help", None)   # 装机 / 用法帮助与单个技法的契约无关（审计 S-19）
+        result.pop("usage_help", None)   # 装机 / 用法帮助与单个技法的契约无关
         result.pop("default_workflow", None)
     return result
 
@@ -239,7 +239,7 @@ def suggest_tools_for_intent(intent: str, *, limit: int = 5) -> list[dict[str, A
         definition = TOOL_DEFINITIONS[row["tool"]]
         required = sorted(name for name, info in definition.input_model.model_fields.items() if info.is_required())
         if {"zone", "lat", "lon"} <= set(required):
-            # 地点首选 place（审计 S-06）：一个地名补齐坐标与当日时区；列成必填的 zone / lat / lon 会把模型引去自填。
+            # 地点首选 place：一个地名补齐坐标与当日时区；列成必填的 zone / lat / lon 会把模型引去自填。
             required = [name for name in required if name not in {"zone", "lat", "lon"}] + ["place | zone+lat+lon"]
         policy = TOOL_GUIDANCE.get(row["tool"], {})
         rows.append({

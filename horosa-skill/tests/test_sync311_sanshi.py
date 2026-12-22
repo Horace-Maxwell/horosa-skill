@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -178,7 +177,7 @@ def _calls(client, endpoint: str) -> list[dict[str, Any]]:
     return [payload for ep, payload in client.calls if ep == endpoint]
 
 
-# ═══════════════════════════════ 奇门（F1 / F3）═══════════════════════════════
+# ═══════════════════════════════ 奇门═══════════════════════════════
 
 
 @requires_node
@@ -199,7 +198,7 @@ def test_qimen_default_is_upstream_zhirun_cast_on_true_solar_parts(tmp_path) -> 
     pan_type = _section(text, "盘型").splitlines()
     assert "局数：阴遁一局中元" in pan_type and "定局法：置闰" in pan_type
     assert "值符：天柱" in pan_type and "值使：惊门" in pan_type
-    # 时柱与九宫同一时辰（此前 ken 按钟表时 10:57=巳时起局，时柱却标真太阳时的午）。
+    # 时柱与九宫同一时辰。
     assert "干支：年丙午 月丁酉 日辛丑 时甲午" in _section(text, "起盘信息")
     assert env.data["route"] == {"local": False, "reasons": []}
     assert env.data["pan"]["source"] == "kinqimen"
@@ -323,7 +322,7 @@ def test_qimen_guidance_default_is_literally_the_upstream_default() -> None:
     assert "isQimenLocalRoute" in policy["options_keys"]["options"]
 
 
-# ═══════════════════════════════ 太乙（F6）═══════════════════════════════
+# ═══════════════════════════════ 太乙═══════════════════════════════
 
 
 def _recorded(endpoint: str, payload: dict[str, Any]) -> Any:
@@ -394,7 +393,7 @@ def test_taiyi_invalid_time_basis_raises_and_zeri_school_is_an_object(tmp_path) 
     assert TaiyiZeriInput.model_json_schema()["properties"]["school"]["anyOf"][0]["type"] == "object"
 
 
-# ═══════════════════════════════ 金口诀（F7）═══════════════════════════════
+# ═══════════════════════════════ 金口诀═══════════════════════════════
 
 
 @requires_node
@@ -476,7 +475,7 @@ def test_jinkou_time_basis_moves_both_the_gods_request_and_the_ken_path(tmp_path
     assert not bad.ok and bad.error.code == "tool.jinkou_invalid_option"
 
 
-# ═══════════════════════════════ 大六壬（F5）═══════════════════════════════
+# ═══════════════════════════════ 大六壬═══════════════════════════════
 
 
 def _lr(tmp_path, **extra: Any) -> dict[str, Any]:

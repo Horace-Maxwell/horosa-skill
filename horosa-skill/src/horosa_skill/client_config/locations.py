@@ -21,7 +21,7 @@ _CLIENT_RESTART_HINTS = {
     "windsurf": "重启 Devin Desktop（原 Windsurf）；Devin Local 的 MCP 列表里应看到 horosa（旧版 Cascade 看 MCP 面板）。",
     "cline": "重载 VS Code 窗口；Cline 的 MCP Servers 面板里应看到 horosa。",
     "zed": "重启 Zed；Agent 面板的 Context Servers 里应看到 horosa。",
-    # v0.41.0：另 16 家的提示与其余事实同住 clients_extra（每家一行）。
+    # 另 16 家的提示与其余事实同住 clients_extra（每家一行）。
     **{key: spec.restart_hint for key, spec in clients_extra.EXTRA_CLIENTS.items()},
 }
 
@@ -62,7 +62,7 @@ _CLIENT_COMPACT_REASON = {
 # `client check` 在 Windows 只会说「还没配」。现在按 os 与环境变量算真实位置；找不到不是错误。
 _CLIENT_NAMES = (
     "claude-code", "claude-desktop", "cursor", "vscode", "codex", "gemini", "windsurf", "cline", "zed",
-    # v0.41.0：16 家（事实与出处见 clients_extra + contracts/third_party_facts.json；tests/test_client_lockstep.py 锁步）
+    # 16 家（事实与出处见 clients_extra + contracts/third_party_facts.json；tests/test_client_lockstep.py 锁步）
     *clients_extra.EXTRA_CLIENTS,
 )
 

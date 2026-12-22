@@ -58,7 +58,7 @@ def scan() -> dict[str, list[int]]:
 
 
 # 本仓的错误基类同样算宽：`except HorosaSkillError: return ""` 把一次后端失败吞成空值，调用方看到 ok=True + warnings=[]。
-# 灵棋经的日干支就是这样漏过这把守卫的（v0.47.2-dev）。
+# 灵棋经的日干支就是这样漏过这把守卫的。
 _BROAD = {"Exception", "BaseException", "HorosaSkillError", "ToolTransportError"}
 
 

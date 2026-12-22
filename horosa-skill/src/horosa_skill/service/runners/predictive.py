@@ -154,6 +154,8 @@ class PredictiveRunners:
         try:
             js = self.js_client.run("progextra", self._progextra_payload(technique, chart_obj, options, response))
             snapshot_text, moment_lines, js_error = self._progextra_unpack(technique, js)
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失：原码自带重试与安装提示，不改写成「没有时间线」
         except Exception as exc:
             _degrade("progextra JS engine failed (technique=%s): %s", technique, exc)
             snapshot_text, moment_lines, js_error = "", [], f"{exc}"
@@ -411,6 +413,8 @@ class PredictiveRunners:
         try:
             js = self.js_client.run("progextra", self._progextra_payload(technique, chart_obj, settings, response))
             snapshot_text, moment_lines, js_error = self._progextra_unpack(technique, js)
+        except ToolTransportError:
+            raise   # 引擎超时 / 缺失：原码自带重试与安装提示，不改写成「没有时间线」
         except Exception as exc:
             _degrade("progextra JS engine failed (technique=%s): %s", technique, exc)
             snapshot_text, moment_lines, js_error = "", [], f"{exc}"
@@ -650,7 +654,7 @@ class PredictiveRunners:
             end_date = given_end
         elif given_start:
             # v3.15.0 ephemerisWindowFromOptions（挂载 ephStartDate / ephEndDate，外部智能体口径）：只给起始日 = 起始日后 90 天
-            # （此前按页面 `{...defaults, ...opts}` 取「今日 + 90 天」，起始日在 90 天以后就自相矛盾）。民用历 JDN 加天数，带号年也对。
+            # 。民用历 JDN 加天数，带号年也对。
             end_date = _civil_date_str_of_jdn(_civil_jdn(*_parse_date_parts(given_start)) + 90)
         else:
             end_date = (today + timedelta(days=90)).strftime("%Y-%m-%d")
@@ -897,7 +901,7 @@ class PredictiveRunners:
 
     def _run_planetaryarc_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         # 行星弧 (v2.5.0): /predict/planetaryarc — directs the whole chart by the arc of arcSource (default Moon).
-        # F10：目标时刻缺省 = 上游 todayStr()（明天此刻，AstroPlanetaryArc.js:46）；旧实现缺省成**出生日**（零弧）。
+        # 目标时刻缺省 = 上游 todayStr()（明天此刻，AstroPlanetaryArc.js:46）；旧实现缺省成**出生日**（零弧）。
         arc_source = payload.get("arcSource", "Moon")
         _require_option(arc_source, _ARC_SOURCES, field="arcSource", tool="planetaryarc")
         remote_payload = {
@@ -942,7 +946,7 @@ class PredictiveRunners:
             "export_snapshot": self._augment_export_payload(technique="planetaryages", snapshot_text=snapshot_text),
         }
 
-    # F7：上游挂载齿轮（techniqueMountSettings.js:1237-1274）→ builder opts 的键与值域（aiAnalysisContext.js:2998-3013
+    # 上游挂载齿轮（techniqueMountSettings.js:1237-1274）→ builder opts 的键与值域（aiAnalysisContext.js:2998-3013
     # regen 传的就是这几键）。值域抄 vendored builder 自己的常量表（balbillus.js BALBILLUS_YEAR_TYPES/MODES、
     # triplicityRulers.js TRIPLICITY_SYSTEMS/DIVISIONS、keypoints120.js RELEASE_MODES）——认不出就报错，
     # 不像 builder 那样静默回落缺省。
@@ -1299,7 +1303,7 @@ class PredictiveRunners:
         target = _to_slash_date(self._persian_target_datetime(payload))
         remote = {**payload, "datetime": target, "predictive": 0}
         # 上游 v3.11 [Q-173]：/predict/persianchart 按 dirZone 解释目标时刻（空则本命时区）——dirZone 必须透传，
-        # 不能再剥（旧实现剥掉 = 撤销上游「按所选时区」修正）。
+        # 不能再剥。
         # persianYear（v3.14.0）：后端按它把「目标时刻 − 出生」折成向运年龄（webpredictsrv / Java PredictiveController 同名键）。
         for key in ("rateKey", "direction", "nodeRetrograde", "dirZone", "persianYear"):
             if payload.get(key) is None:

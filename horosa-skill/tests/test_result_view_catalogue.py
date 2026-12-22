@@ -54,7 +54,7 @@ def offline_service(tmp_path: Path) -> HorosaSkillService:
 
 def section_rows(envelope: dict[str, Any]) -> list[tuple[Any, Any]]:
     snapshot = (envelope.get("data") or {}).get("export_snapshot") or {}
-    # 视图里段名按简体给（审计 O-16）：比较时两边都折。
+    # 视图里段名按简体给：比较时两边都折。
     return [(row.get("index"), fold_to_simplified(str(row.get("title") or ""))) for row in snapshot.get("sections") or []]
 
 
@@ -161,7 +161,7 @@ def test_every_view_keeps_the_text_of_the_raw_run(tmp_path: Path) -> None:
             out = shaped["data"]["export_snapshot"]
             holders = [row for row in snapshot.get("sections") or [] if is_missing_placeholder(str(row.get("body") or ""))]
             if view == READING and len(holders) >= 2:
-                # 审计 O-15：缺省阅读视图把「未返回」占位段合成末尾一段；其余段逐字照给。
+                # 缺省阅读视图把「未返回」占位段合成末尾一段；其余段逐字照给。
                 text = out.get("export_text") or ""
                 kept = [row for row in snapshot["sections"] if row not in holders]
                 if not all(f"[{fold_to_simplified(row['title'])}]\n{row['body']}" in text for row in kept) or text.count("本次本地计算结果") != 1:

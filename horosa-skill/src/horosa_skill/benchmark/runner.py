@@ -60,7 +60,7 @@ def _evaluate_tool_case(case: dict[str, Any], result: Any) -> dict[str, Any]:
         "format_source_ok": (required_format_source is None or actual_format_source == required_format_source),
         "required_sections": required_sections,
         "required_fragments": required_fragments,
-        # 红了要能看出为什么：缺哪个段、哪个片段（此前只有一个 False，「宫头：」改成表格后要翻导出全文才知道）。
+        # 红了要能看出为什么：缺哪个段、哪个片段。
         "missing_sections": [title for title in required_sections if title not in section_titles],
         "missing_fragments": [fragment for fragment in required_fragments if fragment not in export_text],
     }

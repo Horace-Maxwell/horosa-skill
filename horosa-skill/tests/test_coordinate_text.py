@@ -180,7 +180,7 @@ def test_bulk_sets_equal_upstream() -> None:
 
 def test_compact_text_round_trips_unchanged() -> None:
     """31n13 这类整数分输入：解析成十进制再换算回来必须原样（上游往返同样成立，见 whole_minutes 集）。"""
-    # v0.50.0：只在合法值域里往返（纬度 ≤ 90°、经度 ≤ 180°）；域外的罗盘串（90n01、180e01）现在拒绝，见 test_input_fields。
+    # 只在合法值域里往返（纬度 ≤ 90°、经度 ≤ 180°）；域外的罗盘串（90n01、180e01）现在拒绝，见 test_input_fields。
     for d in range(181):
         for m in range(60):
             for lat_h, lon_h in (("n", "e"), ("s", "w")):
@@ -216,7 +216,7 @@ def test_non_finite_coordinates_are_refused_not_turned_into_zero(tmp_path: Path)
     from horosa_skill.memory.store import MemoryStore
     from horosa_skill.service import HorosaSkillService
 
-    # v0.50.0：非有限值在归一化这一步就拒（tool.invalid_coordinate），不再原样留给模型校验。
+    # 非有限值在归一化这一步就拒（tool.invalid_coordinate），不再原样留给模型校验。
     with pytest.raises(ToolValidationError) as caught:
         normalize_request_payload({"lat": math.nan, "lon": math.inf})
     assert caught.value.code == "tool.invalid_coordinate"

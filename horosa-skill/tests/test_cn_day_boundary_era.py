@@ -273,7 +273,7 @@ def test_live_bc_forms_agree_and_differ_from_ad(tmp_path, tool: str) -> None:
     unsigned, signed, ad_form = outcome("0500-04-06", -1), outcome("-0500-04-06", -1), outcome("0500-04-06", 1)
     assert unsigned == signed, tool
     if unsigned[0] == "refused":
-        # 引擎算不了公元前的技法明确拒（以前悄悄按公元算或出空盘）
+        # 引擎算不了公元前的技法明确拒
         assert unsigned[1] == "tool.date_range_unsupported", (tool, unsigned)
     else:
         assert unsigned != ad_form, f"{tool}: the BC chart equals the AD 500 chart"

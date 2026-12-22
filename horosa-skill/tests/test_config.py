@@ -20,7 +20,7 @@ def test_settings_from_env_uses_safe_fallbacks(monkeypatch, tmp_path: Path) -> N
     monkeypatch.setenv("HOROSA_TRACE_CAPTURE_PAYLOADS", "yes")
     monkeypatch.setenv("HOROSA_TRACE_CAPTURE_AI_ANSWERS", "1")
     monkeypatch.setenv("HOROSA_TRACE_OTLP_ENDPOINT", "https://example.com/trace")
-    # v0.38.1 R11：出厂预算按宿主是否仿真取 45 / 120；这里钉成原生，让断言与跑测试的机器无关。
+    # 出厂预算按宿主是否仿真取 45 / 120；这里钉成原生，让断言与跑测试的机器无关。
     monkeypatch.setattr(config_module, "_host_runs_emulated", lambda: False)
 
     settings = Settings.from_env()
@@ -131,14 +131,14 @@ def test_default_start_timeout_grows_on_emulated_hosts(monkeypatch, tmp_path: Pa
 
 
 def test_host_runs_emulated_reads_the_arch_report_and_the_fallback_table(monkeypatch) -> None:
-    import horosa_skill.runtime.manager as manager_module
+    from horosa_skill.runtime import hostinfo
 
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "x86_64", "native": "arm64", "emulated": True})
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "x86_64", "native": "arm64", "emulated": True})
     assert config_module._host_runs_emulated() is True
-    monkeypatch.setattr(manager_module, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
-    monkeypatch.setattr(manager_module, "_platform_key", lambda: "win32-arm64")
+    monkeypatch.setattr(hostinfo, "arch_report", lambda: {"process": "arm64", "native": "arm64", "emulated": False})
+    monkeypatch.setattr(hostinfo, "_platform_key", lambda: "win32-arm64")
     assert config_module._host_runs_emulated() is True, "Windows on ARM 跑 x64 载荷 = 仿真"
-    monkeypatch.setattr(manager_module, "_platform_key", lambda: "darwin-arm64")
+    monkeypatch.setattr(hostinfo, "_platform_key", lambda: "darwin-arm64")
     assert config_module._host_runs_emulated() is False
 
 

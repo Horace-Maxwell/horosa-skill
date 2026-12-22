@@ -25,7 +25,7 @@ def test_normalize_mcp_request_accepts_json_string_for_structured_request() -> N
 def test_normalize_mcp_request_accepts_plain_dict() -> None:
     payload = _normalize_mcp_request({"query": "起一张当前星盘"}, DispatchInput)
     assert payload["query"] == "起一张当前星盘"
-    # dispatch / hecan 只交给了的字段（审计 S-11）：缺省值由 service 再校验时补，存档缺省照旧是开
+    # dispatch / hecan 只交给了的字段：缺省值由 service 再校验时补，存档缺省照旧是开
     assert "save_result" not in payload and DispatchInput.model_validate(payload).save_result is True
 
 
@@ -47,7 +47,7 @@ def test_normalize_mcp_request_rejects_non_object_payload() -> None:
 
 
 def test_merge_mcp_arguments_keeps_siblings_of_request() -> None:
-    # 这条测试原名 prefers_request_when_present，断言的正是「兄弟参数被丢」——把缺陷写成了期望（v0.47.2-dev）。
+    # 这条测试原名 prefers_request_when_present，断言的正是「兄弟参数被丢」——把缺陷写成了期望。
     merged = _merge_mcp_arguments({"request": {"run_id": "abc"}, "tool": "chart"})
     assert merged == {"run_id": "abc", "tool": "chart"}
 
@@ -134,7 +134,7 @@ def test_mcp_agent_preflight_allows_confirmed_calculation_tool() -> None:
 
 
 def test_mcp_agent_preflight_blocks_unconfirmed_dispatch() -> None:
-    # v0.50：先路由——「帮我起一个盘」没说哪一派，由 dispatch 自己的「请挑技法」拒绝回答；点名了技法才问它开着的设置。
+    # 先路由——「帮我起一个盘」没说哪一派，由 dispatch 自己的「请挑技法」拒绝回答；点名了技法才问它开着的设置。
     assert _agent_preflight_error("dispatch", {"query": "帮我起一个盘"}) is None
     birth = {"date": "1990-05-03", "time": "08:00:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28"}
     error = _agent_preflight_error("dispatch", {"query": "帮我起一个奇门盘", "birth": birth})
@@ -187,7 +187,7 @@ def test_mcp_compact_mode_exposes_facade_plus_tool_run(tmp_path) -> None:
     assert "horosa_tool_run" in names and "horosa_cn_qimen" not in names
     # 技法目录随 docstring 在场（dispatch 与 tool_run 均可发现全部技法）。
     by_name = {tool.name: tool for tool in tools}
-    # v0.37.0：技法目录不再内嵌进描述（4145 字符 > OpenAI 的 1024 上限，而 tool_run 是精简面下
+    # 技法目录不再内嵌进描述（4145 字符 > OpenAI 的 1024 上限，而 tool_run 是精简面下
     # 抵达全部技法的唯一通道）。发现改走三条路：点错名字的自愈式报错 / 资源 / guidance。
     tool_run_desc = by_name["horosa_tool_run"].description or ""
     assert len(tool_run_desc) <= 1024

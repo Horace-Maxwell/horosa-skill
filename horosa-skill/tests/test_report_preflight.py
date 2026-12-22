@@ -447,7 +447,8 @@ def test_an_existing_file_of_the_users_is_kept_but_a_report_can_be_rewritten(tmp
     sr = service.run_tool("solarreturn", build_sample_payloads()["solarreturn"], save_result=True).memory_ref.run_id
     with pytest.raises(ToolValidationError) as png:
         service.report_render({"run_id": sr, "format": "png", "output_path": "x.png", "overwrite": True})
-    from horosa_skill.reports.renderers import SIMPLIFIED, _drawing_font_files
+    from horosa_skill.reports.renderers import SIMPLIFIED
+    from horosa_skill.reports.report_fonts import _drawing_font_files
 
     if _drawing_font_files(SIMPLIFIED) is None:  # 没有中文 TrueType（CI ubuntu）：PNG 先因字体被拒，同样一个文件都不写
         assert png.value.code == "report.png_font_unavailable"

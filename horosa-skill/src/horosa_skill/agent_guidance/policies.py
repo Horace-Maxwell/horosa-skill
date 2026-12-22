@@ -48,7 +48,7 @@ SHENSHU_POLICY = _policy(
     do_not_assume=["date", "time"],
 )
 
-# v0.36.0 B3：神数五支此前共用 SHENSHU_POLICY，从不问性别/地点——而 `_run_shenshu_tool` 一直在转发它们，
+# 神数五支此前共用 SHENSHU_POLICY，从不问性别/地点——而 `_run_shenshu_tool` 一直在转发它们，
 # 铁板/邵子/演禽按性别分条文（演禽不读地点，live 实测），策天/张果按地点起盘：不问就是静默默认。
 _GENDER_QUESTION = {"field": "gender", "question": "性别？（条文按男女分列）", "options": ["男", "女"], "values": [1, 0]}
 _PLACE_QUESTION = {
@@ -63,7 +63,7 @@ SHENSHU_GENDER_POLICY = _policy(
     safe_defaults=SHENSHU_POLICY["safe_defaults"],
     do_not_assume=["date", "gender"],
 )
-# sync311 F16：年/月柱走 kin_year_domain 权威四柱（立春界 + 定气月，按**时区**折算，kinastro_common
+# 年/月柱走 kin_year_domain 权威四柱（立春界 + 定气月，按**时区**折算，kinastro_common
 # authoritative_pillars / webtaixuansrv _zone_to_hours）——live 实测 1990-02-04 10:00 +08:00 与 -05:00 年柱
 # 己巳↔庚午、月柱丁丑↔戊寅。时区缺省 +08:00 是后端兜底，不是用户的口径 → 要问。
 _ZONE_QUESTION = {
@@ -172,7 +172,7 @@ def _progression_target_policy(
 
 
 _TARGET_DATE_QUESTION = {"field": "targetDate/targetTime", "question": "推到哪一天？（targetDate YYYY-MM-DD，可加 targetTime；缺省=今天）"}
-# F10（上游 AstroJaynesProgressions.js:37-39 / astroProgSnapshot.js:57-59）：目标日缺省今天（旧实现是出生日）。
+# F10（上游 AstroJaynesProgressions.js:37-39 / astroProgSnapshot.js:57-59）：目标日缺省今天。
 _PROG_TARGET_DEFAULTS = [
     {"field": "targetDate", "value": "今天", "meaning": "缺省推到今日（本地日期，上游同律）"},
     {"field": "targetTime", "value": "12:00:00", "meaning": "目标时刻缺省正午"},

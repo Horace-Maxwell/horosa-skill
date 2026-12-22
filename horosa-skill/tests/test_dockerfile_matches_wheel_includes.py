@@ -86,7 +86,7 @@ def docker_engine_problems(dockerfile: str, dockerignore: str, *, node_pin: str,
     match = re.fullmatch(r"node:(\d+)\.(\d+)\.(\d+)-([a-z]+)-slim(?:@sha256:[0-9a-f]{64})?", node_stage[0])
     if not match:
         return [f"node stage image {node_stage[0]!r} is not pinned to an exact version and Debian release"]
-    # 审计 PF-15：两个阶段都要钉 digest（只钉 tag 会被上游改写）
+    # 两个阶段都要钉 digest（只钉 tag 会被上游改写）
     for image, _alias in froms:
         if not re.search(r"@sha256:[0-9a-f]{64}$", image):
             problems.append(f"stage image {image} is not pinned to a digest (@sha256:…)")

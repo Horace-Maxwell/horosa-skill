@@ -22,7 +22,6 @@ import hashlib
 import json
 import re
 import shutil
-from pathlib import Path
 
 import pytest
 from test_app_charts import FIXTURE, PKG_ROOT, _cjk_font, _Client

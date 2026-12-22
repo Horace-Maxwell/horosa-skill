@@ -16,6 +16,7 @@ import pytest
 from horosa_skill.config import Settings
 from horosa_skill.errors import RECOVERY_TABLE, RuntimeInstallError
 from horosa_skill.runtime import manager as manager_module
+from horosa_skill.runtime import hostinfo
 from horosa_skill.runtime.manager import HorosaRuntimeManager
 from horosa_skill.surfaces import doctor as doctor_checks
 
@@ -32,7 +33,7 @@ from horosa_skill.surfaces import doctor as doctor_checks
     ],
 )
 def test_windows_runtime_path_must_be_ascii(path: str, ok: bool) -> None:
-    assert manager_module.windows_runtime_path_ok(path) is ok
+    assert hostinfo.windows_runtime_path_ok(path) is ok
 
 
 def _settings(tmp_path: Path, root: Path) -> Settings:
@@ -40,8 +41,8 @@ def _settings(tmp_path: Path, root: Path) -> Settings:
 
 
 def _as_windows(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(manager_module, "_host_is_windows", lambda: True)
-    monkeypatch.setattr(manager_module, "windows_ansi_code_page", lambda: 936)
+    monkeypatch.setattr(hostinfo, "_host_is_windows", lambda: True)
+    monkeypatch.setattr(hostinfo, "windows_ansi_code_page", lambda: 936)
 
 
 def test_install_refuses_a_non_ascii_root_before_downloading(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -91,7 +92,7 @@ def test_the_accented_root_that_broke_the_ephemeris_is_refused_too(tmp_path: Pat
 
 
 def test_off_windows_nothing_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(manager_module, "_host_is_windows", lambda: False)
+    monkeypatch.setattr(hostinfo, "_host_is_windows", lambda: False)
     HorosaRuntimeManager(_settings(tmp_path, tmp_path / "horosa 测试 lane"))._require_ascii_runtime_root()
 
 
@@ -107,11 +108,11 @@ def test_doctor_reports_the_non_ascii_root_as_an_issue_with_advice(tmp_path: Pat
 
 def test_windows_path_report_carries_the_verdict(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(manager_module.os, "name", "nt")
-    monkeypatch.setattr(manager_module, "_windows_long_paths_enabled", lambda: False)
-    monkeypatch.setattr(manager_module, "windows_ansi_code_page", lambda: 1252)
-    bad = manager_module.windows_path_report(Path(r"C:\Users\张三\AppData\Local\Horosa\runtime"))
+    monkeypatch.setattr(hostinfo, "_windows_long_paths_enabled", lambda: False)
+    monkeypatch.setattr(hostinfo, "windows_ansi_code_page", lambda: 1252)
+    bad = hostinfo.windows_path_report(Path(r"C:\Users\张三\AppData\Local\Horosa\runtime"))
     assert bad["runtime_root_ascii"] is False and bad["ansi_code_page"] == 1252 and "HOROSA_RUNTIME_ROOT" in bad["path_fix"]
-    good = manager_module.windows_path_report(Path(r"C:\horosa"))
+    good = hostinfo.windows_path_report(Path(r"C:\horosa"))
     assert good["runtime_root_ascii"] is True and good["path_fix"] is None
 
 

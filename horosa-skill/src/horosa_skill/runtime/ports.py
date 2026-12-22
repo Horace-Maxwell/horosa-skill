@@ -138,7 +138,7 @@ def _listener_pids_windows(port: int) -> list[int]:
     return sorted(set(pids))
 
 
-# --- listener scope: which interfaces a listener is bound to (v0.38.0 B1) ---------------------
+# --- listener scope: which interfaces a listener is bound to ---------------------
 # The Windows launcher used to start Java without --server.address, i.e. on 0.0.0.0: a Firewall prompt
 # on first start and a backend reachable from the LAN. doctor reports the bound addresses so an
 # already-installed runtime that still runs the old template is visible instead of silent.
@@ -169,7 +169,7 @@ def loopback_only(bindings: list[dict[str, Any]]) -> bool | None:
 
 def _bindings_windows(port: int) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    # 裸 `netstat -ano` 一次给全 IPv4 + IPv6（此前按 TCP / TCPv6 各跑一次 = 每端口两次子进程）。
+    # 裸 `netstat -ano` 一次给全 IPv4 + IPv6。
     for line in _run(["netstat", "-ano"]).splitlines():
         m = _WIN_LISTEN.match(line)
         if not m:

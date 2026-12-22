@@ -172,17 +172,17 @@ def _audit_client_entry(
                     "fix": "指向 horosa-skill 包目录（含 pyproject.toml 的那一层）。",
                 })
     # 裸命令名要靠 PATH；GUI 客户端（Claude Desktop / Cursor / VS Code…）在 Windows 上不继承 shell PATH，
-    # 终端里能跑的 `uvx` 在客户端里就是 file not found（v0.38.0 B2）。绝对路径不查 PATH。
+    # 终端里能跑的 `uvx` 在客户端里就是 file not found。绝对路径不查 PATH。
     if command and not any(sep in command for sep in ("/", "\\")) and shutil.which(command) is None:
         problems.append({
             "code": "command_not_on_path",
             "detail": f"`{command}` 不在 PATH 上（本机 which 找不到）；GUI 客户端还不继承你的 shell PATH。",
             "fix": "重跑 `horosa-skill client config --format <client>`（现在写绝对路径），或把 command 改成可执行文件的完整路径。",
         })
-    # 钉版本的零安装源（wheel 资产 URL / git tag）与本包版本不一致 → 客户端跑的是别的版本（v0.38.0 B3）。
+    # 钉版本的零安装源（wheel 资产 URL / git tag）与本包版本不一致 → 客户端跑的是别的版本。
     if "--from" in args:
         source = _launcher_source(args[args.index("--from") + 1]) if args.index("--from") + 1 < len(args) else ""
-        # v0.38.1 C15：`--from` 可以是 setup 预下载的本地 wheel；文件没了（清过缓存 / 换了机器）客户端就起不来。
+        # `--from` 可以是 setup 预下载的本地 wheel；文件没了（清过缓存 / 换了机器）客户端就起不来。
         if source.endswith(".whl") and "://" not in source and not Path(source).expanduser().is_file():
             problems.append({
                 "code": "wheel_cache_missing",
@@ -234,7 +234,7 @@ def _audit_client_entry(
                 "detail": f"cwd 指向的目录不存在：{cwd}（Codex 会 spawn 失败）。",
                 "fix": "删掉 cwd（uvx 形态不需要），或指向存在的 horosa-skill 包目录。",
             })
-        # v0.38.1 C6：Codex 不把你 shell 里的 HOROSA_* 交给 server。runtime 根 / 数据目录若只设在 shell 里，
+        # Codex 不把你 shell 里的 HOROSA_* 交给 server。runtime 根 / 数据目录若只设在 shell 里，
         # Codex 起的那份 server 会算出**另一个** runtime 根 → 终端里 doctor ready、Codex 里全是 not_installed。
         env_table = entry.get("env") or {}
         missing_roots = [key for key in ("HOROSA_RUNTIME_ROOT", "HOROSA_SKILL_DATA_DIR") if not str(env_table.get(key) or "").strip()]
@@ -245,7 +245,7 @@ def _audit_client_entry(
                 "fix": "重跑 `horosa-skill client config --format codex --write ~/.codex/config.toml`（v0.38.1 起写入两个绝对路径）。",
             })
     if client in {"cline", "zed"}:
-        # v0.38.1 C5：两家的 per-server `timeout` 都是秒、默认 60 —— 择日扫描 / 冷启动都会超。
+        # 两家的 per-server `timeout` 都是秒、默认 60 —— 择日扫描 / 冷启动都会超。
         timeout = entry.get("timeout")
         if timeout is None:
             problems.append({
@@ -340,7 +340,7 @@ def _client_check_report(targets: list[str], config_path: Path | None = None) ->
             "configured": bool([f for f in found if f.get("entry")]),
             "findings": found,
             "fix_command": _cli(f"client config --format {name}"),
-            # v0.41.0：skill 装没装、是不是本版——只报告，不计入 problems（MCP 连得上与否和它无关）。
+            # skill 装没装、是不是本版——只报告，不计入 problems（MCP 连得上与否和它无关）。
             "skill": _client_skill_report(name),
         })
     problems_total = sum(len(f.get("problems") or []) for r in results for f in r["findings"])
@@ -364,7 +364,7 @@ def _cli(args: str) -> str:
     return cli_command(args)
 
 
-# 审计 PF-08：有工具数上限的客户端（超出部分静默丢弃 / 不加载）。显式 HOROSA_MCP_COMPACT=0（setup --surface full 写的）= 用户知情，不报。
+# 有工具数上限的客户端（超出部分静默丢弃 / 不加载）。显式 HOROSA_MCP_COMPACT=0（setup --surface full 写的）= 用户知情，不报。
 CLIENT_TOOL_CAPS: dict[str, int] = {"cursor": 40, "windsurf": 100, "vscode": 128}
 
 
@@ -422,7 +422,7 @@ def _env_problems(entry: dict[str, Any], *, client: str) -> list[dict[str, str]]
     return problems
 
 
-# ---- 审计 PF-07：卸载之后的残留（客户端条目 / 装进去的 skill / wheel 缓存）与 `client remove` --------------------
+# ---- 卸载之后的残留（客户端条目 / 装进去的 skill / wheel 缓存）与 `client remove` --------------------
 
 
 def _horosa_keys(payload: Any) -> list[tuple[str, str]]:

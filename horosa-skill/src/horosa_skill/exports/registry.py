@@ -4,62 +4,15 @@ from copy import deepcopy
 from typing import Any
 
 AI_EXPORT_SETTINGS_KEY = "horosa.ai.export.settings.v1"
-# v18 (v0.53.0): 上游 v3.15.0（aiExport v65→v68）全量重同步。v66：bazi [卦释]（胎元 + 四柱逐行本卦 / 互卦 / 旁通，干支合冲之后）；
-#   v67：germany [行运接触]（挂载给了 transitAt 才出）；v68：germany [图形星历]（给了 ephemStart/ephemEnd 才出）。三段都是条件段。
-# v17 (v0.51.0): 上游 v3.14.0（aiExport v60→v65）全量重同步。v61：astrochart / astrochart_like / relocation / locastro(acg)
-#   [盘面细节]、mundane [世运周期表]；v62：indiachart [Yoga 判定表] / [印占补充表]、relative [八重合]（首位）；v64：babylon
-#   [天象实算]、新技法键 dongya / zhufang；v65：indiachart [穿界时刻]，indiazeri = 印占全文段 + 择时三段。新技法键另有
-#   transformchart / zodiacsystems（辅盘）、timelords（星运）。AI_EXPORT_PLANET_INFO_TECHNIQUES 拆出「只进释义表」一组。
-# v16 (v0.46.0): 上游 v3.12.0/v3.13.0（aiExport v58→v60）全量重同步。v59：germany [赤纬接触] 自 [汉堡学派要素] 拆出
-#   （缺省流派也产，上游 AI_SECTION_SPLITS 拆段迁移）；v60：germany [中点坐标]/[公式求解]。同轮补段键（加段不升上游迁移闸）：
-#   distributions [伙伴星期]、indiachart 从日过运/过运×大运联动/Tajika 年主/年 Yoginī/Patyāyinī 五段 + 改名
-#   [分盘吉位 Vimśopaka]→[分盘吉位 Vaiśeṣikāṁśa]（实为 Vaiśeṣikāṁśa 吉位计数）、fengshui [成員卦象]→[成员卦象]；
-#   两处改名同进 map_legacy_section_title（上游 sectionFilter.js:51 LEGACY_CONTENT_SECTION_TITLES）。
-# v15 (v0.40.0): 上游 v3.11.0/v3.11.1 + 三个发布后修（aiExport v57→v58）全量重同步。v57：西占九键补
-#   [分宫制宫神星表]（整宫制宫主表单独成段）；v58：sanshiunited 补 七政。同轮补段键另有 babylon 三页签（数理星历/
-#   吉日历/年历预测，默认关）、calendar/huangli/tongshu 逐日表与吉日榜（默认关）、tongshefa 爻位（默认关）、
-#   zhengchuan 流年总纲/死月扫描、heluo 起卦详情、yizhangjing 三段、ziwei 运限概览 等；四个星运新键
-#   ephemeris/returntimeline/prenatalsyzygy/prog 随各自工具入册。默认关集合随上游扩。
-# v14 (v0.28.0): 上游 v3.9.2「AI 挂载一致性 + 快照内容补齐」。14 个新段/8 键：astrochart 古典衍化四段
-#   （opt-in 条件段）/ bazi 干支合冲（后端字段纯排版）/ ziwei 身宫+八字大运（引擎字段条件排版）/
-#   calendar 三个子源标签（【农历】【老黄历】【日子馆】，E-6 来源分界非内容段）/ 派生盘三键各+同名
-#   专属段（快照重定源）/ tianxing 选中时刻星盘（命中时补铸 /chart）。上游 generic 键降为运行时
-#   兜底 context（无 preset 行）——skill 侧 generic 保留（DIVERGENCE_WHITELIST catch-all）。
-# v13 (v0.27.0): 上游 v3.8.0→v3.9.1 全量重同步。新技法键 lingqi（灵棋经）入册；八个既有键补段
-#   cetian +28 / geomancy +7 / wuzhao +6 / tarot +1 / qimen +1 / qimenzeri +1 / sanshiunited +1 /
-#   astrochart_like +1（占星地图 —— 它是 v13 之前**从未被任何一版欠账计入**的一段：
-#   verify_export_section_baseline 的 SKILL_ONLY_KEYS 曾把整个 astrochart_like 跳过）。
-#   fengshui +4 段按政策排除（canvas + 户型图上传 + 交互点位，AGENTS §5 审计前置）。
-#   段序改为逐字镜像上游 preset —— selected_sections 决定导出正文出段顺序，不是装饰。
-# v12 (v0.26.0): 上游 v3.7.0/v3.7.1 两个新技法键 tianxing/qimenzeri 入册。
-#   ⚠️ 上游 aiExport 仍是 v50 —— 它那句「新技法键只加键、两把版本闸恒不动」(aiExport.js:306) 是针对
-#   localStorage **迁移闸**的纪律（新键无存档，迁移对它本就是 no-op）。本常量语义不同：它是**内容版本**，
-#   无持久化 blob，进每个信封的 settings_used.version / provenance.bundle_version，是下游客户端判断
-#   「段目录变了、我的缓存过期了」的依据。24 个新段正是该事件，故按仓内先例（v8 三技法入册、v11 五技法
-#   入册）照常 +1。MIRRORED_UPSTREAM_AIEXPORT_VERSION 保持 50（上游数字确实没动）——别把两者「修」成一致。
-# v10: 星运族 22 键补 当前时点/方法说明 公共段；六壬补 七政（日月五星临支合参）段。
-# v9: tarot 段结构对齐引擎直出（牌阵综览/逐牌详解/综合断语/定局/生命牌），relative 补关系量化
-# 三段，qimen 补全局速览，horary 补专题深化·X，cetian 补今制 4 宫识别 → preset 内容变更须升版。
-# v11 (v0.23.0): 5 个上游 v3.5.0 新技法入册（xiaoliuren/feigong/xiaochengtu/guice/zhengchuan）；
-#   geomancy 升 v3.5.1 地占大改版段表、primarydirect 段名对齐 v48、sixyao [断卦结构] 富化。
-# v8: 新技法 yizhangjing/acg/astrodata 入册，heluo/canping 补全生涯流年与断验段，fengshui 扩十三派。
-# v7: sanshiunited 追加三独立技法富化段、mundane 追加子盘群段。
+# 内容版本：任一技法的段目录变了就 +1。它进每个信封的 settings_used.version / provenance.bundle_version，下游靠它判断
+# 「段目录变了、我的缓存过期了」。上游同名常量是 localStorage 的**迁移闸**（只加新技法键时不动），两个数字不必相等，别「修」成一致。
+# 段序逐字镜像上游 preset：selected_sections 决定导出正文的出段顺序，不是装饰。
 AI_EXPORT_SETTINGS_VERSION = 18
 AI_EXPORT_SECTION_MIGRATION_VERSION = 18
-# 镜像基线（机读）：vendored aiExport.js 的版本，也就是本注册表**对账所依据**的上游版本。
-#
-# ⚠️ 语义澄清（v0.23.0 的教训）：这个数字表示「对到了哪一版」，**不**表示「该版的段全都有了」。
-# 段级欠账由 contracts/export_section_debt.json 逐键量化并棘轮化（只减不增），由
-# scripts/verify_export_section_baseline.py 强制。v0.23.0 曾以键级对齐宣称「整版对齐 v48」，
-# 实际欠 180 段——两个数字必须一起读：版本号说对账基准，欠账文件说还差多少。
-# v0.23.0（2026-07）：全面重同步至上游 v3.5.1（aiExport v48），逐技法对齐（geomancy/primarydirect/
-# 5 新技法段表逐字镜像；skill-extra 段如 起卦信息、UI-only 死段、收缩契约走 verify_export_contract_mirror.py
-# 的 DIVERGENCE 白名单）。守卫：vendored aiExport 的 AI_EXPORT_SETTINGS_VERSION 必须 == 本常量（版本锁步）。
-# v0.40.0（2026-09）：重同步至上游 v3.11.1+（HEAD 9b74714b，aiExport v58）。
-# v0.46.0（2026-10）：重同步至上游 v3.13.0（HEAD 965af0f4，aiExport v60；v3.12.0 起 aiExport.js 是门面 +
-#   aiExport/ 目录，版本号在 aiExport/presets.js —— 读源码一律经 scripts/_upstream_preset.read_aiexport_source）。
-# v0.51.0（2026-11）：重同步至上游 v3.14.0（HEAD e55c3a66，aiExport v65）。
-# v0.53.0（2026-11）：重同步至上游 v3.15.0（HEAD 5da8e539，aiExport v68：v66 八字 [卦释]、v67 量化盘 [行运接触]、v68 量化盘 [图形星历]）。
+# 镜像基线（机读）：本注册表对账所依据的上游 aiExport 版本，必须 == vendored aiExport 的 AI_EXPORT_SETTINGS_VERSION
+# （scripts/verify_export_contract_mirror.py 锁步；有意不同的段走它的 DIVERGENCE 白名单）。它只说「对到了哪一版」，不说「该版的段全有了」：
+# 还差多少看 contracts/export_section_debt.json（只减不增，scripts/verify_export_section_baseline.py）。
+# 读上游源码一律经 scripts/_upstream_preset.read_aiexport_source（v3.12.0 起 aiExport.js 是门面 + aiExport/ 目录）。
 MIRRORED_UPSTREAM_AIEXPORT_VERSION = 68
 AI_EXPORT_SECTION_MIGRATION_KEYS = [
     "liureng", "qimen", "sanshiunited", "mundane",
@@ -372,7 +325,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     "suzhan": ["起盘信息", "宿盘宫位与二十八宿星曜"],
     # 段序 = 上游 aiExport.js:665 preset 序（快照正文序另由 buildGuaSnapshotText 定：卦辞与断语在断诀两段之前）。
     "sixyao": ["起盘信息", "卦象", "六爻与动爻", "断卦结构", "断诀命中", "占类断语", "卦辞与断语", "判语库·参考诀表"],
-    # 上游 v50 的 9 段。此前本仓这支是自建端口、只产前 4 段，计算分析层整层没搬。
+    # 上游 v50 的 9 段。
     "tongshefa": ["本卦", "六爻", "潜藏", "亲和", "爻位", "三十二观", "世应", "五行关系", "五友", "大局与动变"],
     "liureng": ["起盘信息", "十二盘式", "十二地盘/十二天盘/十二贵神对应", "四课", "三传", "行年", "旬日", "旺衰", "基础神煞", "干煞", "月煞", "支煞", "岁煞", "十二长生", "大格", "小局", "参考", "概览", "常用神煞", "年月神煞", "课体结构", "三传旺衰", "空亡真假", "旬空落点", "陷空", "遁干特殊", "年命上神", "毕法（已命中）", "占断向导", "七政", "取象"],
     # 上游 v50 的 32 段。此前 vendored 的 JinKouCalc/JinKouDoc 是严重截断的旧快照（1690/2850 行、
@@ -438,7 +391,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # 四张世运附加盘），当前工具尚未提供 → 列 optional，缺席不误报。
     # 🔒 段头与 vendor/divination/zeri/tianxingSnapshot.js 逐字成对（四同步铁律）。
     # v14（上游 v3.9.2）：+选中时刻星盘（有命中才补铸 /chart 并入；条件段双登记）。
-    # v0.33.0：+单时判读（explainAt 时 /electionscan/explain 逐叶判读；条件段双登记）。
+    # +单时判读（explainAt 时 /electionscan/explain 逐叶判读；条件段双登记）。
     "tianxing": ["起盘信息", "征象搜索配置", "征象条件", "命中区间", "选中时刻星盘", "单时判读"],
     # 上游 v3.11 [Q-445]（aiExport.js:590）：+回归与主限（页面按需拉取物：日/月返 + 择日日期前后主限命中，
     # electionSnapshot 只在 extra 有料时成段）。skill 在给了 natal（本命出生资料）时由 Python 求根/取数后经
@@ -561,7 +514,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # 玄史知识库（skill 侧检索 tool，上游 aiExport 无对应导出技法——与 astrodata 同类，进 mirror 白名单）。
     # 段按 action 的响应形状条件产出：列表响应出 总览+列表、详情响应出 详情，引证有则聚合。
     "xuanshi": ["检索条件", "结果总览", "条目列表", "条目详情", "相关条目", "出处引证"],
-    # 紫微规则库（skill 侧参考工具，审计 O-02）：以前借紫微命盘的段表，缺省阅读视图给的是一张空命盘骨架、规则本身一个字不在。
+    # 紫微规则库（skill 侧参考工具）：以前借紫微命盘的段表，缺省阅读视图给的是一张空命盘骨架、规则本身一个字不在。
     # 段 = Java /ziwei/rules 回包的各张表（四化义 / 宫位 / 星曜 / 化象），上游 aiExport 无对应导出技法——与 xuanshi 同类。
     "ziwei_rules": ["四化义", "宫位义", "宫位分类", "主星序", "星曜义", "双化", "多象", "化入各宫"],
     # 七政择日动盘（v0.33.0 批 I-1b，skill 侧工具）：起盘信息恒出；其余按 action 出（条件段双登记）。
@@ -593,7 +546,7 @@ ZERI_DERIVED_KEYS = (
     ("liurengzeri", "liureng"),
     ("sanshizeri", "sanshiunited"),
     ("qizhengzeri", "guolao"),
-    # 上游 v3.14.0（presets.js:993）：印度择日 = 印占快照段 + 择时三段（此前三段自足）。择日页内嵌的印占盘按宿主槽写
+    # 上游 v3.14.0（presets.js:993）：印度择日 = 印占快照段 + 择时三段。择日页内嵌的印占盘按宿主槽写
     # 「印占全文 + 择时三段」；optional 集随下面的循环一起继承（[古典] / [问事 Praśna] / [穿界时刻] 这些条件段不会被升格成必出段）。
     ("indiazeri", "indiachart"),
 )
@@ -658,7 +611,7 @@ SECTIONS_NOT_PRODUCED_BY_DESIGN: dict[str, dict[str, str]] = {
     } for tool in ("gua_desc", "gua_meiyi")},
 }
 
-# 阅读视图超预算时先放的段（审计 O-07）：以前按文档顺序贪心放，星盘族一段 2 万字的「相位」整段给，后面的「行星」「古典格局」
+# 阅读视图超预算时先放的段：以前按文档顺序贪心放，星盘族一段 2 万字的「相位」整段给，后面的「行星」「古典格局」
 # 「寿命格局」整段不给。只决定「一次给哪些」，输出仍按文档顺序；不在表里的段按文档顺序排在表内段之后。没进表的技法只受单段封顶约束。
 _CHART_READING_PRIORITY = ("起盘信息", "宫位宫头", "星与虚点", "行星", "古典格局", "寿命格局", "信息")
 READING_PRIORITY: dict[str, tuple[str, ...]] = {
@@ -766,7 +719,7 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 塔罗条件段：综合断语（有 summary 才出）/定局（try 内，罕见异常才缺）/生命牌（仅传 birth 时出）。
     "tarot": ["综合断语", "定局", "对读", "生命牌", "开钥", "组合读法"],
     # 天星择日条件段（v14）：[选中时刻星盘] 仅有命中时补铸 /chart 并入——零命中/铸盘失败不产段。
-    # [单时判读]（v0.33.0）仅显式给 explainAt 时产。
+    # [单时判读]仅显式给 explainAt 时产。
     # ⚠ 搜索/命中四段（起盘信息/征象搜索配置/征象条件/命中区间）零命中时仍出，绝不进本表。
     "tianxing": ["选中时刻星盘", "单时判读"],
     # 小成图条件段：[股市] 仅 qiguaFa='stock' 起卦时出（研判开收盘涨跌/幅度/K线），其余模式不出 → 缺失不误报。
@@ -836,7 +789,7 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # v16：[伙伴星期] 只在后端回 distPartners 非空时产（AstroDistributions.buildDistributionsSnapshotFromResult）→ 条件段。
     "distributions": ["伙伴星期"],
     # v18（上游 v67/v68）：[行运接触] 只在给了 transitAt、[图形星历] 只在给了 ephemStart/ephemEnd 时产 → 条件段。
-    # v0.53.0-dev：[虚星参考] 改由上游 buildHamburgLines 出（与 [组合盘] / [戴维森盘] 同在 showHamburg 门内：流派非 classic 或开了汉堡开关）
+    # [虚星参考] 改由上游 buildHamburgLines 出（与 [组合盘] / [戴维森盘] 同在 showHamburg 门内：流派非 classic 或开了汉堡开关）
     # → 缺省 classic 不产，进条件段（skill 旧版无条件附它，漏看了这道门）。
     "germany": ["六宫框落宫", "赤纬接触", "校时预览", "行运接触", "图形星历", "中点坐标", "公式求解", "汉堡学派要素", "组合盘", "戴维森盘", "虚星参考"],
     # 骰子盘/天象盘相位：上游 DiceMain.buildChartAspectLines 有 normalAsp 才产段（Q-455）。

@@ -334,7 +334,7 @@ class QizhengElectionInput(BirthInput):
     days: int | None = Field(default=None, description="azimuthsearch 专用：向后搜索天数（缺省 3，上限 30）")
     body: str | None = Field(default=None, description="azimuthsearch 专用：星曜中文标签 日月金木水火土（缺省 日）")
 
-    # v0.50.0：七个枚举旋钮各一张词表（western_vocab.QIZHENG_ELECTION_VOCABULARIES）。此前 kind="月食" 静默搜日食、
+    # 七个枚举旋钮各一张词表（western_vocab.QIZHENG_ELECTION_VOCABULARIES）。此前 kind="月食" 静默搜日食、
     # plate="bogus" 照收而山位行缺、ziZheng 的 JSON 布尔被类型层拒而字符串 "false" 照收（读成真北）、eleLifeMode / nodeType /
     # lilithType / body 认不出时后端静默换缺省。
     @field_validator("kind", "plate", "ziZheng", "eleLifeMode", "nodeType", "lilithType", "body", mode="before")
@@ -391,7 +391,7 @@ class HoraryInput(BirthInput):
         default=None, description="判读层参数覆写 {key: value}；键取自引擎词表 HORARY_PARAM_SPEC。"
     )
 
-    # v0.50.0：问类 / 流派过词表（western_vocab.divination_vocabularies）——引擎对认不出的值静默回落 general / classical。
+    # 问类 / 流派过词表（western_vocab.divination_vocabularies）——引擎对认不出的值静默回落 general / classical。
     @field_validator("category", "school", mode="before")
     @classmethod
     def _horary_vocabulary(cls, value: Any, info: Any) -> Any:
@@ -455,7 +455,7 @@ class ElectionInput(BirthInput):
     scanMode: Any | None = _unadvertised()
     scanLimit: Any | None = _unadvertised()
 
-    # v0.50.0：用事 / 流派过词表（western_vocab.divination_vocabularies）——引擎对认不出的值静默回落 marriage / modern_main。
+    # 用事 / 流派过词表（western_vocab.divination_vocabularies）——引擎对认不出的值静默回落 marriage / modern_main。
     @field_validator("topicId", "school", mode="before")
     @classmethod
     def _election_vocabulary(cls, value: Any, info: Any) -> Any:

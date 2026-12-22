@@ -4,7 +4,8 @@ from __future__ import annotations
 import zipfile
 from pathlib import Path
 
-from horosa_skill.reports.renderers import _split_markdown_blocks, render_report
+from horosa_skill.reports.markup import _split_markdown_blocks
+from horosa_skill.reports.renderers import render_report
 
 
 def _doc() -> dict:
@@ -62,18 +63,18 @@ def test_pdf_renders_with_tables(tmp_path: Path) -> None:
 
 def test_render_failure_degrades_to_txt(tmp_path: Path, monkeypatch) -> None:
     # 渲染器异常 → 自动改存 TXT（UTF-8 全文），结果标注降级来源与原因，绝不静默丢内容。
-    import horosa_skill.reports.renderers as renderers
+    from horosa_skill.reports import pdf_report
 
     def boom(document, output_path, *_args):  # noqa: ARG001
         raise RuntimeError("字体炸了")
 
-    monkeypatch.setattr(renderers, "_render_pdf", boom)
+    monkeypatch.setattr(pdf_report, "_render_pdf", boom)
     out = tmp_path / "r.pdf"
     result = render_report(_doc(), output_path=out, format_name="pdf")
     assert result["format"] == "txt"
     assert result["degraded_from"] == "pdf" and "字体炸了" in result["degrade_reason"]
     txt = Path(result["path"])
-    # 退化的 TXT 是读者那份（与 PDF 同一串块），不是机器版 plain_text（v0.50.0，评审 R-01）
+    # 退化的 TXT 是读者那份（与 PDF 同一串块），不是机器版 plain_text
     body = txt.read_text(encoding="utf-8")
     assert txt.suffix == ".txt" and body.startswith("说明：") and "流年概览" in body and "总览：命主日元戊土。" in body
     assert "备用纯文本" not in body
@@ -84,11 +85,12 @@ def test_cancellation_during_a_render_propagates_instead_of_degrading(tmp_path, 
     import pytest
 
     from horosa_skill.reports import renderers
+    from horosa_skill.reports import pdf_report
 
     def cancelled(*_args, **_kwargs):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(renderers, "_render_pdf", cancelled)
+    monkeypatch.setattr(pdf_report, "_render_pdf", cancelled)
     target = tmp_path / "report.pdf"
     with pytest.raises(KeyboardInterrupt):
         renderers.render_report({"plain_text": "x"}, output_path=target, format_name="pdf")
@@ -121,7 +123,7 @@ def test_degraded_txt_is_the_readers_document_and_never_overwrites(tmp_path: Pat
     而且直接写在同名 .txt 上，旁边已有的同名文件被盖掉。"""
     from test_user_knowledge_and_chart_report import _chart_run, _service
 
-    from horosa_skill.reports import renderers
+    from horosa_skill.reports import pdf_report
 
     service = _service(tmp_path)
     run = _chart_run(service)
@@ -130,7 +132,7 @@ def test_degraded_txt_is_the_readers_document_and_never_overwrites(tmp_path: Pat
     def boom(*_args, **_kwargs):
         raise RuntimeError("排版失败")
 
-    monkeypatch.setattr(renderers, "_render_pdf", boom)
+    monkeypatch.setattr(pdf_report, "_render_pdf", boom)
     (tmp_path / "runs").mkdir(exist_ok=True)
     (tmp_path / "runs" / "我的.txt").write_text("别人的文件", encoding="utf-8")
     result = service.report_render({"run_id": run_id, "format": "pdf", "output_path": "我的.pdf",

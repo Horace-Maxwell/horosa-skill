@@ -33,7 +33,7 @@ def test_helpdoc_packs_exist_and_cover_the_major_technique_manuals() -> None:
     assert len(bundles) >= 18, f"收割面塌了：只剩 {sorted(bundles)}"
     for must in (
         "bazi", "ziwei", "dunjia", "liureng_manual", "astro_manual", "tarot", "cnyibu",
-        # v0.35.0：这六册的技法早已上架（择日十技法 / taiyi / sanshiunited / yanqin_yanfa / yizhangjing /
+        # 这六册的技法早已上架（择日十技法 / taiyi / sanshiunited / yanqin_yanfa / yizhangjing /
         # xuanshi），手册却三个版本没收——白名单与已上架技法脱钩就是这么发生的。
         "zeri", "taiyi", "sanshi", "yanqin", "yizhangjing", "xuanshi",
     ):

@@ -48,7 +48,6 @@ TARGET_CHARS = 600
 MAX_CHARS = 1000
 MIN_CHARS = 120  # 比这还短的节（常是只有标题的上级节）并进下一节，不单独成块
 OVERLAP_MAX = 150  # 重叠的那一句最长多少字；更长就不重叠
-SNIPPET_CHARS = 160
 PER_ENTRY_HITS = 2  # 检索结果里同一条目最多出几块（多了就是一个长文件刷屏）
 
 HEADING = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t#]*$")

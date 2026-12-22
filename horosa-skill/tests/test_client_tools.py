@@ -161,7 +161,7 @@ def test_extract_json_value_rejects_non_json_output() -> None:
         client_tools.extract_json_value("offline\nstill warming up\n")
 
 
-# ---- v0.38.0 B2: uvx must resolve to an absolute path (GUI clients on Windows have no shell PATH) ----
+# ---- uvx must resolve to an absolute path (GUI clients on Windows have no shell PATH) ----
 
 
 def test_resolve_uvx_command_prefers_env_override(monkeypatch) -> None:

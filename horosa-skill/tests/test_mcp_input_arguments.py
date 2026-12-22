@@ -13,12 +13,12 @@ from pathlib import Path
 import anyio
 import pytest
 
+from horosa_skill.agent_guidance.questions import GENDER_FACT_TOOLS
 from horosa_skill.config import Settings
 from horosa_skill.errors import ToolValidationError
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.schemas.common import ToolEnvelope
 from horosa_skill.service import HorosaSkillService
-from horosa_skill.service.api.tools import GENDER_DEPENDENT_TOOLS
 from horosa_skill.surfaces import mcp_server as M
 
 BIRTH = {"date": "1990-06-15", "time": "10:30:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": 1}
@@ -165,7 +165,7 @@ def test_tool_run_declares_place(tmp_path: Path) -> None:
     assert seen[0]["lat"] == "31n13"
 
 
-@pytest.mark.parametrize("tool_name", sorted(GENDER_DEPENDENT_TOOLS))
+@pytest.mark.parametrize("tool_name", sorted(GENDER_FACT_TOOLS))
 def test_gender_dependent_techniques_refuse_without_gender(tmp_path: Path, tool_name: str) -> None:
     settings = Settings(server_root="http://127.0.0.1:9", chart_server_root="http://127.0.0.1:9",
                         db_path=tmp_path / "memory.db", output_dir=tmp_path / "runs")
@@ -180,10 +180,7 @@ def test_gender_dependent_techniques_refuse_without_gender(tmp_path: Path, tool_
 def test_gender_requirement_has_one_source_for_gate_and_entry() -> None:
     """技法入口（tool.missing_gender）与澄清闸（事实问题）用同一份名单：合并深审两批时曾分成 12 / 17 两份，
     正传 / 北极 / 南极 / 紫微择日缺性别时直调照样按男排。名单内容由 1 / 0 两种性别逐行实测定（见 LESSONS）。"""
-    from horosa_skill.agent_guidance.questions import GENDER_FACT_TOOLS
-
-    assert GENDER_DEPENDENT_TOOLS == GENDER_FACT_TOOLS
-    assert {"zhengchuan", "beiji", "nanji", "ziweizeri"} <= GENDER_DEPENDENT_TOOLS
+    assert {"zhengchuan", "beiji", "nanji", "ziweizeri"} <= GENDER_FACT_TOOLS
 
 
 def test_zhengchuan_xinyi_query_layer_never_needs_gender() -> None:

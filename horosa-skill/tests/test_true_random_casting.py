@@ -172,7 +172,7 @@ def test_sixyao_without_lines_is_a_true_random_cast_replayable_by_lines(tmp_path
     assert first["cast"]["replay"]["lines"] == [{"value": x["value"], "change": x["change"]} for x in first["lines"]]
     replay = _ok(svc, "sixyao", {**base, **first["cast"]["replay"]}).data   # 无状态调用方：data.cast.replay 原样传回
     assert (replay["current_code"], replay["changed_code"], replay["cast_method"]) == (first["current_code"], first["changed_code"], "manual")
-    # 正文与结构化数据必须是同一卦（v0.53.1）：AI 只按快照正文解读，用户按 replay 重开——两者不一致就是两卦。
+    # 正文与结构化数据必须是同一卦：AI 只按快照正文解读，用户按 replay 重开——两者不一致就是两卦。
     # 负向对照：v0.53.0 补卦辞的第二遍 JS 仍带 castMethod、不带 lines → 又摇一卦，快照是第二卦、lines / replay 是第一卦，
     # 下面两条全红（旧断言只比 current_code，两边都取自第一卦，因错误的原因通过）。
     for r in runs:

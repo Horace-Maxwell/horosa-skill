@@ -16,6 +16,11 @@ and messages are unchanged. Stdlib only (the workflow runs the runner's python3)
 
     python3 horosa-skill/scripts/verify_published_release.py --tag vX.Y.Z --repo OWNER/NAME \
         --manifest manifest.json --sums SHA256SUMS.txt
+
+`mcpb` mode (v0.57.1) compares main's server.json with the published .mcpb, and knows the release window:
+
+    python3 horosa-skill/scripts/verify_published_release.py mcpb --tag vX.Y.Z --sha256 HEX \
+        --server-json server.json --pinned-at 2026-12-19T00:00:00Z
 """
 from __future__ import annotations
 
@@ -26,6 +31,7 @@ import subprocess
 import sys
 import urllib.request
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 for _stream in (sys.stdout, sys.stderr):
@@ -35,6 +41,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = PKG_ROOT / "contracts" / "release_platforms.json"
+RELEASE_WINDOW = timedelta(hours=72)   # draft → matrix → publish took 4 tries over about a day at worst
 
 
 def version_tuple(value: str) -> tuple[int, ...]:
@@ -173,7 +180,40 @@ def core_js_problems(
     return errors
 
 
+def mcpb_verdict(tag: str, sha256: str, server: dict, pinned_at: datetime, now: datetime) -> tuple[str, str]:
+    """(level, message), level = ok | notice | error, for main's server.json vs the published .mcpb.
+
+    The pin commit lands on main before the release goes public, so main may describe a version NEWER than latest. That is
+    the normal release window, not a broken latest; it becomes an error when the release does not follow."""
+    entry = next((p for p in server.get("packages") or [] if p.get("registryType") == "mcpb"), {})
+    declared, version = str(entry.get("fileSha256") or ""), str(entry.get("version") or server.get("version") or "")
+    if declared == sha256:
+        return "ok", "server.json mcpb fileSha256 matches the published bundle."
+    if version_tuple(version) > version_tuple(tag):
+        if now - pinned_at <= RELEASE_WINDOW:
+            return "notice", f"main's server.json already describes {version} while {tag} is still the public latest (release in progress); sha comparison waits for the flip."
+        return "error", (f"main's server.json has described {version} since {pinned_at:%Y-%m-%d %H:%M} UTC but the public latest is still {tag}: "
+                         "finish that release, or put server.json back to the published version (registry clients read it).")
+    return "error", (f"server.json mcpb fileSha256 ({declared or 'empty'}) != sha256 of the published {tag} .mcpb ({sha256}) — commit the backfill from the "
+                     "SAME publish_release.sh --draft run that uploaded the bundle (mcpb packing is not byte-reproducible).")
+
+
+def mcpb_main(argv: list[str]) -> int:
+    ap = argparse.ArgumentParser(prog="verify_published_release.py mcpb")
+    ap.add_argument("--tag", required=True)
+    ap.add_argument("--sha256", required=True)
+    ap.add_argument("--server-json", type=Path, required=True)
+    ap.add_argument("--pinned-at", type=datetime.fromisoformat, required=True, help="when server.json last changed on main (ISO 8601 with zone)")
+    args = ap.parse_args(argv)
+    level, message = mcpb_verdict(args.tag, args.sha256, json.loads(args.server_json.read_text(encoding="utf-8")), args.pinned_at, datetime.now(UTC))
+    print(f"OK: {message}" if level == "ok" else f"::{level}::{message}")
+    return 1 if level == "error" else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["mcpb"]:
+        return mcpb_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--tag", required=True)
     ap.add_argument("--repo", required=True)

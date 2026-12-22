@@ -959,7 +959,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         required_context=["提问时刻 date/time/zone", "提问地点 lon/lat", "问题类别 category"],
         ask_if_missing=[
             {"field": "date/time/place", "question": "请提供「提问当下」的日期、时间和地点（城市即可；卜卦以提问时刻起盘，不是出生时间）。"},
-            # 上游 CATEGORY_DEF 20 类（此前只列 14）；中文名/事项宫全表见 options_keys.category。
+            # 上游 CATEGORY_DEF 20 类；中文名/事项宫全表见 options_keys.category。
             {
                 "field": "category",
                 "question": "问的是哪一类事？",
@@ -1140,7 +1140,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "tieban": SHENSHU_GENDER_ZONE_POLICY,
     # 鬼谷分定经：性别/时区只改 [起盘] 展示行（live 实测条文与四柱不变）→ 不问，免假闸门。
     "fendjing": SHENSHU_POLICY,
-    # sync311 F5：北极（大运顺逆）/南极（大运干支）/蠢子数（乾/坤码）按性别出不同盘（live 实测），此前从不问。
+    # 北极（大运顺逆）/南极（大运干支）/蠢子数（乾/坤码）按性别出不同盘（live 实测），此前从不问。
     "beiji": SHENSHU_GENDER_POLICY,
     "nanji": SHENSHU_GENDER_POLICY,
     "chunzi": SHENSHU_GENDER_ZONE_POLICY,
@@ -1338,7 +1338,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         required_context=["inner person birth data", "outer person birth data"],
         ask_if_missing=[
             {"field": "inner/outer", "question": "请分别提供双方出生日期、时间和地点（城市即可）。"},
-            # 上游 AstroRelative.js hook 表 relative 0–4（此前只写「星阙默认」）。
+            # 上游 AstroRelative.js hook 表 relative 0–4。
             {
                 "field": "relative",
                 "question": "关系盘类型用哪一种？",

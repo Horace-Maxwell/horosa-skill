@@ -70,6 +70,7 @@ from horosa_skill.surfaces.mcp_errors import (
     _mcp_internal_error_payload,
     _validation_error,
 )
+from horosa_skill.surfaces.mcp_register import register_tool
 from horosa_skill.surfaces.mcp_requests import (
     _mcp_payload,
     _merge_mcp_arguments,
@@ -77,7 +78,6 @@ from horosa_skill.surfaces.mcp_requests import (
     precheck_arguments,
     _normalize_mcp_request,
     _request_object,
-    _signature_for_input_model,
     _tool_run_signature,
 )
 from horosa_skill.surfaces.mcp_runner import (
@@ -133,14 +133,14 @@ HOW TO USE
 HOROSA_MCP_COMPACT=1: {COMPACT_SURFACE_TOOL_COUNT} facade tools instead of {FULL_SURFACE_TOOL_COUNT} (horosa_tool_run runs any technique
 by name); HOROSA_TOOLSETS=astro,cn limits the groups."""
 
-# HOROSA_JEV 开启时的 instructions（v0.39.0）：「nothing is sent to a remote service」这句在决策层开着时
+# HOROSA_JEV 开启时的 instructions：「nothing is sent to a remote service」这句在决策层开着时
 # 是假话，必须改口；预算仍是 2048 字节，所以同一变体里裁掉两句次要说明来换空间（两态都由测试锁 ≤2048）。
 _OFFLINE_CLAIM = "machine; nothing is sent to a remote service."
 _JEV_CLAIM = (
     "machine. HOROSA_JEV is ON: redacted request text is sent to TypeSafe Jev (cloud)\n"
     "for routing/clarification; results self-report it in technique_card.decisions."
 )
-# HOROSA_TRACE_OTLP_ENDPOINT 设了时同理：第三种说法；两者都开就两句都说。外发只有白名单键（审计 PF-06，tracing.OUTBOUND_KEYS）。
+# HOROSA_TRACE_OTLP_ENDPOINT 设了时同理：第三种说法；两者都开就两句都说。外发只有白名单键（tracing.OUTBOUND_KEYS）。
 _OTLP_CLAIM = (
     "machine. HOROSA_TRACE_OTLP_ENDPOINT is set: trace metadata (ids, tool, timing,\n"
     "error code; no chart data) is exported there as OTLP."
@@ -321,7 +321,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         sys.stderr.flush()
     mcp = HorosaMCPServer(
         name="Horosa Skill",
-        # serverInfo.title / description 以前为空（审计 S-29）：客户端的服务器列表只显示 name。
+        # serverInfo.title / description 以前为空：客户端的服务器列表只显示 name。
         title="Horosa 星阙",
         description="Local-first 术数 / astrology engine: Western & Chinese charts, predictive systems, divination, election.",
         version=__version__,
@@ -341,7 +341,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
     mcp.card_builder = (lambda name, raw: mcp_apps.build_card(name, raw, getattr(service, "js_client", None), settings.output_script)) if apps is not None else None
     mcp.result_view = settings.mcp_result_view
     if str(settings.log_level).upper() != "DEBUG":
-        # httpx 每次后端请求一行 INFO（审计 S-31）：不污染协议流，但把 stderr / 客户端 MCP 日志刷满。DEBUG 时照旧。
+        # httpx 每次后端请求一行 INFO：不污染协议流，但把 stderr / 客户端 MCP 日志刷满。DEBUG 时照旧。
         logging.getLogger("httpx").setLevel(logging.WARNING)
     mcp.result_budget = Budget(max_tokens=settings.mcp_result_max_tokens, max_chars=settings.mcp_result_max_chars)
     mcp.profile_settings = settings  # 闸门按命主档案过滤追问（_gated_run）
@@ -375,15 +375,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
             "returns the same index inline, and a wrong tool name comes back with the catalog attached)."
         )
     horosa_dispatch.__doc__ = dispatch_doc
-    horosa_dispatch.__signature__ = _signature_for_input_model(
-        DispatchInput, return_type=_return_type(DispatchEnvelope)
-    )
-    mcp.tool(
-        name="horosa_dispatch",
-        title="自然语言调度 / dispatch",
-        annotations=_ANN_CALC,
-        meta=_tool_meta("horosa_dispatch"),
-    )(horosa_dispatch)
+    register_tool(mcp, horosa_dispatch, DispatchInput, return_type=_return_type(DispatchEnvelope), name="horosa_dispatch", title="自然语言调度 / dispatch", annotations=_ANN_CALC, meta=_tool_meta("horosa_dispatch"))
 
     def _register_service_facade(*, name: str, method: str, model: type, title: str, annotations: Any, doc: str,
                                  meta: dict[str, Any] | None = None, gate: str | None = None, raw: bool = False,
@@ -403,7 +395,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
                 # 再按档案感知的 _mcp_payload 交下去（raw 门面 = horosa_profile，原样收）。
                 def _call() -> dict[str, Any]:
                     body = _placed(payload, method) if gate is not None else payload
-                    # 会起盘的门面已在 _gated_run 里过了闸：service 层不再判第二次（审计 A-4）
+                    # 会起盘的门面已在 _gated_run 里过了闸：service 层不再判第二次
                     extra = {**(call_kwargs or {}), **({"gate": "checked"} if gate is not None else {})}
                     return getattr(service, method)(_request_object(body) if raw else _mcp_payload(body, model), **extra)
 
@@ -419,9 +411,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
 
         facade.__name__ = facade.__qualname__ = name
         facade.__doc__ = doc
-        facade.__signature__ = _signature_for_input_model(model)
         facade.__annotations__ = {"return": dict[str, Any]}
-        mcp.tool(name=name, title=title, annotations=annotations, meta=meta)(facade)
+        register_tool(mcp, facade, model, name=name, title=title, annotations=annotations, meta=meta)
 
     async def horosa_agent_guidance(**kwargs: Any) -> dict[str, Any]:
         def _run() -> dict[str, Any]:
@@ -437,7 +428,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
                     # 全量指引 1.26 M 字符（每个技法的完整输入契约），一次塞不进任何客户端；MCP 面给索引，全文按 tool_name 取。
                     guidance = guidance_index(guidance)
                 if not (payload.get("intent") and not include_all and not payload.get("tool_name")):
-                    guidance["server_profile"] = _server_profile(settings)   # intent 形态只回建议（审计 S-19）
+                    guidance["server_profile"] = _server_profile(settings)   # intent 形态只回建议
             return guidance
 
         return _ensure_error_contract(await _guarded_facade(mcp, "horosa_agent_guidance", _run))
@@ -445,14 +436,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         "Return machine-readable guidance for agents before calling Horosa tools. "
         "Use this to decide which user settings must be clarified instead of silently defaulted."
     )
-    horosa_agent_guidance.__signature__ = _signature_for_input_model(AgentGuidanceInput)
     horosa_agent_guidance.__annotations__ = {"return": dict[str, Any]}
-    mcp.tool(
-        name="horosa_agent_guidance",
-        title="调用前参数指引 / clarification guidance",
-        annotations=_ANN_QUERY,
-        meta=_tool_meta("horosa_agent_guidance"),
-    )(horosa_agent_guidance)
+    register_tool(mcp, horosa_agent_guidance, AgentGuidanceInput, name="horosa_agent_guidance", title="调用前参数指引 / clarification guidance", annotations=_ANN_QUERY, meta=_tool_meta("horosa_agent_guidance"))
 
     # 精读工具在精简面（及不含它所在组的 HOROSA_TOOLSETS）上不注册：描述照写 horosa_knowledge_read，客户端照着调就是 Unknown tool。
     _toolsets = plan["resolved"]["effective"]
@@ -672,13 +657,8 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         "already called the tool and hold a run_id, use horosa_report_render instead (avoids a duplicate "
         "backend call and a duplicate stored run)."
     )
-    horosa_report_from_tool.__signature__ = _signature_for_input_model(ReportFromToolInput)
     horosa_report_from_tool.__annotations__ = {"return": dict[str, Any]}
-    mcp.tool(
-        name="horosa_report_from_tool",
-        title="起盘并出报告 / cast + report",
-        annotations=_ANN_REPORT_FROM_TOOL,
-    )(horosa_report_from_tool)
+    register_tool(mcp, horosa_report_from_tool, ReportFromToolInput, name="horosa_report_from_tool", title="起盘并出报告 / cast + report", annotations=_ANN_REPORT_FROM_TOOL)
 
     register_resources(mcp, settings)
     register_prompts(mcp)
@@ -759,12 +739,7 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         # 缺了它 FastMCP 会内省出一个名叫 `kwargs` 的 string 必填参数，整个工具无法调用——
         # 而它是 compact 模式下抵达全部技法的唯一通道（技法工具在该模式下根本不注册）。
         horosa_tool_run.__signature__ = _tool_run_signature(return_type=_return_type(ToolEnvelope))
-        mcp.tool(
-            name="horosa_tool_run",
-            title="按名直调技法 / run any technique",
-            annotations=_ANN_CALC,
-            meta=_tool_meta("horosa_tool_run"),
-        )(horosa_tool_run)
+        mcp.tool(name="horosa_tool_run", title="按名直调技法 / run any technique", annotations=_ANN_CALC, meta=_tool_meta("horosa_tool_run"))(horosa_tool_run)
     if settings.mcp_compact:
         apply_advertised_schemas(mcp)
         return mcp
@@ -773,10 +748,10 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
         if toolsets is not None and definition.domain.lower() not in toolsets:
             continue
         if definition.name in UNADVERTISED_TECHNIQUES:
-            continue  # 注册键照收（tool_run / CLI / dispatch），不单独广告成平铺工具（审计 S-16）
+            continue  # 注册键照收（tool_run / CLI / dispatch），不单独广告成平铺工具
         input_model = definition.input_model
 
-        def _factory(tool_name: str, model: Any) -> Any:
+        def _factory(tool_name: str, model: Any) -> None:
             async def _tool(**kwargs: Any) -> ToolEnvelope:
                 async def _run(payload: Any) -> Any:
                     return await _run_tool_blocking(
@@ -789,20 +764,13 @@ def create_mcp_server(service: HorosaSkillService, settings: Settings) -> MCPSer
 
             _tool.__name__ = TOOL_DEFINITIONS[tool_name].mcp_name
             _tool.__doc__ = build_tool_docstring(tool_name)
-            _tool.__signature__ = _signature_for_input_model(
-                model, return_type=_return_type(ToolEnvelope)
-            )
             mcp_name = TOOL_DEFINITIONS[tool_name].mcp_name
-            return mcp.tool(
-                name=mcp_name,
-                title=_tool_title(tool_name),
-                annotations=_tool_annotations(tool_name),
-                meta=_with_card_meta(_tool_meta(mcp_name), mcp_name),
-            )(_tool)
+            register_tool(mcp, _tool, model, return_type=_return_type(ToolEnvelope), name=mcp_name, title=_tool_title(tool_name), annotations=_tool_annotations(tool_name),
+                          meta=_with_card_meta(_tool_meta(mcp_name), mcp_name))
 
         _factory(definition.name, input_model)
 
-    # 广告层瘦身（B1）：注册后重写 Tool.parameters/description；签名（校验层）不动，隐藏旋钮顶层照收。
+    # 广告层瘦身：注册后重写 Tool.parameters/description；签名（校验层）不动，隐藏旋钮顶层照收。
     apply_advertised_schemas(mcp)
     return mcp
 

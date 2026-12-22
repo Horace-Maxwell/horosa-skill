@@ -52,7 +52,7 @@ def merge_ai_report(
         export_sections=export_sections,
     )
     # 人读版（PDF / DOCX）只印调用方自己写的：页面写着「以下是 AI 依据后附盘面所作的解读」，机器回填不能站在这个标题下。
-    # 机器版 JSON 留着回填，它要覆盖全部章节。此前只有「调用方写了 answer_text」这一条路清空，其余路径把回填印了出来。
+    # 机器版 JSON 留着回填，它要覆盖全部章节。
     def caller_list(key: str) -> list[Any]:
         value = base.get(key)
         return copy.deepcopy(value) if isinstance(value, list) else []
@@ -423,10 +423,10 @@ def _generic_overview_text(
 
 def _generic_reading_steps(*, profile: dict[str, str], question: str) -> list[str]:
     steps = [
-        f"先确认起盘依据：时间、地点、参数和本技法所需输入是否完整。",
+        "先确认起盘依据：时间、地点、参数和本技法所需输入是否完整。",
         f"再抓主线：优先看{profile['basis']}，不要从单个词或单个字段直接下断语。",
         f"然后按问题落点拆解：把盘面线索转成{profile['decision_style']}。",
-        f"最后给行动建议：明确可推进事项、风险边界、需要补充的信息和下一步追问方向。",
+        "最后给行动建议：明确可推进事项、风险边界、需要补充的信息和下一步追问方向。",
     ]
     if question == "综合命局咨询":
         steps[2] = f"然后做整体综合解盘：把盘面线索转成{profile['decision_style']}，同时覆盖机会、压力和风险边界。"

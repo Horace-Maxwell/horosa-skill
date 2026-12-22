@@ -84,7 +84,7 @@ def test_shenshu_old_backend_without_snapshot_errors_clearly(tmp_path) -> None:
 def test_shenshu_unparseable_date_errors_clearly(tmp_path) -> None:
     settings = Settings(server_root="http://127.0.0.1:9999", db_path=tmp_path / "m.db", output_dir=tmp_path / "runs")
     service = HorosaSkillService(settings, client=FakeClient(), store=MemoryStore(settings), js_client=FakeJsClient())
-    # v0.50.0：入口的逐字段校验先拦（tool.invalid_date，带字段级恢复）；runner 里的 tool.shenshu_bad_date 仍是第二道闸。
+    # 入口的逐字段校验先拦（tool.invalid_date，带字段级恢复）；runner 里的 tool.shenshu_bad_date 仍是第二道闸。
     with pytest.raises(ToolValidationError) as caught:
         service.run_tool("wuzhao", {"date": "not-a-date", "time": "20:48:00"}, save_result=False)
     assert caught.value.code == "tool.invalid_date"
@@ -162,7 +162,7 @@ def test_invalid_tool_payload_returns_agent_recovery_prompt(tmp_path) -> None:
     assert {"date", "time", "zone", "lat", "lon"} <= set(fixes)
     assert "place" in fixes["lat"]["expected"] and fixes["date"]["example"] == "1990-05-03"
     assert {item["field"] for item in recovery["ask_if_missing"]} >= {"date", "time", "zone"}
-    # v0.50：只问校验卡住的字段（不拿空载荷重放整份问卷），双语。
+    # 只问校验卡住的字段（不拿空载荷重放整份问卷），双语。
     assert "`date`" in recovery["prompt_to_user"] and " / " in recovery["prompt_to_user"]
     assert "date" in [item["field"] for item in recovery["ask_if_missing"]]
 
@@ -311,7 +311,7 @@ def test_liureng_headless_export_includes_courses_transmissions_without_mongodb_
     assert chart_call["gpsLon"] == 121.4667
 
     template = service.report_template({"run_id": result.memory_ref.run_id, "tool_name": "liureng_gods"})
-    rules = json.dumps(template["ai_instructions"], ensure_ascii=False)   # 审计 O-23：规则只一份
+    rules = json.dumps(template["ai_instructions"], ensure_ascii=False)   # 规则只一份
     assert "空字段或缺失段不是缺依赖" in rules and "MongoDB" in rules
 
 
@@ -449,7 +449,7 @@ def test_knowledge_registry_and_read_are_queryable_and_persisted(tmp_path) -> No
 
 def test_knowledge_registry_bundle_has_expected_domains() -> None:
     registry = build_knowledge_registry()
-    # v0.28.0：3 个 hover 域之外新增 21 个方法论手册域（helpdocs 自动发现）——断超集不断全集，
+    # 3 个 hover 域之外新增 21 个方法论手册域（helpdocs 自动发现）——断超集不断全集，
     # 手册域自己的契约在 tests/test_knowledge_helpdocs.py。
     domains = [item["domain"] for item in registry["domains"]]
     assert {"astro", "liureng", "qimen"} <= set(domains)
@@ -539,7 +539,6 @@ def test_sixyao_time_based_gua_varies_with_time_and_is_deterministic() -> None:
     # buildTimeGua（GuaZhanMain.js:74-98，年支序 + 农历月数 + 农历日数 + 时柱支序）：不同时间不同卦、恰一动爻、
     # 同输入确定一致、不再是写死的既济→益。（sync311 wave 3：Python 手写式 _time_based_gua_lines 已删——它取
     # 月/日地支序 + 钟表时辰，与上游起出不同的卦；本条改钉 JS 真函数，值级对拍见 test_sync311_divination_w3.py。）
-    import subprocess
 
     from horosa_skill.service import _derive_changed_gua_code, _derive_gua_code
 
@@ -720,7 +719,7 @@ def test_java_chart_payload_candidates_cover_windows_runtime_variants() -> None:
         "gpsLat": -41.433333,
         "gpsLon": -174.5,
     } in candidates
-    # v0.41.1：重试阶梯只许换写法，不许换地点——任何候选都不能把西经改成东经（旧阶梯有 abs(gpsLon) 两族，纽约会被算成中亚还报成功）。
+    # 重试阶梯只许换写法，不许换地点——任何候选都不能把西经改成东经（旧阶梯有 abs(gpsLon) 两族，纽约会被算成中亚还报成功）。
     for candidate in candidates:
         for key in ("gpsLon", "lon"):
             value = candidate.get(key)
@@ -1190,7 +1189,7 @@ def test_germany_uranian_snapshot_has_full_sections(tmp_path) -> None:
 
 def test_uranian_dial_math_matches_upstream() -> None:
     # 移植自 星阙 utils/uranianDial.js 的纯函数校验。
-    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures, _dial_sep
+    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures
 
     assert abs(_dial_antiscion(15.0) - 165.0) < 1e-9  # 15°白羊 回照 → 165
     assert abs(_dial_mid(10.0, 20.0) - 15.0) < 1e-9
@@ -1304,7 +1303,7 @@ def test_all_callable_techniques_can_generate_report_json_artifacts(tmp_path) ->
         assert template["schema"] == "horosa.skill.report.template.v1", tool_name
         assert template["technique"] == technique_key, tool_name
         assert template["source_export_sections"], tool_name
-        # 审计 O-23：不再要求逐段全讲（coverage_contract 不进模板），正文缺省不再附（text_with 指向取全文的调用）。
+        # 不再要求逐段全讲（coverage_contract 不进模板），正文缺省不再附（text_with 指向取全文的调用）。
         assert "coverage_contract" not in template and "conversation_brief" not in template, tool_name
         assert template["source_context"]["export_text_chars"] > 0 and "horosa_memory_show" in template["source_context"]["text_with"], tool_name
         assert "export_sections" not in template["source_context"], tool_name
@@ -1543,7 +1542,7 @@ def test_bazi_report_keeps_the_liunian_data_in_human_reading_without_machine_pro
             }
 
     class BaziFlowJs(FakeJsClient):
-        # v0.40 F9：八字改本地引擎优先（tools/baziLocal.js，上游页面主路径），Java 桩不再被调；
+        # 八字改本地引擎优先（tools/baziLocal.js，上游页面主路径），Java 桩不再被调；
         # 流年行运数据改由 JS 快照给 —— 节选自真引擎同盘实出（1995-06-03 05:30 上海男命，
         # vendored buildBaziSnapshotText；[流年行运概略] 为 BaZi.js:575-599 的 GFM 表）。
         def run(self, tool_name: str, payload: dict[str, object]) -> dict:
@@ -1885,7 +1884,7 @@ def test_service_can_build_report_template_and_render_json_docx_pdf(tmp_path) ->
     assert report_pdf_runs[0]["artifact_summary"]["counts_by_kind"]["report_pdf"] == 1
     assert report_pdf_runs[0]["artifact_summary"]["latest_report"]["kind"] == "report_pdf"
 
-    # v0.50.0-dev：检索搜检索文档（问题、答案含结构化答案、技法、人名、盘面正文），不再读报告文件的字节；
+    # 检索搜检索文档（问题、答案含结构化答案、技法、人名、盘面正文），不再读报告文件的字节；
     # 「逐章解释覆盖矩阵」是每份报告都有的机器章节名，搜它此前命中全部报告。按 AI 写的字找它所在的 run。
     report_json_plain_text_runs = store.query_runs(
         text="宫位宫头 后天宫位",
@@ -1957,7 +1956,7 @@ def test_report_from_tool_without_ai_report_returns_analysis_packet_not_final_re
     assert result["report_template"]["source_export_sections"]
     assert result["report_template"]["ai_fillable"]["targeted_answer_requirements"]
     assert "answer_text" in result["report_template"]["ai_fillable"]
-    assert result["ai_process"]["process"] and "ai_report_skeleton" not in result["ai_process"]   # 审计 O-23：骨架只一份
+    assert result["ai_process"]["process"] and "ai_report_skeleton" not in result["ai_process"]   # 骨架只一份
     assert result["ai_process"]["next_call"]["payload"]["run_id"] == result["run_id"]
     assert result["ai_process"]["next_call"]["payload"]["ai_report"] == "<report_template.ai_fillable, filled in>"
 
@@ -2351,7 +2350,7 @@ def test_late_zi_switch_threads_through_all_chart_flows(tmp_path) -> None:
     service = HorosaSkillService(settings, client=client, store=MemoryStore(settings), js_client=FakeJsClient())
     base = {"date": "2026-05-27", "time": "23:30:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": 1, "agent_confirmed_settings": True}
 
-    # v0.40：bazi_birth 改本地引擎优先（不打 /bazi/birth），其两开关穿透本地引擎由
+    # bazi_birth 改本地引擎优先（不打 /bazi/birth），其两开关穿透本地引擎由
     # test_sync311_mingli.py::test_bazi_day_boundary_defaults_reach_local_engine 看守。
     cases = [
         ("ziwei_birth", "/ziwei/birth"),
@@ -2373,7 +2372,7 @@ def test_late_zi_switch_threads_through_all_chart_flows(tmp_path) -> None:
         captured = [payload for ep, payload in client.calls if ep == endpoint]
         assert captured and "lateZiHourUseNextDay" not in captured[0], f"{tool_name} 缺省时不得发送 lateZi（零漂移）"
 
-    # qimen 显式 after23NewDay=0 抵达权威引擎（此前 ken 调用收不到该开关）。
+    # qimen 显式 after23NewDay=0 抵达权威引擎。
     client.calls.clear()
     service.run_tool("qimen", {**base, "after23NewDay": 0}, save_result=False)
     ken = [payload for ep, payload in client.calls if ep == "/qimen/pan"]
@@ -2706,7 +2705,7 @@ def test_tianxing_fails_loudly_on_electionscan_error_envelope(tmp_path) -> None:
     payload = {**build_sample_payloads()["tianxing"], "startDate": "1999-01-01", "endDate": "1999-03-01"}
     result = service.run_tool("tianxing", payload, save_result=False)
     assert result.ok is False, "span_too_large 必须报错，绝不能变成零命中"
-    # v0.50.0 深审余项：后端回报的 span_too_large 是入参问题 → 逐字段输入错误（以前 tool.electionscan_failed + 「重试 / doctor」）。
+    # v0.50.0 深审余项：后端回报的 span_too_large 是入参问题 → 逐字段输入错误。
     assert result.error.code == "tool.tianxing_span_too_large"
     assert result.error.details["agent_recovery"]["kind"] == "input"
     assert result.error.details["scan_error"]["err"] == "span_too_large"
@@ -3104,7 +3103,7 @@ def test_zero_hit_search_still_emits_the_hit_section(tmp_path) -> None:
     assert "命中时辰" in result.data["export_snapshot"]["section_titles_detected"]
 
 
-# --- 占时起课的经纬度前置（v0.26.1）---------------------------------------------------------
+# --- 占时起课的经纬度前置---------------------------------------------------------
 
 
 def test_time_cast_tools_demand_geo_before_hitting_nongli(tmp_path) -> None:
@@ -3189,7 +3188,7 @@ def test_generic_9999_is_not_labelled_a_mongo_problem() -> None:
     assert "Result" in hint and "发出去的字段" in hint and "lat" not in hint, "中性提示要指向 Result 原文与 details 里的字段"
 
 
-# --- tianxing 三个「用户拿到错答案」的 bug（v0.26.1）------------------------------------------
+# --- tianxing 三个「用户拿到错答案」的 bug------------------------------------------
 
 
 def test_tianxing_forwards_top_level_classical_options(tmp_path) -> None:
@@ -3381,7 +3380,7 @@ def test_technique_report_rejects_an_unknown_format(tmp_path) -> None:
 # --- v0.28.0（上游 v3.9.2）：干支合冲 / 选中时刻星盘 ---------------------------------------------
 
 
-# v0.40 F9：[干支合冲] 不再是 Python 手写 port（_build_bazi_hechong_lines 已删）—— 行由 vendored 上游
+# [干支合冲] 不再是 Python 手写 port（_build_bazi_hechong_lines 已删）—— 行由 vendored 上游
 # buildBaziSnapshotText 的 relLine 逐字产出（BaZi.js:515-534），真引擎值级金标见 test_sync311_mingli.py。
 def test_bazi_snapshot_carries_hechong_between_fenye_and_dayun(tmp_path) -> None:
     service = _service(tmp_path)
@@ -3418,7 +3417,7 @@ def test_tianxing_selected_moment_chart_is_conditional_on_hits(tmp_path) -> None
     assert miss_export["missing_selected_sections"] == []
 
 
-# --- v0.28.0 B3：合参 horosa_hecan --------------------------------------------------------------
+# --- 合参 horosa_hecan --------------------------------------------------------------
 
 
 def test_hecan_routes_and_returns_a_synthesis_template(tmp_path) -> None:
@@ -3512,7 +3511,7 @@ def test_java_endpoint_fails_fast_during_cooldown_and_chart_tool_stays_up(tmp_pa
     service, java_client = _java_cooldown_service(tmp_path, runtime_manager)
     payloads = build_sample_payloads()
 
-    # v0.40：bazi_birth 改本地引擎优先（不再是 Java 工具），Java 端点示例换成 nongli_time（/nongli/time 纯 Java）。
+    # bazi_birth 改本地引擎优先（不再是 Java 工具），Java 端点示例换成 nongli_time（/nongli/time 纯 Java）。
     bazi = service.run_tool("nongli_time", payloads["nongli_time"], save_result=False)
     assert bazi.ok is False
     assert bazi.error is not None and bazi.error.code == "runtime.java_backend_unavailable"
@@ -3531,14 +3530,14 @@ def test_java_endpoint_starts_once_and_does_not_restart_again_when_start_comes_b
 
     runtime_manager = FakeRuntimeManager(degraded=True, cooldown=0.0)
     service, _java_client = _java_cooldown_service(tmp_path, runtime_manager)
-    bazi = service.run_tool("nongli_time", build_sample_payloads()["nongli_time"], save_result=False)  # v0.40：bazi 已本地优先
+    bazi = service.run_tool("nongli_time", build_sample_payloads()["nongli_time"], save_result=False)  # bazi 已本地优先
     assert bazi.ok is False
     assert bazi.error is not None and bazi.error.code == "runtime.java_backend_unavailable"
     # 此前：start(degraded) → 调用连不上 → connection_retry 再 start 一次（又杀一次 chart）。现在只起一次。
     assert runtime_manager.started == 1
 
 
-# ---- v0.36.0 C1：guolao [虚实]/[本命化曜]/[流年流曜] 走 Java /qizheng/moira ----
+# ---- guolao [虚实]/[本命化曜]/[流年流曜] 走 Java /qizheng/moira ----
 def test_guolao_moira_sections_land_between_limit_and_patterns(tmp_path) -> None:
     settings = Settings(server_root="http://127.0.0.1:9999", db_path=tmp_path / "memory.db", output_dir=tmp_path / "runs")
     client = CaptureClient()
@@ -3600,7 +3599,7 @@ def test_guolao_moira_off_or_java_down_degrades_with_warning(tmp_path) -> None:
     assert any("[虚实]/[本命化曜]/[流年流曜] 本次未产出" in w for w in down.warnings), down.warnings
 
 
-# ---- v0.36.0 C2：八字反查（Java /common/inversebazi）----
+# ---- 八字反查（Java /common/inversebazi）----
 def test_bazi_inverse_returns_candidates_and_sections(tmp_path) -> None:
     from horosa_skill.agent_guidance import validate_agent_preflight
 

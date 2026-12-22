@@ -170,7 +170,7 @@ class HorosaSkillService(
         self.report_builder = ReportBuilder()
         self._java_runtime_ready = False
         self._chart_runtime_ready = False
-        # 可选云端决策层（v0.39.0）：HOROSA_JEV=off（缺省）→ None，本进程零对象、零网络。
+        # 可选云端决策层：HOROSA_JEV=off（缺省）→ None，本进程零对象、零网络。
         # 失败通过 _degrade 进 envelope.warnings（关闭式降级，禁静默）。测试注入桩走这个参数。
         self.decision_layer = (
             decision_layer

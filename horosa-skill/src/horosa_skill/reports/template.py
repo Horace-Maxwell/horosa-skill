@@ -19,7 +19,7 @@ from horosa_skill.reports.source import (
 REPORT_TEMPLATE_SCHEMA = "horosa.skill.report.template.v1"
 
 
-# 六条规则（审计 O-23：以前 15.4 KB——正文再给一遍、question_analysis 两遍、必讲段清单三遍，还写着「逐项解释全部章节」，
+# 六条规则（以前 15.4 KB——正文再给一遍、question_analysis 两遍、必讲段清单三遍，还写着「逐项解释全部章节」，
 # 与 reports.md「有针对性的回答可以跳过段」相反）。
 TEMPLATE_RULES = [
     "先直接回答 user_question（能不能、该不该、风险在哪、整体主题），再给盘面依据、推理、风险边界与下一步建议。",
