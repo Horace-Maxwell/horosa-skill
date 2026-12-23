@@ -3,7 +3,7 @@
   "name": "io.github.Horace-Maxwell/horosa-skill",
   "title": "Horosa Skill",
   "description": "Local-first offline 术数/占星 (Horosa 星阙): 122 technique tools, all computed on your machine.",
-  "version": "0.57.0",
+  "version": "0.58.0",
   "websiteUrl": "https://github.com/Horace-Maxwell/horosa-skill",
   "repository": {
     "url": "https://github.com/Horace-Maxwell/horosa-skill",
@@ -12,8 +12,8 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.57.0/horosa-skill-0.57.0.mcpb",
-      "version": "0.57.0",
+      "identifier": "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.58.0/horosa-skill-0.58.0.mcpb",
+      "version": "0.58.0",
       "fileSha256": "7cf2e2bb417a0798191756513969a6d4399f2fd459b6a87ca8b65d20bea044ec",
       "transport": {
         "type": "stdio"
@@ -45,7 +45,7 @@
     {
       "registryType": "pypi",
       "identifier": "horosa-skill",
-      "version": "0.57.0",
+      "version": "0.58.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -107,10 +107,10 @@
         "streamable-http"
       ],
       "install": [
-        "uvx --from \"https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.57.0/horosa_skill-0.57.0-py3-none-any.whl\" horosa-skill install"
+        "uvx --from \"https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.58.0/horosa_skill-0.58.0-py3-none-any.whl\" horosa-skill install"
       ],
       "start": [
-        "uvx --from \"https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.57.0/horosa_skill-0.57.0-py3-none-any.whl\" horosa-skill serve --transport stdio"
+        "uvx --from \"https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.58.0/horosa_skill-0.58.0-py3-none-any.whl\" horosa-skill serve --transport stdio"
       ],
       "releaseManifest": "https://github.com/Horace-Maxwell/horosa-skill/releases/latest/download/runtime-manifest.json"
     }

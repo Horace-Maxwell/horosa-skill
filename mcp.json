@@ -6,7 +6,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.57.0/horosa_skill-0.57.0-py3-none-any.whl",
+        "https://github.com/Horace-Maxwell/horosa-skill/releases/download/v0.58.0/horosa_skill-0.58.0-py3-none-any.whl",
         "horosa-skill",
         "serve",
         "--transport",
