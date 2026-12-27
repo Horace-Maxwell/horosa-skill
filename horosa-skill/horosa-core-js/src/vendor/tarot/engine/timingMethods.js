@@ -18,7 +18,7 @@ export const TIMING_METHOD_LABEL = {
 };
 
 // 从「余牌序」取第一张大牌(E 两法所用的「另抽一张大牌」,确定性=剔除已抽后顺序首张大牌)。
-function firstMajorFromRest(restIds, byId){
+export function firstMajorFromRest(restIds, byId){
 	for(let i = 0; i < (restIds || []).length; i++){
 		const c = byId[restIds[i]];
 		// 认 *_trump:此前写死 'major',维斯康蒂/米兰凯特阵中明明有大牌却报「异常牌组」,两法全废
@@ -48,7 +48,7 @@ export function decanTimingOf(card){
 	if(isTrumpArcana(card.arcana)){ // 同上
 		if(card.astro && SIGN_CN[card.astro]){ return `${SIGN_CN[card.astro]}座区间 ${signDateRange(card.astro) || ''}`; }
 		if(card.astro && PLANET_CN[card.astro]){ return `${PLANET_CN[card.astro]}主日(${PLANET_WEEKDAY[card.astro] || ''})`; }
-		return '三元素之牌:不用于计时';
+		return '三元素之牌：不用于计时';
 	}
 	if(card.court){ const d = courtSpanDate(card); return d ? `宫廷跨段 ${d}` : null; }
 	if(card.number === 1){
@@ -108,7 +108,7 @@ export function aceHuntTiming(deckCards, seed){
 	const courtHit = courts.find(([sid]) => flippedSids.has(sid)) || null;
 	const result = { flippedCount: flipped.length, aceName: ace.name_cn, season, seasonSuitCn: ace.name_cn.slice(0, 2) };
 	if(!courtHit){
-		result.note = `王牌定季=${season};已翻牌中无该季宫廷牌——一年内时点难定(或此事不在年内)。`;
+		result.note = `王牌定季=${season}；已翻牌中无该季宫廷牌——一年内时点难定(或此事不在年内)。`;
 		return result;
 	}
 	const [courtSid, sign] = courtHit;
@@ -116,7 +116,7 @@ export function aceHuntTiming(deckCards, seed){
 	result.month = { name: courtCard ? courtCard.name_cn : courtSid, sign, signCn: SIGN_CN[sign], range: signDateRange(sign) };
 	const pips = decanPipsOfSign(sign, byId).filter((p) => flippedSids.has(p.card.sid));
 	if(!pips.length){
-		result.note = `定至月份:${SIGN_CN[sign]}座 ${signDateRange(sign)}(已翻牌中无该座三旬小牌,不再细分旬)。`;
+		result.note = `定至月份：${SIGN_CN[sign]}座 ${signDateRange(sign)}(已翻牌中无该座三旬小牌，不再细分旬)。`;
 		return result;
 	}
 	result.decans = pips.map((p) => ({ name: p.card.name_cn, date: p.date }));
@@ -133,7 +133,7 @@ export function computeTimingLines(reading, deckCards, method, opts){
 	deckCards.forEach((c) => { byId[c.id] = c; });
 	// 实体牌局:余牌没报出 —— 要从余牌另取 / 再翻的三法不替用户编牌
 	if(reading && reading.manual && (m === 'major_number' || m === 'major_zodiac' || m === 'ace_hunt')){
-		return [`实体牌局:此法要从余牌里${m === 'ace_hunt' ? '再洗再翻至王牌' : '另取一张大牌'},这一张没有报出;可改用花色单位法或旬星全谱法(只看阵中牌)。`];
+		return [`实体牌局：此法要从余牌里${m === 'ace_hunt' ? '再洗再翻至王牌' : '另取一张大牌'}，这一张没有报出；可改用花色单位法或旬星全谱法(只看阵中牌)。`];
 	}
 	if(m === 'suit_unit'){
 		return draws.filter((d) => d.card).map((d) => `${d.position.label}:${d.card.name_cn} → ${timing(d.card)}`);
@@ -143,7 +143,7 @@ export function computeTimingLines(reading, deckCards, method, opts){
 		if(!major){ return ['余牌中无大牌可取(异常牌组)。']; }
 		if(m === 'major_number'){
 			const unit = o.unit === '天' || o.unit === '月' ? o.unit : '周';
-			if(major.number === 0){ return [`另取大牌=${major.name_cn}:此事难成于期内,不必以时相待。`]; }
+			if(major.number === 0){ return [`另取大牌=${major.name_cn}：此事难成于期内，不必以时相待。`]; }
 			// 单位「月」写「个月」:「约 N 月内」易读成月份
 			return [`另取大牌=${major.name_cn}(${major.number}) → 约 ${major.number} ${unit === '月' ? '个月' : unit}内`];
 		}

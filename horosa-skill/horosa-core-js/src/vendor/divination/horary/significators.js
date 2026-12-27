@@ -1,6 +1,7 @@
 // divination/horary/significators.js
 // 问题类别 → 征象星指派（按宫位/转宫 + 自然征象星）。
 // 问卜者恒为 1宫主 + 月亮；事项为 用事宫主 + 自然征象星。
+import { PLANETS } from '../data/planets.js';
 import { ascRulerKey } from '../engine/radicality.js';   // 1 宫主单一来源(原样再导出,导出名不变)
 
 export { ascRulerKey };
@@ -91,6 +92,8 @@ export function significatorPointRows(querentKey, quesitedKey){
 	});
 	return rows.map((r) => ({ key: r.key, label: r.roles.join('/') }));
 }
+// 「命主·金星」;只担「月亮」这一职时名目与星名是同一个词,写一次(不印「月亮·月亮」)
+export function pointName(label, star){ return label === star ? star : `${label}·${star}`; }
 
 // 人称档:问「谁」的事——'self'(默认=现状零回归)或他人(转宫起算宫)。
 // 值→该人的本盘起算宫;'parent' 随 parentHousesVariant 两派取父宫。
@@ -180,7 +183,7 @@ export function assignSignificators(facts, category, opts){
 			const afflictions = [pq.combustion === 'combust', !!pq.retro, pq.dignityScore <= -4].filter(Boolean).length;
 			if(afflictions >= 2){
 				out.naturalPromoted = true;
-				out.naturalPromotionReason = `用事宫主 ${lordQ} 三重受克面凑 ${afflictions} 项（燃烧/逆行/落陷）→ 自然征象星升 co-quesited`;
+				out.naturalPromotionReason = `用事宫主 ${(PLANETS[lordQ] || {}).cn || lordQ} 三重受克面凑 ${afflictions} 项（燃烧/逆行/落陷）→ 自然征象星升 co-quesited`;
 			}
 		}
 	}

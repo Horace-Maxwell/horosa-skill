@@ -13,7 +13,7 @@ import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/da
 export const LIURENG_PAGE_SCAN_KEYS = ['fenZhouYe', 'seHaiMethod', 'seHaiBoundary', 'shiRuKe'];
 // 起课法:扫描只按正时正将起课(选时 / 演数 / 报数离不开逐课输入,扫描无从枚举)
 export const LIURENG_ZERI_LOCKED = {
-	castMethod: { value: 'zheng', label: '正时正将', hint: '择日按正时正将扫描;点选结果行时内嵌盘随扫描口径' },
+	castMethod: { value: 'zheng', label: '正时正将', hint: '择日按正时正将扫描；点选结果行时内嵌盘随扫描口径' },
 };
 // 工作台三键 → 六壬页键名(贵人体系 / 月将换法 / 昼夜阳阴归属)
 export function liurengWorkbenchToPage(o){
@@ -38,6 +38,19 @@ export const TAIYI_ZERI_LOCKED = {
 	timeBasis: { value: 'direct', label: '钟表时', hint: '择日按钟表时扫描' },
 	gameTheory: { value: 0, label: '博弈关闭', hint: '择日扫描不用博弈盘' },
 };
+
+// 扫描口径 → 太乙页 options(古法公式;页面流派 / 年月计交界按冻结值;锁定三键按锁定值)。内嵌页回写与 AI 存择日事盘同取
+export function taiyiWorkbenchToPage(o){
+	const opts = o || {};
+	const out = { ...pickKeys(opts, TAIYI_PAGE_SCAN_KEYS), ...lockedValuesOf(TAIYI_ZERI_LOCKED) };
+	if(opts.tn !== undefined && opts.tn !== null && `${opts.tn}` !== ''){ out.tn = Number(opts.tn); }
+	if(opts.after23NewDay !== undefined && opts.after23NewDay !== null){ out.after23NewDay = opts.after23NewDay; }
+	return out;
+}
+// 扫描口径 → 六壬页(工作台三键按页面键名、页面四键按冻结值、起课法锁定正时正将)
+export function liurengScanToPage(o){
+	return { ...liurengWorkbenchToPage(o), ...pickKeys(o, LIURENG_PAGE_SCAN_KEYS), ...lockedValuesOf(LIURENG_ZERI_LOCKED) };
+}
 
 // ── 三式合一(三式择日) ──
 // 六壬家:同独立六壬择日;太乙家:流派表(三式页键名 taiyiSchool);奇门家:见 sanshiOptionSplit.QM_SEED_KEYS(由页面播种)
@@ -67,6 +80,17 @@ export const ZIWEI_PAGE_FACTORY = Object.freeze({
 // 过期指纹给它们补的是**当时**的出厂值(月马 / 生年支),否则按今天的出厂值补,口径明明不同也不亮「已过期」
 export const ZIWEI_PAGE_FACTORY_BEFORE_PAGE_KEYS = Object.freeze({ ...ZIWEI_PAGE_FACTORY, tianmaBasis: 'month', lifeMasterBy: 'year_branch' });
 
+// 扫描口径 → 点选起盘那张紫微盘的记录键(时间算法 / 性别 / 排盘口径;小限顺逆在记录里另有键名)
+export function ziweiWorkbenchToRecord(o){
+	const opts = o || {};
+	const { xiaoxianMode, ...page } = pickKeys(opts, ZIWEI_PAGE_SCAN_KEYS);
+	return {
+		timeAlg: Number(opts.timeAlg) === 0 ? 0 : 1,
+		...(opts.gender === 0 || opts.gender === 1 ? { gender: opts.gender } : {}),
+		...page, ...(xiaoxianMode !== undefined ? { ziweiXiaoxianYinyang: `${xiaoxianMode}` } : {}),
+	};
+}
+
 // ── 印度(印度择日) ──
 // 岁差制 / 交点 = 工作台参数(扫描后端只收这两项):点结果行按工作台值回写内嵌印度页(左栏亲手改过的覆盖掉);
 // 分宫制在择日里锁定整宫(扫描「自 Lagna 落宫」按整宫数)
@@ -75,7 +99,7 @@ export function indiaWorkbenchToPage(o){
 	return { indiaAyanamsa: opts.ayanamsa || 'lahiri', indiaNodeType: opts.nodeType === 'true' ? 'true' : 'mean' };
 }
 export const INDIA_ZERI_LOCKED = {
-	indiaHsys: { value: 0, label: '整宫制', hint: '择日按整宫扫描(自 Lagna 数宫);点选结果行时内嵌盘回到整宫' },
+	indiaHsys: { value: 0, label: '整宫制', hint: '择日按整宫扫描(自 Lagna 数宫)；点选结果行时内嵌盘回到整宫' },
 };
 
 // ── 七政(七政择日) ──
@@ -84,7 +108,7 @@ export const INDIA_ZERI_LOCKED = {
 // 载回时补成北罗南计 —— 按新出厂值(北计南罗)补,冻结命中表里涉及罗计的行与详情判读、内嵌盘会整体翻转
 export const QIZHENG_ZERI_LEGACY_SAVED = Object.freeze({ nodeMode: 'northRahuSouthKetu' });
 export const QIZHENG_ZERI_LOCKED = {
-	engineMode: { value: 'horosa', label: '星阙七政引擎', hint: '择日按星阙七政引擎扫描;「坚七政」盘式在择日里不可用' },
+	engineMode: { value: 'horosa', label: '星阙七政引擎', hint: '择日按星阙七政引擎扫描；「坚七政」盘式在择日里不可用' },
 };
 
 // 工作台参数 → 点选起盘那张七政盘的口径(宿度制 / 罗计南北 / 交点 / 月孛 / 命度法;与扫描判定同一份)。
@@ -162,7 +186,7 @@ export function pickKeys(src, keys){
 //     起法不是扫描口径;控件若一直灰着就改不回扫描口径;
 //   · 当前值 ≠ 锁定值、却没有存案标记 = 有入口绕过了锁定把值改掉(该修的是那个入口):照样锁定,开发态告警。
 // 此前没有第四参、按「值不等」推定来自存案:流派预设之类改掉锁定项,控件就跟着解锁,还挂「由存案复原」的假提示
-export const ZERI_LOCK_RESTORED_HINT = '这张盘由存案复原,此项不是择日扫描的口径(扫描只按「%s」);可以改,点结果行会回到扫描口径';
+export const ZERI_LOCK_RESTORED_HINT = '这张盘由存案复原，此项不是择日扫描的口径(扫描只按「%s」)；可以改，点结果行会回到扫描口径';
 export function zeriLockProps(locked, key, currentValue, restoredMarks){
 	const e = locked && locked[key];
 	if(!e){ return {}; }
@@ -171,7 +195,7 @@ export function zeriLockProps(locked, key, currentValue, restoredMarks){
 		return { disabled: false, title: ZERI_LOCK_RESTORED_HINT.replace('%s', e.label || `${e.value}`), restoredMismatch: true };
 	}
 	if(differs && typeof process !== 'undefined' && process.env && process.env.NODE_ENV === 'development' && typeof console !== 'undefined'){
-		console.warn(`[zeri] 锁定项 ${key} 的当前值不是锁定值,也不是由存案复原的:有入口绕过了锁定`);
+		console.warn(`[zeri] 锁定项 ${key} 的当前值不是锁定值，也不是由存案复原的：有入口绕过了锁定`);
 	}
 	return { disabled: true, title: e.hint };
 }

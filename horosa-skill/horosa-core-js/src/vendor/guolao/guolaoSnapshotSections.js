@@ -172,14 +172,14 @@ export function buildGuolaoLimitCalcSection(info){
 		}
 		const rl = info.runLaw;
 		if(rl && rl.type === 'dongwei'){
-			out.push(`◆ 行运法实算 · 洞微大限（起限 ${rl.startAge} 岁）`);
+			out.push(`◆ 行运法实算 · 洞微大限（${rl.startAge} 岁出命宫）`);
 			out.push(rl.curDiaodu ? `本年飞星吊度 ≈ ${rl.curDiaodu.deg}°（${rl.age} 岁）` : '本年飞星吊度：需年龄');
 		}else if(rl && rl.type === 'tong'){
 			out.push(`◆ 行运法实算 · 童限（基数${rl.baseName}）`);
 			out.push(`童限顺排：${(rl.palaces || []).join('→')}；出童限(约)：${rl.exitAge} 岁`);
 		}else if(rl && rl.type === 'month'){
-			out.push(`◆ 行运法实算 · 月限（小限宫起生月逆寻 · 生月${rl.bMonth}）`);
-			out.push(rl.palaceName ? `月限(${rl.age}岁)：${rl.palaceName}（${rl.palaceZi}）` : '月限：需年龄/生月');
+			out.push(`◆ 行运法实算 · 月限（${Number.isFinite(rl.age) ? `${rl.age} 岁这一年` : '需流年'}；到生月（${rl.bMonth} 月）换今年的小限宫，每月逆退一宫；节气月）`);
+			out.push(rl.rows.length ? rl.rows.map((r)=>`${r.month}月 ${r.palaceName}（${r.palaceZi}）${r.month === rl.nowMonth ? '·流年当月' : ''}`).join('；') : '月限：需流年年龄');
 		}else if(rl && rl.type === 'minor'){
 			out.push('◆ 行运法实算 · 小限（生年支加命宫逆数）');
 			out.push(rl.palaceName ? `小限(${rl.age}岁)：${rl.palaceName}（${rl.palaceZi}）` : '小限：需年龄');
@@ -217,9 +217,9 @@ export function buildGuolaoLimitSection(chart, fields, params, minorLimitType, t
 		if(mlt === 'dongwei'){
 			const sun = findChartObject(chart, AstroConst.SUN);
 			if(sun && Number.isFinite(Number(sun.lon))){
-				const dw = glDongwei(((Number(sun.lon) % 30) + 30) % 30);
+				const dw = glDongwei(((Number(sun.lon) % 30) + 30) % 30, lo.birthMonthSeq);
 				out.push('');
-				out.push(`洞微大限（命宫顺行·飞星吊度·起限${dw.startAge}岁）：`);
+				out.push(`洞微大限（${dw.startAge}岁出命宫，接着行相貌、福德、官禄……；附飞星吊度）：`);
 				out.push('| 限 | 宫 | 起讫岁 | 年数 | 吊度 |');
 				out.push('| --- | --- | --- | --- | --- |');
 				dw.rows.forEach((r)=>{
@@ -238,7 +238,7 @@ export function buildGuolaoLimitSection(chart, fields, params, minorLimitType, t
 			out.push('小限：生年支加命宫逆数（age1=命宫宫支，逐年逆行一宫，12年一轮）。');
 		}else if(mlt === 'month'){
 			out.push('');
-			out.push('月限：由当年小限宫起生月、按月逆寻（节气月口径）。');
+			out.push('月限：生月起在当年小限宫，往后每月逆退一宫；生月以前接去年的小限宫数（节气月）。');
 		}
 		return out.join('\n');
 	}catch(e){

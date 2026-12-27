@@ -26,6 +26,7 @@ import { baziAgeText, baziAgeValue } from './baziAgeText.js';
 import { leapPrefix } from '../utils/lunarText.js';
 import { Gua64 } from '../gua/GuaConst.js';   // v3.15.0 [卦释] 段取 64 卦全名
 // v3.16.1 之后上游把干支格式化与多运限段搬进独立模块 → 本仓同样整份 vendor（verbatim），不再抄在本文件里
+import { jieqiDeltaText } from '../utils/jieqiDelta.js';   // v3.18.0：节气后第 N 天按最近的节或中气数（交节当天是第 1 天）
 import { gzText, gzCells, buildBaziPeriodLines } from './baziSnapshotLines.js';
 
 // 上游 v3.16.0 BaZi.js 逐字：本域说明常量与判定（快照首段与左栏同一依据）
@@ -178,7 +179,7 @@ function buildBaziSnapshotText(params, result){
 		lines.push(`生肖：${shengXiao}（岁首=${zodiacByLunar ? '正月初一' : '立春'}）`);
 	}
 	lines.push(`钟表时间：${clockTm || '未知'}　真太阳时：${solarTm || '未知'}`);
-	const jiedelta = nongli.jiedelta || '';
+	const jiedelta = jieqiDeltaText(nongli);
 	const chef = nongli.chef || '';
 	const tiaohou = Array.isArray(bazi.tiaohou) ? bazi.tiaohou.join('，') : '';
 	const fixedLine = [jiedelta, chef].filter(Boolean).join('，');
@@ -361,7 +362,7 @@ function buildBaziSnapshotText(params, result){
 	};
 	const guaLines = [['胎元', four.tai], ['年柱', four.year], ['月柱', four.month], ['日柱', four.day], ['时柱', four.time]]
 		.filter(([, zhu])=>zhu && zhu.gua64)
-		.map(([label, zhu])=>`${label} ${zhu.ganzi || ''}:本卦 ${guaFull(zhu.gua64)} · 互卦 ${guaFull(zhu.huGua)} · 旁通 ${guaFull(zhu.tongGua)}`);
+		.map(([label, zhu])=>`${label} ${zhu.ganzi || ''}：本卦 ${guaFull(zhu.gua64)} · 互卦 ${guaFull(zhu.huGua)} · 旁通 ${guaFull(zhu.tongGua)}`);
 	if(guaLines.length){
 		lines.push('');
 		lines.push('[卦释]');

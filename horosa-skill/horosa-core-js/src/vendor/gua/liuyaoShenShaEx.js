@@ -31,39 +31,39 @@ export const SHENSHA_EX = [
 	{ name: '天喜(月序)', group: 'ji', variant: '《断易天机》月序', duan: '喜庆临门', calc: (c) => (c.monthNum ? seq('戌', 1)(c.monthNum) : []) },
 	{ name: '天医', group: 'ji', duan: '占病良医良药', calc: (c) => (c.monthZhi ? [zi(idx(c.monthZhi) - 1)] : []) }, // 月建退一辰(通行取法)
 	{ name: '学堂', group: 'ji', duan: '聪明文学', calc: (c) => { const g = ganGroup(c.dayGan); return g < 0 ? [] : [['亥', '寅', '申', '巳', '申'][g]]; } },
-	{ name: '唐苻国印', group: 'ji', duan: '官鬼临之旺相,主朝廷重臣;发动诏书至', calc: (c) => {
+	{ name: '唐苻国印', group: 'ji', duan: '官鬼临之旺相，主朝廷重臣；发动诏书至', calc: (c) => {
 		const y = c.yearZhi; if(!y){ return []; }
 		if('寅申'.indexOf(y) >= 0){ return ['巳', '亥']; } if('巳亥'.indexOf(y) >= 0){ return ['寅', '申']; }
 		if('子午'.indexOf(y) >= 0){ return ['卯', '酉']; } if('卯酉'.indexOf(y) >= 0){ return ['子', '午']; }
 		if('辰戌'.indexOf(y) >= 0){ return ['丑', '未']; } if('丑未'.indexOf(y) >= 0){ return ['辰', '戌']; }
 		return [];
 	} },
-	{ name: '生气', group: 'ji', duan: '生气临用,生发;财临生气为活物', calc: (c) => (c.monthNum ? seq('子', 1)(c.monthNum) : []) },
+	{ name: '生气', group: 'ji', duan: '生气临用，生发；财临生气为活物', calc: (c) => (c.monthNum ? seq('子', 1)(c.monthNum) : []) },
 	// —— 凶神 ——
-	{ name: '死气', group: 'xiong', duan: '死气临之,衰死之象', calc: (c) => (c.monthNum ? seq('午', 1)(c.monthNum) : []) },
+	{ name: '死气', group: 'xiong', duan: '死气临之，衰死之象', calc: (c) => (c.monthNum ? seq('午', 1)(c.monthNum) : []) },
 	{ name: '雷火杀', group: 'xiong', duan: '仕宦忌之', calc: (c) => (c.monthNum ? seq('寅', -1)(c.monthNum) : []) },
 	{ name: '天刑', group: 'xiong', duan: '词讼动主自刑', calc: (c) => (c.monthNum ? seq('辰', -1)(c.monthNum) : []) },
 	{ name: '大刑(虎刑)', group: 'xiong', duan: '词讼刑伤', calc: (c) => (c.monthNum ? seq('辰', 1)(c.monthNum) : []) },
-	{ name: '天狱杀', group: 'xiong', variant: '今注引卜筮全书', duan: '占讼忌,主禁系', calc: (c) => (c.monthNum ? [['亥', '申', '巳', '寅'][(c.monthNum - 1) % 4]] : []) },
-	{ name: '关锁杀(世位)', group: 'xiong', variant: '正文:世前二为锁、世后三为关', duan: '占讼主关锁禁系', calc: (c) => (c.shiZhi ? [zi(idx(c.shiZhi) - 2), zi(idx(c.shiZhi) + 3)] : []) },
-	{ name: '关锁杀(四季)', group: 'xiong', variant: '今注:春丑关巳锁/夏辰申/秋未亥/冬戌寅', duan: '占讼主关锁禁系', calc: (c) => bySeason({ 春: ['丑', '巳'], 夏: ['辰', '申'], 秋: ['未', '亥'], 冬: ['戌', '寅'] })(SEASON[c.monthZhi]) },
+	{ name: '天狱杀', group: 'xiong', variant: '今注引卜筮全书', duan: '占讼忌，主禁系', calc: (c) => (c.monthNum ? [['亥', '申', '巳', '寅'][(c.monthNum - 1) % 4]] : []) },
+	{ name: '关锁杀(世位)', group: 'xiong', variant: '正文：世前二为锁、世后三为关', duan: '占讼主关锁禁系', calc: (c) => (c.shiZhi ? [zi(idx(c.shiZhi) - 2), zi(idx(c.shiZhi) + 3)] : []) },
+	{ name: '关锁杀(四季)', group: 'xiong', variant: '今注：春丑关巳锁/夏辰申/秋未亥/冬戌寅', duan: '占讼主关锁禁系', calc: (c) => bySeason({ 春: ['丑', '巳'], 夏: ['辰', '申'], 秋: ['未', '亥'], 冬: ['戌', '寅'] })(SEASON[c.monthZhi]) },
 	{ name: '折伤杀', group: 'xiong', duan: '行人归途防跌扑', calc: (c) => (c.monthNum ? cyc4(['酉', '午', '卯', '子'])(c.monthNum) : []) },
 	{ name: '丧门杀(月系)', group: 'xiong', duan: '占病忌', calc: (c) => (c.monthNum ? cyc4(['戌', '未', '辰', '丑'])(c.monthNum) : []) },
-	{ name: '丧门(太岁)', group: 'xiong', duan: '太岁前二辰,主孝服', calc: (c) => (c.yearZhi ? [zi(idx(c.yearZhi) + 2)] : []) },
-	{ name: '吊客(太岁)', group: 'xiong', duan: '太岁后二辰,主孝服', calc: (c) => (c.yearZhi ? [zi(idx(c.yearZhi) - 2)] : []) },
-	{ name: '五墓杀', group: 'xiong', duan: '占病忌,坟墓事', calc: (c) => bySeason({ 春: '未', 夏: '戌', 秋: '丑', 冬: '辰' })(SEASON[c.monthZhi]) },
-	{ name: '暗金杀', group: 'xiong', duan: '占产忌动,主产厄', calc: (c) => (c.monthNum ? [['巳', '酉', '丑'][(c.monthNum - 1) % 3]] : []) },
+	{ name: '丧门(太岁)', group: 'xiong', duan: '太岁前二辰，主孝服', calc: (c) => (c.yearZhi ? [zi(idx(c.yearZhi) + 2)] : []) },
+	{ name: '吊客(太岁)', group: 'xiong', duan: '太岁后二辰，主孝服', calc: (c) => (c.yearZhi ? [zi(idx(c.yearZhi) - 2)] : []) },
+	{ name: '五墓杀', group: 'xiong', duan: '占病忌，坟墓事', calc: (c) => bySeason({ 春: '未', 夏: '戌', 秋: '丑', 冬: '辰' })(SEASON[c.monthZhi]) },
+	{ name: '暗金杀', group: 'xiong', duan: '占产忌动，主产厄', calc: (c) => (c.monthNum ? [['巳', '酉', '丑'][(c.monthNum - 1) % 3]] : []) },
 	{ name: '天寡杀', group: 'xiong', duan: '占婚忌', calc: (c) => bySeason({ 春: '酉', 夏: '午', 秋: '卯', 冬: '子' })(SEASON[c.monthZhi]) },
-	{ name: '鳏寡杀', group: 'xiong', duan: '占婚忌,主鳏寡', calc: (c) => bySeason({ 春: '丑', 夏: '辰', 秋: '未', 冬: '戌' })(SEASON[c.monthZhi]) },
-	{ name: '孤辰', group: 'xiong', variant: '按年支三会方', duan: '占婚忌,主孤独不谐(男忌孤辰)', calc: (c) => (c.yearZhi && GUCHEN_GUASU[c.yearZhi] ? [GUCHEN_GUASU[c.yearZhi][0]] : []) },
-	{ name: '寡宿', group: 'xiong', variant: '按年支三会方', duan: '占婚忌,主孤寡独处(女忌寡宿)', calc: (c) => (c.yearZhi && GUCHEN_GUASU[c.yearZhi] ? [GUCHEN_GUASU[c.yearZhi][1]] : []) },
+	{ name: '鳏寡杀', group: 'xiong', duan: '占婚忌，主鳏寡', calc: (c) => bySeason({ 春: '丑', 夏: '辰', 秋: '未', 冬: '戌' })(SEASON[c.monthZhi]) },
+	{ name: '孤辰', group: 'xiong', variant: '按年支三会方', duan: '占婚忌，主孤独不谐(男忌孤辰)', calc: (c) => (c.yearZhi && GUCHEN_GUASU[c.yearZhi] ? [GUCHEN_GUASU[c.yearZhi][0]] : []) },
+	{ name: '寡宿', group: 'xiong', variant: '按年支三会方', duan: '占婚忌，主孤寡独处(女忌寡宿)', calc: (c) => (c.yearZhi && GUCHEN_GUASU[c.yearZhi] ? [GUCHEN_GUASU[c.yearZhi][1]] : []) },
 	{ name: '天贼', group: 'xiong', duan: '主盗贼、失脱', calc: (c) => (c.monthNum ? [zi(4 + 5 * (c.monthNum - 1))] : []) },
 	{ name: '天烛杀', group: 'xiong', duan: '主火烛', calc: (c) => (c.monthNum ? seq('巳', 1)(c.monthNum) : []) },
 	{ name: '勾陈杀', group: 'xiong', duan: '家宅旺则官灾', calc: (c) => (c.monthNum ? seq('辰', -1)(c.monthNum) : []) },
-	{ name: '天罡杀', group: 'xiong', duan: '渔猎动主多获;他占忌', calc: (c) => (c.monthNum ? cyc4(['寅', '卯', '辰', '巳'])(c.monthNum) : []) },
-	{ name: '刀砧杀', group: 'xiong', duan: '六畜忌;金为刀、木为砧', calc: (c) => bySeason({ 春: ['亥', '子'], 夏: ['寅', '卯'], 秋: ['巳', '午'], 冬: ['申', '酉'] })(SEASON[c.monthZhi]) },
+	{ name: '天罡杀', group: 'xiong', duan: '渔猎动主多获；他占忌', calc: (c) => (c.monthNum ? cyc4(['寅', '卯', '辰', '巳'])(c.monthNum) : []) },
+	{ name: '刀砧杀', group: 'xiong', duan: '六畜忌；金为刀、木为砧', calc: (c) => bySeason({ 春: ['亥', '子'], 夏: ['寅', '卯'], 秋: ['巳', '午'], 冬: ['申', '酉'] })(SEASON[c.monthZhi]) },
 	{ name: '日下大杀', group: 'xiong', duan: '临财妻灾、临兄分张、临父子哭泣', calc: (c) => { const g = ganGroup(c.dayGan); return g < 0 ? [] : [['亥', '未', '戌', '寅', '巳'][g]]; } },
-	{ name: '亡神杀(月系)', group: 'xiong', variant: '国朝章:正月从亥顺行', duan: '主失亡', calc: (c) => (c.monthNum ? seq('亥', 1)(c.monthNum) : []) },
+	{ name: '亡神杀(月系)', group: 'xiong', variant: '国朝章：正月从亥顺行', duan: '主失亡', calc: (c) => (c.monthNum ? seq('亥', 1)(c.monthNum) : []) },
 ];
 
 // 抽取数据注入口:tianjiShenSha.js 的 YUELING_TABLE 形如

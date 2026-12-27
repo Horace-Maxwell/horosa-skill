@@ -165,7 +165,7 @@ export function dagua({ xiangLower = '乾', xiangUpper = '乾', yun = 9, yunSche
 		zhenFuFu, heShi, heShiWu, tongYuan, xiangDeLing, zuoDeLing, flags, deep,
 		sanban: SANBAN_GROUPS,
 		degPerGua: DEG_PER_GUA, degPerYao: DEG_PER_YAO,
-		note: '🔴逐卦卦运须按实体三元易盘(门派秘授);本盘卦运='
-			+ (yunScheme === 'input' ? '用户输入' : '结构推定(框架)') + '。零正收山出煞按元运可靠;识卦(6.7)确定。',
+		note: '🔴逐卦卦运须按实体三元易盘(门派秘授)；本盘卦运='
+			+ (yunScheme === 'input' ? '用户输入' : '结构推定(框架)') + '。零正收山出煞按元运可靠；识卦(6.7)确定。',
 	};
 }

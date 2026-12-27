@@ -369,7 +369,6 @@ export function getXun(gan, zi){
 export function getXunEmpty(gan, zi){
 	let ganIdx = GanList.indexOf(gan);
 	let ziIdx = ZiList.indexOf(zi);
-	let firstZiIdx = (ziIdx - ganIdx + 12) % 12;
 	let lastZiIdx = (ziIdx + 9 - ganIdx) % 12;
 	let idx0 = (lastZiIdx + 1) % 12;
 	let idx1 = (lastZiIdx + 2) % 12;

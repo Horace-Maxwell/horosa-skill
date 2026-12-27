@@ -2,7 +2,7 @@
 // 以地区盘(建置/政权宣告时刻)为基准,age = 目标年 − 建置年。返照/次限走后端(见 MundaneMain)。
 
 const SIGN_ORDER = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const SIGN_CN = { aries: '白羊', taurus: '金牛', gemini: '双子', cancer: '巨蟹', leo: '狮子', virgo: '室女', libra: '天秤', scorpio: '天蝎', sagittarius: '射手', capricorn: '摩羯', aquarius: '宝瓶', pisces: '双鱼' };
+const SIGN_CN = { aries: '白羊', taurus: '金牛', gemini: '双子', cancer: '巨蟹', leo: '狮子', virgo: '处女', libra: '天秤', scorpio: '天蝎', sagittarius: '射手', capricorn: '摩羯', aquarius: '水瓶', pisces: '双鱼' };
 // 古典七曜庙主(与盘面 SIGNS[key].domicile 一致)。
 const SIGN_LORD = { aries: 'mars', taurus: 'venus', gemini: 'mercury', cancer: 'moon', leo: 'sun', virgo: 'mercury', libra: 'venus', scorpio: 'mars', sagittarius: 'jupiter', capricorn: 'saturn', aquarius: 'saturn', pisces: 'jupiter' };
 const PLANET_CN = { sun: '太阳', moon: '月亮', mercury: '水星', venus: '金星', mars: '火星', jupiter: '木星', saturn: '土星', northnode: '北交', southnode: '南交' };
@@ -70,6 +70,7 @@ export function mundaneFirdaria(sect, age) {
 	return {
 		sect: isNight ? 'night' : 'day', sectCn: isNight ? '夜生' : '昼生',
 		ageInCycle: Math.round(a * 100) / 100,
+		cycleStart: Math.round((age - a) * 100) / 100,   // 当前这一轮从盘龄几岁起(大期的 start / end 是轮内的岁数)
 		major: { planet: majorKey, planetCn: PLANET_CN[majorKey], years: majorYears, start: majorStart, end: majorStart + majorYears, isNode },
 		sub,
 		sequence: seq.map((x) => ({ planet: x[0], planetCn: PLANET_CN[x[0]], years: x[1] })),

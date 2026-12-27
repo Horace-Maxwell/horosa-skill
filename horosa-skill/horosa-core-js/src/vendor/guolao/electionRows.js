@@ -63,9 +63,9 @@ export function buildGuolaoElectionSnapshotText({ rows, election, declination, a
 	const plate = PLATE_CN[ele.plate] ? ele.plate : 'di';
 	const north = ele.ziZheng === 'magnetic' ? `磁北(磁偏 ${(Number(declination) || 0).toFixed(2)}°)` : '正北';
 	const out = ['[天星择日双轮]'];
-	if(at){ out.push(`择时时刻:${at}`); }
-	out.push(`动盘:${ele.dynMode === 'quick' ? `黄道动盘(分宫 ${ele.hsys || 'P'})` : '地平动盘'} · 子正:${north} · 二十四山:${PLATE_CN[plate]} · ${LIFE_CN[lifeMode] || LIFE_CN.sunrise}`);
-	out.push(`座山:${zs.toFixed(1)}° ${shanNameAt(zs, plate)}山`);
+	if(at){ out.push(`择时时刻：${at}`); }
+	out.push(`动盘：${ele.dynMode === 'quick' ? `黄道动盘(分宫 ${ele.hsys || 'P'})` : '地平动盘'} · 子正：${north} · 二十四山：${PLATE_CN[plate]} · ${LIFE_CN[lifeMode] || LIFE_CN.sunrise}`);
+	out.push(`座山：${zs.toFixed(1)}° ${shanNameAt(zs, plate)}山`);
 	out.push('| 星 | 黄道静盘 | 动盘 | 态 |');
 	out.push('| --- | --- | --- | --- |');
 	list.forEach((r)=>{

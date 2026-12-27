@@ -52,7 +52,7 @@ const TXF_LIUSHEN = [
 	{ god: '朱雀', label: '飞入土爻发', cond: (x)=>x.wuxing === '土', out: '云中光射人' },
 	{ god: '勾陈', label: '临土动', cond: (x)=>x.wuxing === '土', out: '阴雾接天涯' },
 	{ god: '勾陈', label: '遇卯辰动', cond: (x)=>x.zhi === '卯' || x.zhi === '辰', out: '光中云渐开' },
-	{ god: '螣蛇', label: '申酉动', cond: (x)=>x.zhi === '申' || x.zhi === '酉', out: '掣电走金蛇;纵无雨亦阴云遮日' },
+	{ god: '螣蛇', label: '申酉动', cond: (x)=>x.zhi === '申' || x.zhi === '酉', out: '掣电走金蛇；纵无雨亦阴云遮日' },
 	{ god: '白虎', label: '临木动', cond: (x)=>x.wuxing === '木', out: '须防折木风' },
 	{ god: '玄武', label: '临水动', cond: (x)=>x.wuxing === '水', out: '连朝雨不休' },
 ];
@@ -85,7 +85,7 @@ const YG_GUA_PAIR = [
 	{ any: ['坤', '兑'], label: '坤兑相资', out: '烟雾迷漫' },
 ];
 // 「青龙属水定为雨,若是天阴属金土;入木之时雨便晴,寅动风生须白虎」
-const YG_QINGLONG = { 水: '定为雨', 金: '天阴', 土: '天阴', 木: '雨便晴' };
+const YG_QINGLONG = { 水: '定为雨', 金: '阴天', 土: '阴天', 木: '雨便晴' };
 
 // ── 洞林秘诀 ────────────────────────────────────────────────────────────
 // 「远论晴时离作日,坎卦为雨旺须疾;乾象青天兑象云,坤艮平晴止雨毕。巽象为风震象雷」
@@ -94,8 +94,8 @@ const DL_GUA = { 离: '晴(为日)', 坎: '雨(旺则急)', 乾: '青天', 兑: 
 // ── 孙膑歌诀 ────────────────────────────────────────────────────────────
 // 逐句都有原注,故可精确判。注号与原书括注对应。
 const SB_RULES = [
-	{ key: 'xuanwu_renkui', text: '玄武若居壬癸水,淋淋苦雨无休息', out: '淫雨霏霏不止' },
-	{ key: 'kan_xun_move', text: '坎为雨师巽为龙,若逢发动雨蒙蒙', out: '阴雨迷蒙' },
+	{ key: 'xuanwu_renkui', text: '玄武若居壬癸水，淋淋苦雨无休息', out: '淫雨霏霏不止' },
+	{ key: 'kan_xun_move', text: '坎为雨师巽为龙，若逢发动雨蒙蒙', out: '阴雨迷蒙' },
 	{ key: 'mushi_tushen', text: '木世土身主晴霁', out: '一定晴朗' },
 	{ key: 'bing_ren', text: '丙壬相治掣金蛇(壬持世丙为应)', out: '一定见闪电' },
 	{ key: 'geng_yi', text: '世庚应乙轰雷车', out: '雷声隆隆' },
@@ -107,7 +107,7 @@ const SB_RULES = [
 	{ key: 'gui_xuanwu', text: '鬼临玄武雨已遍', out: '大部分地区有雨' },
 	{ key: 'yang_to_yin', text: '阳化为阴雨又来', out: '雨又会来' },
 	{ key: 'yin_to_yang', text: '阴入阳宫斗转魁', out: '星光灿烂' },
-	{ key: 'haizi_xuanwu', text: '亥子爻中有玄武,四海尽沾天雨露', out: '雨露润泽' },
+	{ key: 'haizi_xuanwu', text: '亥子爻中有玄武，四海尽沾天雨露', out: '雨露润泽' },
 	{ key: 'li_gua', text: '离卦本是晴之原', out: '晴天的根源' },
 	{ key: 'kun_gua', text: '坤是微阴薄润天', out: '天气微阴' },
 	{ key: 'li_zhen', text: '离震往来雷电光', out: '雷电交加' },
@@ -170,7 +170,7 @@ export function analyzeTianshiAncient(res){
 	}
 	// 独发(只一爻动)取变卦外卦定体
 	if(moves.length === 1 && bOuter && HDY_DUFA_BIAN[bOuter]){
-		pushHit(hdy, `独发变${bOuter} → ${HDY_DUFA_BIAN[bOuter]}`, `仅 ${moves[0]} 爻独发,变卦外卦 ${bOuter}`, HDY_DUFA_BIAN[bOuter]);
+		pushHit(hdy, `独发变${bOuter} → ${HDY_DUFA_BIAN[bOuter]}`, `仅 ${moves[0]} 爻独发，变卦外卦 ${bOuter}`, HDY_DUFA_BIAN[bOuter]);
 	}
 
 	// ── 天玄赋 ──
@@ -194,9 +194,9 @@ export function analyzeTianshiAncient(res){
 		const idx = y.pos - 1;
 		const weak = !!(y.xunKong || y.yuePo);
 		pushHit(txf, `占雨·${y.pos}爻${weak ? '无气' : '旺'} → ${weak ? (TXF_POS_RAIN_WEAK[idx] || '—') : TXF_POS_RAIN[idx]}`,
-			`${y.pos}爻动${weak ? '(空/破,作无气)' : ''}`, weak ? TXF_POS_RAIN_WEAK[idx] : TXF_POS_RAIN[idx]);
+			`${y.pos}爻动${weak ? '(空/破，作无气)' : ''}`, weak ? TXF_POS_RAIN_WEAK[idx] : TXF_POS_RAIN[idx]);
 		pushHit(txf, `占晴·${y.pos}爻${weak ? '无气' : '旺'} → ${weak ? (TXF_POS_SUN_WEAK[idx] || '—') : TXF_POS_SUN[idx]}`,
-			`${y.pos}爻动${weak ? '(空/破,作无气)' : ''}`, weak ? TXF_POS_SUN_WEAK[idx] : TXF_POS_SUN[idx]);
+			`${y.pos}爻动${weak ? '(空/破，作无气)' : ''}`, weak ? TXF_POS_SUN_WEAK[idx] : TXF_POS_SUN[idx]);
 	});
 	// 世应=地天(苍屏云:世为地,应为天。应克世无雨,世克应大雨)
 	if(shiYao && yingYao){
@@ -216,7 +216,7 @@ export function analyzeTianshiAncient(res){
 		if(ok){ pushHit(txf, `${p.from}爻${p.rel}${p.to}爻 → ${p.out}`, `${a.pos}爻 ${a.zhi}${a.wuxing} ${p.rel} ${b.pos}爻 ${b.zhi}${b.wuxing}`, p.out); }
 	});
 	if(pureYang){ pushHit(txf, '卦值纯阳 → 雨未可望', '六爻皆阳', '雨未可望'); }
-	if(pureYin){ pushHit(txf, '纯阴卦静则有雨,动则生阳、雨未可望', `六爻皆阴,${moves.length ? '有动爻' : '静'}`, moves.length ? '雨未可望' : '有雨'); }
+	if(pureYin){ pushHit(txf, '纯阴卦静则有雨，动则生阳、雨未可望', `六爻皆阴，${moves.length ? '有动爻' : '静'}`, moves.length ? '雨未可望' : '有雨'); }
 
 	// ── 卜筮元龟 ──
 	const yg = [];
@@ -227,7 +227,7 @@ export function analyzeTianshiAncient(res){
 	}
 	YG_GUA_PAIR.forEach((r)=>{
 		if(r.inner && r.outer){ if(inner === r.inner && outer === r.outer){ pushHit(yg, `${r.inner}(内)配${r.outer}(外) → ${r.out}`, `内 ${inner} 外 ${outer}`, r.out); } return; }
-		if(r.bian){ if(inner === r.from || outer === r.from){ if(bInner === r.to || bOuter === r.to){ pushHit(yg, `${r.from}变${r.to} → ${r.out}`, `本卦含 ${r.from},变卦含 ${r.to}`, r.out); } } return; }
+		if(r.bian){ if(inner === r.from || outer === r.from){ if(bInner === r.to || bOuter === r.to){ pushHit(yg, `${r.from}变${r.to} → ${r.out}`, `本卦含 ${r.from}，变卦含 ${r.to}`, r.out); } } return; }
 		if(r.any){ if(r.any.every((t)=>t === inner || t === outer || t === bInner || t === bOuter)){ pushHit(yg, `${r.label || (r.any.join('') + '往来')} → ${r.out}`, `本/变卦含 ${r.any.join('、')}`, r.out); } }
 	});
 	movingYaos.forEach((y)=>{
@@ -240,9 +240,9 @@ export function analyzeTianshiAncient(res){
 			if(g === '壬' || g === '癸'){ pushHit(yg, '玄武临壬癸动 → 连绵阴雨、雨涝', `${y.pos}爻 玄武·纳干 ${g}`, '涝'); }
 			if(y.zhi === '亥' || y.zhi === '子'){ pushHit(yg, '玄武临亥子动 → 连绵阴雨甚至水灾', `${y.pos}爻 玄武·${y.zhi}`, '霖'); }
 		}
-		if(god === '勾陈' && ['辰', '戌', '丑', '未'].indexOf(y.zhi) >= 0){ pushHit(yg, '辰戌丑未勾陈发,土能克水 → 晴', `${y.pos}爻 勾陈·${y.zhi}土 动`, '晴'); }
+		if(god === '勾陈' && ['辰', '戌', '丑', '未'].indexOf(y.zhi) >= 0){ pushHit(yg, '辰戌丑未勾陈发，土能克水 → 晴', `${y.pos}爻 勾陈·${y.zhi}土 动`, '晴'); }
 	});
-	if(pureYang){ pushHit(yg, '纯阳旺相 → 无雨,还忧亢旱', '六爻皆阳', '亢旱'); }
+	if(pureYang){ pushHit(yg, '纯阳旺相 → 无雨，还忧亢旱', '六爻皆阳', '亢旱'); }
 
 	// ── 洞林秘诀 ──
 	const dl = [];
@@ -250,8 +250,8 @@ export function analyzeTianshiAncient(res){
 		if(y.wuxing === '水'){ pushHit(dl, '水爻表示雨', `${y.pos}爻 ${y.zhi}水 动`, '雨'); }
 		if(y.wuxing === '火'){ pushHit(dl, '火爻表示晴', `${y.pos}爻 ${y.zhi}火 动`, '晴'); }
 		const god = godAt(y.pos);
-		if(god === '朱雀' && y.wuxing === '火'){ pushHit(dl, '朱雀属火,旺相有气与火爻同推', `${y.pos}爻 朱雀·火 动`, '晴'); }
-		if(god === '玄武' && y.wuxing === '水'){ pushHit(dl, '玄武属水,临水爻动主雨', `${y.pos}爻 玄武·水 动`, '雨'); }
+		if(god === '朱雀' && y.wuxing === '火'){ pushHit(dl, '朱雀属火，旺相有气与火爻同推', `${y.pos}爻 朱雀·火 动`, '晴'); }
+		if(god === '玄武' && y.wuxing === '水'){ pushHit(dl, '玄武属水，临水爻动主雨', `${y.pos}爻 玄武·水 动`, '雨'); }
 	});
 	trigramPairs(inner, outer).forEach(([t, where])=>{ if(DL_GUA[t]){ pushHit(dl, `${t} → ${DL_GUA[t]}`, `${where} ${t}`, DL_GUA[t]); } });
 	if((inner === '坎' || outer === '坎') && moves.length){ pushHit(dl, '坎卦动时中雹子', `含坎卦且有动爻`, '冰雹'); }
@@ -316,10 +316,10 @@ export function analyzeTianshiAncient(res){
 
 	return {
 		houses,
-		disclaimer: '古法各家自成体系、彼此多有冲突,古籍亦自称「其为法而套用,则多有冲突之处,使人不知所从」。此处按家分列各自命中的条目与依据,不合成单一结论,取舍由用神者定。',
+		disclaimer: '古法各家自成体系、彼此多有冲突，古籍亦自称「其为法而套用，则多有冲突之处，使人不知所从」。此处按家分列各自命中的条目与依据，不合成单一结论，取舍由用神者定。',
 		notImplemented: [{
 			source: '鬼谷辨爻法(爻位表)',
-			why: '原书今注明载此表排列有错位、与他本多有不合、内容亦有错误,仅供参考;据其重建逐爻主应会失真,故不实现。',
+			why: '原书今注明载此表排列有错位、与他本多有不合、内容亦有错误，仅供参考；据其重建逐爻主应会失真，故不实现。',
 		}],
 	};
 }

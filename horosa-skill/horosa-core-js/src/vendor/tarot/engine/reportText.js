@@ -41,7 +41,7 @@ function nonDefaultCalibre(eff, deck, caps){
 // opts.clarifier=true → [定局] 段附澄清牌(页面点「抽一张澄清牌」后才显示,快照同步;默认不写)。
 export function buildReadingText(reading, question, opts){
 	if(!reading || !Array.isArray(reading.draws) || !reading.draws.length){
-		return '【塔罗】尚未抽牌,请先在塔罗页抽牌后再导出。';
+		return '【塔罗】尚未抽牌，请先在塔罗页抽牌后再导出。';
 	}
 	const deck = getDeck(reading.deckId);
 	const eff = reading.settings || {};
@@ -50,7 +50,7 @@ export function buildReadingText(reading, question, opts){
 	// 各段为条件产出(无内容即不出该段头,⊆ 语义天然豁免)。段头仅进 AI 快照文本,不影响右栏牌面渲染。
 	const lines = [];
 	lines.push('[牌阵综览]');
-	lines.push(`【${reading.deckTitle || (deck && deck.title) || '塔罗'}】${reading.spreadTitle || ''}(${reading.manual ? '实体牌:按报出的牌面成阵' : `种子:${seedDisplayText(reading.seed)}`})`);
+	lines.push(`【${reading.deckTitle || (deck && deck.title) || '塔罗'}】${reading.spreadTitle || ''}(${reading.manual ? '实体牌：按报出的牌面成阵' : `种子:${seedDisplayText(reading.seed)}`})`);
 	// 设置行与 [定局] 按 deck.caps 门控(与页面同源):无变体能力的牌组(雷诺曼/基帕/西比拉/扑克)不写「变体 A」,
 	// 雷诺曼读法不出「定局」页,快照亦不写 Yes/No(此前 AI 拿到页面不承认的定局结论)。
 	const caps = (deck && deck.caps) || {};
@@ -60,28 +60,29 @@ export function buildReadingText(reading, question, opts){
 	if(eff.variant && caps.variant !== false && eff.showCorrespondences){ meta.push(`变体 ${eff.variant}`); }
 	nonDefaultCalibre(eff, deck, caps).forEach((x)=>meta.push(x));   // 非缺省读法口径
 	lines.push(`设置:${meta.join(' · ')}`);
-	if(q){ lines.push(`所问:${q}`); }
+	if(q){ lines.push(`所问：${q}`); }
+	((opts && opts.timeLines) || []).forEach((l) => lines.push(l));   // 起牌时刻(与各卜类快照同一写法)
 	if(reading.significator && reading.significator.card){
 		lines.push(`指示牌:${displayName(reading.significator.card, deck)}`);
 	}
 	// TP1 单张逆位占卜:计数诊断入综览(与右栏总览同源)。
 	if(reading.firstReversal){
-		if(reading.firstReversal.error){ lines.push(`单张逆位占卜:${reading.firstReversal.error}`); }
+		if(reading.firstReversal.error){ lines.push(`单张逆位占卜：${reading.firstReversal.error}`); }
 		else{
-			lines.push(`单张逆位占卜:翻至第${reading.firstReversal.count}张现逆位(${reading.firstReversal.level})——${reading.firstReversal.note}`);
+			lines.push(`单张逆位占卜：翻至第${reading.firstReversal.count}张现逆位(${reading.firstReversal.level})——${reading.firstReversal.note}`);
 			// 自问句(右栏「可就此牌自问」渲染有快照无)。
 			if(Array.isArray(reading.firstReversal.questions) && reading.firstReversal.questions.length){
-				lines.push(`　可就此牌自问:${reading.firstReversal.questions.join('；')}`);
+				lines.push(`　可就此牌自问：${reading.firstReversal.questions.join('；')}`);
 			}
 		}
 	}
 	// TP2 牌底牌(基调,开关开启时)。
 	if(reading.bottomCard && reading.bottomCard.card){
-		lines.push(`牌底牌(基调):${displayName(reading.bottomCard.card, deck)}(${orientationLabel(reading.bottomCard.isReversed)})——牌堆最深处亦最显明,为整局定调`);
+		lines.push(`牌底牌(基调)：${displayName(reading.bottomCard.card, deck)}(${orientationLabel(reading.bottomCard.isReversed)})——牌堆最深处亦最显明，为整局定调`);
 	}
 	// TP4 切牌(问卜者心态,开关开启时)。
 	if(reading.cutCard && reading.cutCard.card){
-		lines.push(`切牌(心态):${displayName(reading.cutCard.card, deck)}(${orientationLabel(reading.cutCard.isReversed)})——问卜者对此问的底层心态`);
+		lines.push(`切牌(心态)：${displayName(reading.cutCard.card, deck)}(${orientationLabel(reading.cutCard.isReversed)})——问卜者对此问的底层心态`);
 	}
 	lines.push('[逐牌详解]');
 	// 补「位义」列(牌阵位含义 position.meaning+宫位元素相合注 slotElement——解读骨架,
@@ -101,7 +102,7 @@ export function buildReadingText(reading, question, opts){
 	// TP4 大牌加盖(表后逐条,与右栏牌义页同源)。
 	reading.draws.forEach((d) => {
 		if(!d.overlay || !d.overlay.card){ return; }
-		lines.push(`加盖:位置${d.position.i} ${d.card.name_cn} → 盖 ${displayName(d.overlay.card, deck)}(${orientationLabel(d.overlay.isReversed)}):${meaningOf(d.overlay.card, d.overlay.isReversed, eff.meaningSystem, eff.reversalMode)}`);
+		lines.push(`加盖：位置${d.position.i} ${d.card.name_cn} → 盖 ${displayName(d.overlay.card, deck)}(${orientationLabel(d.overlay.isReversed)})：${meaningOf(d.overlay.card, d.overlay.isReversed, eff.meaningSystem, eff.reversalMode)}`);
 	});
 	if(reading.summary){ lines.push('[综合断语]'); lines.push(synthesizeText(reading.summary)); }
 	// 定局摘要(Yes/No + 精华牌;TP2 精华牌按 quintMode 口径,fool22 时另出三张分组加法)
@@ -120,16 +121,16 @@ export function buildReadingText(reading, question, opts){
 			const pairName = (pp)=>`${displayName(pp.a, deck)}×${displayName(pp.b, deck)}`;
 			if(pr.adjacent.length){ lines.push(`相邻串:${pr.adjacent.map(pairName).join('　')}`); }
 			if(pr.mirror.length){ lines.push(`镜像对:${pr.mirror.map(pairName).join('　')}`); }
-			if(pr.bridge){ lines.push(`桥接(首尾):${pairName(pr.bridge)}`); }
+			if(pr.bridge){ lines.push(`桥接(首尾)：${pairName(pr.bridge)}`); }
 			if(opts && opts.clarifier){
-				const cl = clarifier(reading.draws, cards);
+				const cl = clarifier(reading.draws, cards, reading.restIds);
 				if(cl){ lines.push(`澄清牌:${displayName(cl, deck)} — ${meaningOf(cl, false, eff.meaningSystem, eff.reversalMode)}`); }
 			}
 		}catch(_e){ /* 牌间关系失败不阻断快照 */ }
 		if(eff.quintMode === 'fool22'){
 			const groups = theosophicalGroups(reading.draws, cards);
 			if(groups && groups.total){
-				lines.push(`数值加法:底层 ${displayName(groups.total, deck)} · 外显 ${groups.outer ? displayName(groups.outer, deck) : '—'} · 左/承受 ${groups.left ? displayName(groups.left, deck) : '—'} · 右/主动 ${groups.right ? displayName(groups.right, deck) : '—'}`);
+				lines.push(`数值加法：底层 ${displayName(groups.total, deck)} · 外显 ${groups.outer ? displayName(groups.outer, deck) : '—'} · 左/承受 ${groups.left ? displayName(groups.left, deck) : '—'} · 右/主动 ${groups.right ? displayName(groups.right, deck) : '—'}`);
 			}
 		}
 		// 计数链与右栏定局 tab 同源(此前显示有而 AI 不见)。
@@ -146,9 +147,9 @@ export function buildReadingText(reading, question, opts){
 		// TP7 宫廷指认(阵含宫廷牌时;伴牌触发星座检测与右栏同源)。
 		const courts = courtSignDetect(reading.draws);
 		courts.forEach((c) => {
-			const det = c.hits.length ? `伴牌检测:更似${c.hits.map((h) => `${h.signCn}座`).join('/')}之人` : (c.baseSignCn ? `单座制约${c.baseSignCn}座` : '');
+			const det = c.hits.length ? `伴牌检测：更似${c.hits.map((h) => `${h.signCn}座`).join('/')}之人` : (c.baseSignCn ? `单座制约${c.baseSignCn}座` : '');
 			// 年龄/外貌取自 courtSignDetect 备好的结果(单源),不在此另行查表
-			lines.push(`宫廷指认:${c.name}=${c.age};${c.appearance}${det ? `;${det}` : ''}(先人物解,不通再事件解)`);
+			lines.push(`宫廷指认：${c.name}=${c.age}；${c.appearance}${det ? `;${det}` : ''}(先人物解，不通再事件解)`);
 		});
 	}catch(e){ /* 定局可选,失败不阻断 */ }
 	// [对读] TP2 马赛两两解读(与右栏「对读」tab 同源 reading.pairs;塔罗读法牌组产出)。
@@ -160,7 +161,7 @@ export function buildReadingText(reading, question, opts){
 			const body = [x.relation, x.couple, x.gaze].filter(Boolean).join('；');
 			if(body){ prLines.push(`${x.a}×${x.b}:${body}`); }
 		});
-		(pr.couples || []).forEach((x) => { prLines.push(`配偶对 ${x.a}×${x.b}:${x.text}`); });
+		(pr.couples || []).forEach((x) => { prLines.push(`配偶对 ${x.a}×${x.b}：${x.text}`); });
 		if(prLines.length){
 			lines.push('[对读]');
 			prLines.forEach((l) => lines.push(l));
@@ -189,12 +190,12 @@ export function buildReadingText(reading, question, opts){
 		else if(reading.ook.operations){
 			reading.ook.operations.forEach((op) => {
 				const chain = (op.chain || []).slice(0, 6).map((it) => displayName(it.card, deck)).join(' → ');
-				lines.push(`操作${op.op} ${op.name}→落「${op.pileLabel}」(堆${op.pileSize}张)；计数链:${chain || '—'}`);
+				lines.push(`操作${op.op} ${op.name}→落「${op.pileLabel}」(堆${op.pileSize}张)；计数链：${chain || '—'}`);
 			});
 			if(reading.ook.op5){ lines.push(`收束:${reading.ook.op5.summary}`); }
 		}
 	}
-	if(reading.draws.length === 1){ lines.push('（单张牌阵:以上即为对所问之事的一句核心指引。）'); }
+	if(reading.draws.length === 1){ lines.push('（单张牌阵：以上即为对所问之事的一句核心指引。）'); }
 	// [组合读法] 雷诺曼一系专属段:与右栏「组合读法」renderLenormand 同源 reading.lenormand
 	// (仅 lenormand 读法牌组由 buildReading 挂载该数据;塔罗/神谕牌组不产段)。内容为本盘组合对读,非全库。
 	const len = reading.lenormand;

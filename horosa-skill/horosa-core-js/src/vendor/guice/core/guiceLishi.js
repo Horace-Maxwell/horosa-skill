@@ -57,9 +57,6 @@ export function biGuaOf(monthZhi) {
 }
 export function biGuaTable() { return SHIER_BIGUA; }
 
-/** 元会运世：1元=12会=360运=4320世=129600年 */
-export function yuanHuiYunShi() { return { ...YUAN_HUI_YUN_SHI }; }
-
 /** 历史层之全 */
 export function lishi({ year, monthZhi }) {
 	return {

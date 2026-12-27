@@ -177,7 +177,9 @@ export const TAIYI_CONDITION_TYPES = {
 		summary(p){ return `${({ wufuNum: '五福', bigyoNum: '大游', smyoNum: '小游', threewindNum: '三风', fivewindNum: '五风', eightwindNum: '八风' })[p.who] || p.who}:${(p.values || []).join('/')}宫`; },
 		evaluate(pan, p){
 			const v = pan[p.who || 'wufuNum'];
-			return { pass: numIn(v, p.values), actual: `五福${pan.wufuNum || '?'}·大游${pan.bigyoNum || '?'}·小游${pan.smyoNum || '?'}` };
+			const show = [['wufuNum', '五福'], ['bigyoNum', '大游'], ['smyoNum', '小游'], ['threewindNum', '三风'], ['fivewindNum', '五风'], ['eightwindNum', '八风']]
+				.filter(([k], i)=>i < 3 || k === p.who);
+			return { pass: numIn(v, p.values), actual: show.map(([k, l])=>`${l}${pan[k] || '?'}`).join('·') };
 		},
 	},
 	geju_kind: {
@@ -284,9 +286,9 @@ export const TAIYI_CONDITION_TYPES = {
 		label: '宫内布神',
 		defaults: { board: 'gong16', gong: '子', names: [] },
 		fields: [
-			{ key: 'board', kind: 'select', label: '盘面', options: [{ value: 'gong16', label: '十六宫' }, { value: 'branch12', label: '十二支位' }], hint: 'buildPalaceMarks 同产两套布神,原仅暴露十六宫' },	// branch12 档
+			{ key: 'board', kind: 'select', label: '盘面', options: [{ value: 'gong16', label: '十六宫' }, { value: 'branch12', label: '十二支位' }], hint: 'buildPalaceMarks 同产两套布神，原仅暴露十六宫' },	// branch12 档
 			{ key: 'gong', kind: 'select', label: '宫', options: opt(GONG16).map((o)=>({ ...o })) },
-			{ key: 'names', kind: 'multiselect', label: '神名(空=宫内有任一神)', options: opt(['太乙', '文昌', '太岁', '合神', '计神', '始击', '定目', '君基', '臣基', '民基', '四神', '天乙', '地乙', '直符', '飞符', '主大', '主参', '客大', '客参', '五福', '帝符', '太尊', '飞鸟', '三风', '五风', '八风', '大游', '小游']) },	// buildPalaceMarks 28 神全集同源
+			{ key: 'names', kind: 'multiselect', label: '神名(空=宫内有任一神)', options: opt(['太乙', '文昌', '太岁', '合神', '计神', '始击', '定目', '君基', '臣基', '民基', '四神', '天乙', '地乙', '直符', '飞符', '主大', '主参', '客大', '客参', '定大', '定参', '五福', '天皇', '帝符', '天时', '太尊', '飞鸟', '五行', '三风', '五风', '八风', '大游', '小游']) },	// 与 buildPalaceMarks 同一份全集
 		],
 		summary(p){ return `${p.gong}宫${(p.names && p.names.length) ? `有${p.names.join('/')}` : '有神'}`; },
 		evaluate(pan, p){
@@ -301,7 +303,7 @@ export const TAIYI_CONDITION_TYPES = {
 			}else{
 				pass = items.length > 0;
 			}
-			return { pass, actual: `${p.gong}宫:${items.join('、') || '空'}` };
+			return { pass, actual: `${p.gong}宫:${items.join('、') || '无'}` };
 		},
 	},
 	sanji_men: {
@@ -359,7 +361,7 @@ export const TAIYI_CONDITION_TYPES = {
 		defaults: { suan: 'home', kinds: ['重阳数'] },
 		fields: [
 			{ key: 'suan', kind: 'select', label: '算', options: [{ value: 'home', label: '主算' }, { value: 'away', label: '客算' }, { value: 'set', label: '定算' }] },
-			{ key: 'kinds', kind: 'multiselect', label: '数理类(任一命中)', options: opt(['重阳数', '重阴数', '上和数', '次和数', '下和数', '无门', '无天', '长数', '无人', '无地', '阴中重阳', '阳中重阴', '不和']), hint: '判定=太乙页断法面 computeTaiyiShuli 同函数;前缀匹配(「重阳数」不误中「阴中重阳」)' },
+			{ key: 'kinds', kind: 'multiselect', label: '数理类(任一命中)', options: opt(['重阳数', '重阴数', '上和数', '次和数', '下和数', '无门', '无天', '长数', '无人', '无地', '阴中重阳', '阳中重阴', '不和']), hint: '判定=太乙页断法面 computeTaiyiShuli 同函数；前缀匹配(「重阳数」不误中「阴中重阳」)' },
 		],
 		validate: (p)=>(!p.kinds || !p.kinds.length) ? '至少选择一项' : '',
 		summary(p){ return `${({ home: '主算', away: '客算', set: '定算' })[p.suan] || '主算'}:${(p.kinds || []).join('/')}`; },
@@ -378,7 +380,7 @@ export const TAIYI_CONDITION_TYPES = {
 		defaults: { suan: 'any', kinds: ['重阳厄', '重阴厄', '无门厄'] },
 		fields: [
 			{ key: 'suan', kind: 'select', label: '限定算', options: [{ value: 'any', label: '任一算' }, { value: '主算', label: '主算' }, { value: '客算', label: '客算' }, { value: '定算', label: '定算' }] },
-			{ key: 'kinds', kind: 'multiselect', label: '厄种(任一命中;配取反=避厄)', options: opt(['重阳厄', '重阴厄', '无门厄']), hint: '判定=断法面 computeEhui 同函数;择日避厄=本叶配「取反 NOT」' },
+			{ key: 'kinds', kind: 'multiselect', label: '厄种(任一命中；配取反=避厄)', options: opt(['重阳厄', '重阴厄', '无门厄']), hint: '判定=断法面 computeEhui 同函数；择日避厄=本叶配「取反 NOT」' },
 		],
 		validate: (p)=>(!p.kinds || !p.kinds.length) ? '至少选择一项' : '',
 		summary(p){ return `厄会:${p.suan === 'any' ? '' : `${p.suan}·`}${(p.kinds || []).join('/')}`; },
@@ -434,7 +436,7 @@ export const TAIYI_CONDITION_TYPES = {
 		fields: [
 			{ key: 'who', kind: 'select', label: '主体', options: [{ value: 'taiyi', label: '太乙' }, { value: 'shiji', label: '始击(正宫时)' }] },
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'gua', label: '卦' }, { value: 'men', label: '门' }, { value: 'zhou', label: '州' }, { value: 'qi', label: '气' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: opt(['乾', '离', '艮', '震', '中', '兑', '坤', '坎', '巽', '天门', '火门', '鬼门', '日门', '中枢', '月门', '人门', '水门', '风门', '冀州', '荆州', '青州', '徐州', '中原', '雍州', '益州', '兖州', '扬州', '绝阳', '易气', '和', '绝气', '枢纽', '绝阴']), hint: '值域=TAIYI_GONG_INFO 九宫全表(卦8+中/门9/州9/气6);跨面选值不命中即判否' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: opt(['乾', '离', '艮', '震', '中', '兑', '坤', '坎', '巽', '天门', '火门', '鬼门', '日门', '中枢', '月门', '人门', '水门', '风门', '冀州', '荆州', '青州', '徐州', '中原', '雍州', '益州', '兖州', '扬州', '绝阳', '易气', '和', '绝气', '枢纽', '绝阴']), hint: '值域=TAIYI_GONG_INFO 九宫全表(卦8+中/门9/州9/气6)；跨面选值不命中即判否' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.who === 'shiji' ? '始击' : '太乙'}分野·${({ gua: '卦', men: '门', zhou: '州', qi: '气' })[p.dim] || '卦'}:${(p.values || []).join('/')}`; },
@@ -466,7 +468,9 @@ export const TAIYI_CONDITION_TYPES = {
 			}
 			let v = '';
 			try{ v = computeSanyuan(pan) || ''; }catch(e){ v = ''; }
-			return { pass: !!v && (p.sy || []).includes(v), actual: `三元:${v || '—'}(${pan.jiyuan || '?'})` };
+			// 三元由哪一纪推来:年计以外的盘自己没有纪元,用的是同盘年计积年的那一份(与 computeSanyuan 同一次序)
+			const from = pan.jiyuan || (pan.jiyuanByYear ? `年计${pan.jiyuanByYear}` : '');
+			return { pass: !!v && (p.sy || []).includes(v), actual: `三元:${v || '—'}${from ? `(${from})` : ''}` };
 		},
 	},
 	nayin_taiyi: {
@@ -474,7 +478,7 @@ export const TAIYI_CONDITION_TYPES = {
 		label: '主柱纳音五行',
 		defaults: { values: ['金'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '纳音五行(任一)', options: opt(['金', '木', '水', '火', '土']), hint: '主柱随计法(时计=时柱…);判定=概览面 computeTaiyiNayin 同函数' },
+			{ key: 'values', kind: 'multiselect', label: '纳音五行(任一)', options: opt(['金', '木', '水', '火', '土']), hint: '主柱随计法(时计=时柱…)；判定=概览面 computeTaiyiNayin 同函数' },
 		],
 		validate: needValues,
 		summary(p){ return `纳音:${(p.values || []).join('/')}`; },
@@ -490,13 +494,13 @@ export const TAIYI_CONDITION_TYPES = {
 		label: '诸神落位(定目太岁基符…)',
 		defaults: { who: 'se', values: ['子'] },
 		fields: [
-			{ key: 'who', kind: 'select', label: '神', options: [{ value: 'se', label: '定目' }, { value: 'taishui', label: '太岁' }, { value: 'kingbase', label: '君基' }, { value: 'officerbase', label: '臣基' }, { value: 'pplbase', label: '民基' }, { value: 'fgd', label: '四神' }, { value: 'skyyi', label: '天乙' }, { value: 'earthyi', label: '地乙' }, { value: 'zhifu', label: '直符' }, { value: 'flyfu', label: '飞符' }, { value: 'kingfu', label: '帝符' }, { value: 'taijun', label: '太尊' }, { value: 'flybird', label: '飞鸟' }] },
+			{ key: 'who', kind: 'select', label: '神', options: [{ value: 'se', label: '定目' }, { value: 'taishui', label: '太岁' }, { value: 'kingbase', label: '君基' }, { value: 'officerbase', label: '臣基' }, { value: 'pplbase', label: '民基' }, { value: 'fgd', label: '四神' }, { value: 'skyyi', label: '天乙' }, { value: 'earthyi', label: '地乙' }, { value: 'zhifu', label: '直符' }, { value: 'flyfu', label: '飞符' }, { value: 'tianhuang', label: '天皇' }, { value: 'kingfu', label: '帝符' }, { value: 'tianshi', label: '天时' }, { value: 'taijun', label: '太尊' }, { value: 'flybird', label: '飞鸟' }, { value: 'wuxing', label: '五行' }] },
 			{ key: 'values', kind: 'multiselect', label: '落支(含中宫)', options: opt(GONG16.concat(['中'])) },
 		],
 		validate: needValues,
-		summary(p){ const L = { se: '定目', taishui: '太岁', kingbase: '君基', officerbase: '臣基', pplbase: '民基', fgd: '四神', skyyi: '天乙', earthyi: '地乙', zhifu: '直符', flyfu: '飞符', kingfu: '帝符', taijun: '太尊', flybird: '飞鸟' }; return `${L[p.who] || p.who}:${(p.values || []).join('/')}`; },
+		summary(p){ const L = { se: '定目', taishui: '太岁', kingbase: '君基', officerbase: '臣基', pplbase: '民基', fgd: '四神', skyyi: '天乙', earthyi: '地乙', zhifu: '直符', flyfu: '飞符', tianhuang: '天皇', kingfu: '帝符', tianshi: '天时', taijun: '太尊', flybird: '飞鸟', wuxing: '五行' }; return `${L[p.who] || p.who}:${(p.values || []).join('/')}`; },
 		evaluate(pan, p){
-			const L = { se: '定目', taishui: '太岁', kingbase: '君基', officerbase: '臣基', pplbase: '民基', fgd: '四神', skyyi: '天乙', earthyi: '地乙', zhifu: '直符', flyfu: '飞符', kingfu: '帝符', taijun: '太尊', flybird: '飞鸟' };
+			const L = { se: '定目', taishui: '太岁', kingbase: '君基', officerbase: '臣基', pplbase: '民基', fgd: '四神', skyyi: '天乙', earthyi: '地乙', zhifu: '直符', flyfu: '飞符', tianhuang: '天皇', kingfu: '帝符', tianshi: '天时', taijun: '太尊', flybird: '飞鸟', wuxing: '五行' };
 			const v = String(pan[p.who || 'se'] || '');
 			return { pass: !!v && (p.values || []).includes(v), actual: `${L[p.who] || p.who}落${v || '—'}` };
 		},

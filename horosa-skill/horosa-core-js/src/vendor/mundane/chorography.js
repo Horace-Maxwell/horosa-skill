@@ -37,13 +37,13 @@ export const SIGN_CHOROGRAPHY = {
 };
 
 export const CHOROGRAPHY_DISCLAIMER =
-	'多源综合·各家有别:托勒密原文仅含古代地域,美洲/澳洲/现代国家系 19–20 世纪占星家(Sepharial·Raphael·Carter)增补,互有出入。此为传统占星学术参考,非现实地缘断言;严谨使用请回各自原典核对。';
+	'多源综合·各家有别：托勒密原文仅含古代地域，美洲/澳洲/现代国家系 19–20 世纪占星家(Sepharial·Raphael·Carter)增补，互有出入。此为传统占星学术参考，非现实地缘断言；严谨使用请回各自原典核对。';
 
 // 数据集标签(随规则集 chorographyDataset 显示;古籍建议「可切数据集」,此处以标签+免责呈现多源性质)。
 export const CHOROGRAPHY_DATASETS = {
-	classical: { label: '托勒密古典', note: '托勒密 II.3 四象限三方框架;仅古代地域为本源,现代条目仅作参照。' },
-	classical_medieval: { label: '古典+中世纪', note: '托勒密框架 + 中世纪阿拉伯/拉丁扩写;现代条目仅作参照。' },
-	modern: { label: '现代综合', note: 'Sepharial / Raphael / Carter 等综合;含美洲·澳洲·现代国家(学术参考)。' },
+	classical: { label: '托勒密古典', note: '托勒密 II.3 四象限三方框架；仅古代地域为本源，现代条目仅作参照。' },
+	classical_medieval: { label: '古典+中世纪', note: '托勒密框架 + 中世纪阿拉伯/拉丁扩写；现代条目仅作参照。' },
+	modern: { label: '现代综合', note: 'Sepharial / Raphael / Carter 等综合；含美洲·澳洲·现代国家(学术参考)。' },
 };
 
 const SIGN_ORDER = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];

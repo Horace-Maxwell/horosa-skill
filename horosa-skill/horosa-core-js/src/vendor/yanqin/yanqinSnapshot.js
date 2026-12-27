@@ -29,6 +29,8 @@ function xiuyaoLines(inp) {
 	return `[演法·宿曜]\n本命宿 ${sj.ming}(用户指定)· 业 ${sj.ye} · 胎 ${sj.tai}${rel}`;
 }
 
+const HUOYAO_CN = { off: '不用活曜', fanqin: '活曜取番禽系', fanqin2: '活曜取翻禽系' };
+
 // payload = parseFieldsDateTime 结果 {year,month,day,hour,...}
 // override(可选):这一张盘临时指定的演法口径与子页输入(挂载齿轮 / 无头覆盖):
 //   school / woBi / xunOffset / monthVerse / huoYaoVariant / sansuo / qinWuxing —— 没给的跟页面当前设置(resolveYanqinSettings);
@@ -59,7 +61,7 @@ export function buildYanqinYanfaSnapshot(payload, override) {
 	const bird = toutaiDu(lunarMonth, hourBranch);
 	const school = yanqinSchoolLabel(s);
 	const lines = [
-		`[演法·流派]\n${school};${r.note};月禽口诀${s.monthVerse}版、旬头位移${s.xunOffset ? '加' : '不加'}、活曜${s.huoYaoVariant}、禽星五行${s.qinWuxing === 'wangfu' ? '汪绂重配' : '七政'}`,
+		`[演法·流派]\n${school};${r.note};月禽口诀${s.monthVerse}版、旬头位移${s.xunOffset ? '加' : '不加'}、${HUOYAO_CN[s.huoYaoVariant] || s.huoYaoVariant}、禽星五行${s.qinWuxing === 'wangfu' ? '汪绂重配' : '七政'}`,
 		`[演法·起禽]\n${cast.ganzhi}日 · ${cast.yuan}元${cast.jiang}将 · ${cast.weekday}曜;年禽${cast.yearQin.name}、月禽${mq.name}、日禽${cast.dayQin.name}、时禽${cast.hourQin.name}、翻禽${cast.fanQin.name}${cast.daoJiang ? '、倒将' + cast.daoJiang.zhuJiang.name : ''}${cast.huoYao ? '、活曜' + cast.huoYao.name : ''}`,
 		`[演法·择日]\n值日宿 ${cast.dayQin.name}(${di.nature || '—'});宜${di.yi || '—'}/忌${di.ji || '—'}`,
 		`[演法·占卜]\n三传:日${cast.dayQin.name}/时${cast.hourQin.name}/翻${cast.fanQin.name};我${me ? me.name : '—'}/彼${they ? they.name : '—'} → ${ke}${SANSUO_NOTE[s.sansuo] ? `;${SANSUO_NOTE[s.sansuo]}` : ''}`,

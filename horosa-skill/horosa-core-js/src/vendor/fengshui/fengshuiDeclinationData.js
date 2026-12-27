@@ -44,14 +44,31 @@ export const DECLINATION_TABLE = {
 	'台湾省': [['台北市', 4.0], ['台中市', 3.71], ['高雄市', 3.43], ['台南市', 3.43], ['台东市', 3.42]],
 };
 
+// 原表按省分栏时,内蒙古、广西、香港、澳门、宁夏、新疆、西藏的城市接排在前一省名下(数值无误,省名错挂)。
+// 表照原样留着,显示与查询一律用这里更正过的归属。每一项 = 该省在原表里从哪一座城市起、到哪一座止。
+const PROV_RUNS = [
+	['山西省', '呼和浩特', '兴安盟', '内蒙古'], ['广东省', '香港', '香港', '香港'], ['广东省', '澳门', '澳门', '澳门'], ['广东省', '南宁市', '防城港', '广西'],
+	['青海省', '银川市', '固原市', '宁夏'], ['青海省', '乌鲁木齐', '五家渠市', '新疆'], ['青海省', '拉萨市', '阿里区', '西藏'],
+];
+const PROV_OF = (()=>{
+	const m = {};
+	PROV_RUNS.forEach(([from, a, b, prov])=>{
+		const cities = DECLINATION_TABLE[from].map((x)=>x[0]);
+		cities.slice(cities.indexOf(a), cities.indexOf(b) + 1).forEach((c)=>{ m[c] = prov; });
+	});
+	return m;
+})();
+export const declinationProv = (tableProv, city)=>PROV_OF[city] || tableProv;
+
 // 扁平索引：城市名 → { prov, dec }（城市名去「市」后亦可查，便于用户输入）。
 export const DECLINATION_INDEX = (()=>{
 	const m = {};
 	Object.keys(DECLINATION_TABLE).forEach((prov)=>{
 		DECLINATION_TABLE[prov].forEach(([city, dec])=>{
-			m[city] = { prov, city, dec };
+			const own = declinationProv(prov, city);
+			m[city] = { prov: own, city, dec };
 			const bare = city.replace(/[市州盟地区]$/, '');
-			if (bare && bare !== city && !m[bare]) { m[bare] = { prov, city, dec }; }
+			if (bare && bare !== city && !m[bare]) { m[bare] = { prov: own, city, dec }; }
 		});
 	});
 	return m;

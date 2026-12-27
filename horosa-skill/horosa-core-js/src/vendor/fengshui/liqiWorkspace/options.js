@@ -1,6 +1,7 @@
 // 下拉 / 分段选项表、吉凶配色与缺省工作区状态
 // 从 LiqiWorkspace.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { SHAN_ORDER, ZIBAI_STAR, POS_NAME, YUN_YEARS, TIXING_VARIANTS, SANHE_XIANGFA_LIST, XUANKONG_SCHOOLS, JIAN_BOUNDARY_OPTIONS, WUHUANG_SPLIT_OPTIONS, LUOPAN_LAYERS, LUOPAN_DEFAULT_LAYERS } from '../fengshuiData.js';
+import { flowYearNow } from '../zeri.js';
 
 // 罗盘使用要求的行首标签。写成表而非在 JSX 里三元判 key —— 三元只认得一个 key,
 // 新加一条规则就默认落到通用「要求」,读者看不出它讲的是哪一类(实测新增卫星地图取向那条即如此)。
@@ -19,9 +20,11 @@ export const GANZHI60 = (()=>{
 	const Z = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
 	const out = []; for (let i = 0; i < 60; i++) { out.push(G[i % 10] + Z[i % 12]); } return out;
 })();
-export const STAR09_OPTS = [{ value: '0', label: '（不选）' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n)=>({ value: String(n), label: `${n}${ZIBAI_STAR[n] || ''}` }))];
+export const STAR09_OPTS = [{ value: '0', label: '（不选）' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n)=>({ value: String(n), label: ZIBAI_STAR[n] || `${n}` }))];
 export const GONG9_OPTS = [{ value: '0', label: '（不选）' }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n)=>({ value: String(n), label: n === 5 ? '中宫' : (POS_NAME[n] || String(n)) }))];
-export const YUN_OPTS = Object.keys(YUN_YEARS).map((y)=>({ value: +y, label: `${y}运 ${YUN_YEARS[y][0]}–${YUN_YEARS[y][1]}` }));
+// 元运一律写汉字数:一运 … 九运
+export const yunName = (n)=>`${'〇一二三四五六七八九'[n] || n}运`;
+export const YUN_OPTS = Object.keys(YUN_YEARS).map((y)=>({ value: +y, label: `${yunName(y)} ${YUN_YEARS[y][0]}–${YUN_YEARS[y][1]}` }));
 export const TIVAR_OPTS = TIXING_VARIANTS.map((v)=>({ value: v.value, label: v.label }));
 export const SK_OPTS = [
 	{ value: '辛', label: '辛 · 火局' }, { value: '戌', label: '戌 · 火局(墓库)' }, { value: '乾', label: '乾 · 火局' },
@@ -59,7 +62,7 @@ export const ON_OFF_USE = [{ value: 'off', label: '不用' }, { value: 'on', lab
 
 // 页面左栏各派参数的初值(与下面各 useState 初值逐项相同;改一处要同改)
 export function liqiDefaultState(){
-	const y = new Date().getFullYear();
+	const y = flowYearNow();
 	return {
 		xiangShan: '午', yun: 9, year: y, zuoGua: '坎', ming: { year: null, isMale: true }, shuiKou: '戌', waterFlow: 'leftToRight',
 		sectors: {}, waters: {}, jian: false, tiVariant: 'shen', month: 0, zhaiMode: 'zhai',

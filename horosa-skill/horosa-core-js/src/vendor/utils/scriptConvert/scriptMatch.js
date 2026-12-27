@@ -2,7 +2,8 @@
 //
 // conv = 转换器对象(通常就是 scriptConvert/hantConverter 的导出),用到其中这些(缺哪个就按「原样」退化,
 // 例如无头运行时的空壳转换器只有 toHant):
-//   toHant(s)             简 → 繁显示写法(逐码点等长)
+//   toHant(s)             简 → 繁显示写法(逐码点等长;界面档:软件用语也换过)
+//   toHantGlyph(s)        只换字形的写法(可选;缺了退用 toHant):按旧说法「默認」也搜得到「預設」,远端检索的写法也用它
 //   isTradFormChar(ch)    ch 是否繁体写法字(繁 → 简会改它;简体原文里不会出现;缺省退用 isTradOnlyChar)
 //   hansCandidatesOf(ch)  繁体写法字 ch 的简体写法(如 鍾 → 钟 / 锺)
 //   hantCandidatesOf(ch)  简体字 ch 的繁体写法(一简多繁:历 → 曆 / 歷,发 → 發 / 髮,钟 → 鐘 / 鍾,里 → 裏 / 裡)
@@ -24,7 +25,7 @@
 // 折回只改繁体写法字,「乾」这类本身也是简体的字不折,所以「乾」仍不命中「天干地支」;反过来繁体专用字「幹」折成「干」后
 // 会命中「天干」—— 这是放宽一档的设计口径(偏召回),屏幕检索不放宽。含 / 命中位置 / 整名相等三个入口同读这一档。
 
-const HAN_RE = /[㐀-鿿豈-﫿\u{20000}-\u{3FFFF}]/u;
+const HAN_RE = /[\u3400-\u9fff\uf900-\ufaff\u{20000}-\u{3FFFF}]/u;
 
 const toStr = (v)=>(v === undefined || v === null ? '' : `${v}`);
 // 码点是否中日韩字(基本平面统一表意 / 兼容表意 / 辅助平面扩展 B–H)
@@ -69,7 +70,7 @@ function cpExact(off, u){
 
 // 一段文字的比对形态(不依赖查询,可缓存):
 //   text 原文 · shown 显示写法(与原文逐码点等长才逐位对齐用;否则 null)·
-//   alts { 码点下标: 该位繁体写法字的简体写法(码点数组)} 或 null · key 整串折回简体(只在含繁体写法字时给)或 null ·
+//   alts { 码点下标: 该位还认的别的写法(繁体写法字的简体写法、只换字形的写法)} 或 null · key 整串折回简体(只在含繁体写法字时给)或 null ·
 //   tc / sc 原文 / 显示写法的码点数组 · off / soff 两者的 UTF-16 下标表(null = 与码点下标恒等)
 export function buildMatchForms(text, conv){
 	const s = toStr(text);
@@ -90,6 +91,12 @@ export function buildMatchForms(text, conv){
 			const hs = typeof c.hansCandidatesOf === 'function' ? (c.hansCandidatesOf(ch) || []) : [];
 			const one = hs.filter((x)=>x && Array.from(x).length === 1);
 			if(one.length){ (alts || (alts = {}))[i] = one; }
+		}
+	}
+	if(sc !== null && typeof c.toHantGlyph === 'function'){
+		const gc = Array.from(toStr(c.toHantGlyph(s)));
+		if(gc.length === tc.length){
+			gc.forEach((ch, i)=>{ if(ch !== sc[i] && ch !== tc[i]){ (alts || (alts = {}))[i] = (alts[i] || []).concat(ch); } });
 		}
 	}
 	let key = null;
@@ -308,7 +315,7 @@ export function queryVariantsAcrossScripts(query, conv, { limit = QUERY_VARIANT_
 	const c = conv || {};
 	if(!raw || !HAN_RE.test(raw) || typeof c.toHant !== 'function'){ return []; }
 	const chars = Array.from(raw);
-	const shownStr = toStr(c.toHant(raw));
+	const shownStr = toStr((typeof c.toHantGlyph === 'function' ? c.toHantGlyph : c.toHant)(raw));
 	const shown = Array.from(shownStr);
 	const out = [];
 	const push = (v)=>{

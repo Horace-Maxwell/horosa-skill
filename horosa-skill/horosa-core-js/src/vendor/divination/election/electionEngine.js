@@ -85,7 +85,7 @@ function buildHeadline(topic, scored, flags){
 function buildRecommendations(facts, topic, sections, flags, scored){
 	const recs = [];
 	if(flags.some((f) => f.id === 'moon_square')) recs.push('月亮逢刑是择日大忌：优先微调到月亮无 90° 的时刻。');
-	if(flags.some((f) => f.id === 'moon_void_of_course')) recs.push('月亮空亡：换一个月亮离座前仍有主相位的时刻。');
+	if(flags.some((f) => f.id === 'moon_void_of_course')) recs.push('月亮空亡：换一个月亮仍有主相位入相的时刻。');
 	if(flags.some((f) => f.id === 'saturn_on_angle')) recs.push('土星近角点：微调命度（4 分钟≈1°）使土星离开角宫，或确保土星有吉相。');
 	const ad = facts.meta.ascDegree;
 	if(ad !== null && ad > 28) recs.push('命度已在 28° 后：稍提前/延后使命度落固定宫前段（1–5°）以增稳定性。');

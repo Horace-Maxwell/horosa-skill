@@ -12,13 +12,13 @@ export const GREAT_YEAR_CONST = {
 };
 
 // 时代逆行序(春分点西退):…金牛→白羊→双鱼→宝瓶…
-export const AGE_SEQUENCE_NOTE = '时代逆行:金牛(约前4000–2000)→白羊(约前2000–公元初)→双鱼(公元初至今)→宝瓶(将至)。';
+export const AGE_SEQUENCE_NOTE = '时代逆行：金牛(约前4000–2000)→白羊(约前2000–公元初)→双鱼(公元初至今)→宝瓶(将至)。';
 
 // 边界三法。
 export const AGE_BOUNDARY_METHODS = [
-	{ key: 'equal', cn: '等分 30°', how: '黄道十二等份(按古典定型时星座名),春分点退过 330° 即入宝瓶', boundary: '随所选差值体系推得(恒星锚等分口径约 2376)', users: '多数西方占星实务' },
-	{ key: 'iau', cn: '天文实界', how: '1930 年国际天文学界 88 星座实际边界(大小不一)', boundary: '约 2597 CE(≈2600,春分点过双鱼/宝瓶实界)', users: '天文学界', boundaryYear: 2597 },
-	{ key: 'star_anchor', cn: '恒星标定', how: '锚定亮星量分点', boundary: '角宿一锚 → 2376;轩辕十四 2012 入室女 → 2012', users: '恒星派 / 象征派', anchors: [{ key: 'spica', cn: '角宿一锚', year: 2376 }, { key: 'regulus', cn: '轩辕十四锚', year: 2012 }] },
+	{ key: 'equal', cn: '等分 30°', how: '黄道十二等份(按古典定型时星座名)，春分点退过 330° 即入宝瓶', boundary: '随所选差值体系推得(恒星锚等分口径约 2376)', users: '多数西方占星实务' },
+	{ key: 'iau', cn: '天文实界', how: '1930 年国际天文学界 88 星座实际边界(大小不一)', boundary: '约 2597 CE(≈2600，春分点过双鱼/宝瓶实界)', users: '天文学界', boundaryYear: 2597 },
+	{ key: 'star_anchor', cn: '恒星标定', how: '锚定亮星量分点', boundary: '角宿一锚 → 2376；轩辕十四 2012 入室女 → 2012', users: '恒星派 / 象征派', anchors: [{ key: 'spica', cn: '角宿一锚', year: 2376 }, { key: 'regulus', cn: '轩辕十四锚', year: 2012 }] },
 ];
 
 // 宝瓶座时代各家定年(公开统计口径,区间 1447–3597;key 中性化=起年,依据列写方法不写人名)。
@@ -36,7 +36,7 @@ export const AGE_CLAIMS = [
 	{ key: 'claim_3597', year: '3597', basis: '谐波/等分推算(最晚提案)' },
 ];
 export const AGE_CLAIMS_RANGE = '1447–3597 CE(以 20 世纪提案最多)';
-export const TIDAL_NOTE = '「潮汐渐变」说:时代无确切起点,如潮水渐涨——化解边界之争的折中观点。';
+export const TIDAL_NOTE = '「潮汐渐变」说：时代无确切起点，如潮水渐涨——化解边界之争的折中观点。';
 
 // 差值体系(ayanamsa)锚点线性近似。
 const AYANAMSA_MODELS = {

@@ -5,7 +5,7 @@
 // summary,evaluate(day,params,ctx)→{pass,actual}};ctx=makeHuangliZeriEvalCtx(day)。
 // 一键一行 Tab 缩进(preflight 键集契约)。
 import { LunarUtil } from 'lunar-javascript';
-import { TONGSHU_TERMS, YONGSHI_YIJI_SYN, yongshiVerdict, yongshiSelectable } from '../../calendar/tongshuData.js';
+import { TONGSHU_TERMS, YONGSHI_YIJI_SYN, JI_EVERYTHING, yongshiVerdict, yongshiSelectable, fixXiuAnimal } from '../../calendar/tongshuData.js';
 // 通书五流派判定=通书页同函数(直调,主表修正择日自动跟);玄空 mingYear 缺省=天地判。
 import donggongDay from '../../tongshu/donggong.js';
 import { wutuForDate } from '../../tongshu/wutu.js';
@@ -67,6 +67,13 @@ const termListHit = (list, values, mode)=>{
 	const hit = vals.filter((v)=>expandTerm(v).some((w)=>set.has(w)));
 	return { pass: mode === 'all' ? hit.length === vals.length && vals.length > 0 : hit.length > 0, hit };
 };
+// 忌栏命中:点了名的(含异名),或这一天(时辰)写着「诸事不宜」而宜栏又没点它的名;这四个字历法库有时放在宜栏
+const jiListHit = (item, values)=>{
+	const named = termListHit(item.ji, values, 'any').hit;
+	if((item.ji || []).indexOf(JI_EVERYTHING) < 0 && (item.yi || []).indexOf(JI_EVERYTHING) < 0){ return named; }
+	const allowed = termListHit(item.yi, values, 'any').hit;
+	return (values || []).filter((v)=>named.indexOf(v) >= 0 || allowed.indexOf(v) < 0);
+};
 const modeText = (p)=>(p.matchMode === 'all' ? '(全部)' : '');
 
 // 惰性求值上下文(签名同构 makeQimenEvalCtx;day 为 buildHuangliDay 全算好的纯对象,直挂即可)。
@@ -91,7 +98,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		label: '宜含事项',
 		defaults: { values: ['嫁娶'], matchMode: 'any' },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '事项', options: HUANGLI_TERM_OPTIONS, hint: '通书用事词表(同源);当日「宜」列表须含所选(异名按同义表展开:开山→动土/起基、立向→竖柱/上梁、立契→立券、剃头→理发、迁徙→移徙…)' },
+			{ key: 'values', kind: 'multiselect', label: '事项', options: HUANGLI_TERM_OPTIONS, hint: '通书用事词表(同源)；当日「宜」列表须含所选(异名按同义表展开：开山→动土/起基、立向→竖柱/上梁、立契→立券、剃头→理发、迁徙→移徙…)' },
 			MATCH_MODE_FIELD,
 		],
 		validate: needValues,
@@ -112,7 +119,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		validate: needValues,
 		summary(p){ return `${p.mode === 'with' ? '忌含' : '忌不含'}:${(p.values || []).join('/')}`; },
 		evaluate(day, p){
-			const { hit } = termListHit(day.ji, p.values, 'any');
+			const hit = jiListHit(day, p.values);
 			const pass = p.mode === 'with' ? hit.length > 0 : hit.length === 0;
 			return { pass, actual: `忌:${(day.ji || []).join('、') || '无'}` };
 		},
@@ -137,7 +144,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { dao: '黄道', values: [] },
 		fields: [
 			{ key: 'dao', kind: 'select', label: '道', options: [{ value: '黄道', label: '黄道(吉)' }, { value: '黑道', label: '黑道(凶)' }, { value: '', label: '不限' }] },
-			{ key: 'values', kind: 'multiselect', label: '值神', options: opt(TIANSHEN_NAMES), hint: '空=不限值神;青龙明堂金匮天德玉堂司命为黄道六神' },
+			{ key: 'values', kind: 'multiselect', label: '值神', options: opt(TIANSHEN_NAMES), hint: '空=不限值神；青龙明堂金匮天德玉堂司命为黄道六神' },
 		],
 		validate(p){ return (!p.dao && (!p.values || !p.values.length)) ? '道与值神至少择一' : ''; },
 		summary(p){ return `${p.dao || ''}${(p.values || []).length ? `:${p.values.join('/')}` : ''}` || '黄黑道'; },
@@ -222,7 +229,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		label: '冲煞生肖',
 		defaults: { values: [], mode: 'without' },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '生肖', options: opt(SHENGXIAO_NAMES), hint: '用事人生肖:选「不冲」保本命不犯冲' },
+			{ key: 'values', kind: 'multiselect', label: '生肖', options: opt(SHENGXIAO_NAMES), hint: '用事人生肖：选「不冲」保本命不犯冲' },
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'without', label: '不冲所选肖' }, { value: 'with', label: '冲所选肖' }] },
 		],
 		validate: needValues,
@@ -231,7 +238,8 @@ export const HUANGLI_CONDITION_TYPES = {
 			const sx = day.chong && day.chong.shengxiao;
 			const hitChong = (p.values || []).includes(sx);
 			const pass = p.mode === 'with' ? hitChong : !hitChong;
-			return { pass, actual: `冲${sx || '?'}(${(day.chong && day.chong.desc) || ''}) 煞${(day.chong && day.chong.sha) || '?'}` };
+			const gz = `${(day.chong && day.chong.desc) || ''}`.replace(/^\((..)\).?$/, '$1');   // 历书给的是「(辛亥)猪」,生肖前面已写,只留干支
+			return { pass, actual: `冲${sx || '?'}${gz ? `(${gz})` : ''} 煞${(day.chong && day.chong.sha) || '?'}` };
 		},
 	},
 	day_ganzhi: {
@@ -239,7 +247,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		label: '日干支',
 		defaults: { values: ['甲子'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(日干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(日支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判日干或日支;两字=判整日柱(六十甲子);任一命中即中' },
+			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(日干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(日支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判日干或日支；两字=判整日柱(六十甲子)；任一命中即中' },
 		],
 		validate: needValues,
 		summary(p){ return `日柱:${(p.values || []).join('/')}`; },
@@ -341,9 +349,9 @@ export const HUANGLI_CONDITION_TYPES = {
 		label: '当日吉时',
 		defaults: { zhis: [], minCount: 1 },
 		fields: [
-			{ key: 'zhis', kind: 'multiselect', label: '限定时支', options: opt(ZHI12), hint: '空=任意时辰;选支=该时辰须为黄道吉时' },
+			{ key: 'zhis', kind: 'multiselect', label: '限定时支', options: opt(ZHI12), hint: '空=任意时辰；选支=该时辰须为黄道吉时' },
 			// 每日 13 条时辰(子时早晚各一)中黄道吉时恒 6 或 7 条:上限 7(8–13 恒假);子时双计已注明。
-			{ key: 'minCount', kind: 'number', label: '吉时数≥', min: 1, max: 7, hint: '当日黄道吉时总数下限(每日恒 6 或 7 条,早晚子时各计一条;限定时支时=命中支数下限)' },
+			{ key: 'minCount', kind: 'number', label: '吉时数≥', min: 1, max: 7, hint: '当日黄道吉时总数下限(每日恒 6 或 7 条，早晚子时各计一条；限定时支时=命中支数下限)' },
 		],
 		summary(p){ return (p.zhis && p.zhis.length) ? `吉时含:${p.zhis.join('/')}` : `吉时≥${p.minCount || 1}`; },
 		evaluate(day, p){
@@ -369,8 +377,8 @@ export const HUANGLI_CONDITION_TYPES = {
 		fields: [
 			// 两面都是「出现即命中(判真)」:此前括注「命中即判否面」按同表词法(判否=判假)会读成反义;
 			//   要表达「无时辰犯忌」请对本条件取反,与日级「忌中含(避开日)」同一写法。
-			{ key: 'mode', kind: 'select', label: '判面', options: [{ value: 'yi', label: '时宜含(某时辰宜中含该事项即命中)' }, { value: 'ji', label: '时忌含(某时辰忌中含该事项即命中;要「无忌」请取反)' }] },
-			{ key: 'terms', kind: 'multiselect', label: '事项(任一)', options: HUANGLI_TERM_OPTIONS, hint: 'times[].yi/ji 逐时辰宜忌(黄历页时辰卡同源);限定时辰空=任一时辰;两面均为「出现即命中」' },
+			{ key: 'mode', kind: 'select', label: '判面', options: [{ value: 'yi', label: '时宜含(某时辰宜中含该事项即命中)' }, { value: 'ji', label: '时忌含(某时辰忌中含该事项即命中；要「无忌」请取反)' }] },
+			{ key: 'terms', kind: 'multiselect', label: '事项(任一)', options: HUANGLI_TERM_OPTIONS, hint: 'times[].yi/ji 逐时辰宜忌(黄历页时辰卡同源)；限定时辰空=任一时辰；两面均为「出现即命中」' },
 			{ key: 'hours', kind: 'multiselect', label: '限定时辰(空=任一)', options: ZHI12.map((z)=>({ value: z, label: `${z}时` })) },
 		],
 		validate: (p)=>(!p.terms || !p.terms.length) ? '至少选择一项' : '',
@@ -379,8 +387,7 @@ export const HUANGLI_CONDITION_TYPES = {
 			const times = day.times || [];
 			const zhiOf = (t)=>`${t.ganzhi || ''}`.slice(-1);
 			const scope = (p.hours && p.hours.length) ? times.filter((t)=>p.hours.includes(zhiOf(t))) : times;
-			const key = p.mode === 'ji' ? 'ji' : 'yi';
-			const hitHours = scope.filter((t)=>((t[key] || []).some((x)=>(p.terms || []).includes(x))));
+			const hitHours = scope.filter((t)=>(p.mode === 'ji' ? jiListHit(t, p.terms) : termListHit(t.yi, p.terms, 'any').hit).length > 0);
 			// yi 面=有任一时辰宜;ji 面=选定范围内出现该忌(常配 NOT 用「无时辰犯忌」)
 			const pass = hitHours.length > 0;
 			return { pass, actual: `${p.mode === 'ji' ? '时忌' : '时宜'}命中:${hitHours.map((t)=>`${zhiOf(t)}时`).join('/') || '无'}` };
@@ -392,7 +399,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { dim: 'tianshen', values: ['青龙'], hours: [] },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'tianshen', label: '时辰值神' }, { value: 'chong', label: '时冲生肖' }, { value: 'sha', label: '时煞方' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...opt(['青龙', '明堂', '金匮', '天德', '玉堂', '司命', '天刑', '朱雀', '白虎', '天牢', '玄武', '勾陈']), ...opt(['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪']), ...opt(['煞东', '煞南', '煞西', '煞北'])], hint: '跨面选值不命中即判否;times[].tianshen/chong/sha(时辰卡同源)' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...opt(['青龙', '明堂', '金匮', '天德', '玉堂', '司命', '天刑', '朱雀', '白虎', '天牢', '玄武', '勾陈']), ...opt(['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪']), ...opt(['煞东', '煞南', '煞西', '煞北'])], hint: '跨面选值不命中即判否；times[].tianshen/chong/sha(时辰卡同源)' },
 			{ key: 'hours', kind: 'multiselect', label: '限定时辰(空=任一)', options: ZHI12.map((z)=>({ value: z, label: `${z}时` })) },
 		],
 		validate: (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '',
@@ -450,7 +457,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		fields: [
 			{ key: 'school', kind: 'select', label: '流派', options: [{ value: 'donggong', label: '董公三吉星' }, { value: 'sanyuan', label: '三垣列宿加临' }] },
 			// 三垣派只有「任意」有意义(煞贡/直星/人专是董公三吉星名,三垣下恒假);留空=全判(与 validate 同口径)。
-			{ key: 'names', kind: 'multiselect', label: '星名(任一;三垣派选「任意」或留空=有列宿加临即命中)', options: opt(['煞贡', '直星', '人专', '任意']), hint: '董公=煞贡/直星/人专(或「任意」);三垣=当日有列宿加临即命中,只认「任意」或留空' },
+			{ key: 'names', kind: 'multiselect', label: '星名(任一；三垣派选「任意」或留空=有列宿加临即命中)', options: opt(['煞贡', '直星', '人专', '任意']), hint: '董公=煞贡/直星/人专(或「任意」)；三垣=当日有列宿加临即命中，只认「任意」或留空' },
 		],
 		validate: (p)=>((p.school !== 'sanyuan' && (!p.names || !p.names.length)) ? '至少选择一项' : ''),
 		summary(p){ return `${p.school === 'sanyuan' ? '三垣列宿' : '董公吉星'}:${(p.names || []).join('/')}`; },
@@ -482,9 +489,9 @@ export const HUANGLI_CONDITION_TYPES = {
 			// 「有吉时」逐日恒真,不是条件。档留着(旧方案不破),但置灰不许再选,并在档名里说清;
 			// 玄空档有 541/4383 天为空,能判别,保持可选。
 			{ key: 'school', kind: 'select', label: '流派', options: [
-				{ value: 'dieshu', label: '奇门叠数(每日恒有吉时·不判别)', disabled: true, hint: '叠数吉时由日干/日支/时支决定,每日恒有 6/8/10 个 → 该档逐日恒真;要判具体时辰请用「时辰」组条件' },
+				{ value: 'dieshu', label: '奇门叠数(每日恒有吉时·不判别)', disabled: true, hint: '叠数吉时由日干/日支/时支决定，每日恒有 6/8/10 个 → 该档逐日恒真；要判具体时辰请用「时辰」组条件' },
 				{ value: 'xuankong', label: '玄空大卦(有上吉时)' },
-			], hint: '当日 bestHours 非空;玄空天人判需本命,择日按天地判(通书页同缺省)' },
+			], hint: '当日 bestHours 非空；玄空天人判需本命，择日按天地判(通书页同缺省)' },
 		],
 		validate: ()=>'',
 		summary(p){ return `${p.school === 'xuankong' ? '玄空' : '叠数'}有吉时`; },
@@ -507,7 +514,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { event: '嫁娶', want: ['yi'] },
 		fields: [
 			{ key: 'event', kind: 'select', label: '用事', options: HUANGLI_TERM_OPTIONS },
-			{ key: 'want', kind: 'multiselect', label: '裁决(任一)', options: [{ value: 'yi', label: '宜' }, { value: 'ji', label: '忌' }, { value: 'conflict', label: '宜忌冲突' }, { value: 'neutral', label: '无断' }], hint: '判定=通书页 yongshiVerdict 同函数(同义词组归并;冲突=凶优先展示)' },
+			{ key: 'want', kind: 'multiselect', label: '裁决(任一)', options: [{ value: 'yi', label: '宜' }, { value: 'ji', label: '忌' }, { value: 'conflict', label: '宜忌冲突' }, { value: 'neutral', label: '无断' }], hint: '判定=通书页 yongshiVerdict 同函数(同义词组归并；冲突=凶优先展示)' },
 		],
 		validate: (p)=>(!p.want || !p.want.length) ? '至少选择一项' : '',
 		summary(p){ return `${p.event}:${(p.want || []).map((w)=>({ yi: '宜', ji: '忌', conflict: '冲突', neutral: '无断' })[w] || w).join('/')}`; },
@@ -522,7 +529,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { dim: 'monthgz', values: ['寅'] },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'monthgz', label: '月干支(单字=干或支)' }, { value: 'yeargz', label: '年干支(单字=干或支)' }, { value: 'shengxiao', label: '年生肖' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), ...opt(ZHI12), ...opt(['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'])], hint: 'lunar.monthGZ/yearGZ/shengxiao;月家神煞按月支起——月建条件即此' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), ...opt(ZHI12), ...opt(['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'])], hint: 'lunar.monthGZ/yearGZ/shengxiao；月家神煞按月支起——月建条件即此' },
 		],
 		validate: (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '',
 		summary(p){ return `${({ monthgz: '月柱', yeargz: '年柱', shengxiao: '生肖' })[p.dim] || '月柱'}:${(p.values || []).join('/')}`; },
@@ -544,14 +551,15 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { dim: 'xiang', values: ['东青龙'] },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'xiang', label: '四象方' }, { value: 'zheng', label: '七政值日' }, { value: 'animal', label: '值禽' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一;含判)', options: [...opt(['东青龙', '北玄武', '西白虎', '南朱雀']), ...opt(['日', '月', '火', '水', '木', '金', '土']), ...opt(['蛟', '龙', '貉', '兔', '狐', '虎', '豹', '獬', '牛', '蝠', '鼠', '燕', '猪', '獝', '狼', '狗', '彘', '鸡', '乌', '猴', '猿', '犴', '羊', '獐', '马', '鹿', '蛇', '蚓'])], hint: 'xiu.xiang/zheng/animal(黄历页宿卡同源;四象实值形「南朱雀」dump 实抓);跨面选值不命中即判否' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一；含判)', options: [...opt(['东青龙', '北玄武', '西白虎', '南朱雀']), ...opt(['日', '月', '火', '水', '木', '金', '土']), ...opt(['蛟', '龙', '貉', '兔', '狐', '虎', '豹', '獬', '牛', '蝠', '鼠', '燕', '猪', '貐', '狼', '狗', '雉', '鸡', '乌', '猴', '猿', '犴', '羊', '獐', '马', '鹿', '蛇', '蚓'])], hint: 'xiu.xiang/zheng/animal(黄历页宿卡同源；四象实值形「南朱雀」dump 实抓)；跨面选值不命中即判否' },
 		],
 		validate: (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '',
-		summary(p){ return `宿${({ xiang: '四象', zheng: '七政', animal: '值禽' })[p.dim] || '四象'}:${(p.values || []).join('/')}`; },
+		summary(p){ return `宿${({ xiang: '四象', zheng: '七政', animal: '值禽' })[p.dim] || '四象'}:${(p.values || []).map((w)=>(p.dim === 'animal' ? fixXiuAnimal(w) : `${w}`)).join('/')}`; },
 		evaluate(day, p){
 			const x = day.xiu || {};
 			const v = `${x[p.dim || 'xiang'] || ''}`;
-			const pass = !!v && (p.values || []).some((w)=>v.indexOf(w) >= 0 || `${w}`.indexOf(v) >= 0);
+			// 值禽:旧存方案里可能还是历法库误字(彘 / 獝),先换通行字再比
+			const pass = !!v && (p.values || []).map((w)=>(p.dim === 'animal' ? fixXiuAnimal(w) : `${w}`)).some((w)=>v.indexOf(w) >= 0 || w.indexOf(v) >= 0);
 			return { pass, actual: `${x.name || '?'}宿·${x.xiang || '—'}·${x.zheng || '—'}值·禽${x.animal || '—'}` };
 		},
 	},
@@ -561,7 +569,7 @@ export const HUANGLI_CONDITION_TYPES = {
 		defaults: { dim: 'sha', values: ['煞南'] },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'sha', label: '煞方' }, { value: 'pengzu_gan', label: '彭祖干忌(含字)' }, { value: 'pengzu_zhi', label: '彭祖支忌(含字)' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一;百忌按含字匹配)', options: [...opt(['煞东', '煞南', '煞西', '煞北']), ...opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), ...opt(ZHI12)], hint: '煞方=chong.sha;百忌=pengzu.gan/zhi 口诀文本(选干/支字判首字)' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一；百忌按含字匹配)', options: [...opt(['煞东', '煞南', '煞西', '煞北']), ...opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), ...opt(ZHI12)], hint: '煞方=chong.sha；百忌=pengzu.gan/zhi 口诀文本(选干/支字判首字)' },
 		],
 		validate: (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '',
 		summary(p){ return `${({ sha: '煞方', pengzu_gan: '彭祖干', pengzu_zhi: '彭祖支' })[p.dim] || '煞方'}:${(p.values || []).join('/')}`; },

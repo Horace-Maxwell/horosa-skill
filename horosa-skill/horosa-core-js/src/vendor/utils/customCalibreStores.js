@@ -113,6 +113,14 @@ export function userAyanParamsFrom(getVal){
 	return slot ? { userAyanT0: slot.t0, userAyanDeg: slot.deg } : {};
 }
 
+// 记忆键 / 签名里岁差那一位:自定义档除档名外还带历元与度数 —— 换了自定义槽、改了度数,派生盘与快照都得重取;其余档 = 原值
+export function ayanKeyPart(value, getVal){
+	const v = `${value === undefined || value === null ? '' : value}`;
+	if(v !== 'user'){ return v; }
+	const p = userAyanParamsFrom(getVal || (()=>undefined));
+	return `user@${p.userAyanT0 === undefined ? '' : p.userAyanT0}@${p.userAyanDeg === undefined ? '' : p.userAyanDeg}`;
+}
+
 // ── 前端消费面转换器:自定义表 → 两套既有表结构(界环/行星表用大写;判读引擎用小写) ──
 const SIGNS_UPPER = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 const cap = (s)=> s ? s.charAt(0).toUpperCase() + s.slice(1) : s;

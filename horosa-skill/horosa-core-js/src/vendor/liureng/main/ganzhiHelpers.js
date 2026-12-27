@@ -3,6 +3,7 @@
 import * as AstroConst from '../../../constants/AstroConst.js';
 import * as LRConst from '../../liureng/LRConst.js';
 import { cleanKey, extractGanZi, JiaZiList } from './birthRunYear.js';
+import { WUXING_COLOR } from '../../constants/wuxingColors.js';
 
 const SEASON_BRANCH_GROUP = {
 	spring: ['寅', '卯', '辰'],
@@ -168,26 +169,11 @@ const QIZHENG_DEFS = [
 	{ id: AstroConst.SATURN, name: '土' },
 ];
 
-// 七政星曜色:主题语义色(亮 / 暗各一份,layouts/app/01-base.less 的 --horosa-planet-*;兜底 = 暗色取值)。
-// 此前固定为暗底挑的浅色:「月」#cfd2d6 在宣纸底 1.3:1、「日」#e0a93b 2.1:1。
-export const QIZHENG_PLANET_COLOR = {
-	'日': 'var(--horosa-planet-sun, #e0a93b)',
-	'月': 'var(--horosa-planet-moon, #cfd2d6)',
-	'水': 'var(--horosa-planet-mercury, #5fb3c9)',
-	'金': 'var(--horosa-planet-venus, #d98fb0)',
-	'火': 'var(--horosa-planet-mars, #c9483e)',
-	'木': 'var(--horosa-planet-jupiter, #73b36b)',
-	'土': 'var(--horosa-planet-saturn, #c19a57)',
-};
+// 七政星曜色:日月有自己的颜色,五星就是五行色
+export const QIZHENG_PLANET_COLOR = { 日: 'var(--horosa-planet-sun)', 月: 'var(--horosa-planet-moon)', ...WUXING_COLOR };
 
-// 五行语义色：与六壬盘面 RengChart.getBranchColor 同口径（CSS 变量 + hex fallback）。
-export const QIZHENG_WUXING_COLOR = {
-	'木': 'var(--horosa-bazi-wood, #66c486)',
-	'火': 'var(--horosa-bazi-fire, #ff5f50)',
-	'土': 'var(--horosa-bazi-earth, #c08a4c)',
-	'金': 'var(--horosa-bazi-metal, #aab9c9)',
-	'水': 'var(--horosa-bazi-water, #5f8fff)',
-};
+// 五行字色 = 全站五行色(与六壬盘面同一份)
+export const QIZHENG_WUXING_COLOR = WUXING_COLOR;
 
 // 七政：复用现成 getPlanetObject + getSignZi；顺逆按 lonspeed<0（与主星盘一致，见 AstroHelper）。
 export function buildQiZhengItems(chartObj){

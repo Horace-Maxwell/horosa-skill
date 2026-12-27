@@ -65,7 +65,7 @@ export const SZFengYe = [
 export const SZSigns = [
 	['降', '娄', '|', '戌', AstroText.AstroMsg[AstroConst.ARIES]], 
 	['大', '梁', '|', '酉', AstroText.AstroMsg[AstroConst.TAURUS]], 
-	['实', '沉', '|', '申', AstroText.AstroMsg[AstroConst.GEMINI]], 
+	['实', '沈', '|', '申', AstroText.AstroMsg[AstroConst.GEMINI]], 
 	['鹑', '首', '--', '未', AstroText.AstroMsg[AstroConst.CANCER]], 
 	['鹑', '火', '--', '午', AstroText.AstroMsg[AstroConst.LEO]], 
 	['鹑', '尾', '--', '巳', AstroText.AstroMsg[AstroConst.VIRGO]], 
@@ -111,7 +111,7 @@ export const SZFengYeBySu = {
 export const SZSignsCircle = [
 	['戌', '降', '娄', AstroText.AstroMsg[AstroConst.ARIES]], 
 	['酉', '大', '梁', AstroText.AstroMsg[AstroConst.TAURUS]], 
-	['申', '实', '沉', AstroText.AstroMsg[AstroConst.GEMINI]], 
+	['申', '实', '沈', AstroText.AstroMsg[AstroConst.GEMINI]], 
 	['未', '鹑', '首', AstroText.AstroMsg[AstroConst.CANCER]], 
 	['午', '鹑', '火', AstroText.AstroMsg[AstroConst.LEO]], 
 	['巳', '鹑', '尾', AstroText.AstroMsg[AstroConst.VIRGO]], 

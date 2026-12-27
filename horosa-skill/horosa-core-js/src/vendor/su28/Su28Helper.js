@@ -36,30 +36,6 @@ export function getSu28ColorCircle(su){
 	return AstroConst.AstroColor[sig];
 }
 
-export function getSu28PlanetColorCircle(planet, sumap, sigraList){
-	let sn = planet.su28;
-	let su = sumap.get(sn)					
-	let suSig = su.sign;
-	let sigidx = AstroConst.LIST_SIGNS.indexOf(suSig);
-	let nxtsigidx = (sigidx + 1) % 12;
-	let nxtsig = AstroConst.LIST_SIGNS[nxtsigidx];
-	let sigra = sigraList[sigidx];
-	let nxtsigra = sigraList[nxtsigidx];
-	let prevra = sigra.ra;
-	let nxtra = nxtsigra.ra;
-	let chkra = planet.ra;
-	if(nxtra < prevra){
-		nxtra = nxtra + 360;
-	}
-	if(chkra < prevra){
-		chkra  = chkra + 360
-	}
-	if(prevra <= chkra && chkra < nxtra){
-		return AstroConst.AstroColor[suSig];
-	}
-	return AstroConst.AstroColor[nxtsig];
-}
-
 export function getSu28FillColorCircle(su){
 	let sig = su.sign
 	return AstroConst.AstroColor.SignFill[sig];

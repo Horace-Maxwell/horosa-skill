@@ -10,7 +10,8 @@ import { parseDateParts } from '../bazi/dateStrSafe.js';
 
 import { ZHI_SHENGXIAO } from '../utils/zhiShengxiao.js';
 const GAN_WX = { 甲: '木', 乙: '木', 丙: '火', 丁: '火', 戊: '土', 己: '土', 庚: '金', 辛: '金', 壬: '水', 癸: '水' };
-const ZHI_WX = { 子: '水', 亥: '水', 寅: '木', 卯: '木', 巳: '火', 午: '火', 申: '金', 酉: '金', 辰: '土', 戌: '土', 丑: '土', 未: '土' };
+// 地支本气的天干
+const ZHI_BENQI = { 子: '癸', 丑: '己', 寅: '甲', 卯: '乙', 辰: '戊', 巳: '丙', 午: '丁', 未: '己', 申: '庚', 酉: '辛', 戌: '戊', 亥: '壬' };
 // 地支六合。
 const ZHI_HE6 = { 子: '丑', 丑: '子', 寅: '亥', 亥: '寅', 卯: '戌', 戌: '卯', 辰: '酉', 酉: '辰', 巳: '申', 申: '巳', 午: '未', 未: '午' };
 // 地支相刑（三刑 + 自刑）：无恩寅巳申·持势丑戌未·无礼子卯·自刑辰午酉亥。
@@ -88,13 +89,17 @@ function scoreDayForPerson(day, p, opts = {}) {
 	let hardBlock = false;
 	if (ZHI_CHONG[dayZhi] === p.yearZhi) { hardBlock = true; reasons.push({ t: 'bad', text: `日冲${p.shengxiao}·犯本命年` }); }
 	else if (ZHI_CHONG[dayZhi] === p.dayZhi) { score -= 3; reasons.push({ t: 'bad', text: '日支冲日柱' }); }
-	const dayWx = [GAN_WX[dayGZ[0]], ZHI_WX[dayZhi]];
+	// 喜忌多数写五行(木火土金水);调候一派写的是天干(壬、庚、癸),那就拿当日天干与地支本气去对
 	const seen = new Set();
-	dayWx.forEach((w)=>{
-		if (seen.has(w)) { return; }
+	[dayGZ[0], ZHI_BENQI[dayZhi]].forEach((gan)=>{
+		const wx = GAN_WX[gan];
+		const inList = (list)=>(list.includes(wx) ? wx : (list.includes(gan) ? gan : ''));
+		const xi = inList(p.xi);
+		const w = xi || inList(p.ji);
+		if (!w || seen.has(w)) { return; }
 		seen.add(w);
-		if (p.xi.includes(w)) { score += 2; reasons.push({ t: 'good', text: `日${w}生扶用神` }); }
-		else if (p.ji.includes(w)) { score -= 1; reasons.push({ t: 'bad', text: `日${w}属忌神` }); }
+		if (xi) { score += 2; reasons.push({ t: 'good', text: `日${w}生扶用神` }); }
+		else { score -= 1; reasons.push({ t: 'bad', text: `日${w}属忌神` }); }
 	});
 	// 婚嫁重女命（通书「嫁娶以女命为主」）：日支与命主年支三合/六合为上吉、刑害值岁为忌；
 	// 女命(gender 0)权重从重、男命(gender 1)从轻 —— 性别据此真实改变婚课排名。
@@ -102,14 +107,14 @@ function scoreDayForPerson(day, p, opts = {}) {
 	if (opts.event === 'marriage' && (g === 0 || g === 1)) {
 		const female = g === 0;
 		const w = female ? 2 : 1;
-		const role = female ? '新娘' : '新郎';
+		const role = opts.role === 'family' ? '' : (female ? '新娘' : '新郎');   // 家人不是新人:分照算,只写「本命」
 		const sanhe = dayZhi !== p.yearZhi && ZHI_SANHE_JU[dayZhi] && ZHI_SANHE_JU[dayZhi] === ZHI_SANHE_JU[p.yearZhi];
 		const liuhe = ZHI_HE6[dayZhi] === p.yearZhi;
-		if (sanhe) { score += w; reasons.push({ t: 'good', text: `日${dayZhi}三合${role}本命·嫁娶重女命` }); }
+		if (sanhe) { score += w; reasons.push({ t: 'good', text: `日${dayZhi}三合${role}本命${female ? '·嫁娶重女命' : ''}` }); }
 		else if (liuhe) { score += w; reasons.push({ t: 'good', text: `日${dayZhi}六合${role}本命` }); }
 		if (female) {
-			if (ZHI_XING[dayZhi] === p.yearZhi && dayZhi !== p.yearZhi) { score -= 2; reasons.push({ t: 'bad', text: `日刑新娘本命` }); }
-			if (dayZhi === p.yearZhi) { score -= 1; reasons.push({ t: 'bad', text: `值新娘本命年(太岁)` }); }
+			if (ZHI_XING[dayZhi] === p.yearZhi && dayZhi !== p.yearZhi) { score -= 2; reasons.push({ t: 'bad', text: `日刑${role}本命` }); }
+			if (dayZhi === p.yearZhi) { score -= 1; reasons.push({ t: 'bad', text: `值${role}本命年(太岁)` }); }
 		}
 	}
 	return { score, reasons, hardBlock };
@@ -141,7 +146,7 @@ export function buildPersonalizedDates({ event = 'marriage', persons = [], year,
 		let blocked = false;
 		const perPerson = [];
 		validPersons.forEach((p)=>{
-			const sc = scoreDayForPerson(day, p.bazi, { event, gender: p.gender });
+			const sc = scoreDayForPerson(day, p.bazi, { event, gender: p.gender, role: p.role });
 			if (sc.hardBlock) { blocked = true; }
 			total += sc.score;
 			perPerson.push({ role: p.role, name: p.name, shengxiao: p.bazi.shengxiao, gender: p.gender, ...sc });

@@ -37,9 +37,9 @@ export function jiaoNeed(mode){
 
 // 一掷的结果:两片各自平面朝上(true)或凸面朝上(false)
 export const JIAO_FACES = Object.freeze({
-	sheng: { label: '圣筊', tip: '一平一凸,神明允可' },
-	xiao: { label: '笑筊', tip: '两平面朝上,神明笑而不答' },
-	yin: { label: '阴筊', tip: '两凸面朝上,神明不允' },
+	sheng: { label: '圣筊', tip: '一平一凸，神明允可' },
+	xiao: { label: '笑筊', tip: '两平面朝上，神明笑而不答' },
+	yin: { label: '阴筊', tip: '两凸面朝上，神明不允' },
 });
 export function jiaoOf(a, b){
 	if(a !== b){ return 'sheng'; }
@@ -130,6 +130,6 @@ export function roundsSummary(rounds, cnNo){
 	const last = rs[rs.length - 1];
 	const noText = typeof cnNo === 'function' ? cnNo(last.no) : `第${last.no}签`;
 	const throwsText = last.throws.map((f)=>(JIAO_FACES[f] ? JIAO_FACES[f].label : f)).join(' ');
-	const head = rs.length > 1 ? `第 ${rs.length} 轮得${noText}(前 ${rs.length - 1} 轮未得圣筊,签放回重求)` : `得${noText}`;
-	return throwsText ? `${head} · 掷筊:${throwsText}` : head;
+	const head = rs.length > 1 ? `第 ${rs.length} 轮得${noText}(前 ${rs.length - 1} 轮未得圣筊，签放回重求)` : `得${noText}`;
+	return throwsText ? `${head} · 掷筊：${throwsText}` : head;
 }

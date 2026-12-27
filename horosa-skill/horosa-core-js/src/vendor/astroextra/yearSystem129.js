@@ -166,7 +166,7 @@ export function buildYearSystem129SnapshotText(chartObj, opts){
 	lines.push('| --- | --- | --- | --- |');
 	res.rows.forEach((main) => {
 		main.subDirect.forEach((sub, i) => {
-			const mainLabel = i === 0 ? `${planetTxt(main.mainDirect)}(${main.durYears.toFixed(2)}年,起 ${main.startDate || '-'})` : '';
+			const mainLabel = i === 0 ? `${planetTxt(main.mainDirect)}(${main.durYears.toFixed(2)}年，起 ${main.startDate || '-'})` : '';
 			lines.push(`| ${mainLabel} | ${planetTxt(sub.subDirect)} | ${sub.date || '-'} | ${sub.durYears.toFixed(2)} |`);
 		});
 	});

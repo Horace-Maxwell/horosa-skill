@@ -78,20 +78,20 @@ export function buildBaziHehunText(selfParams, otherParams, { selfName = '本人
 	const hp = hehunPair(a, b) || {};
 	const lines = [];
 	lines.push('[年命]');
-	lines.push(`本人「${selfName}」:${a.yearGZ}年(${a.nayinYear || '—'}),属${a.shengxiao || '—'};对方「${otherName}」:${b.yearGZ}年(${b.nayinYear || '—'}),属${b.shengxiao || '—'}`);
+	lines.push(`本人「${selfName}」：${a.yearGZ}年(${a.nayinYear || '—'})，属${a.shengxiao || '—'}；对方「${otherName}」：${b.yearGZ}年(${b.nayinYear || '—'})，属${b.shengxiao || '—'}`);
 	const yr = zhiRelations(a.yearZhi, b.yearZhi);
-	lines.push(`生肖(年支 ${a.yearZhi}${b.yearZhi}):${yr.length ? yr.join('、') : '无冲合刑害'}`);
+	lines.push(`生肖(年支 ${a.yearZhi}${b.yearZhi})：${yr.length ? yr.join('、') : '无冲合刑害'}`);
 	const ny = wuxingRelation(a.nayinYearWx, b.nayinYearWx);
-	lines.push(`年命纳音:${a.nayinYearWx || '—'} 与 ${b.nayinYearWx || '—'}${ny ? `,${ny}` : ''}${hp.verdict ? `(年命合婚口径:${hp.verdict})` : ''}`);
+	lines.push(`年命纳音：${a.nayinYearWx || '—'} 与 ${b.nayinYearWx || '—'}${ny ? `,${ny}` : ''}${hp.verdict ? `(年命合婚口径：${hp.verdict})` : ''}`);
 	// 四柱逐柱对照:同一柱两人干对干、支对支(时柱缺 = 不列)
-	lines.push('[四柱逐柱对照](本人 × 对方,同柱对照;天干看五合 / 相冲,地支看六合 / 三合 / 六冲 / 相刑 / 六害)');
+	lines.push('[四柱逐柱对照](本人 × 对方，同柱对照；天干看五合 / 相冲，地支看六合 / 三合 / 六冲 / 相刑 / 六害)');
 	PILLARS.forEach(([label, field])=>{
 		const ga = `${a[field] || ''}`;
 		const gb = `${b[field] || ''}`;
 		if(ga.length < 2 || gb.length < 2){ return; }
 		const gr = ganRelations(ga.charAt(0), gb.charAt(0));
 		const zr = zhiRelations(ga.charAt(1), gb.charAt(1));
-		lines.push(`${label} ${ga} × ${gb}:天干 ${ga.charAt(0)}${gb.charAt(0)} ${gr.length ? gr.join('、') : '无合冲'};地支 ${ga.charAt(1)}${gb.charAt(1)} ${zr.length ? zr.join('、') : '无冲合刑害'}${ga === gb ? '(两人此柱干支相同)' : ''}`);
+		lines.push(`${label} ${ga} × ${gb}：天干 ${ga.charAt(0)}${gb.charAt(0)} ${gr.length ? gr.join('、') : '无合冲'}；地支 ${ga.charAt(1)}${gb.charAt(1)} ${zr.length ? zr.join('、') : '无冲合刑害'}${ga === gb ? '(两人此柱干支相同)' : ''}`);
 	});
 	// 两人地支合局:两人八支合起来才齐(任一方自己凑不齐)的三合局 / 三会局 / 三刑
 	lines.push('[两人地支合局](两人四柱地支合起来才齐的三合 / 三会 / 三刑)');
@@ -99,23 +99,23 @@ export function buildBaziHehunText(selfParams, otherParams, { selfName = '本人
 	if(forms.length){
 		forms.forEach((f)=>{
 			const who = (items)=>items.map((x)=>`${x.label}${x.cell}`).join('、');
-			lines.push(`${formationLabel(f)}:本人 ${who(f.fromA)};对方 ${who(f.fromB)}`);
+			lines.push(`${formationLabel(f)}：本人 ${who(f.fromA)}；对方 ${who(f.fromB)}`);
 		});
 	}else{
 		lines.push('无(两人地支合起来没有新齐的三合局 / 三会局 / 三刑)');
 	}
 	lines.push('[日柱 · 夫妻宫]');
-	lines.push(`本人日柱 ${a.dayGZ},对方日柱 ${b.dayGZ}`);
+	lines.push(`本人日柱 ${a.dayGZ}，对方日柱 ${b.dayGZ}`);
 	const dg = ganRelations(a.dayGan, b.dayGan);
-	lines.push(`日干 ${a.dayGan}${b.dayGan}:${dg.length ? dg.map((t)=>`天干${t}`).join('、') : '无合冲'};日主五行 ${a.dayGanWx || GAN_WX[a.dayGan] || '—'} 与 ${b.dayGanWx || GAN_WX[b.dayGan] || '—'}${wuxingRelation(a.dayGanWx, b.dayGanWx) ? `,${wuxingRelation(a.dayGanWx, b.dayGanWx)}` : ''}`);
+	lines.push(`日干 ${a.dayGan}${b.dayGan}：${dg.length ? dg.map((t)=>`天干${t}`).join('、') : '无合冲'}；日主五行 ${a.dayGanWx || GAN_WX[a.dayGan] || '—'} 与 ${b.dayGanWx || GAN_WX[b.dayGan] || '—'}${wuxingRelation(a.dayGanWx, b.dayGanWx) ? `,${wuxingRelation(a.dayGanWx, b.dayGanWx)}` : ''}`);
 	const dr = zhiRelations(a.dayZhi, b.dayZhi);
-	lines.push(`日支(夫妻宫)${a.dayZhi}${b.dayZhi}:${dr.length ? dr.join('、') : '无冲合刑害'}`);
+	lines.push(`日支(夫妻宫)${a.dayZhi}${b.dayZhi}：${dr.length ? dr.join('、') : '无冲合刑害'}`);
 	// 喜忌按各自所选的用神流派(传统综合 / 盲派 / 纳音古法不单列喜忌,取扶抑派)
 	const ysTag = (p)=>`${p.ysSchool || '扶抑派'}${p.ysFallback ? '(所选流派不单列喜忌)' : ''}`;
-	lines.push(`[喜忌互补](喜用取法:本人${ysTag(a)};对方${ysTag(b)})`);
-	lines.push(`本人喜用 ${listText(a.xi)},忌 ${listText(a.ji)}${a.verdict ? `(${a.verdict})` : ''};对方日主${b.dayGanWx || '—'}${fit(b.dayGanWx, a, '本人') ? `(${fit(b.dayGanWx, a, '本人')})` : ''},对方年命纳音${b.nayinYearWx || '—'}${fit(b.nayinYearWx, a, '本人') ? `(${fit(b.nayinYearWx, a, '本人')})` : ''}`);
-	lines.push(`对方喜用 ${listText(b.xi)},忌 ${listText(b.ji)}${b.verdict ? `(${b.verdict})` : ''};本人日主${a.dayGanWx || '—'}${fit(a.dayGanWx, b, '对方') ? `(${fit(a.dayGanWx, b, '对方')})` : ''},本人年命纳音${a.nayinYearWx || '—'}${fit(a.nayinYearWx, b, '对方') ? `(${fit(a.nayinYearWx, b, '对方')})` : ''}`);
-	lines.push('[说明] 以上为按两人出生资料直接算出的对照事实,不含评分;判断须结合两人各自的完整八字。');
+	lines.push(`[喜忌互补](喜用取法：本人${ysTag(a)}；对方${ysTag(b)})`);
+	lines.push(`本人喜用 ${listText(a.xi)}，忌 ${listText(a.ji)}${a.verdict ? `(${a.verdict})` : ''}；对方日主${b.dayGanWx || '—'}${fit(b.dayGanWx, a, '本人') ? `(${fit(b.dayGanWx, a, '本人')})` : ''}，对方年命纳音${b.nayinYearWx || '—'}${fit(b.nayinYearWx, a, '本人') ? `(${fit(b.nayinYearWx, a, '本人')})` : ''}`);
+	lines.push(`对方喜用 ${listText(b.xi)}，忌 ${listText(b.ji)}${b.verdict ? `(${b.verdict})` : ''}；本人日主${a.dayGanWx || '—'}${fit(a.dayGanWx, b, '对方') ? `(${fit(a.dayGanWx, b, '对方')})` : ''}，本人年命纳音${a.nayinYearWx || '—'}${fit(a.nayinYearWx, b, '对方') ? `(${fit(a.nayinYearWx, b, '对方')})` : ''}`);
+	lines.push('[说明] 以上为按两人出生资料直接算出的对照事实，不含评分；判断须结合两人各自的完整八字。');
 	return lines.join('\n');
 }
 
@@ -177,10 +177,10 @@ function sihuaOf(person){
 	return { school, fromRecord, source, localCustom, table: sihuaTableFor(school, sh.customTable) || {} };
 }
 function sihuaSourceText(sh, who){
-	const tail = sh.localCustom ? ',自定义表没随盘,用本机的自定义表' : '';
+	const tail = sh.localCustom ? '，自定义表没随盘，用本机的自定义表' : '';
 	if(sh.source === 'mount'){ return `按本次挂载设置的流派${tail}`; }
 	if(sh.source === 'record'){ return `按${who}记录的流派${tail}`; }
-	return `${who}记录没存流派,按当前设置${tail}`;
+	return `${who}记录没存流派，按当前设置${tail}`;
 }
 const SAN_PAN_LABEL = { di: '地盘', ren: '人盘' };
 function pairChartOf(person){
@@ -205,10 +205,10 @@ export function buildZiweiPairText(self, other, { selfName = '本人', otherName
 	const sb = sihuaOf(other);
 	const panTag = (person)=>(person.sanPan && SAN_PAN_LABEL[person.sanPan] ? `(${SAN_PAN_LABEL[person.sanPan]})` : '');
 	const lines = [];
-	lines.push(`[对方生年四化入本人宫位](四化表:${zwSihuaSchoolLabel(sb.school)},${sihuaSourceText(sb, '对方')})`);
-	lines.push(`对方「${otherName}」生年 ${b.yearGan}:${huaInto(b, a, sb.table).join(';')}`);
-	lines.push(`[本人生年四化入对方宫位](四化表:${zwSihuaSchoolLabel(sa.school)},${sihuaSourceText(sa, '本人')})`);
-	lines.push(`本人「${selfName}」生年 ${a.yearGan}:${huaInto(a, b, sa.table).join(';')}`);
+	lines.push(`[对方生年四化入本人宫位](四化表：${zwSihuaSchoolLabel(sb.school)}，${sihuaSourceText(sb, '对方')})`);
+	lines.push(`对方「${otherName}」生年 ${b.yearGan}：${huaInto(b, a, sb.table).join('；')}`);
+	lines.push(`[本人生年四化入对方宫位](四化表：${zwSihuaSchoolLabel(sa.school)}，${sihuaSourceText(sa, '本人')})`);
+	lines.push(`本人「${selfName}」生年 ${a.yearGan}：${huaInto(a, b, sa.table).join('；')}`);
 	// 选了地盘 / 人盘的一方:命宫与宫名都按那一盘(与单盘挂载同),标题注明
 	const panNote = (first, firstWho, second, secondWho)=>{
 		const notes = [[first, firstWho], [second, secondWho]].filter(([p])=>p.sanPan && SAN_PAN_LABEL[p.sanPan]).map(([p, w])=>`${w}按${SAN_PAN_LABEL[p.sanPan]}`);
@@ -219,9 +219,9 @@ export function buildZiweiPairText(self, other, { selfName = '本人', otherName
 	lines.push(`[本人命宫 / 身宫落入对方宫位]${panNote(self, '本人', other, '对方')}`);
 	lines.push(palaceInto(a, b, '本人', '对方'));
 	lines.push('[命宫 / 夫妻宫主星对照]');
-	lines.push(`本人${panTag(self)}:命宫 ${mainStarsOf(a, '命宫')};夫妻宫 ${mainStarsOf(a, '夫妻')}`);
-	lines.push(`对方${panTag(other)}:命宫 ${mainStarsOf(b, '命宫')};夫妻宫 ${mainStarsOf(b, '夫妻')}`);
-	lines.push('[说明] 以上为按两人出生资料直接排出的对照事实,不含评分;判断须结合两人各自的完整命盘。');
+	lines.push(`本人${panTag(self)}：命宫 ${mainStarsOf(a, '命宫')}；夫妻宫 ${mainStarsOf(a, '夫妻')}`);
+	lines.push(`对方${panTag(other)}：命宫 ${mainStarsOf(b, '命宫')}；夫妻宫 ${mainStarsOf(b, '夫妻')}`);
+	lines.push('[说明] 以上为按两人出生资料直接排出的对照事实，不含评分；判断须结合两人各自的完整命盘。');
 	return lines.join('\n');
 }
 

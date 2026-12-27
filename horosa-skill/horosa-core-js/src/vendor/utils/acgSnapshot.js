@@ -5,6 +5,7 @@
 
 import { eclipseSummaryLines, climesSummaryLines } from './acgLayers.js';
 import { buildTreasureField, treasureBreakdownAt, TREASURE_ANGLE_CONST } from './acgTreasureScore.js';
+import { nearestLines } from './acgLineModel.js';
 
 const PLANET_CN = {
 	Sun: '太阳', Moon: '月亮', Mercury: '水星', Venus: '金星', Mars: '火星',
@@ -118,7 +119,7 @@ export function buildAcgTextFor(snap){
 			`ASC ${asc ? fmtLon(asc.lon) : '—'}`,
 			`DSC ${desc ? fmtLon(desc.lon) : '—'}`,
 		];
-		let extra = '';
+		let extra = p.zenith ? ` · 星下点 ${fmtLat(p.zenith.lat)} ${fmtLon(p.zenith.lon)}` : '';   // 这一刻正在头顶的地方
 		if(p.oob){
 			extra += ' · 超界OOB';
 		}
@@ -149,6 +150,9 @@ export function buildAcgTextFor(snap){
 		lines.push(`落点分析(${Math.abs(point.lat).toFixed(2)}°${point.lat >= 0 ? 'N' : 'S'} ${fmtLon(point.lon)},orb ${point.orb}°):` + (point.hits.length
 			? point.hits.map((h) => `${PLANET_CN[h.planet] || h.planet}${({ Asc: '上升', Desc: '下降', MC: '中天', IC: '天底' })[h.angle] || h.angle}线(偏差 ${h.orb}°)`).join('、')
 			: '无行星线经过'));
+		// 离这里最近的线:地面公里数,量的是图上画出来的那几条(只计选中的线);命中按黄经差算,两者可能不同
+		const near = nearestLines(d, Array.isArray(snap.uiState.lines) ? new Set(snap.uiState.lines) : null, point.lat, point.lon, 5);
+		if(near.length){ lines.push(`离这里最近的线(地面距离):${near.map((n) => `${PLANET_CN[n.body] || n.body}${TREASURE_ANGLE_CN[n.angle]}线 ${Math.round(n.km)} 公里`).join('、')}`); }
 	}
 	// ◆ 本地空间线 / ◆ 地理等价线:两图层开启时才进快照(纯渲染开关,数据恒在响应里),
 	// 数据=后端 lines.lsAz(方位/高度)与 lines.geodetic(地理 MC/IC 经度),口径行写画法/流派/取数/子午线。

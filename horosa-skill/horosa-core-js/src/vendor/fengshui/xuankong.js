@@ -179,9 +179,10 @@ export function xuankong(yun, xiangShan, opts = {}) {
 	const fuMuSanBan = triSameSet(PARENT);
 	const lianZhuSanBan = triSameSet(SERIAL);
 
-	// 零正。
-	const zhengShen = { gong: gXiang, name: GONG_NAME[gXiang], gua: GONG_GUA[gXiang] };
-	const lingShen = { gong: OPP_GONG[gXiang], name: GONG_NAME[OPP_GONG[gXiang]], gua: GONG_GUA[OPP_GONG[gXiang]] };
+	// 零正:正神 = 当运之数所在的洛书宫,零神 = 与它合十的对宫(与玄空六法、大卦同一定义,只随元运变、与坐向无关)。五运居中,正零同在中宫
+	const gZheng = yun, gLing = 10 - yun;
+	const zhengShen = { gong: gZheng, name: GONG_NAME[gZheng], gua: GONG_GUA[gZheng] };
+	const lingShen = { gong: gLing, name: GONG_NAME[gLing], gua: GONG_GUA[gLing] };
 
 	const flags = [];
 	if (shanFan) { flags.push({ key: 'shanFanyin', label: '山盘反吟', nature: 'bad' }); }

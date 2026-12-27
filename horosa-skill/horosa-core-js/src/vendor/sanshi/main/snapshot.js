@@ -9,6 +9,7 @@ import { XIAO_JU_REFERENCE_TAB_KEYS, buildOverviewReferenceText, buildReferenceD
 import { BAGONG_PALACE_ORDER, buildQimenBaGongPanelData, BAGONG_PALACE_NAME } from '../../dunjia/DunJiaBaGongRules.js';
 import { buildDunJiaSnapshotText, jiGanLines, tuiYanLines, anGanLines } from '../../dunjia/DunJiaCalc.js';
 import { jianChuLines } from '../../utils/jianChu.js';
+import { placeOfFields, placeSnapshotLines } from '../../utils/fieldsDateTime.js';
 import { buildSanShiZiweiSihuaSnapshotLines } from '../SanShiZiWeiSihua.js';
 import { normalizeTimeAlg, getTimeAlgLabel, fmtDirect, fmtSolar, fmtLunar } from './format.js';
 import { SANSHI_TRUE_SOLAR_FALLBACK_NOTE, computeSanshiXun } from './liureng.js';
@@ -60,6 +61,7 @@ export function buildSanShiUnitedSnapshotText(data){
 	appendSection(lines, '起盘信息', [
 		`农历：${lunarText || '—'}`,
 		`直接时间：${directText || '—'}`,
+		...placeSnapshotLines(placeOfFields(fields)),
 		`真太阳时：${solarText || '—'}`,
 		`四柱：${safe(pillars.year, '—')}年/${safe(pillars.month, '—')}月/${safe(pillars.day, '—')}日/${safe(pillars.time, '—')}时`,
 		`时间算法：${timeAlgLabel}`,

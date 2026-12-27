@@ -960,7 +960,7 @@ export function auditTreeAgainstRegistry(root, conditionTypes){
 			const vals = f.kind === 'multiselect' ? (Array.isArray(raw) ? raw : [raw]) : [raw];
 			const dead = vals.filter((v)=>legal.indexOf(v) < 0);
 			if(dead.length){
-				issues.push(`「${spec.label || node.type}」的 ${f.label || f.key} 含已失效选项:${dead.join('、')}(该行将恒不命中)`);
+				issues.push(`「${spec.label || node.type}」的 ${f.label || f.key} 含已失效选项：${dead.join('、')}(该行将恒不命中)`);
 			}
 		});
 	};
@@ -990,11 +990,11 @@ function compileSelf(node){
 	}else{
 		const spec = CONDITION_TYPES[node.type];
 		if(!spec){
-			throw new Error(`未知条件类型:${node.type}`);
+			throw new Error(`未知条件类型：${node.type}`);
 		}
 		const msg = spec.validate ? spec.validate(node.params) : '';
 		if(msg){
-			throw new Error(`「${spec.label}」条件:${msg}`);
+			throw new Error(`「${spec.label}」条件：${msg}`);
 		}
 		const params = spec.compile ? spec.compile(node.params) : { ...node.params };
 		compiled = { type: node.type, params };
@@ -1069,11 +1069,11 @@ export function makeConditionTreeApi(registry){
 		}else{
 			const spec = registry[node.type];
 			if(!spec){
-				throw new Error(`未知条件类型:${node.type}`);
+				throw new Error(`未知条件类型：${node.type}`);
 			}
 			const msg = spec.validate ? spec.validate(node.params || {}) : '';
 			if(msg){
-				throw new Error(`「${spec.label}」条件:${msg}`);
+				throw new Error(`「${spec.label}」条件：${msg}`);
 			}
 			compiled = { type: node.type, params: JSON.parse(JSON.stringify(node.params || {})) };
 		}

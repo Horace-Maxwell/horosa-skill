@@ -1,8 +1,16 @@
 // AI 快照附加段 builder。三段头🔒与 aiExport `AI_EXPORT_PRESET_SECTIONS.huanglizeri`
 // 的追加段逐字成对(preflight 对偶锁);基底=选中日黄历日课快照(HuangLiMain 同链),此处只拼择日态。
 import { huangliLeafSummary } from './huangliZeriConditionTypes.js';
+import { weekdayOfJdn } from '../../zeri/zeriResultModel.js';
+import { civilJdnOfDateStr } from '../../bazi/dateStrSafe.js';
 import { JOINER_CN } from './conditionTypes.js';
 import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
+
+// 挑日子要看星期几:「2027-01-01 周五」
+function dayWithWeek(ymd){
+	const jdn = civilJdnOfDateStr(`${ymd || ''}`);
+	return Number.isFinite(jdn) ? `${ymd} ${weekdayOfJdn(jdn)}` : `${ymd}`;
+}
 
 function treeLines(node, depth, index, out){
 	if(!node){
@@ -39,7 +47,7 @@ export function buildHuangliZeriSnapshotExtra({ cfg, tree, results, truncated, c
 		// 行格式 / 尾句 / 截断句字节不变;explainAt 由宿主传入(同步引擎直算 / 异步预取缓存),缺则只列清单。
 		appendZeriHitRows(lines, rows, {
 			cancelled, action: '择吉',
-			formatRow: (r, i)=>`${i + 1}. ${r.start}${r.days > 1 ? ` ~ ${r.end}` : ''}(${r.days}天)${r.badge ? ` ${r.badge}` : ''}`,
+			formatRow: (r, i)=>`${i + 1}. ${dayWithWeek(r.start)}${r.days > 1 ? ` ~ ${dayWithWeek(r.end)}` : ''}(${r.days}天)${r.badge ? ` ${r.badge}` : ''}`,
 			tail: (total, cap)=>`…共 ${total} 段(仅列前 ${cap})`,
 			truncated, truncatedText: '(扫描达上限截断,清单不完整)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: huangliLeafSummary,

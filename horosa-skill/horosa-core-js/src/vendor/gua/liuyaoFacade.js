@@ -106,7 +106,7 @@ export function analyzeLiuyao(gua, movingPositions, ctx, settings){
 		y.sanCeng = env.perYao[i] ? env.perYao[i].tags : [];
 		if(s.yuqi){ y.yuqiStrong = wangShuaiWithYuqi(y.wuxing, c.monthZhi, true).strongByYuqi; }
 		if(y.xunKong){ y.zhenKongJue = zhenKongJueOf(y.wuxing, c.monthZhi, y.dayRel && (y.dayRel.sheng || y.dayRel.same)); }
-		if(y.yuePo){ y.yuepoDetail = { tianShi: y.zhi, fengHe: LIUHE[y.zhi], note: s.yuepoMode === 'always' ? '长期标破' : '当月为破,出月不破;逢填实/逢合之日应' }; }
+		if(y.yuePo){ y.yuepoDetail = { tianShi: y.zhi, fengHe: LIUHE[y.zhi], note: s.yuepoMode === 'always' ? '长期标破' : '当月为破，出月不破；逢填实/逢合之日应' }; }
 	});
 	const gans = ganForYaos(gua); // 逐爻天干(纳甲干)
 	const riYue = riYueYinDong(base.yaos, gans, { ...c, tuMode: s.tuChangsheng }); // 日月生克逐爻引动(5.4 最重要外力),恒算轻量;入墓随土长生档

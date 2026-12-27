@@ -23,6 +23,7 @@ import {
 	moiraGodsFromRuleHits, moiraLongLifeCharFor, moiraFormatGodName as formatGodName, computeMoiraAspectPairs,
 } from './guolaoMoiraWheelLimits.js';
 import { parseDateParts } from '../bazi/dateStrSafe.js';
+import { MOIRA_PLANET_DEFS } from './moiraWheelDefs.js';
 
 // 七政四余 命主取法 / 宿度制（上游 GuoLaoChartStyle.js，localStorage 偏好）。headless 无持久化 →
 // getStored* 回退 星阙 缺省（命主=ASC 命度、宿度制=GUOLAO_DEFAULT_SU28_MODE；v3.13.0 起上游缺省 2→0 荀爽距星，
@@ -51,8 +52,8 @@ const SIMPLE_TOKEN_MAP = {
 	w: '紫气',
 	y: '凯龙',
 	z: '月亮朔望点',
-	Y: '月亮平均远地点',
-	$: '月亮平均近地点',
+	Y: '月亮插值远地点',
+	$: '月亮插值近地点',
 	a: '白羊',
 	b: '金牛',
 	c: '双子',
@@ -660,6 +661,15 @@ function buildLocalMoiraPatternsForSnapshot(result, fields, params){
 
 // 上游 components/astro/AstroHelper.js signDegMin（v3.13.0 前为 GuoLaoChartMain.js 私有 splitDegree，函数体逐字同）
 // 座内度分:黄经(可负,先补 360)→ [座内整度, 整分](均向下取整);非数 → [0, 0]。
+// 从宿头量起的度分:宿有宽过三十度的(井宿约三十三度),不按一座三十度折回
+function suDegMin(degree){
+	const d = Number(degree);
+	if(!Number.isFinite(d)){ return [0, 0]; }
+	const all = (d < 0 ? d + 360 : d) % 360;   // 正数不先加再减一圈:会丢末位,分数少一分
+	const deg = Math.floor(all);
+	return [deg, Math.floor((all - deg) * 60)];
+}
+
 function signDegMin(degree){
 	let d = Number(degree);
 	if(Number.isNaN(d)){
@@ -679,6 +689,7 @@ function signDegMin(degree){
 function guolaoObjName(id){
 	if(id === AstroConst.NORTH_NODE){ return '罗睺'; }
 	if(id === AstroConst.SOUTH_NODE){ return '计都'; }
+	if(id === AstroConst.DARKMOON){ return '月孛'; }
 	return msg(id);
 }
 
@@ -703,22 +714,31 @@ function buildGuolaoAspectRows(chart, prefs){
 // main/snapshot.js:674-762
 // GFM 表化(段内排版,值零变化):行=宫×宿(空宫一行 无/无),宫内星列表一 cell 内联「；」相接,
 // 星字串(曜 d˚宿m分)与旧「星曜：」行逐字同。(宫位,宿,星)元组集合证明见 guolaoSnapshotTables.test.js。
-export function buildHouseSuAndGodsSection(result, planetDisplay, fields){
+export function buildHouseSuAndGodsSection(result, planetDisplay, fields, hiddenPlanets){
 	const chart = result && result.chart ? result.chart : {};
 	const houses = chart && chart.houses ? chart.houses : [];
 	const objects = chart && chart.objects ? chart.objects : [];
 	const ascSignIndex = computeAscSignIndex(result, chart, fields);
-	let visibleSet = null;
-	if(planetDisplay && planetDisplay.length){
-		visibleSet = new Set(planetDisplay);
-	}
+	const visibleSet = planetDisplay && planetDisplay.length ? new Set(planetDisplay) : null;
+	const own = {};
+	MOIRA_PLANET_DEFS.forEach((d)=>{ own[d.id] = (hiddenPlanets || []).indexOf(d.label) < 0; });
 	const lines = [];
+	// 每颗星归哪一宫:与盘面、「庙旺」一表同一算法,按落在哪一支归。后端的 house 贴着宫界时会差一宫
+	const palaceSigns = houses.map((h)=>signFromLon(h ? h.lon : null));
+	const oneSignEach = new Set(palaceSigns.filter(Boolean)).size === houses.length;   // 一宫一支才这样归;不等宫制照后端
+	const inPalace = (obj, house, idx)=>{
+		const sign = oneSignEach && obj.house && signFromLon(objectLon(obj));   // 四轴不带宫,本来就不列
+		return sign ? palaceSigns[idx] === sign : obj.house === house.id;
+	};
 
 	houses.forEach((house, idx)=>{
 		const label = houseFullLabel(house, idx, ascSignIndex);
 		let inHouse = objects.filter((obj)=>{
-			if(obj.house !== house.id){
+			if(!inPalace(obj, house, idx)){
 				return false;
+			}
+			if(own[obj.id] !== undefined){
+				return own[obj.id];
 			}
 			if(visibleSet){
 				return visibleSet.has(obj.id);
@@ -781,7 +801,7 @@ export function buildHouseSuAndGodsSection(result, planetDisplay, fields){
 				}else{
 					radeg = Number(obj.signlon);
 				}
-				const sd = signDegMin(radeg);
+				const sd = suDegMin(radeg);
 				return `${guolaoObjName(obj.id)} ${sd[0]}˚${su}${sd[1]}分`;
 			});
 			lines.push(`| ${label} | ${su} | ${stars.join('；') || '无'} |`);

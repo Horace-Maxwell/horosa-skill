@@ -61,7 +61,17 @@ export function lingqianHighlightRanges(text, category){
 }
 
 // 校记里录本的「甲■乙」照录,■ 换成斜线便于读
-export function lingqianNoteText(t){ return `${t || ''}`.replace(/■/g, ' / ').replace(/\s+/g, ' ').trim(); }
+// 录本末尾没写完的半个括注去掉
+export function lingqianNoteText(t){ return `${t || ''}`.replace(/\([^()]*$/, '').replace(/■/g, ' / ').replace(/\s+/g, ' ').trim(); }
+// 底本名里的来源代号(HFL)不给读者看
+export function lingqianEditionText(set){ return `${(set && set.source && set.source.edition) || ''}`.replace(/^[A-Z]+ · /, ''); }
+
+const NOTE_AT = { verse: '签诗', ...LINGQIAN_VISIBLE_LABELS };
+// 校记一行:「签诗 道 / 識；碧仙注 自宜 / 允相宜」(页面关掉的段不带)
+function noteLine(sign, vis){
+	const rows = (sign.notes || []).filter((n)=>n.at === 'verse' || vis[n.at] !== false).map((n)=>`${NOTE_AT[n.at] || n.at} ${lingqianNoteText(n.v)}`);
+	return rows.length ? `校记:${rows.join('；')}` : '';
+}
 
 function jiaoLabel(mode){
 	const hit = JIAO_MODES.find((m)=>m.value === mode);
@@ -82,13 +92,13 @@ export function buildLingqianSnapshotText(st){
 	const out = [];
 
 	out.push('[起盘信息]');
-	out.push(s.question ? `所问:${s.question}(问类:${cat.label})` : `(未录问事;问类:${cat.label})`);
+	out.push(s.question ? `所问：${s.question}(问类：${cat.label})` : `(未录问事；问类：${cat.label})`);
 	(s.timeLines || []).forEach((l)=>out.push(l));
 	out.push('');
 
 	out.push('[求签]');
 	out.push(`签谱:${lingqianSetLabel(set.key)}(${set.book},共 ${set.count} 签)`);
-	if(set.source && set.source.edition){ out.push(`底本:${set.source.edition}`); }
+	if(lingqianEditionText(set)){ out.push(`底本:${lingqianEditionText(set)}`); }
 	if(s.manualPick){
 		out.push('方式:手动查签(按已求得的签号查签文,本机未摇签)');
 	}else{
@@ -109,6 +119,8 @@ export function buildLingqianSnapshotText(st){
 	out.push('[签诗]');
 	out.push(sign.verse.length ? sign.verse.join(' / ') : '(本签原书无签诗)');
 	out.push('(签文照原书字形录入)');
+	const notes = noteLine(sign, vis);
+	if(notes){ out.push(notes); }
 	out.push('');
 
 	out.push('[解签]');
@@ -160,7 +172,7 @@ export function buildLingqianSnapshotForCase(payload, opts){
 			question: (g.question !== undefined && g.question !== '') ? g.question : (o.question || ''),
 			category: (g.category !== undefined && g.category !== null && g.category !== '') ? g.category : (o.category || 'general'),
 			visible: vis,
-			timeLines: Array.isArray(o.timeLines) ? o.timeLines : [],
+			timeLines: Array.isArray(g.timeLines) && g.timeLines.length ? g.timeLines : (Array.isArray(o.timeLines) ? o.timeLines : []),
 		});
 	}catch(e){ return ''; }
 }

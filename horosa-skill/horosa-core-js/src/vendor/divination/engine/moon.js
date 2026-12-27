@@ -137,6 +137,16 @@ export function resolveMoonVoc(facts, opts){
 	return { voc, note, classic };
 }
 
+// 空相的缘由照本档口径写:六档问的不是同一件事,只有「本座内须完成」这一档才说「离开本座前不再成准确相位」
+const VOC_WHY = {
+	classic: '容许度内没有入相的主相位',
+	exempt4: '容许度内没有入相的主相位',
+	by_orb: '12°30′ 内没有入相的主相位',
+	by_sign_perfect: '离开本座前不再成准确相位',
+	by_sign_orb: '离开本座前不再进入任何主相位的容许度',
+	kenodromia: '前方 30° 内没有主相位可完成',
+};
+
 export function moonReport(facts, opts){
 	opts = opts || {};
 	const m = facts.planets.moon;
@@ -151,7 +161,7 @@ export function moonReport(facts, opts){
 	const vocNote = vocRes.note;
 
 	if(voc){
-		f.push({ key: 'voc', polarity: 'negative', weight: 3, text_zh: '月亮空相（VOC）：离开本座前不再成准确相位，事多无果 / 问题可能不真' + (vocNote === 'kenodromia' ? '（希腊化口径：月亮前方 30° 内无主相位可完成）' : '') });
+		f.push({ key: 'voc', polarity: 'negative', weight: 3, text_zh: `月亮空相（VOC）：${VOC_WHY[vocMode] || VOC_WHY.classic}，事多无果 / 问题可能不真` });
 		// 四座减凶注记(vocMitigateSigns):非 exempt4 口径下月落豁免四座 → 出中性注记
 		// (判空布尔不变,只提示传统认为凶性减轻)。exempt4 口径已直接豁免,不重复出注。
 		if(opts.vocMitigateSigns && vocMode !== 'exempt4' && VOC_EXEMPT.indexOf(m.sign) >= 0){

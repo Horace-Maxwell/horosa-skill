@@ -1,26 +1,42 @@
 // 扫描结果区间工具(纯函数)。区间记录 = {start, end, startJd, endJd, durationMin}(半开 [s,e))。
 import { parseDateParts, formatSignedDate, toSlashDate, civilJdnOfYmd, addDisplayYears } from '../../bazi/dateStrSafe.js';
 
-/** 多段扫描结果拼接:按 startJd 排序,相邻/重叠(段界共点)合并——月界 23:59/00:00 无缝。 */
+/** 多段扫描结果拼接:按 startJd 排序,段界上同一秒接着的(月底 24:00 = 月初 00:00)与重叠的合并。 */
 export function stitchIntervals(lists){
 	const all = [];
 	(lists || []).forEach((list)=>{ (list || []).forEach((iv)=>{ all.push(iv); }); });
 	all.sort((a, b)=>a.startJd - b.startJd);
 	const out = [];
-	const EPS = 0.7 / 1440.0; // 边界并合容差:0.7 分钟(分钟精度取整后的段界共点)
+	const EPS = 0.4 / 86400.0; // 起止都是整秒:差不到半秒就是同一秒(儒略日的浮点残差)
 	all.forEach((iv)=>{
 		const last = out[out.length - 1];
 		if(last && iv.startJd <= last.endJd + EPS){
 			if(iv.endJd > last.endJd){
 				last.endJd = iv.endJd;
 				last.end = iv.end;
+				if(iv.pickEnd){ last.pickEnd = iv.pickEnd; }
 			}
 		}else{
 			out.push({ ...iv });
 		}
 	});
-	out.forEach((iv)=>{ iv.durationMin = Math.round((iv.endJd - iv.startJd) * 1440 * 10) / 10; });
+	out.forEach((iv)=>{
+		iv.durationSec = Math.round((iv.endJd - iv.startJd) * 86400);
+		iv.durationMin = Math.round(iv.durationSec / 6) / 10;
+	});
 	return out;
+}
+
+/** 结果里顶到搜索范围两头的,写出来的不是真起点 / 真终点:标上 openStart / openEnd(界面写「范围起点 / 范围末尾」)。 */
+export function markWindow(rows, startText, endText){
+	const norm = (t)=>`${t || ''}`.replace(/\//g, '-').replace(/^(\S+ \d{2}:\d{2})$/, '$1:00');
+	const a = norm(startText);
+	const z = norm(endText);
+	(rows || []).forEach((row)=>{
+		if(norm(row.start) === a){ row.openStart = true; }
+		if(norm(row.end) === z){ row.openEnd = true; }
+	});
+	return rows;
 }
 
 /** 自然月切段:[start, end] → [{startDate,startTime,endDate,endTime}](半开衔接,末段收在 end)。 */

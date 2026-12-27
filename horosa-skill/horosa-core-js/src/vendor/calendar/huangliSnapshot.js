@@ -43,7 +43,7 @@ export function buildHuangliSnapshotText(day, opts) {
 	lines.push('[值神值宿]');
 	// 建除吉凶括注:日课卡按 jianchu.jx 着色(吉/凶/中),快照此前只写「建除十二神:X日」→
 	// AI 拿不到这一日是吉建还是凶建。与卡片同源 day.jianchu.jx。
-	lines.push(`建除十二神：${day.jianchu.name}日${day.jianchu.jx ? `（${day.jianchu.jx}）` : ''}`);
+	lines.push(`建除十二神：${day.jianchu.name}日（${({ good: '吉', bad: '凶' })[day.jianchu.jx] || '平'}）`);
 	lines.push(`黄黑道值神：${day.tianshen.name}（${day.tianshen.type}·${day.tianshen.luck}）`);
 	// 宿吉凶取正统古法三档(与卡片着色、吉日榜同一个值);两分法说法不同时附一句,两说都给、标明出处。
 	const xiuAlt = day.xiu.luckTwoGrade && day.xiu.luckTwoGrade !== day.xiu.luck ? `；只分吉凶的两分法作「${day.xiu.luckTwoGrade}」` : '';
@@ -71,7 +71,7 @@ export function buildHuangliSnapshotText(day, opts) {
 
 	lines.push('');
 	lines.push('[冲煞·胎神·方位]');
-	lines.push(`冲煞：冲${day.chong.shengxiao}（${day.chong.desc}）煞${day.chong.sha}`);
+	lines.push(`冲煞：冲${day.chong.shengxiao}（${`${day.chong.desc || ''}`.replace(/^\((..)\).?$/, '$1')}）煞${day.chong.sha}`);   // 「(丁卯)兔」只留干支,生肖前面已写
 	lines.push(`胎神占方：${day.tai}`);
 	lines.push(`喜神：${day.positions.xi}　福神：${day.positions.fu}　财神：${day.positions.cai}`);
 	lines.push(`阳贵：${day.positions.yangGui}　阴贵：${day.positions.yinGui}`);
@@ -135,7 +135,7 @@ export function buildHuangliSnapshotText(day, opts) {
 
 	lines.push('');
 	lines.push('[方法说明]');
-	lines.push('日课宜忌/彭祖百忌/吉神凶煞/胎神/吉神方位/时辰宜忌/物候/六曜/数九三伏 由本地历算引擎推得（纯前端）。');
+	lines.push('日课宜忌/彭祖百忌/吉神凶煞/胎神/吉神方位/时辰宜忌/物候/六曜/数九三伏由本地历算推得。');
 	lines.push('建除十二神/黄黑道值神/二十八宿值日/年家凶煞方位 与择日通书体系一致。宜忌须与坐向、主事年命合参，忌逢关键凶煞。');
 
 	return lines.join('\n');

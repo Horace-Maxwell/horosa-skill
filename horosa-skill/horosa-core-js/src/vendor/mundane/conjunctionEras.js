@@ -34,18 +34,28 @@ function rowElement(row){
 	return SIGN_ELEMENT[signKey] || row.element || null;
 }
 
+export const ERA_KIND_CN = { stable_shift: '变迁', precursor: '变迁前奏', oscillation: '过渡振荡', greatest: '大变迁·回火' };
+
+// 同一次会合逆行时会连成三次准确相合(相隔几个月),数元素时只算一次,以首合为准 ——
+// 否则 1980–81 的三次天秤合会被当成「后两次仍同元素」,把风象的初尝判成稳定变迁。
+const SAME_MEETING_YEARS = 1.5;
+const timeOf = (r)=>Number(r.year) + (Number(r.month) > 0 ? (Number(r.month) - 1) / 12 : 0);
+
 // 历史会合分期:对(按年升序的)木土合相行序列,判每个元素变化点的性质。
 // 四态(工程判据,与参考纪年表标注语义对齐;1802 与 1980 在数学上对称,史学称谓差异由静态表 note 呈现):
 //   stable_shift  稳定变迁——进入新元素且后续两次仍同元素(如 2020→风,此后全风)
 //   precursor     变迁前奏——进入新元素,下一次跳回旧元素,但其后两次起稳定进入同一新元素
 //                 (如 1802→土(1821 回火后 1842 起稳定)、1980→风(2000 回土后 2020 起稳定))
+//   (跳出一次后回到本段原来的元素,不是进入新元素:同归过渡振荡,不另起一段,如 1663 回火)
 //   oscillation   过渡振荡——单次跳出后即回,且其后并未稳定进入该元素(如 1643 水、1821 火)
 //   greatest      大变迁——stable_shift 且新元素=火(走遍四元素回火起点)
 export function computeConjunctionEras(gcRows){
 	const rows = (gcRows || []).map((r) => ({ ...r, _el: rowElement(r) })).filter((r) => r._el && r.year != null)
-		.sort((a, b) => a.year - b.year);
+		.sort((a, b) => timeOf(a) - timeOf(b))
+		.filter((r, i, all) => i === 0 || timeOf(r) - timeOf(all[i - 1]) >= SAME_MEETING_YEARS);
 	if(rows.length < 2){ return { rows, marks: [], segments: [] }; }
 	const marks = [];
+	let settled = rows[0]._el;
 	for(let i = 1; i < rows.length; i++){
 		if(rows[i]._el === rows[i - 1]._el){ continue; }
 		const el = rows[i]._el;
@@ -53,13 +63,14 @@ export function computeConjunctionEras(gcRows){
 		const n2 = rows[i + 2] ? rows[i + 2]._el : null;
 		const n3 = rows[i + 3] ? rows[i + 3]._el : null;
 		let kind = 'oscillation';
-		if(n1 === el){
+		if(n1 === el && el !== settled){
 			kind = 'stable_shift';
-		}else if(n1 !== null && n2 === el && (n3 === el || n3 === null)){
+		}else if(n1 !== null && el !== settled && n2 === el && (n3 === el || n3 === null)){
 			kind = 'precursor';   // 跳回一次后稳定进入
 		}
 		if(kind === 'stable_shift' && el === 'fire'){ kind = 'greatest'; }
-		marks.push({ year: rows[i].year, element: el, elementCn: ELEMENT_CN[el], kind, row: rows[i] });
+		if(kind === 'stable_shift' || kind === 'greatest'){ settled = el; }
+		marks.push({ year: rows[i].year, element: el, elementCn: ELEMENT_CN[el], kind, kindCn: ERA_KIND_CN[kind], row: rows[i] });
 	}
 	// 元素分段(时间轴条):以 stable_shift/greatest 为段界;precursor 起点并入下一稳定段的前奏区。
 	const segments = [];

@@ -112,15 +112,15 @@ export const LEAP_MONTH_OPTIONS = [
 	{ value: 'prev', label: '整月归上月' },
 	{ value: 'split_days', label: '前后半分割(按实际天数取中点)' },
 	{ value: 'solar_term', label: '按节气分界(过节归下月)' },
-	{ value: 'split_star_month', label: '命身下月·月系上月(存疑:仅见匿名转述)' },   // 典籍与主流实现皆命身与月系同移;此档保留为存疑变体
+	{ value: 'split_star_month', label: '命身下月·月系上月(存疑：仅见匿名转述)' },   // 典籍与主流实现皆命身与月系同移;此档保留为存疑变体
 ];
 export const LATE_ZI_OPTIONS = [
-	{ value: 'global', label: '跟随全局(默认:柱随全局,安星按当日)' },
+	{ value: 'global', label: '跟随全局(默认：柱随全局，安星按当日)' },
 	{ value: 'zi_chu', label: '子初换日(强制)' },
 	{ value: 'midnight_split', label: '夜子时折中' },
 	{ value: 'zi_zheng', label: '子正换日' },
 	{ value: 'dual', label: '双盘(当日/次日各一)' },
-	{ value: 'quanshu_hai', label: '照《全书》:23 点作亥时(柱随全局,安星按当日)' },
+	{ value: 'quanshu_hai', label: '照《全书》：23 点作亥时(柱随全局，安星按当日)' },
 ];
 // 晚子时里「柱随全局」的档:跟随全局(缺省)与照《全书》—— 日柱 / 时柱照全局日界与晚子时设置排,
 // 安星取日历农历日(不随日柱进位);照《全书》再把 23 点那一段的安星时支作亥(《紫微斗数全书》卷三
@@ -192,7 +192,7 @@ export const BRIGHTNESS_SOURCE_OPTIONS = [
 	{ value: 'zi_jian', label: '自建亮度(默认·中州五档)' },
 	{ value: 'quanshu', label: '《全书》煞星改订(擎羊子酉旺/铃星独立表)' },
 	{ value: 'quanshu_full', label: '《全书》七档全表(庙旺得利平不陷)' },
-	{ value: 'custom', label: '自定义(逐格编辑,32星×12支)' },
+	{ value: 'custom', label: '自定义(逐格编辑，32星×12支)' },
 ];
 
 // 紫微择日工作台的扫描参数(标签与各档名同紫微页;默认 = Java 兼容口径 = 主页默认态所见)。
@@ -250,7 +250,7 @@ export function ziweiZeriCalibreItems(options){
 }
 export function ziweiZeriCalibreText(options){
 	const items = ziweiZeriCalibreItems(options);
-	return items.length ? `紫微设置:${items.map((x)=>`${x.label}${x.value}`).join(' · ')}` : '紫微设置全缺省(正月初一换年 · 日历日安星 · 命宫支命主 · 生年支天马)';
+	return items.length ? `紫微设置：${items.map((x)=>`${x.label}${x.value}`).join(' · ')}` : '紫微设置全缺省(正月初一换年 · 日历日安星 · 命宫支命主 · 生年支天马)';
 }
 
 // 把亮度源单例登记给 ziweiTables.decorateZiweiChartBrightness(报告 GT 预装饰读当前源)。

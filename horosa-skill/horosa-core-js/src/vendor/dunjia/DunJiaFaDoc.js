@@ -110,7 +110,7 @@ export function ganXiangText(gan){
 	if(!x){
 		return '';
 	}
-	return `${x.color}·${x.material}（支:${x.branch}=${ZHI_ZODIAC[x.branch] || ''}）`;
+	return `${x.color}·${x.material}（支：${x.branch}=${ZHI_ZODIAC[x.branch] || ''}）`;
 }
 
 // 天干现实物象（色·质 + 具体物例，布阵放高处）。

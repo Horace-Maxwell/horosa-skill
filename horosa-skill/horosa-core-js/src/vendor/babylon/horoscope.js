@@ -96,7 +96,7 @@ function nearestSolsticeMonth(bd, uruk){
 // 行星在其三分组的「位」判语(星盘用语风格,原创中文)
 export function kiVerdict(row){
 	if(!row || row.missing){ return ''; }
-	if(row.inExalt){ return '在其秘密之屋——吉兆之位,所事兴旺'; }
+	if(row.inExalt){ return '在其秘密之屋——吉兆之位，所事兴旺'; }
 	if(row.inOwnTrip){ return '在其本三分之宫——兴旺、平安'; }
 	return '';
 }

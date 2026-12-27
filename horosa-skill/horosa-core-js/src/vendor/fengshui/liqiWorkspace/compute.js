@@ -23,8 +23,8 @@ import { liqiDefaultState } from './options.js';
 
 // 参数不全(compute 返回 available:false)时盘区的提示
 export const LIQI_UNAVAILABLE_HINT = {
-	mingli: '命理派以命配宅:在左栏填写命主出生年(与性别)即排盘',
-	default: '左栏参数不全,补齐后即排盘',
+	mingli: '命理派以命配宅：在左栏填写命主出生年(与性别)即排盘',
+	default: '左栏参数不全，补齐后即排盘',
 };
 
 // 理气各派一次排盘(纯函数;页面与 AI 工具 cast_fengshui 同一份)。S = 各派参数状态(与页面左栏同形,缺的取 liqiDefaultState())。
@@ -38,7 +38,8 @@ export function computeLiqi(school, state, env){
 		case 'xuankong': return xuankong(yun, xiangShan, { year, month: month || undefined, jian, tiVariant, deg: xkDeep.deg, yinYangZhai: xkDeep.yinYangZhai, school: xkDeep.school, jianBoundary: xkDeep.jianBoundary, wuHuangSplit: xkDeep.wuHuangSplit, shousha: xkDeep.shousha });
 		case 'sanhe': return sanhe({ shuiKou, waterFlow, xiangFaType: sanheDeep.xiangFaType, zuoDeg: sanheDeep.zuoDeg, sands,
 			boshaVariant: sanheDeep.boshaVariant, zuoShanForBosha: sanheDeep.zuoShanForBosha, laiLong: sanheDeep.laiLong });
-		case 'zibai': return zibai({ year, month: month || undefined, date: (zbDate.m && zbDate.d) ? { y: year, m: +zbDate.m, d: +zbDate.d, hour: zbDate.hour !== '' ? +zbDate.hour : undefined } : undefined });
+		// 看某一天:年星按那一天所在的立春年取,日星、时星仍按公历那一天
+		case 'zibai': return zibai({ year: (zbDate.m && zbDate.d) ? liChunYearOfDate(zbDate.y || year, +zbDate.m, +zbDate.d) : year, month: month || undefined, date: (zbDate.m && zbDate.d) ? { y: zbDate.y || year, m: +zbDate.m, d: +zbDate.d, hour: zbDate.hour !== '' ? +zbDate.hour : undefined } : undefined });
 		case 'qiankun': return qiankun({ zuoGua, waters });
 		case 'bazhai': return bazhai({ zuoGua, ming, mode: zhaiMode, doorGua: bazhaiDeep.doorGua || undefined, mainGua: bazhaiDeep.mainGua || undefined, stoveGua: bazhaiDeep.stoveGua || undefined, zhaiType: bazhaiDeep.zhaiType,
 			faMai: bazhaiDeep.faMai, lunMing: bazhaiDeep.lunMing, yun });

@@ -3,7 +3,9 @@
 //   → juMeta(年 / 月 / 日家起局)→ pan(刻家与排盘)→ kinqimen / shensha(后端取盘 / 神煞与金函日家)→ snapshot(AI 快照)。
 // 读源码的检查读「子模块 + 门面」全集(scripts/source-sets.json)。
 import { leapPrefix } from '../utils/lunarText.js';
+import { jieqiDeltaText } from '../utils/jieqiDelta.js';
 import { jianChuRing } from '../utils/jianChu.js';
+import { placeOfFields } from '../utils/fieldsDateTime.js';
 import { LUOSHU_NUM } from './DunJiaFaDoc.js';
 
 import { resolveAfter23NewDay, resolveLateZiHourUseNextDay } from '../utils/dayBoundaryResolve.js';
@@ -314,9 +316,10 @@ export function calcDunJia(fields, nongli, options, context){
 		dateStr: dateParts.dateStr,
 		zone: chartZone,   // 这一盘的时区(十二建星按当地民用日认交节那一天)
 		timeStr: dateParts.timeStr,
+		place: placeOfFields(fields),
 		realSunTime: (context && context.displaySolarTime) || (nongli ? (nongli.birth || '') : ''),
 		lunarText: nongli ? `${nongli.year || ''}年${leapPrefix(nongli)}${nongli.month || ''}${nongli.day || ''}` : '',
-		jiedelta: nongli ? (nongli.jiedelta || '') : '',
+		jiedelta: jieqiDeltaText(nongli),
 		ganzhi,
 		fuTou: resolveFuTouByBacktrack(ganzhi.day),
 		// 节气 chip/快照用「定局节气」——置闰超神时≠曆法节气,旧拼法(曆法节气+定局元)会出
@@ -329,6 +332,9 @@ export function calcDunJia(fields, nongli, options, context){
 		juShu: juNumberToCn(paiPanMeta.juShu || (CNUMBER.indexOf(qmjuMeta.kook) + 1)),
 		juText: qmju,
 		xunShou: getXunHead(ganzhi.day),
+		// 值符旬首与它遁的六仪:随排盘锚点那一柱(时家看时柱)。飞宫 / 伏宫 / 天网三格与「时旬首」用它
+		zhiFuXun: getXunHead(panGanzhi.time),
+		zhiFuYi: shiDun,
 		kongWang,
 		zhiFu,
 		zhiShi,
@@ -411,13 +417,13 @@ export function calcDunJia(fields, nongli, options, context){
 			fullNameTips: !!opts.fullNameTips,
 			// 当前实际所用定局法:数字盘=报数定局;各家自有定局(年/月/日/刻);时家/综合用拆补/置闰/茅山/无闰选择。
 			dingFaLabel: (opts.qijuMethod === 'shuzi' && shuziInfo) ? '阴盘·报数定局'
-				: (yinpanInfo ? `阴盘·时间起局(年支 ${yinpanInfo.parts[0]} + 农历月 ${yinpanInfo.parts[1]} + 农历日 ${yinpanInfo.parts[2]} + 时支 ${yinpanInfo.parts[3]} = ${yinpanInfo.sum},除九余 ${yinpanInfo.sum % 9})`
-				: yinpanFallback ? '阴盘·时间起局(取不到农历数,本盘按拆补起局)'
+				: (yinpanInfo ? `阴盘·时间起局(年支 ${yinpanInfo.parts[0]} + 农历月 ${yinpanInfo.parts[1]} + 农历日 ${yinpanInfo.parts[2]} + 时支 ${yinpanInfo.parts[3]} = ${yinpanInfo.sum}，除九余 ${yinpanInfo.sum % 9})`
+				: yinpanFallback ? '阴盘·时间起局(取不到农历数，本盘按拆补起局)'
 				: opts.paiPanType === 0 ? (opts.yearJiaJu === 'yinian' ? '逐年换局·皆阴遁' : '三元起宫·皆阴遁')
 					: opts.paiPanType === 1 ? (normalizeNum(opts.yueJiaQiJuType, 0) === 2 ? '逐月换局·皆阴遁' : (normalizeNum(opts.yueJiaQiJuType, 0) === 1 ? '年支直取·皆阴遁' : '年符头定局·皆阴遁'))
 						: opts.paiPanType === 2 ? '节气三元·六十日一局'
 							: opts.paiPanType === 4 ? (opts.keJiaFenDun === 'jieqi' ? '十分局·节气分遁' : '十分局·子后阳午后阴')
-								: opts.qijuMethod === 'shuzi' ? '阴盘·报数(未填报数,本盘按拆补起局)'
+								: opts.qijuMethod === 'shuzi' ? '阴盘·报数(未填报数，本盘按拆补起局)'
 									: getOptionLabel(QIJU_METHOD_SHIJIA_OPTIONS, opts.qijuMethod)),
 			// 中间盘角标:X家（X盘）=排盘体例（定局法/盘式短名）。
 			boardTag: (function(){

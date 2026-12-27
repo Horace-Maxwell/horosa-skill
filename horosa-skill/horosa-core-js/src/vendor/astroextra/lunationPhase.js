@@ -168,8 +168,8 @@ export function buildLunationPhaseSnapshotText(chartObj, opts){
 	lines.push(...birthHeaderLines(chartObj));
 	lines.push('[月相推运]');
 	lines.push(r.exact
-		? `本命月相=${r.natalPhase.name}（日月差 ${r.natalElong.toFixed(1)}°）。次限推运:N 岁的日月差 = 出生后第 N 天真实的月日黄经差(按星历逐日精算),一轮约 ${SYNODIC_YEARS.toFixed(1)} 年;下列起始岁数是推运日月差恰到各相边界的时刻。`
-		: `本命月相=${r.natalPhase.name}（日月差 ${r.natalElong.toFixed(1)}°）。出生时刻读不出,按平均速率每年 ${PROG_ELONG_RATE.toFixed(4)}° 推(约 ${SYNODIC_YEARS.toFixed(1)} 年一轮)。`);
+		? `本命月相=${r.natalPhase.name}（日月差 ${r.natalElong.toFixed(1)}°）。次限推运：N 岁的日月差 = 出生后第 N 天真实的月日黄经差(按星历逐日精算)，一轮约 ${SYNODIC_YEARS.toFixed(1)} 年；下列起始岁数是推运日月差恰到各相边界的时刻。`
+		: `本命月相=${r.natalPhase.name}（日月差 ${r.natalElong.toFixed(1)}°）。出生时刻读不出，按平均速率每年 ${PROG_ELONG_RATE.toFixed(4)}° 推(约 ${SYNODIC_YEARS.toFixed(1)} 年一轮)。`);
 	lines.push('');
 	lines.push('| 起始年龄 | 日期 | 月相 | 关键词 |');
 	lines.push('| --- | --- | --- | --- |');
@@ -184,7 +184,7 @@ export function buildLunationPhaseSnapshotText(chartObj, opts){
 		const curElong = progressedElongAtAge(chartObj, curAge);
 		const curPhase = curElong === null ? null : computeLunationPhase(curElong);
 		if(curPhase){
-			extraLines.push(`当前推运月相：${curPhase.name}（${curPhase.keyword};推运日月差 ${norm360(curElong).toFixed(1)}°）`);
+			extraLines.push(`当前推运月相：${curPhase.name}（${curPhase.keyword}；推运日月差 ${norm360(curElong).toFixed(1)}°）`);
 		}
 	}
 	const tail = [...currentMomentLines(chartObj, extraLines), ...methodNoteLines('lunationphase')];

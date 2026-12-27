@@ -5,6 +5,8 @@ import { buildFacts } from '../divination/engine/chartFacts.js';
 import { SIGNS } from '../divination/data/signs.js';
 import { computeAlmuten } from '../divination/lifespan/lifespanEngine.js';
 import { rulesetConfig } from './ruleset.js';
+import { ayanamsaAt } from './greatYear.js';
+import { leadingYearOf } from '../bazi/dateStrSafe.js';
 
 // 行星的世俗象征（社会阶层 / 领域）。
 export const PLANET_SIGNIFICATION = {
@@ -266,9 +268,9 @@ const _SIGN_BASE = { aries: 0, taurus: 30, gemini: 60, cancer: 90, leo: 120, vir
 // §13.4 世运恒星(22 主星;sign+signlon 为 ≈2000 回归黄经位置;royal=四王星方位。lon2000 = 座基+座内度)。
 // ⚠ 高转录风险:黄经按古籍 ≈2000 现值,用时以 mundaneStarLon 按盘日岁差(~50.29″/yr)校正。
 export const MUNDANE_FIXED_STARS = [
-	{ key: 'algol', nameCn: '大陵五', name: 'Algol', sign: 'taurus', signlon: 26 + 10 / 60, nature: '♄/♃', meaning: '最凶之星;失首、暴力、群体灾祸', royal: null },
+	{ key: 'algol', nameCn: '大陵五', name: 'Algol', sign: 'taurus', signlon: 26 + 10 / 60, nature: '♄/♃', meaning: '最凶之星；失首、暴力、群体灾祸', royal: null },
 	{ key: 'alcyone', nameCn: '昴宿(七姊妹)', name: 'Alcyone', sign: 'gemini', signlon: 0, nature: '☽/♂', meaning: '哭泣、失明、悲伤、群体之殇', royal: null },
-	{ key: 'aldebaran', nameCn: '毕宿五', name: 'Aldebaran', sign: 'gemini', signlon: 9 + 47 / 60, nature: '♂', meaning: '荣誉正直、军功;受克则暴力倾覆', royal: '东' },
+	{ key: 'aldebaran', nameCn: '毕宿五', name: 'Aldebaran', sign: 'gemini', signlon: 9 + 47 / 60, nature: '♂', meaning: '荣誉正直、军功；受克则暴力倾覆', royal: '东' },
 	{ key: 'rigel', nameCn: '参宿七', name: 'Rigel', sign: 'gemini', signlon: 16 + 50 / 60, nature: '♃/♄', meaning: '技术/军事显赫、财富', royal: null },
 	{ key: 'bellatrix', nameCn: '参宿五', name: 'Bellatrix', sign: 'gemini', signlon: 20 + 57 / 60, nature: '♂/☿', meaning: '决断、军功、事故', royal: null },
 	{ key: 'capella', nameCn: '五车二', name: 'Capella', sign: 'gemini', signlon: 21 + 51 / 60, nature: '♂/☿', meaning: '好奇、显位', royal: null },
@@ -278,23 +280,23 @@ export const MUNDANE_FIXED_STARS = [
 	{ key: 'pollux', nameCn: '北河三', name: 'Pollux', sign: 'cancer', signlon: 23 + 13 / 60, nature: '♂', meaning: '恶少年、争斗、暴力', royal: null },
 	{ key: 'procyon', nameCn: '南河三', name: 'Procyon', sign: 'cancer', signlon: 25 + 47 / 60, nature: '☿/♂', meaning: '骤升后跌、躁动', royal: null },
 	{ key: 'praesepe', nameCn: '鬼宿星团', name: 'Praesepe', sign: 'leo', signlon: 7 + 20 / 60, nature: '♂/☽', meaning: '眼疾、群体不幸', royal: null },
-	{ key: 'regulus', nameCn: '轩辕十四', name: 'Regulus', sign: 'leo', signlon: 29 + 50 / 60, nature: '♂/♃', meaning: '王权、军功、权位;报复则倾覆', royal: '北' },
+	{ key: 'regulus', nameCn: '轩辕十四', name: 'Regulus', sign: 'leo', signlon: 29 + 50 / 60, nature: '♂/♃', meaning: '王权、军功、权位；报复则倾覆', royal: '北' },
 	{ key: 'vindemiatrix', nameCn: '东次将', name: 'Vindemiatrix', sign: 'libra', signlon: 9 + 57 / 60, nature: '♄/☿', meaning: '寡妇制造者、损失', royal: null },
-	{ key: 'spica', nameCn: '角宿一', name: 'Spica', sign: 'libra', signlon: 23 + 50 / 60, nature: '♀/♂', meaning: '最吉之星;天赋、繁荣、护佑', royal: null },
+	{ key: 'spica', nameCn: '角宿一', name: 'Spica', sign: 'libra', signlon: 23 + 50 / 60, nature: '♀/♂', meaning: '最吉之星；天赋、繁荣、护佑', royal: null },
 	{ key: 'arcturus', nameCn: '大角', name: 'Arcturus', sign: 'libra', signlon: 24 + 14 / 60, nature: '♂/♃', meaning: '远行致富、新路', royal: null },
-	{ key: 'antares', nameCn: '心宿二', name: 'Antares', sign: 'sagittarius', signlon: 9 + 46 / 60, nature: '♂/♃', meaning: '武勋;鲁莽、毁灭、极端', royal: '西' },
+	{ key: 'antares', nameCn: '心宿二', name: 'Antares', sign: 'sagittarius', signlon: 9 + 46 / 60, nature: '♂/♃', meaning: '武勋；鲁莽、毁灭、极端', royal: '西' },
 	{ key: 'vega', nameCn: '织女一', name: 'Vega', sign: 'capricorn', signlon: 15 + 19 / 60, nature: '♀/☿', meaning: '艺术、魅力、易逝', royal: null },
 	{ key: 'altair', nameCn: '河鼓二(牛郎)', name: 'Altair', sign: 'aquarius', signlon: 1 + 47 / 60, nature: '♂/♃', meaning: '大胆、骤名、危险', royal: null },
-	{ key: 'fomalhaut', nameCn: '北落师门', name: 'Fomalhaut', sign: 'pisces', signlon: 3 + 52 / 60, nature: '♀/☿', meaning: '名望、理想;亦可堕落', royal: '南' },
+	{ key: 'fomalhaut', nameCn: '北落师门', name: 'Fomalhaut', sign: 'pisces', signlon: 3 + 52 / 60, nature: '♀/☿', meaning: '名望、理想；亦可堕落', royal: '南' },
 	{ key: 'markab', nameCn: '室宿一', name: 'Markab', sign: 'pisces', signlon: 23 + 29 / 60, nature: '♂/☿', meaning: '火器/兵刃之险', royal: null },
 	{ key: 'scheat', nameCn: '室宿二', name: 'Scheat', sign: 'pisces', signlon: 29 + 22 / 60, nature: '♂/☿(♄)', meaning: '灾难、溺水、极端不幸', royal: null },
 ].map((st) => Object.assign(st, { lon2000: (_SIGN_BASE[st.sign] + st.signlon) % 360 }));
 
 // §13.5 相位世运框(硬/软、入/出相、紧密 orb)。
 export const MUNDANE_ASPECT_FRAME = {
-	hard: '合/对分/四分(硬相位):事件、张力、冲突、转折;凶星(♂♄)及外行星(♅♆♇)硬相位克四轴/日月 → 危机、动荡、灾害。',
-	soft: '三分/六分(软相位):顺遂、缓和、机遇、建设。',
-	applying: '入相位(applying)定未发将发与应期;出相位(separating)表已过之事。',
+	hard: '合/对分/四分(硬相位)：事件、张力、冲突、转折；凶星(♂♄)及外行星(♅♆♇)硬相位克四轴/日月 → 危机、动荡、灾害。',
+	soft: '三分/六分(软相位)：顺遂、缓和、机遇、建设。',
+	applying: '入相位(applying)定未发将发与应期；出相位(separating)表已过之事。',
 	tight: '世运重紧密容许度(≤1–3°)与触发时点(流运精确合/克地区盘或入境盘关键点的日期)。',
 };
 
@@ -306,14 +308,26 @@ export function mundaneStarLon(star, year){
 	return ((base + (y - 2000) * (50.29 / 3600)) % 360 + 360) % 360;
 }
 
-// 给定若干「点」{key,lon}(行星/四轴),返回每点合恒星的命中(默认 orb 1.5°,按盘年岁差校正)。
-export function mundaneFixedStarHits(points, year, orb){
+// 恒星与盘比对时用哪一年、哪一套黄道:岁差按盘自己的年份(建置盘在几百年前,用今年会差出几度);
+// 恒星黄道的盘,星的回归黄经要减去岁差差值才是同一套度数。差值没有算式的口径(自选的其它恒星黄道)= null,不比。
+const STAR_FRAME_MODEL = { lahiri: 'lahiri', fagan_bradley: 'fagan' };
+export function mundaneStarFrame(chart, fallbackYear){
+	const p = (chart && chart.params) || {};
+	const own = leadingYearOf(p.birth);
+	const year = Number.isFinite(own) && own !== 0 ? own : fallbackYear;
+	if(!/^(?:1|sidereal)$/i.test(`${p.zodiacal === undefined || p.zodiacal === null ? '' : p.zodiacal}`)){ return { year, shift: 0 }; }
+	const model = STAR_FRAME_MODEL[p.siderealAyanamsa];
+	return model ? { year, shift: ayanamsaAt(year, model) } : null;
+}
+
+// 给定若干「点」{key,lon}(行星/四轴),返回每点合恒星的命中(默认 orb 1.5°,按盘年岁差校正;shift = 恒星黄道盘的岁差差值)。
+export function mundaneFixedStarHits(points, year, orb, shift = 0){
 	const o = (typeof orb === 'number' && orb > 0) ? orb : 1.5;
 	const hits = [];
 	(points || []).forEach((pt) => {
 		if(!pt || typeof pt.lon !== 'number'){ return; }
 		MUNDANE_FIXED_STARS.forEach((st) => {
-			const slon = mundaneStarLon(st, year);
+			const slon = (mundaneStarLon(st, year) - shift + 360) % 360;
 			let d = Math.abs(((pt.lon - slon + 180) % 360 + 360) % 360 - 180);
 			if(d <= o){
 				hits.push({ point: pt.key, pointCn: pt.cn || pt.key, star: st.key, starCn: st.nameCn,
@@ -582,7 +596,7 @@ export function mundaneConjunctionIndicator(facts){
 	let tone, toneText;
 	if(stronger === 'jupiter'){ tone = '吉'; toneText = '木星得力 → 该纪元偏扩张繁荣、法制与宗教昌明、外贸金融活跃。'; }
 	else if(stronger === 'saturn'){ tone = '凶'; toneText = '土星得力 → 该纪元偏紧缩萧条、旧秩序强化、结构性限制与危机。'; }
-	else { tone = '平'; toneText = '木土均无本质尊贵 → 吉凶相参,主导力量看落宫与所受相位。'; }
+	else { tone = '平'; toneText = '木土均无本质尊贵 → 吉凶相参，主导力量看落宫与所受相位。'; }
 	return {
 		sep: +sep.toFixed(2), signKey, signCn: meta.cn || signKey,
 		element: meta.element || '', climate: meta.element ? ELEMENT_CLIMATE[meta.element] : '',
@@ -635,7 +649,7 @@ export function describeSpecialAxes(facts){
 		eastPoint,
 		vertex,
 		antivertex: vertex != null ? norm360(vertex + 180) : null,
-		note: '赤道上升点=纬度 0° 处的上升(轴宫制第 1 宫头);天顶点取西半球交点,与人事被动遭逢相关。黄赤交角按平均值近似。',
+		note: '赤道上升点=纬度 0° 处的上升(轴宫制第 1 宫头)；天顶点取西半球交点，与人事被动遭逢相关。黄赤交角按平均值近似。',
 	};
 }
 

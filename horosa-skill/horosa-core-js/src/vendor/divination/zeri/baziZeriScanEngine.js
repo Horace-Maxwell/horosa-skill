@@ -143,17 +143,17 @@ function rowExtras(pan, mask){
 
 // natal 经 makeScanCtx 冻结进扫描上下文(evaluate 经 ctx.natal 读;工作台侧算好传入)。
 function makeEngine(){
-	let natalRef = null;
 	const engine = makeHourlyScanEngine({
 		name: 'bazi',
-		makeScanCtx: ({ options })=>{
-			natalRef = options && options._natal ? options._natal : null;
-			return { natal: natalRef };
+		makeScanCtx: ({ options })=>({ natal: (options && options._natal) || null }),
+		computePanAt: (scanCtx, geoParams, options, dateStr, timeStr)=>{
+			const pan = computeBaziScanPan(geoParams, options, dateStr, timeStr);
+			if(pan && scanCtx && scanCtx.natal){ pan._natal = scanCtx.natal; }   // 本命跟着这一次扫描走:引擎只有一份,页面在扫时助手可能同时在判别人的
+			return pan;
 		},
-		computePanAt: (scanCtx, geoParams, options, dateStr, timeStr)=>computeBaziScanPan(geoParams, options, dateStr, timeStr),
 		plateKeyOf,
 		keyMaskOf: ({ tree })=>baziKeyMaskOf(tree),
-		evaluateTree: (tree, pan, explain)=>evaluateBaziTree(tree, pan, makeBaziZeriEvalCtx(pan, natalRef), explain),
+		evaluateTree: (tree, pan, explain)=>evaluateBaziTree(tree, pan, makeBaziZeriEvalCtx(pan, (pan && pan._natal) || null), explain),
 		rowExtras,
 		maxHits: BAZI_MAX_TOTAL_HITS,
 		maxSpanDays: BAZI_MAX_SPAN_DAYS_TOTAL,

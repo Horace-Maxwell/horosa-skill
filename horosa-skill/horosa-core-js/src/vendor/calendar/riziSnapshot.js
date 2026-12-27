@@ -20,7 +20,7 @@ export function buildRiziSnapshotText({ event, year, persons, result, selectedYm
 		lines.push('[当事人八字]');
 		valid.forEach((p)=>{
 			const b = p.bazi;
-			lines.push(`${ROLE_LABEL[p.role] || p.role}${p.name ? '（' + p.name + '）' : ''}：${b.yearGZ}年 属${b.shengxiao}｜日主${b.dayGan}${b.dayGanWx}（${b.verdict}）｜喜用${(b.xi || []).join('')}｜忌${(b.ji || []).join('')}｜年纳音${b.nayinYear}`);
+			lines.push(`${ROLE_LABEL[p.role] || p.role}${p.name ? '（' + p.name + '）' : ''}：${b.yearGZ}年 属${b.shengxiao}｜日主${b.dayGan}${b.dayGanWx}（${b.verdict}）｜喜用${(b.xi || []).join('') || '—'}｜忌${(b.ji || []).join('') || '—'}｜年纳音${b.nayinYear}`);
 		});
 		// 夫妻合婚（本人+配偶）。
 		const self = valid.find((p)=> p.role === 'self');

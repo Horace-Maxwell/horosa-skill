@@ -13,7 +13,7 @@ export { JinKouElementColor, JinKouYueJiangName, JinKouShenShaOrder } from './ca
 export { calcJinKouWangElem, buildJinKouWangShuaiMap } from './calc/wangShuai.js';
 export { buildJinKouBihe, jinKouZiByNumber, jinKouZiByColor, jinKouZiByShengXiao, resolveDiFenBySource, buildJinKouErDun, buildJinKouCiKe, buildJinKouYiXing, buildJinKouShiJian, buildJinKouTopic, JINKOU_TOPIC_KEYS, buildJinKouTopicJue } from './calc/readings.js';
 export { buildJinKouXingNian, JINKOU_SOIL_PHASE_START, jinKouSoilStart, jinKouPhaseTable, JINKOU_HEZHAN_FOCUS, JINKOU_HEZHAN_TIME } from './calc/layers.js';
-export { normalizeKinjinkouData } from './calc/backend.js';
+export { normalizeKinjinkouData, sameFourPositions } from './calc/backend.js';
 export { stampLessonZone } from './calc/basics.js';
 
 export function buildJinKouData(liureng, options){

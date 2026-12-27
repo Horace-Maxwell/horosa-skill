@@ -225,9 +225,9 @@ export const YIYANG_WEIGH = [
 	{ key: 'yizhi', when: '内局与外局一致（室内阳面刚好在室外也是最空旷的一面）',
 		then: '这种格局最纯正——吉则更吉，凶则更凶。', jx: 'good' },
 	{ key: 'buyizhi', when: '外局与内局不一致（室内阳面在室外并非最空旷，而与坐山方的空旷程度差不多）',
-		then: '这样还是要以**内局的阳面**取向。', jx: 'neutral' },
+		then: '这样还是要以内局的阳面取向。', jx: 'neutral' },
 	{ key: 'waiqiang', when: '外局气场明显十分强大（虽然室内阳面不在这一方）',
-		then: '此时应以**外局**定向。', jx: 'neutral' },
+		then: '此时应以外局定向。', jx: 'neutral' },
 ];
 
 // 判向向导：按登记的实况给出应采之法。

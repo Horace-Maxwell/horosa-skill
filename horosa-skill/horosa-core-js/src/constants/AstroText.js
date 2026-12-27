@@ -13,10 +13,10 @@ export const CommBool = {
 
 // 盘面显示项的父条件(注明,不置灰):勾了却看不到时的原因,悬停可见(ChartDisplaySelector.renderOpt)。
 export const ChartOptionHint = {
-	'8': '只在「外环」=经典(星座环)时画;清简外环画宫头带,不出此项',
-	'32': '单盘只在「外环」=清简(宫头带)时画;双盘(合盘/行运)恒画',
+	'8': '只在「外环」=经典(星座环)时画；清简外环画宫头带，不出此项',
+	'32': '单盘只在「外环」=清简(宫头带)时画；双盘(合盘/行运)恒画',
 	'512': '只在「外环」=经典(星座环)时画',
-	'16384': '天王/海王/冥王须先在「行星显示」里勾选,否则无线可画',
+	'16384': '天王/海王/冥王须先在「显示星体」里勾选，否则无线可画',
 };
 export const ChartOptionText = {
     // 盘面增强四位。
@@ -124,8 +124,8 @@ AstroMsgCN[AstroConst.PALLAS] = '智神星';
 AstroMsgCN[AstroConst.JUNO] = '婚神星';
 AstroMsgCN[AstroConst.VESTA] = '灶神星';
 AstroMsgCN[AstroConst.ERIS] = '阋神星';
-AstroMsgCN[AstroConst.INTP_APOG] = '月亮平均远地点';
-AstroMsgCN[AstroConst.INTP_PERG] = '月亮平均近地点';
+AstroMsgCN[AstroConst.INTP_APOG] = '月亮插值远地点';
+AstroMsgCN[AstroConst.INTP_PERG] = '月亮插值近地点';
 AstroMsgCN[AstroConst.ASC] = '上升';
 AstroMsgCN[AstroConst.DESC] = '下降';
 AstroMsgCN[AstroConst.MC] = '天顶';
@@ -252,7 +252,7 @@ AstroMsg['fall'] = '落';
 AstroMsg['Hayyiz'] = '得时得地';
 AstroMsg['DemiHayyiz'] = '得时不得地';
 AstroMsg['InWrongPos'] = '失时';
-AstroMsg['Cazimi'] = '日熔';
+AstroMsg['Cazimi'] = '日核';
 AstroMsg['Combust'] = '灼伤';
 AstroMsg['Sunbeams'] = '日光蔽匿';
 
@@ -316,7 +316,7 @@ AstroMsg[AstroConst.SIDEREAL] = '恒星黄道';
 AstroMsg[AstroConst.TROPICAL] = '回归黄道';
 
 AstroMsg[AstroConst.HSYS_Whole_Sign] = '整宫制';
-AstroMsg[AstroConst.HSYS_Alcabitus] = 'Alcabitus';
+AstroMsg[AstroConst.HSYS_Alcabitus] = 'Alcabitius'; // 后端回显名沿用 flatlib 拼法,显示用通行拼法(Swiss Ephemeris 同)
 AstroMsg[AstroConst.HSYS_Regiomontanus] = 'Regiomontanus';
 AstroMsg[AstroConst.HSYS_Placidus] = 'Placidus';
 AstroMsg[AstroConst.HSYS_Koch] = 'Koch';
@@ -399,8 +399,8 @@ AstroTxtMsg[AstroConst.ANTIVERTEX] = '反宿命点';
 AstroTxtMsg[AstroConst.EAST_POINT] = '东点';   // 量化盘可选点(赤道上升);此前文字口径缺它,快照与读数里露出英文 id
 AstroTxtMsg[AstroConst.CHIRON] = '凯龙';
 AstroTxtMsg[AstroConst.SYZYGY] = '月亮朔望点';
-AstroTxtMsg[AstroConst.INTP_APOG] = '月亮平均远地点';
-AstroTxtMsg[AstroConst.INTP_PERG] = '月亮平均近地点';
+AstroTxtMsg[AstroConst.INTP_APOG] = '月亮插值远地点';
+AstroTxtMsg[AstroConst.INTP_PERG] = '月亮插值近地点';
 AstroTxtMsg[AstroConst.PHOLUS] = '人龙星';
 AstroTxtMsg[AstroConst.CERES] = '谷神星';
 AstroTxtMsg[AstroConst.PALLAS] = '智神星';

@@ -19,7 +19,7 @@ function systemRandom(){
 	const g = typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : null);
 	const c = g && g.crypto;
 	if(c && typeof c.getRandomValues === 'function'){ return c; }
-	throw new Error('本机环境没有系统随机源,无法随机起卦');
+	throw new Error('本机环境没有系统随机源，无法随机起卦');
 }
 
 // n 个系统随机字节
@@ -95,10 +95,10 @@ export function manualSeedInputProblem(text){
 	const raw = `${text === undefined || text === null ? '' : text}`.trim();
 	if(!raw || isEntropySeed(raw)){ return ''; }
 	if(raw.indexOf('真随机') >= 0 || /[0-9a-f]{4,}(…|\.{3})$/i.test(raw)){
-		return '这是真随机记录的短写(只有开头几位),不是完整记录,不能用来重开那一课;种子没有改。完整记录以 tr1- 开头,在种子框里全选复制。';
+		return '这是真随机记录的短写(只有开头几位)，不是完整记录，不能用来重开那一课；种子没有改。完整记录以 tr1- 开头，在种子框里全选复制。';
 	}
 	if(/^tr\d*-/i.test(raw) || /^tr1/i.test(raw)){
-		return '这段真随机记录不完整(被截断,或夹了别的字符),不能用来重开那一课;种子没有改。要手填数字种子,先全选再输入。';
+		return '这段真随机记录不完整(被截断，或夹了别的字符)，不能用来重开那一课；种子没有改。要手填数字种子，先全选再输入。';
 	}
 	return '';
 }

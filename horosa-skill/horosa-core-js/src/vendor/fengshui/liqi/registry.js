@@ -9,9 +9,15 @@
 //                      env（可选）＝宿主运行期物事，目前只有 { geo }（画布户型图几何输入）。
 //                      🔴 env 不入存档、不进 defaults —— 它含函数与实时坐标，只能现取现用；
 //                      故凡用 env 者，缺 env 时必须退化成「未判」而非「判为无」。
-//   Params({p,patch,ui})  左栏；ui = { sel, segField, numField }（宿主控件工厂，闭包透传）
-//   Chart({result,p,patch,chartBox})  中栏
-//   Panel({result,ui,p,patch})  右栏；ui = { card, row }；p/patch 供右栏回写左栏勾选（可不用）
+//                      坐向 / 元运 / 流年 / 阴阳宅由宿主按「房屋」一节填进 p（desk/houseModel.houseInto），各派不再自己问。
+//   Params({p,patch,ui})  左栏里本派自己的选项；没有就返回 null。ui = { sel, segField, numField, check, sec, more }：
+//                      sec(标题, 内容, key, 默认收起, 图标) = 一节；more(内容) = 「更多」浮层
+//   board(result,p)    有九宫的派：各宫的主字 / 小注 / 吉凶（格式见 desk/boardData.js），中栏用公用九宫盘画
+//   octant({p,patch})  可选：八方实况的取值与写入（左栏一张表，右栏「这一宫」一行，见 desk/OctantTable.js）
+//   Palace({result,gong,ui,p,patch})  可选：右栏「这一宫」
+//   Chart({result,p,patch,chartBox})  没有 board 的派用它画中栏
+//   Panel({result,ui,p,patch})  右栏；ui = { card, row, note, quote }：card(标题, 内容, 'basis') 归「依据」，不给归「全盘」；
+//                      row(键, 值, 吉凶, key, i18n, 宫) 给了宫就与盘上那一格互相亮。p/patch 供右栏回写左栏勾选
 //   snapshotLines(result) -> string[]  AI 快照**正文行**
 //
 // 🔴 三条铁律

@@ -4,6 +4,8 @@
 // 恒等映射保持「拿到的就是 id」。
 const astroSymbol = (id) => id;
 import { SIGNS } from '../../divination/data/signs.js';
+import { AstroMsgCN } from '../../../constants/AstroText.js';
+import { castMinuteOf } from '../../utils/mundaneCastTime.js';
 import { buildFacts } from '../../divination/engine/chartFacts.js';
 import { PLANET_CN as MUN_PLANET_CN } from '../describe.js';
 
@@ -32,7 +34,9 @@ export const norm360m = (x) => (((x % 360) + 360) % 360);
 const SEVEN = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 export const PLANET_CN = { sun: '太阳', moon: '月亮', mercury: '水星', venus: '金星', mars: '火星', jupiter: '木星', saturn: '土星' };
 const PLANET_ZH = { sun: '日', moon: '月', mercury: '水', venus: '金', mars: '火', jupiter: '木', saturn: '土' };
-export const ELEMENT_COLOR = { fire: '#c0392b', earth: '#8a6d3b', air: '#2c7fb8', water: '#1a7f6b' };
+// 写字用随主题走的四元素色;色块上要压白字的用固定的深色
+export const ELEMENT_COLOR = { fire: 'var(--horosa-element-fire)', earth: 'var(--horosa-element-earth)', air: 'var(--horosa-element-air)', water: 'var(--horosa-element-water)' };
+export const ELEMENT_BAND = { fire: '#c0392b', earth: '#8a6d3b', air: '#2c7fb8', water: '#1a7f6b' };
 export const ELEMENT_BG = { fire: 'rgba(192,57,43,0.08)', earth: 'rgba(138,109,59,0.08)', air: 'rgba(44,127,184,0.08)', water: 'rgba(26,127,107,0.08)' };
 export const ELEMENT_CN = { fire: '火象', earth: '土象', air: '风象', water: '水象' };
 const ELEMENT_SHORT = { fire: '火', earth: '土', air: '风', water: '水' };
@@ -137,7 +141,7 @@ export function dignityText(d){
 	const parts = [];
 	if(d.ruler && d.exalt && d.ruler === d.exalt){ parts.push(z(d.ruler) + '主强'); }
 	else { if(d.ruler){ parts.push(z(d.ruler) + '主'); } if(d.exalt){ parts.push(z(d.exalt) + '强'); } }
-	if(d.detr){ parts.push(z(d.detr) + '落'); }
+	if(d.detr){ parts.push(z(d.detr) + '陷'); }
 	return parts.join('·');
 }
 
@@ -184,21 +188,28 @@ export function ascRuler(chart){
 export function formatMundaneHouseTable(rows){
 	const out = ['| 星 | 宫 | 宫义 | 星座 | 判读 |', '| --- | --- | --- | --- | --- |'];
 	(rows || []).forEach((r) => {
-		const zodiac = r.signTemper ? `${r.sign || ''}·${r.signTemper.modeElement}` : '—';
+		const zodiac = r.signTemper ? `${MUN_SIGN_CN(r.sign)}·${r.signTemper.modeElement}` : '—';
 		out.push(`| ${r.planetCn} | 第${r.house}宫 | ${r.houseMeaning} | ${zodiac} | ${r.text} |`);
 	});
 	return out.join('\n');
 }
 export function formatMundaneChorographyTable(axes){
-	const out = ['| 星座 | 分野 |', '| --- | --- |'];
-	(axes || []).forEach((a) => { out.push(`| ${a.cn} | ${a.regions.countries.slice(0, 4).join('、')} |`); });
+	const out = ['| 四轴 | 星座 | 分野 |', '| --- | --- | --- |'];
+	(axes || []).forEach((a) => { out.push(`| ${a.cn} | ${MUN_SIGN_CN(a.sign) || '—'} | ${a.regions.countries.slice(0, 4).join('、')} |`); });
 	return out.join('\n');
 }
 
 // ── 右栏 33 卡 → AI 快照段(此前只覆盖 8 卡)。每段与对应 render*Card 同一 describe/纯函数与同一入参;
 // 页面按需拉取物(相位格局/四季/返照/次限/校正/重定位/木土会合/Barbault/九主/食时长)由 state 传入,算过才成段;
 // 静态教义表(色占/彗星/过境通则/龟形分野等)按用户裁决只留可算部分+简注,不整表灌入。全部异常降级为不产段。
+// 盘面的起盘时刻是不是盘种说的那一刻(比到分钟):true / false;盘上没有时刻、或没给事件时刻 = null(不下断)
+export function mundaneMomentMatches(chart, moment){
+	const p = (chart && chart.params) || {};
+	const at = castMinuteOf(p.birth);
+	const want = castMinuteOf(moment);
+	return at && want ? at === want : null;
+}
 export const MUN_SIGN_CN = (k) => ((SIGNS[k] || {}).cn || k || '');
-export const MUN_PCN = (k) => (MUN_PLANET_CN[String(k || '').toLowerCase()] || k);
+export const MUN_PCN = (k) => (MUN_PLANET_CN[String(k || '').toLowerCase()] || AstroMsgCN[k] || k);   // 四轴、交点、小行星照全站名表
 export function munDegInSign(lon){ return `${(norm360m(lon) % 30).toFixed(2)}°`; }
 export function munSignOf(lon){ return SIGN_KEYS[Math.floor(norm360m(lon) / 30)]; }

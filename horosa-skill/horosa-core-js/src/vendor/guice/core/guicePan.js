@@ -13,7 +13,7 @@ import { calcDading } from './guiceDading.js';
 import { lishi } from './guiceLishi.js';
 import { shiFang } from './guiceShiFang.js';
 import { normalizeGuiceSettings } from '../guiceSchools.js';
-import { Gua64 } from '../../gua/GuaConst.js';
+import { gua64Name } from '../../gua/meihua/bagua.js';
 
 /**
  * 构一盘。
@@ -44,21 +44,15 @@ export function buildGuicePan({ gua, ctx = {}, settings, shiyingInputs = {} }) {
 		? calcDading({ pillars: ctx.pillars, up, lo, dadingTable: s.dadingTable })
 		: null;
 
+	// 六十四卦之名只此一处用（本卦、变卦）；互卦绝不用
 	return {
 		module: 'guice',
-		gua: { up, lo, dongYao, fa: gua.fa, steps: gua.steps || [], name: gua64NameOf(bian.ben.lines) },
-		bianName: bian.bian ? gua64NameOf(bian.bian.lines) : null,
+		gua: { up, lo, dongYao, fa: gua.fa, steps: gua.steps || [], name: gua64Name(bian.ben.lines) },
+		bianName: bian.bian ? gua64Name(bian.bian.lines) : null,
 		yan, bian, duan, ying, lishi: shi, dading, shiFang: fang,
 		settings: s, ctx,
 		askEvent: ctx.askEvent || '',
 	};
-}
-
-/** 六爻（bottom-first）→ 六十四卦之名（只此一处用六十四卦名；互卦之处绝不用） */
-function gua64NameOf(lines) {
-	if (!Array.isArray(lines) || lines.length !== 6) return null;
-	const g = Gua64.find((x) => x.value && x.value.join('') === lines.join(''));
-	return g ? g.name : null;
 }
 
 export default buildGuicePan;

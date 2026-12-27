@@ -159,6 +159,8 @@ export const YONGSHI_YIJI_SYN = {
 export const YONGSHI_UNJUDGEABLE = ['酝酿'];
 export const yongshiSelectable = (name)=>YONGSHI_UNJUDGEABLE.indexOf(`${name || ''}`) < 0;
 
+export const JI_EVERYTHING = '诸事不宜';
+
 // day 需带 { yi:[], ji:[] }（buildHuangliDay 产出）。返回 { level:'yi'|'ji'|'neutral', hits:[命中词] }。
 export function yongshiVerdict(day, event) {
 	const ev = `${event || ''}`.trim();
@@ -168,6 +170,8 @@ export function yongshiVerdict(day, event) {
 	const ji = Array.isArray(day.ji) ? day.ji : [];
 	const yiHit = keys.filter((k)=> yi.includes(k));
 	const jiHit = keys.filter((k)=> ji.includes(k));
+	// 写了「诸事不宜」= 除了宜栏点名的,样样都忌(历法库有几天把这四个字放在宜栏,如 2026-03-07「宜 塞穴、诸事不宜」)
+	if (!yiHit.length && !jiHit.length && (ji.includes(JI_EVERYTHING) || yi.includes(JI_EVERYTHING))) { jiHit.push(JI_EVERYTHING); }
 	// 宜忌同时命中 → 判冲突(凶优先):曾宜先命中即定,同义词组内一宜一忌时
 	// 会把「忌」直接吃掉,与同页黄历卡的忌栏自相矛盾。
 	if (yiHit.length && jiHit.length) { return { level: 'conflict', hits: yiHit.concat(jiHit) }; }
@@ -175,5 +179,11 @@ export function yongshiVerdict(day, event) {
 	if (jiHit.length) { return { level: 'ji', hits: jiHit }; }
 	return { level: 'neutral', hits: [] };
 }
+
+// 二十八宿值禽用字:历法库的禽名表把胃宿写成「彘」、壁宿写成「獝」(与库内拼音键 zhi / xu 同音误字),
+// 古籍一律作「胃土雉」「壁水貐」(《玉匣記》《張果星宗》;《演禽通纂》作「㺄」),本软件演禽页同此。
+// 黄历取值与择日条件(含旧存方案里的旧字)都经这里换成通行字。
+export const XIU_ANIMAL_FIX = { 彘: '雉', 獝: '貐' };
+export const fixXiuAnimal = (a)=>{ const t = `${a || ''}`; return XIU_ANIMAL_FIX[t] || t; };
 
 export default TONGSHU_TERMS;

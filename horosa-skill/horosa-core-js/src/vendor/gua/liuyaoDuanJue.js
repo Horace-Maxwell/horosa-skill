@@ -58,7 +58,7 @@ function riYueRelOne(yaoZhi, yaoWx, srcZhi, isMonth, tuMode){
 	if(LIUHE[srcZhi] === yaoZhi){ tags.push({ t: '合', tone: 'good', why: (isMonth ? '月' : '日') + '合起(绊住/助起)' }); }
 	if(isXing(srcZhi, yaoZhi) && srcZhi !== yaoZhi){ tags.push({ t: '刑', tone: 'bad', why: (isMonth ? '月' : '日') + '刑爻' }); }
 	const muZ = riYueMuOf(yaoWx, tuMode);
-	if(muZ && muZ === srcZhi){ tags.push({ t: isMonth ? '入月墓' : '入日墓', tone: 'bad', why: '爻逢墓库入墓(暂无力,待冲开而应)' }); }
+	if(muZ && muZ === srcZhi){ tags.push({ t: isMonth ? '入月墓' : '入日墓', tone: 'bad', why: '爻逢墓库入墓(暂无力，待冲开而应)' }); }
 	return { tags };
 }
 // yaos: base.yaos(含 zhi/wuxing/liuqin);gans: 逐爻天干;ctx: { dayGan, dayZhi, monthGan, monthZhi }
@@ -101,7 +101,7 @@ export function jueChuFengSheng(yaos, movingSet, ctx, tuMode){
 	(yaos || []).forEach((y) => {
 		if(!c.dayZhi || changshengOf(y.wuxing, c.dayZhi, tuMode || 'water') !== '绝'){ return; }
 		const savers = (yaos || []).filter((o) => moving.has(o.pos) && o.pos !== y.pos && WUXING_SHENG[o.wuxing] === y.wuxing).map((o) => o.pos);
-		if(savers.length){ out.push({ pos: y.pos, liuqin: y.liuqin, savers, duan: '绝处逢生:先难后济' }); }
+		if(savers.length){ out.push({ pos: y.pos, liuqin: y.liuqin, savers, duan: '绝处逢生：先难后济' }); }
 	});
 	return out;
 }
@@ -117,7 +117,7 @@ export function heChuFengChong(yaos, ctx){
 		const chong = LIUCHONG[c.dayZhi] === y.zhi;
 		const hai = HAI[c.dayZhi] === y.zhi;
 		if((heWithDay || heInGua) && (chong || hai)){
-			out.push({ pos: y.pos, liuqin: y.liuqin, by: chong ? '冲' : '害', duan: '合处逢冲:将成而散;久病逢冲死、近病逢冲生' });
+			out.push({ pos: y.pos, liuqin: y.liuqin, by: chong ? '冲' : '害', duan: '合处逢冲：将成而散；久病逢冲死、近病逢冲生' });
 		}
 	});
 	return out;
@@ -145,7 +145,7 @@ export function suiGuanRuMu(yaos, opts){
 		});
 	}
 	const shaMu = (o.dayGan && dayZhi && ((o.dayGan === '丁' && dayZhi === '未') || (o.dayGan === '戊' && dayZhi === '戌')));
-	return hits.length ? { hits, shaMu, duan: shaMu ? '入杀墓(丁未/戊戌):能入不能出,尤凶' : '随鬼入墓,主昏滞凶危' } : null;
+	return hits.length ? { hits, shaMu, duan: shaMu ? '入杀墓(丁未/戊戌)：能入不能出，尤凶' : '随鬼入墓，主昏滞凶危' } : null;
 }
 
 // ── 助鬼伤身:妻财发动生官鬼,官鬼克世(或克卦身)。例外:子孙与财同动,反成子→财→鬼接续相生,不作解救论 ──
@@ -163,14 +163,14 @@ export function zhuGuiShangShen(yaos, movingSet, shiPos, guaShenZhi){
 	return {
 		caiPos: caiMoving.map((y) => y.pos), target: keShi ? '世' : '卦身',
 		ziAlsoMoving,
-		duan: ziAlsoMoving ? '子财同动:子生财、财生鬼,接续相生,不作制鬼解救论' : '助鬼伤身:财动生鬼克世(身),凶',
+		duan: ziAlsoMoving ? '子财同动：子生财、财生鬼，接续相生，不作制鬼解救论' : '财动生鬼克世(身)，凶',
 	};
 }
 
 // ── 无鬼无气(天玄赋通例):卦中六爻无官鬼 ──
 export function wuGuiOf(yaos){
 	const has = (yaos || []).some((y) => y.liuqin === '官鬼');
-	return has ? null : { duan: '无鬼无气:卦无官鬼,谋事无主;占产/出行/行人/田蚕反吉' };
+	return has ? null : { duan: '无鬼无气：卦无官鬼，谋事无主；占产/出行/行人/田蚕反吉' };
 }
 
 // ── 碎金赋多动爻作用链(对用神):连续相生/原神被克/连续相克/忌神受制/贪生忘克/贪合忘克 ──
@@ -186,15 +186,15 @@ export function suiJinFuChain(yaos, movingSet, yongLiuqin, ctx){
 			const chain = { kind: '原神动生用', from: m.pos, liuqin: m.liuqin, notes: [] };
 			const shengYuan = Object.keys(LIUQIN_SHENG).find((k) => LIUQIN_SHENG[k] === m.liuqin); // 生原神者
 			const keYuan = Object.keys(LIUQIN_KE).find((k) => LIUQIN_KE[k] === m.liuqin);           // 克原神者
-			if(shengYuan && movingLiuqin.has(shengYuan)){ chain.notes.push('生原神者同动:接续相生,生力更大'); }
-			if(keYuan && movingLiuqin.has(keYuan)){ chain.notes.push('克原神者同动:原神被克,生用无力'); }
+			if(shengYuan && movingLiuqin.has(shengYuan)){ chain.notes.push('生原神者同动：接续相生，生力更大'); }
+			if(keYuan && movingLiuqin.has(keYuan)){ chain.notes.push('克原神者同动：原神被克，生用无力'); }
 			out.push(chain);
 		}
 		if(LIUQIN_KE[m.liuqin] === yongLiuqin){ // 忌神动克用
 			const chain = { kind: '忌神动克用', from: m.pos, liuqin: m.liuqin, notes: [] };
-			if(movingLiuqin.has(Object.keys(LIUQIN_SHENG).find((k) => LIUQIN_SHENG[k] === m.liuqin))){ chain.notes.push('生忌神者同动:接续相克,克力更大'); }
-			if(movingLiuqin.has(Object.keys(LIUQIN_KE).find((k) => LIUQIN_KE[k] === m.liuqin))){ chain.notes.push('克忌神者同动:忌神受制,克用无力'); }
-			if(movingLiuqin.has(LIUQIN_SHENG[m.liuqin])){ chain.notes.push('忌神所生者同动:贪生忘克,反成接续生用'); }
+			if(movingLiuqin.has(Object.keys(LIUQIN_SHENG).find((k) => LIUQIN_SHENG[k] === m.liuqin))){ chain.notes.push('生忌神者同动：接续相克，克力更大'); }
+			if(movingLiuqin.has(Object.keys(LIUQIN_KE).find((k) => LIUQIN_KE[k] === m.liuqin))){ chain.notes.push('克忌神者同动：忌神受制，克用无力'); }
+			if(movingLiuqin.has(LIUQIN_SHENG[m.liuqin])){ chain.notes.push('忌神所生者同动：贪生忘克，反成接续生用'); }
 			const heTarget = LIUHE[m.zhi];
 			const heByYao = (yaos || []).some((o) => moving.has(o.pos) && o.pos !== m.pos && o.zhi === heTarget);
 			const heByDay = c.dayZhi === heTarget;
@@ -210,10 +210,10 @@ export function suiJinFuChain(yaos, movingSet, yongLiuqin, ctx){
 export function feiFuShengKe(fly, fu){
 	if(!fly || !fu || !fly.wuxing || !fu.wuxing){ return null; }
 	const sk = shengKe(fly.wuxing, fu.wuxing); // 飞 对 伏
-	if(sk === '生'){ return { rel: '飞来生伏', duan: '伏得长生,可出' }; }
-	if(sk === '泄'){ return { rel: '伏去生飞', duan: '泄气,伏神力减' }; }
-	if(sk === '克'){ return { rel: '飞来克伏', duan: '伏受制,不宁;须日月生扶引出' }; }
-	if(sk === '耗'){ return { rel: '伏去克飞', duan: '出暴,伏神可自出' }; }
+	if(sk === '生'){ return { rel: '飞来生伏', duan: '伏得长生，可出' }; }
+	if(sk === '泄'){ return { rel: '伏去生飞', duan: '泄气，伏神力减' }; }
+	if(sk === '克'){ return { rel: '飞来克伏', duan: '伏受制，不宁；须日月生扶引出' }; }
+	if(sk === '耗'){ return { rel: '伏去克飞', duan: '出暴，伏神可自出' }; }
 	return { rel: '飞伏比和', duan: '比和有助' };
 }
 // 伏神可用:伏旺相/长生帝旺临官、或伏克飞、或飞生伏、或飞衰弱(旬空/休囚死)→可用;伏空破墓绝且飞旺克伏→不可用
@@ -262,7 +262,7 @@ export function zhenKongJueOf(yaoWx, monthZhi, dayRelSheng){
 	const season = seasonOfMonth(monthZhi);
 	if(!season){ return null; }
 	const hit = ZHENKONG_WX[season] === yaoWx && !dayRelSheng;
-	return { season, jueWx: ZHENKONG_WX[season], hit, jue: '春土夏金秋见木,三冬逢火是真空;日辰生助不为空' };
+	return { season, jueWx: ZHENKONG_WX[season], hit, jue: '春土夏金秋见木，三冬逢火是真空；日辰生助不为空' };
 }
 
 // ── 四卦灭例/没例:灭=春蒙夏蛊秋剥冬旅;没=春需夏观秋节冬临(诸事无吉神扶助则凶) ──
@@ -271,8 +271,8 @@ const MO = { 春: '水天需', 夏: '风地观', 秋: '水泽节', 冬: '地泽�
 export function mieMoOf(guaName, monthZhi){
 	const season = seasonOfMonth(monthZhi);
 	if(!season || !guaName){ return null; }
-	if(MIE[season] === guaName){ return { kind: '灭', season, duan: '四卦灭例:诸事不吉' }; }
-	if(MO[season] === guaName){ return { kind: '没', season, duan: '四卦没例:无吉神扶助主凶' }; }
+	if(MIE[season] === guaName){ return { kind: '灭', season, duan: '四卦灭例：诸事不吉' }; }
+	if(MO[season] === guaName){ return { kind: '没', season, duan: '四卦没例：无吉神扶助主凶' }; }
 	return null;
 }
 
@@ -290,11 +290,11 @@ export function jinSuoBaYao(y, ctx, tuMode, deZhis){
 	const c = ctx || {};
 	const cs = c.dayZhi ? changshengOf(y.wuxing, c.dayZhi, tuMode || 'water') : '';
 	return [
-		{ k: '德', on: !!(deZhis && deZhis.indexOf(y.zhi) >= 0), note: '天月德临之,凶中有救' },
+		{ k: '德', on: !!(deZhis && deZhis.indexOf(y.zhi) >= 0), note: '天月德临之，凶中有救' },
 		{ k: '合', on: !!(c.dayZhi && LIUHE[y.zhi] === c.dayZhi), note: '合主成、绊' },
 		{ k: '刑', on: !!(c.dayZhi && isXing(c.dayZhi, y.zhi)), note: '刑主伤、讼' },
 		{ k: '冲', on: !!(y.dayRel && y.dayRel.chong) || !!y.yuePo, note: '冲主动、散' },
-		{ k: '克', on: !!(y.dayRel && y.dayRel.ke), note: '受日克,伤' },
+		{ k: '克', on: !!(y.dayRel && y.dayRel.ke), note: '受日克，伤' },
 		{ k: '旺', on: y.wangShuai === '旺' || y.wangShuai === '相', note: '旺相有气' },
 		{ k: '墓', on: cs === '墓', note: '入墓主藏、滞' },
 		{ k: '空', on: !!y.xunKong, note: y.voidKind === '真空' ? '真空到底空' : '空待填实' },
@@ -323,7 +323,7 @@ export function xinpaiScoreOf(y, dongbianMove){
 		if(dongbianMove.huaKong || dongbianMove.huaPo || dongbianMove.huaMu || dongbianMove.huaJue){ score -= 1; parts.push('化空破墓绝-1'); }
 	}
 	const grade = score >= 3 ? '旺' : score >= 1 ? '相' : score >= -1 ? '休' : score >= -3 ? '囚' : '死';
-	return { score, grade, parts, note: '新派旺衰量化为代表性框架,各家细则不一' };
+	return { score, grade, parts, note: '新派旺衰量化为代表性框架，各家细则不一' };
 }
 
 // ── 进退神土路径开关:'chain'(丑辰未戌首尾连环,含戌→丑)/'break'(戌丑断开,土至戌为止) ──

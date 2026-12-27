@@ -3,7 +3,7 @@
 import { parseDateParts } from '../dateStrSafe.js';
 import { parseZoneHours, bjShiftMinutes, shiftSolarSeconds } from '../../utils/beijingTimeShift.js';
 import { civilYmdExists, civilWallMs, civilPartsFromWallMs } from '../../utils/civilCalendar.js';
-import { Solar, LunarUtil, EightChar } from 'lunar-javascript';
+import { Solar, LunarUtil, EightChar, ShouXingUtil } from 'lunar-javascript';
 
 // parseZoneHours / bjShiftMinutes / shiftSolarMinutes 已抽到 ./beijingTimeShift(与节气种子、河洛等同用一份)。
 
@@ -44,34 +44,85 @@ export function parseDateTime(params){
 	};
 }
 
-// 均时差高精度式(太阳平黄经/平近点角/偏心率/黄赤交角级数,
-// 误差 <15s,1800-2200)。旧教科书简式(9.87sin2B−7.53cosB−1.5sinB,dayOfYear 粒度,
-// 误差 ±1-2 分钟)与后端 swiss 精确 EoT 在时辰界骑线级分叉——实例:2026-08-31
-// 简式 +29s vs swiss −60s 差 89s,六壬择日行 17:14 起而主页酉界 17:15:10,pick 落
-// 上一时辰盘(元首/掩目两课)。后端六壬/紫微时柱的 timeOffset 来自 py jieqiinfo(swiss),
-// RealSunTimeOffset.java 查表仅显式 RealSun 档覆写(且该表 zip 存疑),权威=swiss。
-// 返回分钟(视−平,+=真太阳快);输入=UTC 毫秒(儒略世纪级数,非 dayOfYear)。
+// 均时差(视太阳时 − 平太阳时):太阳视黄经用排历库自带的行星级数算,加章动、光行差,化成赤经后与平太阳相减。
+// 与星历表逐点比:1700–2050 年差不到 0.06 秒,公元前 500 – 公元 2500 年差不到 0.4 秒 —— 时辰、交节卡在哪一秒,
+// 本地排的盘与后端排的盘说的是同一秒。(先前用的短级数差到 3 秒,公元前 2000 年差 17 秒。)
+// 返回分钟(视−平,+=真太阳快);输入=UTC 毫秒。
 export function equationOfTime(utcMs){
 	return equationOfTimeAtJd(utcMs / 86400000 + 2440587.5);
 }
 
+const RAD = Math.PI / 180;
+const EOT_FROM = -54786.5;   // 1850 年
+const EOT_TO = 18262.5;      // 2050 年
+const EOT_TERMS = 60;
+// 平太阳赤经(度)。近两百年按世界时走(恒星时的定义式);更早更晚按历书时走 —— 平太阳时要一直跟着太阳,
+// 不能把地球自转变慢的那几小时算进去;两头接缝处补一个常数,接得上
+function meanSunNear(ut){
+	return 280.46061837 + 36000.770053608 * ut + 0.000387933 * ut * ut - ut * ut * ut / 38710000;
+}
+function meanSunFar(t){
+	return 280.46073853 + 36000.76982779 * t + 0.0003032028 * t * t + t * t * t / 49931000 - t * t * t * t / 153000000 - t * t * t * t * t / 200000000000;
+}
+const seam = (d)=>meanSunNear(d / 36525) - meanSunFar((d + ShouXingUtil.dtT(d)) / 36525);
+const SEAM_FROM = seam(EOT_FROM);
+const SEAM_TO = seam(EOT_TO);
+
+// 太阳视黄经(弧度)与算均时差要用的几个量,同一趟算出
+function sunAt(d){
+	const t = (d + ShouXingUtil.dtT(d)) / 36525;
+	const node = (125.04452 - 1934.136261 * t) * RAD;
+	const sun = (280.4665 + 36000.7698 * t) * RAD;
+	const moon = (218.3165 + 481267.8813 * t) * RAD;
+	const dPsi = (-17.20 * Math.sin(node) - 1.32 * Math.sin(2 * sun) - 0.23 * Math.sin(2 * moon) + 0.21 * Math.sin(2 * node)) / 3600;
+	const dEps = (9.20 * Math.cos(node) + 0.57 * Math.cos(2 * sun) + 0.10 * Math.cos(2 * moon) - 0.09 * Math.cos(2 * node)) / 3600;
+	const eps = (23.4392911 - (46.8150 * t + 0.00059 * t * t - 0.001813 * t * t * t) / 3600 + dEps) * RAD;
+	return { t, dPsi, eps, lon: ShouXingUtil.eLon(t, EOT_TERMS) + Math.PI + dPsi * RAD + ShouXingUtil.gxcSunLon(t) };
+}
+
 // 同上,输入儒略日(远端农历路径按儒略 / 格里历日序算出的时刻用它,与本地引擎同一公式)
 export function equationOfTimeAtJd(jd){
-	const T = (jd - 2451545.0) / 36525.0;
-	const rad = Math.PI / 180;
-	const L0 = (280.46646 + 36000.76983 * T + 0.0003032 * T * T) % 360;
-	const M = 357.52911 + 35999.05029 * T - 0.0001537 * T * T;
-	const e = 0.016708634 - 0.000042037 * T - 0.0000001267 * T * T;
-	const eps0 = 23.43929111 - (46.8150 * T + 0.00059 * T * T - 0.001813 * T * T * T) / 3600.0;
-	const y = Math.tan((eps0 / 2) * rad);
-	const y2 = y * y;
-	const sin2L0 = Math.sin(2 * L0 * rad);
-	const sinM = Math.sin(M * rad);
-	const cos2L0 = Math.cos(2 * L0 * rad);
-	const sin4L0 = Math.sin(4 * L0 * rad);
-	const sin2M = Math.sin(2 * M * rad);
-	const eotRad = y2 * sin2L0 - 2 * e * sinM + 4 * e * y2 * sinM * cos2L0 - 0.5 * y2 * y2 * sin4L0 - 1.25 * e * e * sin2M;
-	return (eotRad / rad) * 4;	// 度→分钟(1°=4min)
+	const d = jd - 2451545;
+	const { t, dPsi, eps, lon } = sunAt(d);
+	const ra = Math.atan2(Math.cos(eps) * Math.sin(lon), Math.cos(lon)) / RAD;
+	const mean = d > EOT_FROM && d < EOT_TO ? meanSunNear(d / 36525) : meanSunFar(t) + (d < 0 ? SEAM_FROM : SEAM_TO);
+	const deg = mean + dPsi * Math.cos(eps) - ra;
+	return (((deg + 180) % 360 + 360) % 360 - 180) * 4;	// 度→分钟(1°=4min)
+}
+
+// 太阳此刻的视黄经(度,0–360;0 = 春分点)
+export function sunLongitudeAt(utcMs){
+	return ((sunAt(utcMs / 86400000 + 2440587.5 - 2451545).lon / RAD) % 360 + 360) % 360;
+}
+
+// 太阳离子午线多少度(格林尼治时角 + 经度;向西为正,0 = 正南正北那一刻)与赤纬
+function sunHourAngle(utcMs, lonDeg){
+	const d = utcMs / 86400000 + 2440587.5 - 2451545;
+	const { dPsi, eps, lon } = sunAt(d);
+	const ra = Math.atan2(Math.cos(eps) * Math.sin(lon), Math.cos(lon)) / RAD;
+	const sidereal = meanSunNear(d / 36525) + dPsi * Math.cos(eps) + (d % 1) * 360;
+	return { h: ((sidereal + lonDeg - ra + 180) % 360 + 360) % 360 - 180, decl: Math.asin(Math.sin(eps) * Math.sin(lon)) };
+}
+
+// 太阳中心在不在地平线上(只看几何位置,不计大气折射):与星历排盘判昼夜同一条式子,翻的是同一秒。极昼恒真、极夜恒假
+export function sunAboveHorizon(utcMs, latDeg, lonDeg){
+	const { h, decl } = sunHourAngle(utcMs, lonDeg);
+	const x = -Math.tan(latDeg * RAD) * Math.tan(decl);
+	return Math.abs(h) <= Math.acos(Math.max(-1, Math.min(1, x))) / RAD + 0.0003;
+}
+
+// 下一次太阳正中天或正在脚底的时刻(昼、夜各在这两刻最深;一昼或一夜再短也跨不过去)
+export function nextSunTransit(utcMs, lonDeg){
+	const { h } = sunHourAngle(utcMs, lonDeg);
+	const left = 180 - ((h + 360) % 180);
+	return utcMs + (left < 0.01 ? left + 180 : left) * 240000;
+}
+
+// 离最近一个交节还有多少秒(按太阳视黄经到 15° 整数倍算;只在交节前后用得准)
+export function secondsFromSolarTerm(utcMs){
+	const deg = sunAt(utcMs / 86400000 + 2440587.5 - 2451545).lon / RAD;
+	const off = ((deg % 15) + 22.5) % 15 - 7.5;
+	return Math.abs(off) * 87660;	// 太阳一天走约 0.9856°
 }
 
 export function applyApparentSolarTime(parts, params, quiet){
@@ -90,7 +141,7 @@ export function applyApparentSolarTime(parts, params, quiet){
 		// quiet:只为显示「真太阳时」那一行而算(调用方没选真太阳时档)—— 缺经度是常态,不报
 		if(!quiet && !applyApparentSolarTime._warnedNoLon){
 			applyApparentSolarTime._warnedNoLon = true;
-			console.warn('[baziLunarLocal] 真太阳时档缺经度(lon/gpsLon 均无):校正跳过,退化为钟表口径');
+			console.warn('[baziLunarLocal] 真太阳时档缺经度(lon/gpsLon 均无)：校正跳过，退化为钟表口径');
 		}
 		return parts;
 	}

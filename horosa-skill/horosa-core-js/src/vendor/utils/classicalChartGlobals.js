@@ -10,7 +10,7 @@
 // 优先级铁律（用户拍板）：页面显式字段（含卜卦流派预设 patch 的键）> 本仓全局值 > 内建默认。
 // 本仓默认值 == 各内建默认 —— 用户从未改过设置时，一切请求体逐字节零变（零回归锚）。
 import { safeJsonParseFromStorage, safeJsonStringifyToStorage } from '../gua/safeStorage.js';
-import { CLASSICAL_PARAM_SPEC, specDefaults, specKeysByValueType } from './classicalParamSpec.js';
+import { CLASSICAL_PARAM_SPEC, specDefaults, specKeysByValueType, dropSupersededDefaults, CLASSICAL_DEFAULTS_REV, CLASSICAL_DEFAULTS_REV_KEY } from './classicalParamSpec.js';
 import { loadCustomTerms } from './customCalibreStores.js';
 
 export const CLASSICAL_GLOBALS_STORAGE_KEY = 'horosa.chart.classicalGlobals.v1';
@@ -53,6 +53,11 @@ function rawSelfHealCheck(force){
 	}
 }
 
+// 写盘形:全量口径 + 默认值代次(读侧据它分得出「存着的旧默认」与「亲手选的」)
+function storedShape(values){
+	return { ...values, [CLASSICAL_DEFAULTS_REV_KEY]: CLASSICAL_DEFAULTS_REV };
+}
+
 function normalize(raw){
 	const out = { ...CLASSICAL_GLOBAL_DEFAULTS };
 	if(!raw || typeof raw !== 'object'){ return out; }
@@ -78,7 +83,8 @@ export function getClassicalChartGlobals(){
 		let _rawStr = null;
 		try{ _rawStr = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(CLASSICAL_GLOBALS_STORAGE_KEY) : null; }catch(e){ _rawStr = null; }
 		cacheRawStr = _rawStr;
-		const raw = safeJsonParseFromStorage(CLASSICAL_GLOBALS_STORAGE_KEY) || {};
+		const stored = safeJsonParseFromStorage(CLASSICAL_GLOBALS_STORAGE_KEY) || {};
+		const raw = { ...dropSupersededDefaults(stored, stored[CLASSICAL_DEFAULTS_REV_KEY]) };
 		// 一次性并入旧 judge 仓的七个迁移键(新仓缺键才并;并入后立即固化,后续读零成本)。
 		const legacy = safeJsonParseFromStorage(LEGACY_JUDGE_STORAGE_KEY);
 		let migrated = false;
@@ -93,7 +99,7 @@ export function getClassicalChartGlobals(){
 		}
 		cache = normalize(raw);
 		if(migrated){
-			safeJsonStringifyToStorage(CLASSICAL_GLOBALS_STORAGE_KEY, cache);
+			safeJsonStringifyToStorage(CLASSICAL_GLOBALS_STORAGE_KEY, storedShape(cache));
 			try{ cacheRawStr = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(CLASSICAL_GLOBALS_STORAGE_KEY) : cacheRawStr; }catch(e){ /* keep */ }
 		}
 	}
@@ -102,7 +108,7 @@ export function getClassicalChartGlobals(){
 
 // 只取「用户改过（≠默认）」的键 —— 条件透传/请求体合并用，默认态恒返回 {}（零回归自证面）。
 export function classicalGlobalOverrides(){
-	const g = getClassicalChartGlobals();
+	const g = currentGlobals();
 	const out = {};
 	ALL_KEYS.forEach((k) => {
 		if(g[k] !== CLASSICAL_GLOBAL_DEFAULTS[k]){ out[k] = g[k]; }
@@ -112,8 +118,14 @@ export function classicalGlobalOverrides(){
 
 // 单键便捷读（getFields 播种用）。
 export function classicalGlobalValue(key){
-	const g = getClassicalChartGlobals();
+	const g = currentGlobals();
 	return g[key] !== undefined ? g[key] : CLASSICAL_GLOBAL_DEFAULTS[key];
+}
+// 模块内只读取用:逐键问四十来次是常态,直接给缓存那一份、不整包复制(取的都是基本值,改不到缓存);不外传
+function currentGlobals(){
+	rawSelfHealCheck();
+	if(!cache){ getClassicalChartGlobals(); }
+	return cache;
 }
 
 // 写一键并广播（ChartDisplaySelector 专用写入口）。
@@ -122,7 +134,7 @@ export function setClassicalChartGlobal(key, value){
 	rawSelfHealCheck(true);   // 以存储现值为底(不以可能过期的缓存为底整包回写)
 	const next = normalize({ ...getClassicalChartGlobals(), [key]: value });
 	cache = next;
-	safeJsonStringifyToStorage(CLASSICAL_GLOBALS_STORAGE_KEY, next);
+	safeJsonStringifyToStorage(CLASSICAL_GLOBALS_STORAGE_KEY, storedShape(next));
 	try{ cacheRawStr = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(CLASSICAL_GLOBALS_STORAGE_KEY) : cacheRawStr; }catch(e){ /* keep */ }
 	lastRawCheckAt = Date.now();   // 写侧刚同步,节流窗口内免重比
 	if(typeof window !== 'undefined' && typeof window.dispatchEvent === 'function'){

@@ -8,7 +8,7 @@ import { GROUP_TYPES, JOINER_CN, makeConditionTreeApi } from './conditionTypes.j
 export { GROUP_TYPES, JOINER_CN };
 
 export const IN_NAK27 = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'];
-export const IN_SIGNS = ['白羊', '金牛', '双子', '巨蟹', '狮子', '室女', '天秤', '天蝎', '人马', '摩羯', '宝瓶', '双鱼'];
+export const IN_SIGNS = ['白羊', '金牛', '双子', '巨蟹', '狮子', '处女', '天秤', '天蝎', '射手', '摩羯', '水瓶', '双鱼'];   // 与盘面、印占页同一套叫法
 export const IN_VARA = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 export const IN_BODIES = [
 	{ value: 'Sun', label: '日' }, { value: 'Moon', label: '月' }, { value: 'Mercury', label: '水' },
@@ -109,7 +109,7 @@ export const INDIA_CONDITION_TYPES = {
 		defaults: { kind: 'rahu', mode: 'avoid' },
 		fields: [
 			{ key: 'kind', kind: 'select', label: '段', options: [{ value: 'rahu', label: 'Rahu Kalam' }, { value: 'yama', label: 'Yama Ganda' }, { value: 'gulika', label: 'Gulika Kalam' }] },
-			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'avoid', label: '避开该段' }, { value: 'in', label: '落在该段' }], hint: '日出~日落八分,段序随曜日;真日出制(随日长伸缩)' },
+			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'avoid', label: '避开该段' }, { value: 'in', label: '落在该段' }], hint: '日出~日落八分，段序随曜日；真日出制(随日长伸缩)' },
 		],
 		summary(p){ return `${({ rahu: 'Rahu Kalam', yama: 'Yama Ganda', gulika: 'Gulika' })[p.kind] || p.kind}${p.mode === 'in' ? '内' : '避开'}`; },
 	},
@@ -119,7 +119,7 @@ export const INDIA_CONDITION_TYPES = {
 		// 默认=经典主流五吉(2/4/6/8/9);Janma(1) 主流计凶避用,不入默认(后端同值)
 		defaults: { values: [2, 4, 6, 8, 9] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '吉 Tara(1-9;默认吉五)', options: numOpt(9) },
+			{ key: 'values', kind: 'multiselect', label: '吉 Tara(1-9；默认吉五)', options: numOpt(9) },
 		],
 		validate: needValues,
 		summary(p){ return `Tara:${(p.values || []).join('/')}`; },
@@ -140,7 +140,7 @@ export const INDIA_CONDITION_TYPES = {
 		defaults: { pick: 'grade', grades: ['auspicious'] },
 		fields: [
 			{ key: 'pick', kind: 'select', label: '取段', options: [{ value: 'grade', label: '按吉凶档' }, { value: 'abhijit', label: 'Abhijit(昼第8·至吉)' }] },
-			{ key: 'grades', kind: 'multiselect', label: '吉凶档(任一)', options: [{ value: 'auspicious', label: '吉须臾' }, { value: 'mixed', label: '中性' }, { value: 'inauspicious', label: '凶须臾' }], showIf: (p)=>p.pick !== 'abhijit', hint: '昼15+夜15(muhurta_day 权威表;日出界均分)' },
+			{ key: 'grades', kind: 'multiselect', label: '吉凶档(任一)', options: [{ value: 'auspicious', label: '吉须臾' }, { value: 'mixed', label: '中性' }, { value: 'inauspicious', label: '凶须臾' }], showIf: (p)=>p.pick !== 'abhijit', hint: '昼15+夜15(muhurta_day 权威表；日出界均分)' },
 		],
 		validate: (p)=>((p.pick === 'abhijit' || (p.grades && p.grades.length)) ? '' : '至少选择一档'),
 		summary(p){ return p.pick === 'abhijit' ? 'Abhijit 须臾' : `须臾:${(p.grades || []).map((g)=>({ auspicious: '吉', mixed: '中', inauspicious: '凶' })[g] || g).join('/')}`; },
@@ -151,7 +151,7 @@ export const INDIA_CONDITION_TYPES = {
 		defaults: { natures: ['good'], values: [] },
 		fields: [
 			{ key: 'natures', kind: 'multiselect', label: '吉凶(任一)', options: [{ value: 'good', label: '吉段(甘露/吉/利/动)' }, { value: 'bad', label: '凶段(病/时/扰)' }] },
-			{ key: 'values', kind: 'multiselect', label: '细选段名(可空)', options: [{ value: 'Amrit', label: '甘露 Amrit' }, { value: 'Shubh', label: '吉 Shubh' }, { value: 'Labh', label: '利 Labh' }, { value: 'Char', label: '动 Char' }, { value: 'Rog', label: '病 Rog' }, { value: 'Kaal', label: '时 Kaal' }, { value: 'Udveg', label: '扰 Udveg' }], hint: '昼夜各8段轮值(jyotish_engine 同表同起排);细选与档任一命中' },
+			{ key: 'values', kind: 'multiselect', label: '细选段名(可空)', options: [{ value: 'Amrit', label: '甘露 Amrit' }, { value: 'Shubh', label: '吉 Shubh' }, { value: 'Labh', label: '利 Labh' }, { value: 'Char', label: '动 Char' }, { value: 'Rog', label: '病 Rog' }, { value: 'Kaal', label: '时 Kaal' }, { value: 'Udveg', label: '扰 Udveg' }], hint: '昼夜各8段轮值(jyotish_engine 同表同起排)；细选与档任一命中' },
 		],
 		validate: (p)=>(((p.natures && p.natures.length) || (p.values && p.values.length)) ? '' : '至少选择一档'),
 		summary(p){ return `Choghadia:${[...(p.natures || []).map((n)=>(n === 'good' ? '吉' : '凶')), ...(p.values || [])].join('/')}`; },
@@ -161,7 +161,7 @@ export const INDIA_CONDITION_TYPES = {
 		label: '行星时(Hora)',
 		defaults: { values: ['木'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '主曜(任一)', options: [{ value: '日', label: '太阳时' }, { value: '月', label: '太阴时' }, { value: '火', label: '火星时' }, { value: '水', label: '水星时' }, { value: '木', label: '木星时' }, { value: '金', label: '金星时' }, { value: '土', label: '土星时' }], hint: '昼12+夜12(日出界;Chaldean 序,shadbala hora 同源)' },
+			{ key: 'values', kind: 'multiselect', label: '主曜(任一)', options: [{ value: '日', label: '太阳时' }, { value: '月', label: '太阴时' }, { value: '火', label: '火星时' }, { value: '水', label: '水星时' }, { value: '木', label: '木星时' }, { value: '金', label: '金星时' }, { value: '土', label: '土星时' }], hint: '昼12+夜12(日出界；Chaldean 序，shadbala hora 同源)' },
 		],
 		validate: needValues,
 		summary(p){ return `Hora:${(p.values || []).join('/')}时`; },
@@ -172,7 +172,7 @@ export const INDIA_CONDITION_TYPES = {
 		defaults: { mode: 'avoid', values: [] },
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'avoid', label: '避开五忌段(推荐)' }, { value: 'in', label: '处于五忌段' }] },
-			{ key: 'values', kind: 'multiselect', label: '细选忌种(空=全部)', options: [{ value: 'Mrityu', label: '死忌' }, { value: 'Agni', label: '火忌' }, { value: 'Raja', label: '王忌' }, { value: 'Chora', label: '盗忌' }, { value: 'Roga', label: '病忌' }], hint: '((Tithi+Vara+Nak+Lagna)×2)%9(与主印度盘同公式);含 Lagna 变率,细步扫描' },
+			{ key: 'values', kind: 'multiselect', label: '细选忌种(空=全部)', options: [{ value: 'Mrityu', label: '死忌' }, { value: 'Agni', label: '火忌' }, { value: 'Raja', label: '王忌' }, { value: 'Chora', label: '盗忌' }, { value: 'Roga', label: '病忌' }], hint: '(Tithi+Vara+Nak+Lagna)%9(与主印度盘同公式)；含 Lagna 变率，细步扫描' },
 		],
 		validate: ()=>'',
 		summary(p){ return `${p.mode === 'in' ? '处于' : '避'}五忌${(p.values && p.values.length) ? `(${p.values.length}种)` : ''}`; },

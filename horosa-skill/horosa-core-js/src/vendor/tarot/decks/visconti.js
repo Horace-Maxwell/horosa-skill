@@ -7,8 +7,8 @@ import { CORE78 } from './core78.js';
 // 差异集中在三美德(Justice/Strength/Temperance)与 World/Judgement 顶端位次;C 序=现状(8/11 同马赛)。
 export const DUMMETT_ORDERS = {
 	C: { label: 'C 西方(米兰·现代主流)', note: 'Justice=8、Strength=11(实为 C 型 VIII/XI)、World 居顶' },
-	A: { label: 'A 南方(Bologna/Florence)', note: '三美德相邻成组;Angel(审判)常为最高牌;四教皇同阶可互换' },
-	B: { label: 'B 东方(Ferrara)', note: '美德分散;World 与 Angel 相对位次不同' },
+	A: { label: 'A 南方(Bologna/Florence)', note: '三美德相邻成组；Angel(审判)常为最高牌；四教皇同阶可互换' },
+	B: { label: 'B 东方(Ferrara)', note: '美德分散；World 与 Angel 相对位次不同' },
 };
 
 export const VISCONTI_CARDS = CORE78.map((c) => ({ ...c, arcana: c.arcana === 'major' ? 'visconti_trump' : c.arcana }));

@@ -134,9 +134,6 @@ export function jdnToBabylonian(jdn){
 	};
 }
 
-// 公历(格里/儒略混合之 JDN 由外部供给,如 utils/julianDayIndex)→ 此处仅做巴比伦侧。
-export function arsacidOf(seYear){ return seYear - 64; }
-
 export function formatBabylonianDate(bd){
 	if(!bd){ return ''; }
 	const m = bd.month || {};

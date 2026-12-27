@@ -1,6 +1,7 @@
 // 六壬页 · AI 快照正文。
 // 只被 components/lrzhan/LiuRengMain.js 与同目录 main/ 下的兄弟模块引用。
 import * as LRConst from '../../liureng/LRConst.js';
+import { jieqiDeltaText } from '../../utils/jieqiDelta.js';
 import { liurengWangXiang, judgeKongWang, isZhangShengGanKey, zhangShengKeyLabel, zhangShengKeyShort } from '../../liureng/LRZhangSheng.js';
 import { buildXiangContext } from '../../liureng/LRXiangDoc.js';
 import { computeFrontendShenSha, computeYearShenSha, computeMonthShenSha } from '../../liureng/LRShenShaDoc.js';
@@ -9,6 +10,7 @@ import { analyzeKongLocations, analyzeDunGan, analyzeNianMing } from '../../liur
 import { ZHANDUAN_DOC } from '../../liureng/LRZhanDuanDoc.js';
 import { matchBiFa } from '../../liureng/LRBiFaDoc.js';
 import { sanChuanRelationSnapshotLines } from '../../liureng/LRSanChuanRelationMini.js';   // 小图与快照共用同一纯函数
+import { leapPrefix } from '../../utils/lunarText.js';
 import { fmtValue, appendMapSection } from './birthRunYear.js';
 import { buildQiZhengItems } from './ganzhiHelpers.js';
 import { QI_METHODS, YUE_JIANG_METHODS, FEN_ZHOU_YE_METHODS, buildLiuRengCastOverride, liurengCastMethodMissingInput } from './castLayout.js';
@@ -54,6 +56,12 @@ export function buildLiuRengSnapshotText(params, liureng, runyear, chartObj, gui
 		const cols = liureng.fourColumns;
 		lines.push(`四柱：${fmtValue(cols.year && cols.year.ganzi)}年 ${fmtValue(cols.month && cols.month.ganzi)}月 ${fmtValue(cols.day && cols.day.ganzi)}日 ${fmtValue(cols.time && cols.time.ganzi)}时`);
 	}
+	// 农历与节气、昼占还是夜占:断课要用,此前快照里都没有(星历没带就不写)
+	if(nongli && nongli.month && nongli.day){
+		lines.push(`农历：${nongli.year ? `${nongli.year}年` : ''}${leapPrefix(nongli)}${nongli.month}${nongli.day}`);
+	}
+	if(nongli && nongli.jiedelta){ lines.push(`节气：${jieqiDeltaText(nongli)}`); }
+	if(refs && refs.context && refs.context.dayNight && layout){ lines.push(`昼夜：${refs.context.dayNight}占`); }
 	lines.push(`贵人体系：${['六壬法贵人', '遁甲法贵人', '星占法贵人', '甲戊兼牛羊', '干合阳阴贵'][guirengType] || '星占法贵人'}`);
 	{
 		// 所选法缺输入(本命支 / 行年支 / 所选时辰 / 所报之数)时如实写:此法未生效 + 实际按哪两支起。调用方直接给了 castOverride(三式合一)时不判(那边自有口径)
@@ -295,7 +303,7 @@ export function buildLiuRengSnapshotText(params, liureng, runyear, chartObj, gui
 		lines.push('| 七政 | 临支 | 五行 | 度数 | 逆行 | 备注 |');
 		lines.push('| --- | --- | --- | --- | --- | --- |');
 		qizhengItems.forEach((item)=>{
-			const deg = item.deg != null ? `${item.deg.toFixed(0)}°` : '—';
+			const deg = item.deg != null ? `${Math.floor(item.deg)}°` : '—';
 			lines.push(`| ${item.name} | ${item.branch || '—'} | ${item.wx || '—'} | ${deg} | ${item.retro ? '逆' : '—'} | ${item.isYue ? '月将(太阳过宫)' : '—'} |`);
 		});
 		lines.push('');

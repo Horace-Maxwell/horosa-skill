@@ -452,11 +452,11 @@ const QIMEN_TENGAN_RESPONSE = buildMapFromText(`
 庚辛|白虎干格，不宜远行，远行车折马伤，求财更为大凶，诸事有灾殃，时间越长越凶。
 庚乙|太白逢星，退吉进凶，谋为不利。
 癸丙|华盖悖师，贵贱逢之皆不利，唯上人见喜。
-癸丁|腾蛇夭矫，文书官司，火焚也逃不掉，虚惊不宁。
+癸丁|螣蛇夭矫，文书官司，火焚也逃不掉，虚惊不宁。
 癸庚|太白入网，主以暴力争讼，自邏罪责。
 癸癸|天网四张，主行人失伴，病讼皆伤。
 癸己|华盖地户，男女测之，音信皆阻，躲灾避难方为吉。
-癸壬|复见腾蛇，癸水、壬水均为水蛇，主嫁娶重婚，后嫁无子，不保年华。
+癸壬|复见螣蛇，癸水、壬水均为水蛇，主嫁娶重婚，后嫁无子，不保年华。
 癸戊|天乙合会，吉门宜求财，婚姻喜美，吉人赞助成合。
 癸辛|网盖天牢，主官司败诉，死罪难逃。
 癸乙|华盖逢星，贵人禄位，常人平安。
@@ -476,7 +476,7 @@ const QIMEN_TENGAN_RESPONSE = buildMapFromText(`
 壬己|反吟蛇刑，主官司败诉，大祸将至，顺守为吉，妄动必凶。
 壬壬|天狱自刑或蛇入地罗，壬为天罗又名天狱，辰辰自刑，故名。
 壬戊|小蛇化龙，男人发达，女产婴童，做事要防耗散。
-壬辛|腾蛇相缠，纵得吉门，亦不能安。
+壬辛|螣蛇相缠，纵得吉门，亦不能安。
 壬乙|小蛇得势，女人柔顺，男人通达。
 戊丙|青龙返首，动作大吉，但若逢门迫、入墓、击刑，则吉事成凶。
 戊丁|青龙耀明，宜见上级领导、贵人，求功名，为事吉利。
@@ -831,9 +831,19 @@ function isBeiGe(pan, palaceNum, tianGan, diGan, dayGan, monthGan, yearGan, time
 	return false;
 }
 
-function getXunShouLiuYi(pan){
-	const xunShou = `${pan && pan.xunShou ? pan.xunShou : ''}`;
-	return XUN_SHOU_TO_LIUYI[xunShou] || '';
+// 两个旬首:值符所在的旬(时家看时柱;年、月、日家看各自那一柱)与日柱所在的旬,各带所遁的六仪
+export function xunHeads(pan){
+	const kind = `${(pan && pan.options && pan.options.paiPanLabel) || ''}`.charAt(0);
+	const anchor = `${'年月日'.indexOf(kind) >= 0 && kind ? kind : '时'}旬`;
+	const rows = [];
+	if(pan && pan.zhiFuXun){ rows.push([anchor, `${pan.zhiFuXun}${pan.zhiFuYi || ''}`]); }
+	if(pan && pan.xunShou && anchor !== '日旬'){ rows.push(['日旬', `${pan.xunShou}${XUN_SHOU_TO_LIUYI[pan.xunShou] || ''}`]); }
+	return rows;
+}
+
+// 值符所遁的六仪:「庚加值符」为伏宫、「值符加庚」为飞宫,值符随时旬,不随日旬
+function getZhiFuLiuYi(pan){
+	return `${pan && pan.zhiFuYi ? pan.zhiFuYi : ''}`;
 }
 
 function calcJiPatterns(pan, palaceNum, cell){
@@ -898,7 +908,7 @@ function calcXiongPatterns(pan, palaceNum, cell){
 	const yearGan = getGan(pan && pan.ganzhi && pan.ganzhi.year);
 	const timeGan = getGan(pan && pan.ganzhi && pan.ganzhi.time);
 	const timeGanzhi = `${pan && pan.ganzhi && pan.ganzhi.time ? pan.ganzhi.time : ''}`;
-	const xunShouLiuYi = getXunShouLiuYi(pan);
+	const zhiFuYi = getZhiFuLiuYi(pan);
 	const liuyiJiXing = LIUYI_JIXING_PALACE[tianGan] === palaceNum;
 	const sanqiRuMu = (tianGan === '乙' && palaceNum === 3) || (tianGan === '丙' && palaceNum === 9) || (tianGan === '丁' && palaceNum === 7);
 	const menPo = door ? isMenKeGong(door, palaceNum) : false;
@@ -909,8 +919,8 @@ function calcXiongPatterns(pan, palaceNum, cell){
 	if(tianGan === '丁' && diGan === '癸'){ addPattern(out, '朱雀投江'); }
 	if(tianGan === '庚' && diGan === '丙'){ addPattern(out, '太白火荧'); }
 	if(tianGan === '丙' && diGan === '庚'){ addPattern(out, '荧入太白'); }
-	if(xunShouLiuYi && tianGan === xunShouLiuYi && diGan === '庚'){ addPattern(out, '飞宫格'); }
-	if(xunShouLiuYi && tianGan === '庚' && diGan === xunShouLiuYi){ addPattern(out, '伏宫格'); }
+	if(zhiFuYi && tianGan === zhiFuYi && diGan === '庚'){ addPattern(out, '飞宫格'); }
+	if(zhiFuYi && tianGan === '庚' && diGan === zhiFuYi){ addPattern(out, '伏宫格'); }
 	if(dayGan && tianGan === dayGan && diGan === '庚'){ addPattern(out, '飞干格'); }
 	if(dayGan && tianGan === '庚' && diGan === dayGan){ addPattern(out, '伏干格'); }
 	if(tianGan === '庚' && diGan === '癸'){ addPattern(out, '大格'); }
@@ -922,7 +932,7 @@ function calcXiongPatterns(pan, palaceNum, cell){
 	if(tianGan === '庚' && diGan === '己'){ addPattern(out, '刑格'); }
 	if(tianGan === '己' && diGan === '庚'){ addPattern(out, '刑格返名'); }
 	if(isBeiGe(pan, palaceNum, tianGan, diGan, dayGan, monthGan, yearGan, timeGan)){ addPattern(out, "悖格"); }
-	if(xunShouLiuYi && tianGan === xunShouLiuYi && diGan === '癸'){ addPattern(out, '天网四张格'); }
+	if(zhiFuYi && tianGan === zhiFuYi && diGan === '癸'){ addPattern(out, '天网四张格'); }
 	if(timeGan && tianGan === '壬' && diGan === timeGan){ addPattern(out, '地罗遮格'); }
 	if(door && baseDoor && star && baseStar && door === baseDoor && star === baseStar){ addPattern(out, "伏吟"); }
 	if(door && oppositeDoor && star && oppositeStar && door === oppositeDoor && star === oppositeStar){ addPattern(out, "返吟"); }

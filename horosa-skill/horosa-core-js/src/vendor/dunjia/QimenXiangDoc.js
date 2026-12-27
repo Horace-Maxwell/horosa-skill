@@ -318,9 +318,18 @@ function resolveEntry(type, rawText){
 	return QIMEN_DOC[type] && QIMEN_DOC[type][key] ? QIMEN_DOC[type][key] : null;
 }
 
+// 英文界面:象意说明框自带一个对照分区(这份说明里的大量单字取象只在说明框里这样译,盘面与页面其余处的同一个字不受影响)。
+// 说明框的根节点标 data-horosa-i18n = 本分区 + 所在页的分区(奇门 / 三式合一各自的对照照常生效)
+export const QIMEN_DOC_I18N_SCOPE = 'qmxiang';
+export function qimenDocI18nScope(page){
+	return page ? `${QIMEN_DOC_I18N_SCOPE} ${page}` : QIMEN_DOC_I18N_SCOPE;
+}
+
+// 重点字的红:正文里写的是固定红,暗色底上看不清 → 换成随明暗走的红(亮色下仍是同一档深红)
+const DOC_RED = '#cc0000';
 export function formatQimenDocLineToHtml(line){
 	let html = toSafeSimplified(line);
-	html = html.replace(/<font\s+color=([^>\s]+)>/gi, (_, color)=>`<span style=\"color:${color};\">`);
+	html = html.replace(/<font\s+color=([^>\s]+)>/gi, (_, color)=>`<span style=\"color:${color.toLowerCase() === DOC_RED ? `var(--horosa-danger, ${DOC_RED})` : color};\">`);
 	html = html.replace(/<\/font>/gi, '</span>');
 	html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 	return html;
@@ -337,4 +346,20 @@ export function buildQimenXiangTipObj(type, rawText){
 		title: entry.title,
 		blocks: entry.blocks || [],
 	};
+}
+
+// 说明正文 → 通用说明卡认的行(六壬盘的悬停卡 utils/helper、三式合一的释义气泡 astro/AstroMeaningPopover 共用):
+// '' = 空行,'==' = 分隔线,'### 文字' = 带线的小标题,{ html } = 已带加粗与重点色的一行。首尾空行去掉。
+export function qimenDocTipLines(tipObj){
+	const lines = [];
+	((tipObj && tipObj.blocks) || []).forEach((block)=>{
+		if(!block){ return; }
+		if(block.type === 'blank'){ lines.push(''); return; }
+		if(block.type === 'divider'){ lines.push('=='); return; }
+		if(block.type === 'subTitle'){ lines.push(`### ${block.text || ''}`); return; }
+		lines.push({ html: formatQimenDocLineToHtml(block.text || '') });
+	});
+	while(lines.length && lines[0] === ''){ lines.shift(); }
+	while(lines.length && lines[lines.length - 1] === ''){ lines.pop(); }
+	return lines;
 }

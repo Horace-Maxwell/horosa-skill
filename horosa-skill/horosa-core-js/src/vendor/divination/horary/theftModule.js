@@ -122,7 +122,7 @@ export function runTheft(facts, opts){
 	}
 
 	// 11) 时间见「应期」。
-	add('⑪ 时间', '见右栏「时间方位」页的应期推算。');
+	add('⑪ 时间', '见「时间方位」页的应期推算。');
 
 	return { steps, thief, obj };
 }

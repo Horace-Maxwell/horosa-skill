@@ -1,7 +1,11 @@
 // AI 快照正文与流派中文名
 // 从 LiqiWorkspace.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { implOf } from '../liqi/registry.js';
-import { NUM_GUA, FROM_OPTS } from './options.js';
+import { NUM_GUA, FROM_OPTS, LUOPAN_LAYER_OPTS } from './options.js';
+import { TIXING_VARIANTS } from '../fengshuiData.js';
+
+const tiName = (v)=>((TIXING_VARIANTS.find((x)=>x.value === v) || {}).label || v);
+const layerName = (k)=>((LUOPAN_LAYER_OPTS.find((x)=>x.key === k) || {}).label || k);
 
 // AI 快照文本（各派）。
 // 🔴 段头【风水·派名】在此单点统一冠：registry 派只回正文行（自带段头会产双段头、被导出段过滤器切坏）。
@@ -10,8 +14,8 @@ export function buildSnapshot(school, r) {   // 具名导出供快照单测(页�
 	const impl = implOf(school);
 	if (impl) { return L.concat(impl.snapshotLines(r)).join('\n'); }
 	if (school === 'xuankong') {
-		L.push(`坐${r.zuoShan}向${r.xiangShan} ${r.yun}运 · ${r.method}${r.jian ? `(${r.tiVariant})` : ''} · 格局：${r.ge}`);
-		L.push(`取用：门派${r.school ? r.school.name : '—'} · 替星${r.tiVariant} · 兼向度界出中${r.jianBoundary}° · 五黄${r.wuHuangSplit === 'liangyuan' ? '两元八运' : '下卦运'}`
+		L.push(`坐${r.zuoShan}向${r.xiangShan} ${r.yun}运 · ${r.method}${r.jian ? `（${tiName(r.tiVariant)}）` : ''} · 格局：${r.ge}`);
+		L.push(`取用：门派${r.school ? r.school.name : '—'} · 替星：${tiName(r.tiVariant)} · 兼向度界出中${r.jianBoundary}° · 五黄${r.wuHuangSplit === 'liangyuan' ? '两元八运' : '下卦运'}`
 			+ (r.wuHuang ? ` · ${r.wuHuang.text}` : ''));
 		if (r.jianInfo) { L.push(`兼向：${r.jianInfo.mode}`); }
 		L.push(`零正：正神${r.zhengShen.name}/零神${r.lingShen.name} · ${r.yinYangZhai === 'yin' ? '阴宅' : '阳宅'}`);
@@ -120,6 +124,7 @@ export function buildSnapshot(school, r) {   // 具名导出供快照单测(页�
 			if (xz.length) { L.push('穴证名目：' + xz.join('；')); }
 			if (r.modulation.length) { L.push('权重调制：' + r.modulation.map((m)=>m.text).join('；')); }
 			if (r.taiji.veto.length) { L.push('否决：' + r.taiji.veto.join('；')); }
+			if (r.refs.length) { L.push('只作参考、不计分：' + r.refs.map((x)=>`${x.kind} ${x.text}`).join('；')); }
 		}
 	} else if (school === 'zeri') {
 		const yg = r.yg;
@@ -174,7 +179,7 @@ export function buildSnapshot(school, r) {   // 具名导出供快照单测(页�
 			L.push(`盘式：${r.panTypeMeta.name}——${r.panTypeMeta.feature}`);
 			// 盘式口径注 / 各派采参 此前只在右栏「盘式」卡显示,不进快照。
 			if (r.panTypeMeta.note) { L.push(`盘式口径：${r.panTypeMeta.note}`); }
-			if (r.droppedLayers.length) { L.push(`本盘式无此层（已移除）：${r.droppedLayers.join('、')}`); }
+			if (r.droppedLayers.length) { L.push(`这种盘没有：${r.droppedLayers.map(layerName).join('、')}`); }
 			if (r.paiNeedle) { L.push(`各派采参：${Object.keys(r.paiNeedle).map((k)=>`${SCHOOL_CN[k] || k}：${r.paiNeedle[k].label}`).join('；')}`); }
 		}
 		// 分金 / 穿山择优:结论行之外逐候选列出(干支·度界·可用与否·缘由·位置性),与右栏卡同一 rows。

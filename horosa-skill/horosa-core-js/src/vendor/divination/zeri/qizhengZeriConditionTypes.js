@@ -56,7 +56,7 @@ export const QIZHENG_CONDITION_TYPES = {
 		defaults: { body: '木', values: ['垣', '庙'] },
 		fields: [
 			{ key: 'body', kind: 'select', label: '曜', options: opt(['日', '月', '金', '木', '水', '火', '土', '计', '罗', '炁', '孛']) },
-			{ key: 'values', kind: 'multiselect', label: '七态(任一)', options: opt(['垣', '庙', '旺', '乐', '喜', '怒']), hint: '判定=py QIZHENG_SIGN_STATUS_RAW(js SIGN_STATUS_RAW 镜像,jest diff 锚);升殿峰值档为显示层专属不入扫描' },
+			{ key: 'values', kind: 'multiselect', label: '七态(任一)', options: opt(['垣', '庙', '旺', '乐', '喜', '怒']), hint: '判定=py QIZHENG_SIGN_STATUS_RAW(js SIGN_STATUS_RAW 镜像，jest diff 锚)；升殿峰值档为显示层专属不入扫描' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.body}七态:${(p.values || []).join('/')}`; },
@@ -80,9 +80,9 @@ export const QIZHENG_CONDITION_TYPES = {
 			{ key: 'body', kind: 'select', label: '曜', options: opt(['水', '金', '火', '木', '土', '月孛', '紫炁']) },
 			// 「留」按主七政页逐曜留阈(金 .15/木 .07/水 .10/火 .20/土 .05°/日;月孛紫炁 0.02);
 			// 「迟」对木、土不可达(留阈 ≥ 迟阈,先判为留),标签明示。
-			{ key: 'state', kind: 'select', label: '态', options: [{ value: 'retro', label: '逆行' }, { value: 'direct', label: '顺行' }, { value: 'stationary', label: '留(逐曜留阈,同主七政页)' }, { value: 'slow', label: '迟(仅水金火;木土留阈≥迟阈恒不成立)' }, { value: 'fast', label: '速(仅五星)' }], hint: '迟/速按七政页速谱:非留态下 |v|<迟阈=迟、|v|>速阈=速;木、土的留阈不小于迟阈,「迟」永不成立' },
+			{ key: 'state', kind: 'select', label: '态', options: [{ value: 'retro', label: '逆行' }, { value: 'direct', label: '顺行' }, { value: 'stationary', label: '留(逐曜留阈，同主七政页)' }, { value: 'slow', label: '迟(仅水金火；木土留阈≥迟阈恒不成立)' }, { value: 'fast', label: '速(仅五星)' }], hint: '迟/速按七政页速谱：非留态下 |v|<迟阈=迟、|v|>速阈=速；木、土的留阈不小于迟阈，「迟」永不成立' },
 		],
-		validate: (p)=>((p.state === 'slow' && (p.body === '木' || p.body === '土')) ? '木、土无「迟」态(留阈≥迟阈),请改选留/逆/顺' : ''),
+		validate: (p)=>((p.state === 'slow' && (p.body === '木' || p.body === '土')) ? '木、土无「迟」态(留阈≥迟阈)，请改选留/逆/顺' : ''),
 		summary(p){ return `${p.body}${({ retro: '逆', direct: '顺', stationary: '留', slow: '迟', fast: '速' })[p.state] || ''}`; },
 	},
 	combust: {
@@ -131,10 +131,10 @@ export const QIZHENG_CONDITION_TYPES = {
 		defaults: { where: 'gong', values: ['午'] },
 		fields: [
 			{ key: 'where', kind: 'select', label: '判面', options: [{ value: 'gong', label: '落宫' }, { value: 'xiu', label: '落宿' }] },
-			{ key: 'values', kind: 'multiselect', label: '值', options: opt([...QZ_GONG12, ...SU28]), hint: '候选年干按真立春时刻(太阳黄经 315°)定界,化曜诀取禄主曜,判其落处(与主七政页年柱同界)' },
+			{ key: 'values', kind: 'multiselect', label: '值', options: opt([...QZ_GONG12, ...SU28]), hint: '候选年干按真立春时刻(太阳黄经 315°)定界，化曜诀取禄主曜，判其落处(与主七政页年柱同界)' },
 		],
 		validate: needValues,
-		summary(p){ return `禄主${p.where === 'xiu' ? '宿' : '宫'}:${(p.values || []).slice(0, 4).join('/')}${(p.values || []).length > 4 ? '…' : ''}`; },
+		summary(p){ return `禄主${p.where === 'xiu' ? '宿' : '宫'}:${(p.values || []).join('/')}`; },
 	},
 };
 

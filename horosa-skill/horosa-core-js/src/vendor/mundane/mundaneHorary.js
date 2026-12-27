@@ -57,20 +57,21 @@ export function describeWarQuestion(facts){
 	const them = sideStrength(facts, themKey);
 	const moon = sideStrength(facts, 'moon');
 	if(!us || !them){ return null; }
-	const usTotal = us.score + (moon && usKey !== 'moon' ? Math.round(moon.score / 2) : 0);   // 月半权归己方(问主=公众)
+	const half = moon && usKey !== 'moon' ? Math.round(moon.score / 2) : 0;   // 月半权归己方(问主=公众)
+	const usTotal = us.score + half;
 	const reception = inMutualReception(facts, usKey, themKey);
 	let verdict;
-	if(reception){ verdict = { tone: 'neutral', text: '双方主星互容——和解/盟约倾向压过胜负,宜谈判。' }; }
+	if(reception){ verdict = { tone: 'neutral', text: '双方主星互容——和解/盟约倾向压过胜负，宜谈判。' }; }
 	else if(usTotal > them.score + 2){ verdict = { tone: 'us', text: '己方(一宫)显著较强——防御/进取皆有利。' }; }
-	else if(them.score > usTotal + 2){ verdict = { tone: 'them', text: '敌方(七宫)显著较强——不宜启衅,宜守。' }; }
-	else{ verdict = { tone: 'even', text: '两强相当——胜负系于状态与时机,慎断。' }; }
+	else if(them.score > usTotal + 2){ verdict = { tone: 'them', text: '敌方(七宫)显著较强——不宜启衅，宜守。' }; }
+	else{ verdict = { tone: 'even', text: '两强相当——胜负系于状态与时机，慎断。' }; }
 	return {
-		us: { ...us, total: usTotal, role: '己方 · 一宫主' },
+		us: { ...us, items: half ? us.items.concat([{ cn: '月亮折半', v: half }]) : us.items, total: usTotal, role: '己方 · 一宫主' },
 		them: { ...them, total: them.score, role: '敌方 · 七宫主' },
 		moon: moon ? { ...moon, role: '月亮 · 公众/事态' } : null,
 		reception,
 		verdict,
-		note: '两主之间若有光线传递(第三星先后与两主成相) → 谈判/媾和之象;详见卜卦盘完成法。',
+		note: '两主之间若有光线传递(第三星先后与两主成相) → 谈判/媾和之象；详见卜卦盘完成法。',
 	};
 }
 
@@ -90,14 +91,14 @@ export function describeWeatherQuestion(facts){
 	const wet = angular.filter((a) => ['moon', 'venus'].indexOf(a.planet) >= 0).length;
 	const dry = angular.filter((a) => ['mars', 'sun'].indexOf(a.planet) >= 0).length;
 	const cold = angular.filter((a) => a.planet === 'saturn').length;
-	let tone = '合于时令,无显著倾向';
+	let tone = '合于时令，无显著倾向';
 	if(wet > dry && wet >= 1){ tone = '偏湿——降雨倾向'; }
 	else if(dry > wet && dry >= 1){ tone = '偏燥——干旱/高温倾向'; }
-	if(cold){ tone += ';土星临角另主寒冷/歉收'; }
+	if(cold){ tone += '；土星临角另主寒冷/歉收'; }
 	return {
-		moonMansion: m && m.su28 ? m.su28 : null,
+		moonMansion: m ? ((m.mansion && m.mansion.cn) || m.su28 || null) : null,
 		angular, tone,
-		note: '以月所在宿为纲、临角行星为断;与入境/朔望盘天气卡互参。',
+		note: '以月所在宿为纲、临角行星为断；与入境/朔望盘天气卡互参。',
 	};
 }
 
@@ -113,9 +114,9 @@ export function describePriceQuestion(facts){
 	const avg = wealth.reduce((s, x) => s + x.strength.score, 0) / wealth.length;
 	const retroCount = wealth.filter((x) => facts.planets[x.ruler] && facts.planets[x.ruler].retro).length;
 	let trend;
-	if(avg >= 4 && retroCount === 0){ trend = { dir: 'up', text: '财货诸宫主强而顺行——供需活络,价稳中趋涨' }; }
-	else if(avg <= 0 || retroCount >= 2){ trend = { dir: 'down', text: '财货诸宫主弱/多逆——市况迟滞,价疲趋跌' }; }
-	else{ trend = { dir: 'flat', text: '强弱互见——价格盘整,以入相位方向定短势' }; }
+	if(avg >= 4 && retroCount === 0){ trend = { dir: 'up', text: '财货诸宫主强而顺行——供需活络，价稳中趋涨' }; }
+	else if(avg <= 0 || retroCount >= 2){ trend = { dir: 'down', text: '财货诸宫主弱/多逆——市况迟滞，价疲趋跌' }; }
+	else{ trend = { dir: 'flat', text: '强弱互见——价格盘整，以入相位方向定短势' }; }
 	// 歉收判据:4 宫(庄稼)主受克(焦伤/逆行/落陷≤−4)或火土同宫。
 	const fourth = houseRuler(facts, 4);
 	const fSt = fourth ? sideStrength(facts, fourth) : null;
@@ -124,8 +125,8 @@ export function describePriceQuestion(facts){
 	const cropRisk = !!((fSt && fSt.score <= -4) || (marsH && satH && marsH === satH));
 	return {
 		wealth, trend, cropRisk,
-		cropNote: cropRisk ? '⚠ 四宫(庄稼)受克或火土相会——歉收风险,粮价看涨' : '四宫无重克——收成无显著凶象',
-		note: '具体商品另配其座(如金=白羊与摩羯),以火/土行于商品座之 3/6/10/11 宫判涨;新/满月逢凶兆日物价涨。',
+		cropNote: cropRisk ? '⚠ 四宫(庄稼)受克或火土相会——歉收风险，粮价看涨' : '四宫无重克——收成无显著凶象',
+		note: '具体商品另配其座(如金=白羊与摩羯)，以火/土行于商品座之 3/6/10/11 宫判涨；新/满月逢凶兆日物价涨。',
 	};
 }
 

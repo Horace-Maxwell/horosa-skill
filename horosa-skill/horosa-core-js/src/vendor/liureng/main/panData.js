@@ -7,7 +7,8 @@ import ChuangChart from '../../liureng/ChuangChart.js';
 // 该链不被任何 headless 导出调用；真被调到时构造即抛明确错误，而不是被 try/catch 吞掉的 ReferenceError。
 class DateTime { constructor(){ throw new Error('headless stub: components/comp/DateTime is not vendored'); } }
 import { caseGenderValue } from '../../utils/kentangCaseSave.js';
-import { buildBirthFields, fmtValue, getSolarYearFromField } from './birthRunYear.js';
+import { buildBirthFields, fmtValue } from './birthRunYear.js';
+import { benmingZhiOf } from '../../utils/runYear.js';
 import { extractSingleBranch } from './ganzhiHelpers.js';
 
 // 出生档序列化(存案 payload 用):date/time 取 'YYYY-MM-DD HH:mm:ss' 字符串,其余标量原样。
@@ -56,10 +57,9 @@ export function liurengCaseGender(birth, fields){
 	return caseGenderValue(fields);
 }
 
-// 六壬 本命支(命主出生年支,按公历年取年支) + 行年支 —— 第九~十二客 / 本命·行年加时 用;缺则空串(computeQiXY 退回默认)。
+// 六壬 本命支(命主出生年支,立春换年)+ 行年支 —— 第九~十二客 / 本命·行年加时 用;缺则空串(computeQiXY 退回默认)。
 export function liurengBenmingXingnian(birth, runyear){
-	const by = getSolarYearFromField(birth && birth.date ? birth.date : null);
-	const benmingZhi = Number.isFinite(by) ? (LRConst.ZiList[(((by - 4) % 12) + 12) % 12] || '') : '';
+	const benmingZhi = benmingZhiOf(birth);
 	const xingnianZhi = extractSingleBranch(runyear && runyear.year ? runyear.year : '');
 	return { benmingZhi, xingnianZhi };
 }

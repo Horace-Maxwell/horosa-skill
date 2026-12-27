@@ -21,11 +21,11 @@ export function buildXiaoChengTuSnapshotText(pan, qi, opts){
 	const g0 = Number(o.yongGong) || 1;
 	const out = [];
 	out.push('[问事]');
-	out.push(o.askEvent ? `所问:${o.askEvent}` : '(未录问事)');
+	out.push(o.askEvent ? `所问：${o.askEvent}` : '(未录问事)');
 	out.push('');
 	out.push('[起卦]');
 	((o.timeLines) || []).forEach((l)=>out.push(l));
-	out.push(`本卦:${qi.ben.name};之卦:${qi.zhi.name};动爻:${(qi.dongYaos || []).join('、') || '无'}`);
+	out.push(`本卦：${qi.ben.name}；之卦：${qi.zhi.name}；动爻：${(qi.dongYaos || []).join('、') || '无'}`);
 	(qi.steps || []).forEach((s)=>{ out.push(`${s.label}:${s.detail} → ${s.value}`); });
 	out.push('');
 	out.push('[佈局]');
@@ -36,38 +36,38 @@ export function buildXiaoChengTuSnapshotText(pan, qi, opts){
 	out.push('');
 	out.push('[推导]');
 	// 九宫八方各有所主:用宫宫主事项入快照(GONG_INFO 判读依据此前零消费)。
-	if(GONG_INFO[g0]){ out.push(`用宫所主:${g0}宫${GONG_INFO[g0].gua}(${GONG_INFO[g0].fangwei}·${GONG_INFO[g0].yue}),宫主${GONG_INFO[g0].zhu}`); }
+	if(GONG_INFO[g0]){ out.push(`用宫所主：${g0}宫${GONG_INFO[g0].gua}(${GONG_INFO[g0].fangwei}·${GONG_INFO[g0].yue})，宫主${GONG_INFO[g0].zhu}`); }
 	const td = tuiDao(pan, g0);
 	if(td){
 		out.push(`用宫 ${g0}(${DI_PAN[g0]}):${zhengTuiText(td)}`);
-		if(td.pang){ out.push(`伏位旁推:${zhengTuiText(td.pang) || '—'}`); }
-	}else{ out.push('用宫非法,不可推导。'); }
+		if(td.pang){ out.push(`伏位旁推：${zhengTuiText(td.pang) || '—'}`); }
+	}else{ out.push('用宫非法，不可推导。'); }
 	out.push('');
 	out.push('[四象]');
 	// 「闢」一象之辞两传本相反,随口径(默认正传=乙本原文);升降与情伪一并入判读。
 	const kj = o.piKoujing === 'yiwen' ? 'yiwen' : 'zheng';
 	const sxB = siXiangOfHex(qi.ben, kj);
 	const sxZ = siXiangOfHex(qi.zhi, kj);
-	const sxLine = (tag, name, s)=>`${tag}${name}:${s.type}(${SI_XIANG_BASE[s.type] || ''}·${s.yi};上${s.sheng.up}下${s.sheng.lo};${s.dePei ? '得配' : '失配'}为${s.qingWei}:${s.ci})`;
+	const sxLine = (tag, name, s)=>`${tag}${name}：${s.type}(${SI_XIANG_BASE[s.type] || ''}·${s.yi}；上${s.sheng.up}下${s.sheng.lo}；${s.dePei ? '得配' : '失配'}为${s.qingWei}：${s.ci})`;
 	if(sxB){ out.push(sxLine('本卦', qi.ben.name, sxB)); }
 	if(sxZ){ out.push(sxLine('之卦', qi.zhi.name, sxZ)); }
-	out.push(`闢卦细判口径:${PI_KOUJING_LABEL[kj]}`);
+	out.push(`闢卦细判口径：${PI_KOUJING_LABEL[kj]}`);
 	out.push('');
 	out.push('[应期]');
 	const sz = shuZhan(pan, g0);
-	if(sz && sz.sum != null){ out.push(`数占:正推链宫数相加 = ${sz.sum}(问数以数应)`); }
-	else if(sz && sz.fuWei){ out.push('伏位不动,数占无链和;参旁推。'); }
+	if(sz && sz.sum != null){ out.push(`数占：正推链宫数相加 = ${sz.sum}(问数以数应)`); }
+	else if(sz && sz.fuWei){ out.push('伏位不动，数占无链和；参旁推。'); }
 	else{ out.push('—'); }
 	// 通用应期:三分法(旬)/两分法(半月),应期卦取用宫天盘卦(与股市幅度/涨跌分治)。
 	const ygGua = pan.tianPan[g0];
 	const sf = ygGua ? sanFen(ygGua) : null;
 	const lf = ygGua ? liangFen(ygGua) : null;
-	if(sf){ out.push(`三分定旬:用宫得${ygGua}卦 → ${sf.xun}旬`); }
-	if(lf){ out.push(`两分定半月(升降):用宫得${ygGua}卦 → ${lf.ban}月(${lf.yy})`); }
+	if(sf){ out.push(`三分定旬：用宫得${ygGua}卦 → ${sf.xun}旬`); }
+	if(lf){ out.push(`两分定半月(升降)：用宫得${ygGua}卦 → ${lf.ban}月(${lf.yy})`); }
 	// 应期推演链(系古籍载例归纳:正推得日卦→三分定旬→旁推得月卦→两分定支→定月)。
 	const yq = yingQiTui(pan, g0);
 	if(yq && yq.summary){
-		out.push(`应期推演(系载例归纳):${yq.summary}`);
+		out.push(`应期推演(系载例归纳)：${yq.summary}`);
 		(yq.steps || []).forEach((s)=>{ out.push(`  ${s.label}:${s.text}`); });
 	}
 	if(qi.mode === 'stock'){
@@ -77,15 +77,15 @@ export function buildXiaoChengTuSnapshotText(pan, qi, opts){
 		const openGua = pan.tianPan[g0];
 		const tdS = tuiDao(pan, g0);
 		const closeGua = tdS && !tdS.fuWei && tdS.steps && tdS.steps.length ? tdS.steps[tdS.steps.length - 1].tianGua : (tdS && tdS.pang ? tdS.pang.gua : openGua);
-		if(openGua){ out.push(`研判·开盘:用宫天盘${openGua} → ${zhangDie(openGua) || '—'}(幅度${(fuDu(openGua) || {}).fudu || '—'})`); }
-		if(closeGua){ out.push(`研判·收盘:正推末卦${closeGua} → ${zhangDie(closeGua) || '—'}(幅度${(fuDu(closeGua) || {}).fudu || '—'})`); }
+		if(openGua){ out.push(`研判·开盘：用宫天盘${openGua} → ${zhangDie(openGua) || '—'}(幅度${(fuDu(openGua) || {}).fudu || '—'})`); }
+		if(closeGua){ out.push(`研判·收盘：正推末卦${closeGua} → ${zhangDie(closeGua) || '—'}(幅度${(fuDu(closeGua) || {}).fudu || '—'})`); }
 		const fd = fuDu(qi.ben.up);
 		const zd = zhangDie(qi.ben.up);
-		if(fd){ out.push(`幅度三分:${fd.gua} 主爻位 ${fd.zhuYao} · 幅度${fd.fudu}`); }
-		if(zd){ out.push(`涨跌两分:上卦${qi.ben.up} → ${zd}`); }
+		if(fd){ out.push(`幅度三分：${fd.gua} 主爻位 ${fd.zhuYao} · 幅度${fd.fudu}`); }
+		if(zd){ out.push(`涨跌两分：上卦${qi.ben.up} → ${zd}`); }
 		if(o.kline && o.kline.body){
 			const ky = klineYongGong(o.kline);
-			out.push(ky ? `K线定用宫:${ky.key} → ${ky.gua}宫(${ky.gong})` : 'K线十字星判空,不定用宫。');
+			out.push(ky ? `K线定用宫：${ky.key} → ${ky.gua}宫(${ky.gong})` : 'K线十字星判空，不定用宫。');
 		}
 	}
 	return out.join('\n').trim();

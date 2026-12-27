@@ -8,9 +8,9 @@ const zi = (z) => ZHI.indexOf(`${z || ''}`.trim().substring(0, 1));
 // 间传 24 格(三传支串 → 名/象义)。顺间(递增2)+ 逆间(递减2)。
 export const JIANCHUAN_24 = {
 	// —— 顺间(地支递增,隔一位)——
-	'寅辰午': { name: '出阳', dir: '顺', luck: 'bad', text: '出三阳;病讼皆凶' },
-	'辰午申': { name: '登三天', dir: '顺', luck: 'good', text: '龙登天位,主升迁、久旱得雨(顺间最吉)' },
-	'午申戌': { name: '出三天', dir: '顺', luck: 'neutral', text: '亢龙有悔、事属高远;行人愆期' },
+	'寅辰午': { name: '出阳', dir: '顺', luck: 'bad', text: '出三阳；病讼皆凶' },
+	'辰午申': { name: '登三天', dir: '顺', luck: 'good', text: '龙登天位，主升迁、久旱得雨(顺间最吉)' },
+	'午申戌': { name: '出三天', dir: '顺', luck: 'neutral', text: '亢龙有悔、事属高远；行人愆期' },
 	'申戌子': { name: '涉三渊', dir: '顺', luck: 'bad', text: '龙涉渊不雨、目前阻隔、占官不吉' },
 	'子寅辰': { name: '向阳', dir: '顺', luck: 'good', text: '自暗向明、先凶后吉(大吉)' },
 	'丑卯巳': { name: '出户', dir: '顺', luck: 'good', text: '人出户、行人出、利干望(最吉)' },
@@ -37,7 +37,7 @@ export const JIANCHUAN_24 = {
 // 三合全局五局(三传成三合局,§17.3)
 export const SANHE_JU = {
 	'亥卯未': { name: '曲直格', wuxing: '木', text: '动则如意、先屈后伸' },
-	'寅午戌': { name: '炎上格', wuxing: '火', text: '事急速;一说虚浮不久' },
+	'寅午戌': { name: '炎上格', wuxing: '火', text: '事急速；一说虚浮不久' },
 	'巳酉丑': { name: '从革格', wuxing: '金', text: '变动、革故从新、刑伤' },
 	'申子辰': { name: '润下格', wuxing: '水', text: '浮游不安、宜施惠' },
 };

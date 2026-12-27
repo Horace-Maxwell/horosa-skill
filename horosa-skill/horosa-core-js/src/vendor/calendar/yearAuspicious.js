@@ -4,7 +4,7 @@
 // 设计要点：以 lunar「宜」为权威闸门（lunar 宜忌本身已神煞择净），命中事项宜方入榜；
 // 建除吉位/黄道/吉神/值宿吉 为排名加分，关键大凶（四废/五墓/致死/阴阳击冲）为硬红线覆盖宜。
 // 此处原写「受死」,而库内实名「致死」—— 文件头与 HARD_EXCLUDE 就此对齐,勿再回潮。
-import { buildHuangliDay } from './huangliDay.js';
+import { buildHuangliDay, huangliDayMemoClears } from './huangliDay.js';
 import { EVENT_CATEGORIES, EVENT_KEY_TO_CATEGORY, KEY_JI_SHEN } from './tongshuData.js';
 import { Solar } from 'lunar-javascript';
 
@@ -60,6 +60,11 @@ export function scoreDayForEvent(day, cat) {
 // 结果 memo：同 (年 · 事项集 · topN) 恒同结果，全年扫描（365 天 × 日课）重且同步阻塞主线程，
 // 老黄历年度吉日榜与日子馆逐次重算常复用同年同事项 → 缓存令二次起近乎瞬时（返回只读，消费方不改）。
 const _yearAusCache = new Map();
+// 逐日扫过的年份 → 扫完那一刻日课缓存的清空次数:次数没变 = 那 365 天都还在手上,换事项 / 换命主重排只剩评分
+const _scannedYears = new Map();
+export function isYearScanReady(year) {
+	return _scannedYears.has(year) && _scannedYears.get(year) === huangliDayMemoClears();
+}
 
 // 扫全年 → { [catKey]: { label, list:[{ymd,week,lunar,ganzhi,jianchu,xiu,huangdao,score,reasons}] } }（每类分降序 Top N）。
 export function buildYearAuspicious(year, opts = {}) {
@@ -74,6 +79,7 @@ export function buildYearAuspicious(year, opts = {}) {
 	const out = {};
 	cats.forEach((c)=>{ out[c.key] = { label: c.label, list: [] }; });
 
+	const clearsBefore = huangliDayMemoClears();
 	let cur = Solar.fromYmd(year, 1, 1);
 	while (cur.getYear() === year) {
 		const day = cachedDay(cur.getYear(), cur.getMonth(), cur.getDay());
@@ -99,6 +105,8 @@ export function buildYearAuspicious(year, opts = {}) {
 		out[k].list.sort((a, b)=> (b.score - a.score) || (a.ymd < b.ymd ? -1 : 1));
 		out[k].list = out[k].list.slice(0, topN);
 	});
+	if (_scannedYears.size > 48) { _scannedYears.clear(); }
+	if (huangliDayMemoClears() === clearsBefore) { _scannedYears.set(year, clearsBefore); }
 	if (_yearAusCache.size > 48) { _yearAusCache.clear(); }   // 防无限增长（跨多年/多事项集）
 	_yearAusCache.set(cacheKey, out);
 	return out;

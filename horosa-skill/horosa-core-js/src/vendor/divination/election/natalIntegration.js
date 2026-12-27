@@ -53,12 +53,12 @@ function timeLordNotes(natalFacts, elecFacts, add, opts){
 	// Profection 小限:年宫+年主
 	const ph = profectionHouse(age);
 	const yearLord = natalFacts.houses[ph] && natalFacts.houses[ph].ruler;
-	if(yearLord) add('info', `小限（Profection）:${age} 岁行第 ${ph} 宫,年主星 ${cnOf(yearLord)}。`);
+	if(yearLord) add('info', `小限（Profection）：${age} 岁行第 ${ph} 宫，年主星 ${cnOf(yearLord)}。`);
 	judge('年主星', yearLord);
 	// Firdaria 大运(子运于下方展开)
 	const fd = firdariaAt(age, !!natalFacts.meta.isDiurnal, (opts || {}).firdariaNightOrder);   // 大运与子运同一夜序
 	if(fd){
-		add('info', `法达（Firdaria）大运:${cnOf(fd.lord)}（${fd.from}–${fd.to} 岁）。`);
+		add('info', `法达（Firdaria）大运：${cnOf(fd.lord)}（${fd.from}–${fd.to} 岁）。`);
 		if(fd.lord !== 'north_node' && fd.lord !== 'south_node') judge('大运主', fd.lord);
 	}
 	// ZR L1(L2 于下方展开)。释放点按 zrLot(福点 / 精神点;精神点 = 福点关于上升之镜像),L1 与 L2 同一个释放点。
@@ -76,7 +76,7 @@ function timeLordNotes(natalFacts, elecFacts, add, opts){
 	const zrAgeText = (y)=>zrYearsToAge(y).toFixed(1);
 	const zr = lotSign && zrY !== null ? zrL1AtF(lotSign, zrY) : null;
 	if(zr){
-		add('info', `黄道释放（ZR）自${lotCn} L1:${SIGNS[zr.sign] ? SIGNS[zr.sign].cn : zr.sign} 期（${zrAgeText(zr.from)}–${zrAgeText(zr.to)} 岁）,期主 ${cnOf(zr.lord)}。`);
+		add('info', `黄道释放（ZR）自${lotCn} L1:${SIGNS[zr.sign] ? SIGNS[zr.sign].cn : zr.sign} 期（${zrAgeText(zr.from)}–${zrAgeText(zr.to)} 岁），期主 ${cnOf(zr.lord)}。`);
 		judge('ZR 期主', zr.lord);
 	}
 
@@ -85,22 +85,22 @@ function timeLordNotes(natalFacts, elecFacts, add, opts){
 	if(md){
 		const mLord = natalFacts.houses[md.monthly] && natalFacts.houses[md.monthly].ruler;
 		const dLord = natalFacts.houses[md.daily] && natalFacts.houses[md.daily].ruler;
-		add('info', `月限:第 ${md.monthly} 宫${mLord ? `,月主星 ${cnOf(mLord)}` : ''};日限:第 ${md.daily} 宫${dLord ? `,日主星 ${cnOf(dLord)}` : ''}（月≈30.4日/宫、日≈2.5日/宫）。`);
+		add('info', `月限：第 ${md.monthly} 宫${mLord ? `，月主星 ${cnOf(mLord)}` : ''}；日限：第 ${md.daily} 宫${dLord ? `，日主星 ${cnOf(dLord)}` : ''}（月≈30.4日/宫、日≈2.5日/宫）。`);
 		if(mLord) judge('月限主', mLord);
 	}
 	const ageF = fractionalAge(birth, on);
 	if(ageF !== null){
 		const fs = firdariaSubAt(ageF, !!natalFacts.meta.isDiurnal, o.firdariaNightOrder);
 		if(fs && fs.sub){
-			add('info', `法达子运:${cnOf(fs.major.lord)} 大运之第 ${fs.sub.idx} 子运 ${cnOf(fs.sub.lord)}（${fs.sub.from.toFixed(1)}–${fs.sub.to.toFixed(1)} 岁;主期÷7 循迦勒底序${o.firdariaNightOrder === 'nodes_end' ? '·夜序取交点缀末制' : ''}）。`);
+			add('info', `法达子运：${cnOf(fs.major.lord)} 大运之第 ${fs.sub.idx} 子运 ${cnOf(fs.sub.lord)}（${fs.sub.from.toFixed(1)}–${fs.sub.to.toFixed(1)} 岁；主期÷7 循迦勒底序${o.firdariaNightOrder === 'nodes_end' ? '·夜序取交点缀末制' : ''}）。`);
 			judge('法达子运主', fs.sub.lord);
 		}else if(fs && !fs.sub){
-			add('info', `法达现行交点期（${cnOf(fs.major.lord)}）:交点期不分子期。`);
+			add('info', `法达现行交点期（${cnOf(fs.major.lord)}）：交点期不分子期。`);
 		}
 		// ZR L2:与上面 L1 同一个释放点(lotSign / lotCn);峰期按福点量(从精神点释放也一样,见 timeLords.zrL2At 注)
 		const z2 = lotSign && zrY !== null ? zrL2At(lotSign, zrY, fortune ? fortune.sign : lotSign) : null;
 		if(z2){
-			add('info', `ZR 自${lotCn} L2:${SIGNS[z2.l2.sign] ? SIGNS[z2.l2.sign].cn : z2.l2.sign} 期（${zrAgeText(z2.l2.fromMonths / 12 + z2.l1.from)}–${zrAgeText(z2.l2.toMonths / 12 + z2.l1.from)} 岁${z2.l2.truncated ? ';截于 L1 期末' : ''}）${z2.loosedBond ? '·已经解结跳对座' : ''}${z2.l1Peak && z2.l2Peak ? '·L1+L2 双角=峰期最强' : (z2.l2Peak ? '·L2 角座(峰段)' : '')}。`);
+			add('info', `ZR 自${lotCn} L2:${SIGNS[z2.l2.sign] ? SIGNS[z2.l2.sign].cn : z2.l2.sign} 期（${zrAgeText(z2.l2.fromMonths / 12 + z2.l1.from)}–${zrAgeText(z2.l2.toMonths / 12 + z2.l1.from)} 岁${z2.l2.truncated ? '；截于 L1 期末' : ''}）${z2.loosedBond ? '·已经解结跳对座' : ''}${z2.l1Peak && z2.l2Peak ? '·L1+L2 双角=峰期最强' : (z2.l2Peak ? '·L2 角座(峰段)' : '')}。`);
 			judge('ZR L2 期主', z2.l2.lord);
 		}
 	}

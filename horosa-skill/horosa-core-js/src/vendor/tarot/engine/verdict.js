@@ -1,6 +1,7 @@
 // 定局法引擎(古籍第6部分):Yes/No(5法) · 精华牌 Quintessence · 计数链 · 生命/灵魂/流年牌 · 综合合读。
 // 极性/计数值已随卡片携带(core78 polarity/countingValue);本模块只做派生计算,纯函数、确定性。
 import { SUITS, SUIT_ELEMENT, ELEMENT_CN, decanDate, SIGN_MODE, PLANET_THEME, SIGN_BRIEF, COURT_MODE, NUMBER_META, SIGN_CN, PLANET_CN } from '../decks/correspondences.js';
+import { COURT_ZODIAC_SIMPLE } from '../decks/courtSystems.js';
 import { cardElement, isTrumpArcana } from './cardSchema.js';
 
 const PIP_NAME_CN = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十' };
@@ -20,7 +21,7 @@ export function yesNo(draws, mode){
 		const mid = Math.floor(draws.length / 2);
 		const score = draws.reduce((s, d, i) => s + (d.isReversed ? -1 : 1) * (i === mid && draws.length % 2 === 1 ? 2 : 1), 0);
 		const verdict = score > 0 ? 'YES 是' : score < 0 ? 'NO 否' : 'MAYBE 未定';
-		const note = score === 0 ? '平手三义:结果尚未定形/此刻不宜作答/问题欠清晰' : null;
+		const note = score === 0 ? '平手三义：结果尚未定形/此刻不宜作答/问题欠清晰' : null;
 		return { verdict, score, mode: m, note };
 	}
 	// TP4 法7「答案锚位」:答案位(中位或标记位)与结果位(末位)皆「正立且不凶」才 YES;答案位为逆位王牌=NO(延迟)。
@@ -42,7 +43,7 @@ export function yesNo(draws, mode){
 		const d = draws[0];
 		if(d.isReversed){ return { verdict: 'NO 否', score: -1, mode: m }; }
 		if((d.card.polarity || 0) > 0){ return { verdict: 'YES 是', score: 1, mode: m }; }
-		return { verdict: '是,但需努力', score: 0, mode: m, note: '正立而属艰难之牌——可成,须加倍经营' };
+		return { verdict: '是，但需努力', score: 0, mode: m, note: '正立而属艰难之牌——可成，须加倍经营' };
 	}
 	let score;
 	if(m === 'orientation'){ score = draws.reduce((s, d) => s + (d.isReversed ? -1 : 1), 0); }
@@ -141,7 +142,7 @@ export function yearCard(birthMonth, birthDay, year){
 }
 
 // --- 综合合读(花色/元素/大牌%/宫廷/正逆/重复数字) ---
-export function synthesize(draws, suitElementSwap){
+export function synthesize(draws, suitElementSwap, courtZodiacSystem){
 	// G4 火/风互换:花色→元素映射可切（Wands→风、Swords→火）。
 	const SUIT_ELEM = suitElementSwap ? { wands: 'air', cups: 'water', swords: 'fire', pentacles: 'earth' } : SUIT_ELEMENT;
 	const suitCount = { wands: 0, cups: 0, swords: 0, pentacles: 0 };
@@ -182,9 +183,9 @@ export function synthesize(draws, suitElementSwap){
 	const ratio = total ? rev / total : 0;
 	let reversalDiagnosis = null;
 	if(total >= 3 && rev === total){
-		reversalDiagnosis = { level: 'all', ratio, note: '全逆位阵:整体转入「受阻/内在/待突破」视角解读——逐张先读正位本义,再看它此刻被什么卡住、或正从何处松脱。' };
+		reversalDiagnosis = { level: 'all', ratio, note: '全逆位阵：整体转入「受阻/内在/待突破」视角解读——逐张先读正位本义，再看它此刻被什么卡住、或正从何处松脱。' };
 	}else if(total >= 3 && ratio > 0.7){
-		reversalDiagnosis = { level: 'high', ratio, note: '逆位偏多:事态非自然展开、或当事人不愿面对、或事情在隐性推进。可:①改问「此刻什么最有帮助」重占;②整体转正只读共通主题;③以少数正位牌为能量通道。' };
+		reversalDiagnosis = { level: 'high', ratio, note: '逆位偏多：事态非自然展开、或当事人不愿面对、或事情在隐性推进。可:①改问「此刻什么最有帮助」重占;②整体转正只读共通主题;③以少数正位牌为能量通道。' };
 	}
 	// ═══ TP3 判定器扩展(全部确定性统计,零抽牌影响) ═══
 	// 模式尊贵:数字牌按旬星座三态,宫廷按位阶三态(后=本位/骑=固定/王=变动;侍辖一季不计),大牌按星座对应。
@@ -205,7 +206,10 @@ export function synthesize(draws, suitElementSwap){
 			return;
 		}
 		if(c.court){
-			if(COURT_MODE[c.court] && modeCount[COURT_MODE[c.court]] !== undefined){ modeCount[COURT_MODE[c.court]] += 1; }
+			// 三态随「宫廷牌的星座」:跨两座 = 按位阶(后本位 / 骑固定 / 王变动);一座 = 按它守的那个星座(后本位 / 王固定 / 骑变动)
+			const own = courtZodiacSystem === 'simple' ? (COURT_ZODIAC_SIMPLE[c.suit] || {})[c.court] : '';
+			const mode = courtZodiacSystem === 'simple' ? SIGN_MODE[own] : COURT_MODE[c.court];
+			if(mode && modeCount[mode] !== undefined){ modeCount[mode] += 1; }
 			return;
 		}
 		if(c.number >= 1 && c.number <= 10){
@@ -224,8 +228,8 @@ export function synthesize(draws, suitElementSwap){
 	let majorRatioNote = null;
 	if(draws.length >= 5){
 		const pct = majors / draws.length;
-		if(pct > 0.4){ majorRatioNote = '大牌超常态比(常态约1:2.5)——事关重大,非当事人可控的成分偏高'; }
-		else if(majors === 0){ majorRatioNote = '全为小牌——日常层面,短期、可自力改变'; }
+		if(pct > 0.4){ majorRatioNote = '大牌超常态比(常态约1:2.5)——事关重大，非当事人可控的成分偏高'; }
+		else if(majors === 0){ majorRatioNote = '全为小牌——日常层面，短期、可自力改变'; }
 	}
 	// 四要素互动(简法,独立于尊位):同类同现(火+风/水+土)=改善;异类同现(火+水/风+土)=转难;缺席=缺该性质。
 	const present = Object.keys(elemCount).filter((e) => elemCount[e] > 0);
@@ -262,21 +266,30 @@ export function pairings(draws){
 // --- 3.7/6.10 计时(花色→单位,数字→数量;可配 timingTable;旬星附大致日期段) ---
 export const SUIT_TIME_UNIT = { wands: '日', cups: '周', swords: '时辰/小时', pentacles: '月' };
 export function timing(card, timingTable){
-	if(!card || isTrumpArcana(card.arcana)){ return card && isTrumpArcana(card.arcana) ? '大牌:时机由命运定,难以精确计时' : '—'; }
+	if(!card || isTrumpArcana(card.arcana)){ return card && isTrumpArcana(card.arcana) ? '大牌：时机由命运定，难以精确计时' : '—'; }
 	const table = timingTable || SUIT_TIME_UNIT;
 	const unit = table[card.suit];
 	if(!unit){ return '—'; }
-	const qty = card.court ? '一段时期' : `${card.number || '?'}`;
+	if(card.court){ return `以${unit}计，具体多久说不准`; }   // 宫廷牌没有数字
 	const dd = decanDate(card);
-	return `约 ${qty} ${unit}${dd ? `(旬星日期段 ${dd})` : ''}`;
+	return `约 ${card.number || '?'} ${unit}${dd ? `(旬星日期段 ${dd})` : ''}`;
 }
 
-// --- 6.9 澄清牌(从未抽出的余牌确定性取一张补充) ---
-export function clarifier(draws, deckCards){
+// --- 6.9 澄清牌:从剩下的牌里接着翻一张 ---
+// restIds = 这一局洗好的那副牌里还没用到的牌序(reading.restIds):接着翻的就是第一张;大牌加盖用掉的跳过。
+// 自己报牌的一局余牌没报出(restIds 为空)→ null,不替用户编牌。没给 restIds 的旧调用取余牌里 id 最小的一张。
+export function clarifier(draws, deckCards, restIds){
 	const used = new Set(draws.map((d) => d.card && d.card.id));
+	if(Array.isArray(restIds)){
+		draws.forEach((d) => { if(d.overlay){ used.add(d.overlay.cardId); } });
+		for(let i = 0; i < restIds.length; i++){
+			const card = used.has(restIds[i]) ? null : deckCards.find((c) => c.id === restIds[i]);
+			if(card){ return card; }
+		}
+		return null;
+	}
 	const rest = deckCards.filter((c) => !used.has(c.id));
 	if(!rest.length){ return null; }
-	// 确定性:取余牌中 id 最小(可复现)
 	return rest.reduce((a, b) => (a.id <= b.id ? a : b));
 }
 
@@ -286,43 +299,48 @@ export function synthesizeText(summary){
 	const sc = summary.suitCount;
 	const ec = summary.elemCount;
 	const lines = [];
-	lines.push(`花色:权杖${sc.wands} 圣杯${sc.cups} 宝剑${sc.swords} 钱币${sc.pentacles} | 大牌${summary.majors} 宫廷${summary.courts}`);
-	lines.push(`元素:火${ec.fire} 水${ec.water} 风${ec.air} 土${ec.earth}`);
+	// 雷诺曼、扑克这类没有四花色与大牌的牌组:花色、元素、大牌占比都不适用,不写一排 0
+	const tarotLike = !!(summary.majors + sc.wands + sc.cups + sc.swords + sc.pentacles);
+	const ap = summary.activePassive;
+	if(tarotLike){
+		lines.push(`花色：权杖${sc.wands} 圣杯${sc.cups} 宝剑${sc.swords} 钱币${sc.pentacles} | 大牌${summary.majors} 宫廷${summary.courts}`);
+		lines.push(`元素：火${ec.fire} 水${ec.water} 风${ec.air} 土${ec.earth}`);
+	}else if(summary.courts){ lines.push(`宫廷${summary.courts}`); }
 	if(summary.domElement){
 		const theme = { fire: '行动/意志', water: '情感/关系', air: '思维/沟通', earth: '物质/现实' }[summary.domElement];
-		lines.push(`主导元素:${summary.domElementCn}(${theme})`);
+		lines.push(`主导元素：${summary.domElementCn}(${theme})`);
 	}
-	lines.push(`正逆:正位${summary.total - summary.reversed} 逆位${summary.reversed}`);
-	if(summary.reversalDiagnosis){ lines.push(`逆位诊断:${summary.reversalDiagnosis.note}`); }
-	if(summary.activePassive){ lines.push(`极性:阳(火风)${summary.activePassive.yang} 阴(水土)${summary.activePassive.yin}→${summary.activePassive.verdict}`); }
-	if(summary.total){
+	lines.push(`正逆：正位${summary.total - summary.reversed} 逆位${summary.reversed}`);
+	if(summary.reversalDiagnosis){ lines.push(`逆位诊断：${summary.reversalDiagnosis.note}`); }
+	if(ap && (tarotLike || ap.yang + ap.yin)){ lines.push(`极性：阳(火风)${ap.yang} 阴(水土)${ap.yin}→${ap.verdict}`); }
+	if(tarotLike){
 		const pct = Math.round(100 * summary.majors / summary.total);
-		lines.push(`大牌占比:${pct}%${pct >= 50 ? '(大牌多→命运/重大主题)' : ''}`);
+		lines.push(`大牌占比：${pct}%${pct >= 50 ? '(大牌多→命运/重大主题)' : ''}`);
 	}
 	const repKeys = Object.keys(summary.repeats);
 	if(repKeys.length){
-		lines.push(`重复数字:${repKeys.map((k) => `${PIP_NAME_CN[k] || k}×${summary.repeats[k]}`).join('、')}`);
+		lines.push(`重复数字：${repKeys.map((k) => `${PIP_NAME_CN[k] || k}×${summary.repeats[k]}`).join('、')}`);
 	}
 	// TP3 判定器扩展行(条件产出:有信号才出行,避免小阵噪声)
-	if(summary.majorRatioNote){ lines.push(summary.majorRatioNote); }
+	if(tarotLike && summary.majorRatioNote){ lines.push(summary.majorRatioNote); }
 	if(summary.modeCount && (summary.modeCount.本位 + summary.modeCount.固定 + summary.modeCount.变动) >= 3){
 		const mc = summary.modeCount;
 		const domMode = mc.本位 >= mc.固定 && mc.本位 >= mc.变动 ? '本位(发起)' : mc.固定 >= mc.变动 ? '固定(坚持)' : '变动(变通)';
-		lines.push(`三态:本位${mc.本位} 固定${mc.固定} 变动${mc.变动}→偏${domMode}`);
+		lines.push(`三态：本位${mc.本位} 固定${mc.固定} 变动${mc.变动}→偏${domMode}`);
 	}
 	if(summary.planetGroups && summary.planetGroups.length){
-		lines.push(`行星主题线:${summary.planetGroups.map((g) => `${g.cn}×${g.count}(${g.theme})`).join('、')}`);
+		lines.push(`行星主题线：${summary.planetGroups.map((g) => `${g.cn}×${g.count}(${g.theme})`).join('、')}`);
 	}
 	if(summary.signGroups && summary.signGroups.length){
-		lines.push(`星座聚集:${summary.signGroups.map((g) => `${g.cn}×${g.count}(${g.brief})`).join('、')}`);
+		lines.push(`星座聚集：${summary.signGroups.map((g) => `${g.cn}×${g.count}(${g.brief})`).join('、')}`);
 	}
-	if(summary.elementInteraction){
+	if(tarotLike && summary.elementInteraction){
 		const ei = summary.elementInteraction;
 		const segs = [];
 		if(ei.improve.length){ segs.push(`同类同现 ${ei.improve.join('/')}=气机相生`); }
 		if(ei.worsen.length){ segs.push(`异类同现 ${ei.worsen.join('/')}=相制费力`); }
 		if(ei.missing.length && ei.missing.length < 4){ segs.push(`缺${ei.missing.map((e) => ELEMENT_CN[e]).join('、')}=缺该性质`); }
-		if(segs.length){ lines.push(`四要素互动(简法):${segs.join('；')}`); }
+		if(segs.length){ lines.push(`四要素互动(简法)：${segs.join('；')}`); }
 	}
 	return lines.join('；');
 }

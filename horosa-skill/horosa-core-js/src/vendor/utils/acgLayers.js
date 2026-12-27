@@ -134,16 +134,16 @@ export function eclipseSummaryLines(eclipse){
 	const out = [];
 	const days = Number(eclipse.daysFromBirth);
 	const when = Number.isFinite(days) ? `${days < 0 ? '出生前' : '出生后'} ${Math.abs(days).toFixed(1)} 日` : '';
-	out.push(`${ECLIPSE_WHICH_CN[eclipse.which] || ''}${eclipse.filter === 'central' ? '中心' : ''}日食:${ECLIPSE_TYPE_CN[eclipse.type] || eclipse.type},食甚 ${eclipse.local || ''}(出生地时区)/ ${eclipse.utc || ''}(UT),${when}`);
+	out.push(`${ECLIPSE_WHICH_CN[eclipse.which] || ''}${eclipse.filter === 'central' ? '中心' : ''}日食：${ECLIPSE_TYPE_CN[eclipse.type] || eclipse.type}，食甚 ${eclipse.local || ''}(出生地时区)/ ${eclipse.utc || ''}(UT)，${when}`);
 	const mag = Number(eclipse.magnitude);
 	const band = eclipseBandWidthKm(eclipse);
 	let width = '';
 	if(band !== null){
-		width = `,食甚处食带宽约 ${Math.round(band)} km(两侧边界之间的地面距离)`;
+		width = `，食甚处食带宽约 ${Math.round(band)} km(两侧边界之间的地面距离)`;
 	}else if(eclipse.widthKm){
-		width = `,本影直径 ${Math.round(eclipse.widthKm)} km(投影面上的量,不是地面带宽)`;
+		width = `，本影直径 ${Math.round(eclipse.widthKm)} km(投影面上的量，不是地面带宽)`;
 	}
-	out.push(`食甚地点 ${fmtLat(eclipse.greatest.lat)} ${fmtLon(eclipse.greatest.lon)}${Number.isFinite(mag) ? `,食分 ${mag.toFixed(4)}` : ''}${width}`);
+	out.push(`食甚地点 ${fmtLat(eclipse.greatest.lat)} ${fmtLon(eclipse.greatest.lon)}${Number.isFinite(mag) ? `，食分 ${mag.toFixed(4)}` : ''}${width}`);
 	const track = eclipse.track || [];
 	if(track.length){
 		const a = track[0];
@@ -152,8 +152,8 @@ export function eclipseSummaryLines(eclipse){
 	}
 	if(!eclipse.central){
 		out.push(eclipse.type === 'partial'
-			? '偏食没有中心线,地图上画的是每一刻食分最大的地点连成的线。'
-			: '这次是非中心食(本影只扫过地球边缘,没有中心线),地图上画的是每一刻食分最大的地点连成的线。');
+			? '偏食没有中心线，地图上画的是每一刻食分最大的地点连成的线。'
+			: '这次是非中心食(本影只扫过地球边缘，没有中心线)，地图上画的是每一刻食分最大的地点连成的线。');
 	}
 	return out;
 }
@@ -161,9 +161,9 @@ export function eclipseSummaryLines(eclipse){
 export function climesSummaryLines(mode, obliquityMode, chartObliquity){
 	if(mode !== 'klimata' && mode !== 'parallels'){ return []; }
 	const eps = climesObliquity(obliquityMode, chartObliquity);
-	const head = `${mode === 'klimata' ? '七气候带' : '托勒密纬圈'}(黄赤交角 ${eps.toFixed(4)}°,${obliquityMode === 'ptolemy' ? '经典:托勒密值' : '改进:出生时刻的值'})`;
+	const head = `${mode === 'klimata' ? '七气候带' : '托勒密纬圈'}(黄赤交角 ${eps.toFixed(4)}°,${obliquityMode === 'ptolemy' ? '经典：托勒密值' : '改进：出生时刻的值'})`;
 	const rows = climesLines(mode, obliquityMode, chartObliquity)
 		.filter((row)=>row.lat >= 0 && row.kind !== 'edge')
 		.map((row)=>`${row.label} ${fmtLat(row.lat)}`);
-	return [head, rows.join(';')];
+	return [head, rows.join('；')];
 }

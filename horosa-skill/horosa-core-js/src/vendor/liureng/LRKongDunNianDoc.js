@@ -64,10 +64,10 @@ export function analyzeKongLocations(ctx){
 // E3 三传遁干特殊(遁鬼/遁甲/遁癸/遁丁;旬空二支无遁干)。
 // ctx 需:sanChuanBranches、xunGanMap、dayGan、xunKongBranches。
 const DUN_FLAG = {
-	'遁鬼': '暗鬼——藏于支下之官鬼,防暗中之险、隐忧',
-	'遁甲': '旬头——遁出旬首甲,主端绪、领袖、栋梁之象',
-	'遁癸': '闭口——遁出旬尾癸,主闭塞、缄默、收束',
-	'遁丁': '丁马——遁出丁,主动、信息、奔走',
+	'遁鬼': '暗鬼——藏于支下之官鬼，防暗中之险、隐忧',
+	'遁甲': '旬头——遁出旬首甲，主端绪、领袖、栋梁之象',
+	'遁癸': '闭口——遁出旬尾癸，主闭塞、缄默、收束',
+	'遁丁': '丁马——遁出丁，主动、信息、奔走',
 };
 export function analyzeDunGan(ctx){
 	if(!ctx){ return []; }

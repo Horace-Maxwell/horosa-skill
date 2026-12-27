@@ -55,7 +55,7 @@ const INGRESS_YEAR_HEAD_TERM = { quarterly: '春分', aries_annual: '春分', ca
 function ingressTermSuffix(rule, termName){
 	const head = INGRESS_YEAR_HEAD_TERM[rule] || '春分';
 	if(!termName || termName === head){ return ''; }
-	return `;本盘是${termName}入境盘 —— 主管年度的是${head}入境盘,本盘按该档只作分季/阶段补充`;
+	return `；本盘是${termName}入境盘 —— 主管年度的是${head}入境盘，本盘按该档只作分季/阶段补充`;
 }
 
 export function ingressGovernance(ascSignKey, ingressRule, termName){
@@ -65,11 +65,11 @@ export function ingressGovernance(ascSignKey, ingressRule, termName){
 	const sfx = ingressTermSuffix(rule, termName);
 	if(rule === 'quarterly'){
 		if(mod === 'fixed'){ return { rule, modality: 'fixed', spanMonths: 12, needSeasonal: [], note: '四轴固定座 → 白羊盘主管整年' + sfx }; }
-		if(mod === 'mutable'){ return { rule, modality: 'mutable', spanMonths: 6, needSeasonal: ['libra'], note: '四轴变动座 → 白羊盘主管半年,须再起秋分(天秤)入境' + sfx }; }
-		return { rule, modality: 'cardinal', spanMonths: 3, needSeasonal: ['cancer', 'libra', 'capricorn'], note: '四轴基本座 → 白羊盘只管首季,须再起夏至/秋分/冬至三盘' + sfx };
+		if(mod === 'mutable'){ return { rule, modality: 'mutable', spanMonths: 6, needSeasonal: ['libra'], note: '四轴变动座 → 白羊盘主管半年，须再起秋分(天秤)入境' + sfx }; }
+		return { rule, modality: 'cardinal', spanMonths: 3, needSeasonal: ['cancer', 'libra', 'capricorn'], note: '四轴基本座 → 白羊盘只管首季，须再起夏至/秋分/冬至三盘' + sfx };
 	}
 	if(rule === 'capricorn_year'){
-		return { rule, modality: mod, spanMonths: 12, needSeasonal: [], note: '摩羯入境(冬至)为政治/财政年首,主管全年' + sfx };
+		return { rule, modality: mod, spanMonths: 12, needSeasonal: [], note: '摩羯入境(冬至)为政治/财政年首，主管全年' + sfx };
 	}
-	return { rule, modality: mod, spanMonths: 12, needSeasonal: [], note: '白羊入境盘主管全年(其余三盘作分季补充,非必需)' + sfx };
+	return { rule, modality: mod, spanMonths: 12, needSeasonal: [], note: '白羊入境盘主管全年(其余三盘作分季补充，非必需)' + sfx };
 }

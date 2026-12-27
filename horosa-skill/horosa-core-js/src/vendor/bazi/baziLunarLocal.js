@@ -1,4 +1,7 @@
 import { Solar, LunarUtil, Lunar, LunarMonth, EightChar } from 'lunar-javascript';
+import '../utils/lunarSharedTables.js';
+import { onceOf, lazyValue } from '../utils/lazyValue.js';
+import { baziLocalFastEnabled, fourPillarLazyEnabled } from '../utils/perfFlags.js';
 import { isLunarJsYearReliable, lunarDomainNotice } from './lunarDomainGuard.js';
 import { lunarYearSafe } from '../utils/lunarText.js';
 import { NaYin } from './ZWConst.js';
@@ -557,6 +560,44 @@ function pillarFromGanzi(label, ganzi, dayGan){
 	});
 }
 
+// 一柱的内容只由(柱名, 干支, 日干)决定:一张盘的流年 / 小运 / 流月三百多格里,同一组合反复出现,跨盘更是如此。
+// 按这三样记住,取用时给一层新对象 —— 顶层键(神煞、卦、四吉四凶)可以各自改写,里层对象(干、支、藏干、卦)共用、只读。
+// 组合总数有限(柱名 7 × 干支 60 × 日干 10),留个上限只防干支缺失时的零散键。
+const PILLAR_MEMO_MAX = 4800;
+const pillarMemo = new Map();
+const pillarStats = { built: 0 };
+export function baziPillarStats(){ return { ...pillarStats }; }
+function sharedPillarFromGanzi(label, ganzi, dayGan){
+	const key = `${label}|${ganzi}|${dayGan}`;
+	let base = pillarMemo.get(key);
+	if(!base){
+		base = pillarFromGanzi(label, ganzi, dayGan);
+		pillarStats.built += 1;
+		if(process.env.NODE_ENV === 'test'){ freezeInside(base); }   // 测试里冻住里层:有谁改写共用对象,当场报错
+		if(pillarMemo.size >= PILLAR_MEMO_MAX){ pillarMemo.clear(); }
+		pillarMemo.set(key, base);
+	}
+	const out = Object.assign({}, base);   // 不写成展开:产物里展开会编成逐键定义,一张盘三百多格就是近一毫秒
+	out.goodGods = [];
+	out.neutralGods = [];
+	out.badGods = [];
+	out.taisuiGods = [];
+	return out;
+}
+function freezeInside(obj){
+	Object.keys(obj).forEach((k)=>{
+		const v = obj[k];
+		if(v && typeof v === 'object' && !Object.isFrozen(v)){
+			Object.freeze(v);
+			freezeInside(v);
+		}
+	});
+}
+// 本次计算用哪一个造柱函数(开关只在每次计算的入口读一次)
+function pillarMaker(){
+	return baziLocalFastEnabled() ? sharedPillarFromGanzi : pillarFromGanzi;
+}
+
 // 用户拍板·v3 第二开关:
 // 算「按今日干起子时」的 timeGan/timeZhi 返回; 如 lateZi=1 (默认 = lunar.js 现行) 或非晚子时 (hour!=23),
 // 返回 null 让上游用 lunar.js 原始 eightChar.getTime()。
@@ -685,6 +726,7 @@ function buildFourColumns(eightChar, opts){
 	// 死选项接线·phaseType：四柱「星运」diShi（日元十二长生）经 resolveDiShiByPhaseType 覆盖。
 	// 默认 0 / 非土日元 → 恒返回 lunar 原值（byte-perfect）；仅 phaseType=1 土日元（戊/己）改起点。
 	const phaseType = opts && opts.phaseType !== undefined ? opts.phaseType : 0;
+	const pillarOf = pillarMaker();
 	const resolveDiShi = (zhi, fallback)=>resolveDiShiByPhaseType(dayGan, zhi, phaseType, fallback);
 	const four = {
 		year: makePillar('年', eightChar.getYear(), {
@@ -719,9 +761,9 @@ function buildFourColumns(eightChar, opts){
 			diShi: resolveDiShi(`${timeGanZhi || ''}`.charAt(1), timeDiShi),
 			xunKong: timeXunKong,
 		}),
-		tai: pillarFromGanzi('胎', eightChar.getTaiYuan(), dayGan),
-		ming: pillarFromGanzi('命', mingGanZhi, dayGan),
-		shen: pillarFromGanzi('身', shenGanZhi, dayGan),
+		tai: pillarOf('胎', eightChar.getTaiYuan(), dayGan),
+		ming: pillarOf('命', mingGanZhi, dayGan),
+		shen: pillarOf('身', shenGanZhi, dayGan),
 		ganHe: {},
 		ganCong: {},
 		ziHe6: {},
@@ -737,30 +779,61 @@ function buildFourColumns(eightChar, opts){
 	};
 	// 死选项接线·godKeyPos（神煞主位 年/日/年日）：默认 '年'。透传给逐柱神煞查法。
 	const godKeyPos = (opts && (opts.godKeyPos === '日' || opts.godKeyPos === '年日')) ? opts.godKeyPos : '年';
-	const shenSha = calcFourPillarShenSha(four, godKeyPos, { tianyiSchool: opts && opts.tianyiSchool });
-		['year', 'month', 'day', 'time'].forEach((key)=>{
-			if(four[key]){
-				four[key].shenSha = shenSha[key] || [];
-				four[key].neutralGods = four[key].shenSha;
-			}
-		});
-		// 三元(胎元 / 命宫 / 身宫)的神煞:与四柱同一套查法(同主位、同天医口径,放在「非日柱」那一格查;
-		// 整盘三奇只看四柱天干,不算到三元上)。此前恒空,快照却写「无」
-		const cellOf = (p, part)=>(p && p[part] && p[part].cell) || '';
+	const tianyi = { tianyiSchool: opts && opts.tianyiSchool };
+	const cellOf = (p, part)=>(p && p[part] && p[part].cell) || '';
+	const { year, month, day, time } = four;
+	// 神煞与刑冲合会占这一步的大半,而只要干支的调用方(择日扫描逐刻起四柱、奇门 / 六壬 / 太乙排盘)从不读:
+	// 缺省先挂着,谁读谁算、算过记住;读到的值、键序、拷贝与成文的结果都与当场算好时相同。查法只看各柱干支,取的是起好那一刻的四柱
+	if(fourPillarLazyEnabled()){
+		const base = { year, month, day, time };
+		const ofFour = onceOf(()=>calcFourPillarShenSha(base, godKeyPos, tianyi));
+		['year', 'month', 'day', 'time'].forEach((key)=>lazyShenSha(four[key], ()=>ofFour()[key] || []));
 		['tai', 'ming', 'shen'].forEach((key)=>{
 			const p = four[key];
 			if(p && (cellOf(p, 'stem') || cellOf(p, 'branch'))){
-				const ss = calcFourPillarShenSha({ ...four, time: p }, godKeyPos, { tianyiSchool: opts && opts.tianyiSchool });
-				p.shenSha = (ss.time || []).filter((x)=>x !== '三奇');
-				p.neutralGods = p.shenSha;
+				lazyShenSha(p, ()=>(calcFourPillarShenSha({ ...base, time: p }, godKeyPos, tianyi).time || []).filter((x)=>x !== '三奇'));
 			}
 		});
-		Object.assign(four, buildStemBranchRelations(four));
-		if(resolveGuaScheme(opts && opts.guaScheme) === 'fangwei'){
-			applyFangweiGua(four);
-		}
-		return four;
+		const all = { ...base, tai: four.tai, ming: four.ming, shen: four.shen };
+		const relations = onceOf(()=>buildStemBranchRelations(all));
+		RELATION_KEYS.forEach((key)=>Object.defineProperty(four, key, lazyValue(()=>relations()[key])));
+	}else{
+		attachShenShaAndRelations(four, godKeyPos, tianyi, cellOf);
 	}
+	if(resolveGuaScheme(opts && opts.guaScheme) === 'fangwei'){
+		applyFangweiGua(four);
+	}
+	return four;
+}
+
+const RELATION_KEYS = ['ganHe', 'ganCong', 'ziHe6', 'ziHe3', 'ziHui', 'ziXing', 'ziCong', 'ziCuan', 'ziPo'];
+function lazyShenSha(pillar, compute){
+	const read = onceOf(compute);
+	Object.defineProperty(pillar, 'neutralGods', lazyValue(read));
+	Object.defineProperty(pillar, 'shenSha', lazyValue(read));
+}
+
+// 当场算好、逐键写入
+function attachShenShaAndRelations(four, godKeyPos, tianyi, cellOf){
+	const shenSha = calcFourPillarShenSha(four, godKeyPos, tianyi);
+	['year', 'month', 'day', 'time'].forEach((key)=>{
+		if(four[key]){
+			four[key].shenSha = shenSha[key] || [];
+			four[key].neutralGods = four[key].shenSha;
+		}
+	});
+	// 三元(胎元 / 命宫 / 身宫)的神煞:与四柱同一套查法(同主位、同天医口径,放在「非日柱」那一格查;
+	// 整盘三奇只看四柱天干,不算到三元上)。此前恒空,快照却写「无」
+	['tai', 'ming', 'shen'].forEach((key)=>{
+		const p = four[key];
+		if(p && (cellOf(p, 'stem') || cellOf(p, 'branch'))){
+			const ss = calcFourPillarShenSha({ ...four, time: p }, godKeyPos, tianyi);
+			p.shenSha = (ss.time || []).filter((x)=>x !== '三奇');
+			p.neutralGods = p.shenSha;
+		}
+	});
+	Object.assign(four, buildStemBranchRelations(four));
+}
 
 // 卦释配卦 = 天干按方位:重配四柱与三元(胎元 / 命宫 / 身宫)的天干卦,本卦 / 互卦 / 旁通随之重起;地支卦不变(两法同为二十四方位)。
 // 戊己寄四维看月令(胎元看胎元自己的地支)。藏干的卦不动(计算服务这一法本不给藏干配卦)。
@@ -781,19 +854,9 @@ function applyFangweiGua(four){
 	});
 }
 
-function flowMonthFromSolar(year, term, solar, dayGan){
-	const lunar = solar.getLunar();
-	const ganzi = lunar.getMonthInGanZhi();
-	return {
-		year,
-		month: solar.getMonth(),
-		day: solar.getDay(),
-		term,
-		date: solar.toYmd(),
-		ganzi,
-		ganzhi: ganzi,
-		...pillarFromGanzi('月', ganzi, dayGan),
-	};
+// 流月的历法部分(哪一天交节、月柱干支),与日干无关
+function flowMonthOfSolar(year, term, solar){
+	return { year, month: solar.getMonth(), day: solar.getDay(), term, date: solar.toYmd(), ganzi: solar.getLunar().getMonthInGanZhi() };
 }
 
 // 流日（批A）：枚举某公历 year-month 的全部日，逐日干支用 lunar.js 原生 getDayInGanZhi，
@@ -809,6 +872,7 @@ function buildFlowDays(year, month, dayGan){
 		return [];
 	}
 	const out = [];
+	const pillarOf = pillarMaker();
 	for(const d of monthDays){
 		let solar = null;
 		try{
@@ -827,7 +891,7 @@ function buildFlowDays(year, month, dayGan){
 			date: solar.toYmd(),
 			ganzi,
 			ganzhi: ganzi,
-			...pillarFromGanzi('日', ganzi, dayGan),
+			...pillarOf('日', ganzi, dayGan),
 		});
 	}
 	return out;
@@ -840,6 +904,7 @@ function buildFlowHours(year, month, day, dayGan){
 		return [];
 	}
 	const out = [];
+	const pillarOf = pillarMaker();
 	for(let h = 0; h < 12; h++){
 		const hour = (h * 2) % 24; // 子=0,丑=2,…,亥=22
 		let solar = null;
@@ -860,7 +925,7 @@ function buildFlowHours(year, month, day, dayGan){
 			hour,
 			ganzi,
 			ganzhi: ganzi,
-			...pillarFromGanzi('时', ganzi, dayGan),
+			...pillarOf('时', ganzi, dayGan),
 		});
 	}
 	return out;
@@ -897,10 +962,27 @@ export function buildFlowMonthsByYear(year, birthSolar, dayGan){
 	if(!Number.isFinite(year) || !isLunarJsYearReliable(year) || !isLunarJsYearReliable(year + 1)){
 		return [];
 	}
-	let monthIdxs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-	if(birthSolar && year === birthSolar.getYear()){
-		monthIdxs = monthIdxs.filter((mi)=>mi + 1 >= birthSolar.getMonth());
+	const fromMonth = birthSolar && year === birthSolar.getYear() ? birthSolar.getMonth() : 1;
+	const pillarOf = pillarMaker();
+	return flowMonthCalendar(year, fromMonth).map((m)=>({ ...m, ganzhi: m.ganzi, ...pillarOf('月', m.ganzi, dayGan) }));
+}
+
+// 某年从某月起的流月历法表:只由(年, 起始月)决定,同一年被不同的盘反复问 —— 记住(只读,取用方各自铺成新对象)
+const FLOW_MONTH_CALENDAR_MAX = 512;
+const flowMonthCalendars = new Map();
+function flowMonthCalendar(year, fromMonth){
+	if(!baziLocalFastEnabled()){ return computeFlowMonthCalendar(year, fromMonth); }
+	const key = `${year}|${fromMonth}`;
+	let table = flowMonthCalendars.get(key);
+	if(!table){
+		table = computeFlowMonthCalendar(year, fromMonth);
+		if(flowMonthCalendars.size >= FLOW_MONTH_CALENDAR_MAX){ flowMonthCalendars.clear(); }
+		flowMonthCalendars.set(key, table);
 	}
+	return table;
+}
+function computeFlowMonthCalendar(year, fromMonth){
+	const monthIdxs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter((mi)=>mi + 1 >= fromMonth);
 	const seen = {};
 	const result = [];
 	monthIdxs.forEach((monthIdx, idx)=>{
@@ -912,12 +994,12 @@ export function buildFlowMonthsByYear(year, birthSolar, dayGan){
 		}
 		if(!seen[term]){
 			seen[term] = true;
-			result.push(flowMonthFromSolar(year, term, jie.getSolar(), dayGan));
+			result.push(flowMonthOfSolar(year, term, jie.getSolar()));
 		}
 		if(idx === monthIdxs.length - 1 && term === '大雪'){
 			const nextSeed = Solar.fromYmd(year + 1, 1, 1);
 			const nextJie = nextSeed.getLunar().getNextJie(true);
-			result.push(flowMonthFromSolar(year + 1, nextJie.getName(), nextJie.getSolar(), dayGan));
+			result.push(flowMonthOfSolar(year + 1, nextJie.getName(), nextJie.getSolar()));
 		}
 	});
 	return result;
@@ -925,6 +1007,22 @@ export function buildFlowMonthsByYear(year, birthSolar, dayGan){
 
 function buildFlowMonths(liuNian, birthSolar, dayGan){
 	return buildFlowMonthsByYear(liuNian.getYear(), birthSolar, dayGan);
+}
+
+// 流年干支:库里每问一年都从「出生年立春那一刻」重建一次农历对象再往下数,一张盘要问两百次,起点却是同一个 ——
+// 起点只取一次,各年按虚岁往下数(第 n 岁 = 起点往下数 n − 1 位),与库的数法逐位相同。
+function liuNianGanZhiReader(daYunList){
+	if(!baziLocalFastEnabled()){ return (liuNian)=>liuNian.getGanZhi(); }
+	const size = LunarUtil.JIA_ZI.length;
+	let start = -1;
+	return (liuNian)=>{
+		if(start < 0){
+			const idx = LunarUtil.getJiaZiIndex(liuNian.getGanZhi());
+			if(idx < 0){ return liuNian.getGanZhi(); }
+			start = ((idx - liuNian.getAge() + 1) % size + size) % size;
+		}
+		return LunarUtil.JIA_ZI[(start + liuNian.getAge() - 1) % size];
+	};
 }
 
 // perf：daYunList 由上层 buildLocalBaziResult 算一次（yun.getDaYun(10)）后传入三个 builder，
@@ -937,8 +1035,10 @@ function buildFlowMonths(liuNian, birthSolar, dayGan){
 // 消费端 null 时按公历年 on-demand 补算（buildFlowMonthsByYear / buildStarChargerForYear，逐字等价）。
 function buildDirection(daYunList, dayGan, birthSolar){
 	const currentYear = new Date().getFullYear();
+	const pillarOf = pillarMaker();
+	const liuNianGanZhi = liuNianGanZhiReader(daYunList);
 	return daYunList.slice(1).map((item)=>{
-		const mainDirect = pillarFromGanzi('运', item.getGanZhi(), dayGan);
+		const mainDirect = pillarOf('运', item.getGanZhi(), dayGan);
 		const startYear = item.getStartYear();
 		const endYear = item.getEndYear();
 		// 当前公历年是否落在该大运区间内（含端点）→ 该大运的流年 eager 算 flowMonths/starCharger，其余惰性。
@@ -949,19 +1049,19 @@ function buildDirection(daYunList, dayGan, birthSolar){
 			startYear,
 			endYear,
 			mainDirect,
-			subDirect: item.getLiuNian().map((year)=>({
+			subDirect: item.getLiuNian().map((year)=>Object.assign({
 				year: year.getYear(),
 				age: year.getAge(),
 				index: year.getIndex(),
 				flowMonths: isCurrentDaYun ? buildFlowMonths(year, birthSolar, dayGan) : null,
 				starCharger: isCurrentDaYun ? makeStarChargerFromSolar(safeSolarAtYear(year.getYear(), birthSolar)) : null,
-				...pillarFromGanzi('年', year.getGanZhi(), dayGan),
-			})),
+			}, pillarOf('年', liuNianGanZhi(year), dayGan))),
 		};
 	});
 }
 
 function buildMainDirection(daYunList, dayGan){
+	const pillarOf = pillarMaker();
 	return daYunList.map((item, idx)=>{
 		const ganzi = item.getGanZhi();
 		return {
@@ -971,7 +1071,7 @@ function buildMainDirection(daYunList, dayGan){
 			ganzi,
 			ganzhi: ganzi,
 			index: idx,
-			...(ganzi ? pillarFromGanzi('运', ganzi, dayGan) : {}),
+			...(ganzi ? pillarOf('运', ganzi, dayGan) : {}),
 		};
 	});
 }
@@ -981,31 +1081,31 @@ function buildSmallDirection(daYunList, dayGan, birthSolar){
 	// 小运每一格的「流年」= 该公历年的流年干支,与大运下的流年同取 lunar 的 LiuNian(同一年同一份)。
 	// 曾取「该年 + 生日月日」那一天的立春年干支:生日在立春前时取到的是上一年(1990-01-15 生 → 1996 写成乙亥,应丙子)
 	const liunianOf = {};
-	daYunList.forEach((dayun)=>{ (dayun.getLiuNian ? dayun.getLiuNian() : []).forEach((ln)=>{ liunianOf[ln.getYear()] = ln.getGanZhi(); }); });
+	const pillarOf = pillarMaker();
+	const liuNianGanZhi = liuNianGanZhiReader(daYunList);
+	daYunList.forEach((dayun)=>{ (dayun.getLiuNian ? dayun.getLiuNian() : []).forEach((ln)=>{ liunianOf[ln.getYear()] = liuNianGanZhi(ln); }); });
 	return daYunList.flatMap((dayun)=>dayun.getXiaoYun()).map((item)=>{
 		const year = item.getYear();
 		const yearSolar = safeSolarAtYear(year, birthSolar);
 		// 表外(没有对应流年)才按年中取立春年干支(7 月 1 日必在该年立春之后)
 		const midLunar = liunianOf[year] ? null : safeSolarAtYearMD(year, 7, 1).getLunar();
 		const yearGanzi = liunianOf[year] || (midLunar.getYearInGanZhiByLiChun ? midLunar.getYearInGanZhiByLiChun() : midLunar.getYearInGanZhi());
-		const direct = pillarFromGanzi('小', item.getGanZhi(), dayGan);
+		const direct = pillarOf('小', item.getGanZhi(), dayGan);
 		// starCharger 惰性化：现代默认 UI 不读小运 starCharger（仅 legacy SmallDirection 读），
 		// 仅当前公历年那条 eager 算，其余 null；legacy 消费端 null 时按公历年补算 buildStarChargerForYear。
-		const liunian = {
+		const liunian = Object.assign({
 			year,
 			age: item.getAge(),
 			starCharger: year === currentYear ? makeStarChargerFromSolar(yearSolar) : null,
-			...pillarFromGanzi('年', yearGanzi, dayGan),
-		};
-		return {
+		}, pillarOf('年', yearGanzi, dayGan));
+		return Object.assign({
 			year,
 			age: item.getAge(),
 			ganzi: item.getGanZhi(),
 			ganzhi: item.getGanZhi(),
 			direct,
 			yearGanzi: liunian,
-			...direct,
-		};
+		}, direct);
 	});
 }
 
@@ -1237,8 +1337,7 @@ export function eastAsiaPillarFacts(params){
 
 export function buildLocalBaziResult(params){
 	const core = getBaziCore(params);
-	const { rawParts, solar, lunar, eightChar, dayPillarShift, gender, yun, daYunList, ziweiLunar } = core;
-	const dayGan = eightChar.getDayGan();
+	const { solar, lunar, eightChar, gender, yun, ziweiLunar } = core;
 	// v3 第二开关 lateZiHourUseNextDay: 默认 1 (跟现有 lunar.js Exact 行为一致, 时干用次日干起子时)。
 	const lateZiHourUseNextDay = resolveLateZiHourUseNextDay(params && params.lateZiHourUseNextDay);
 	const minggongMethod = normalizeMinggongMethod(params && params.minggongMethod);
@@ -1301,18 +1400,25 @@ export function buildLocalBaziResult(params){
 	// displayed value jumping when the user toggles the algorithm (the pillar
 	// calc above still follows timeAlg). Mirrors the Java backend (BaZi.java).
 	if(bazi.nongli){
-		try{
-			bazi.nongli.clockTime = solarFromParts(rawParts).toYmdHms();
-			bazi.nongli.solarTime = solarFromParts(applyApparentSolarTime(rawParts, { ...(params || {}), timeAlg: 0 }, true)).toYmdHms();
-		}catch(e){
-			// keep going even if either time cannot be formatted for an edge-case date
-		}
+		attachClockTimes(bazi.nongli, params);
 	}
 	return {
 		bazi,
 		gender: bazi.gender,
 		local: true,
 	};
+}
+
+// 钟面时刻与真太阳时两行(与所选时间算法无关,界面两行都显示)
+export function attachClockTimes(nongli, params){
+	try{
+		const rawParts = parseDateTime(params);
+		nongli.clockTime = solarFromParts(rawParts).toYmdHms();
+		nongli.solarTime = solarFromParts(applyApparentSolarTime(rawParts, { ...(params || {}), timeAlg: 0 }, true)).toYmdHms();
+	}catch(e){
+		// keep going even if either time cannot be formatted for an edge-case date
+	}
+	return nongli;
 }
 
 // [奇门择日] 扫描专用轻量 nongli:与 buildLocalBaziResult 同链(视太阳时→lunar.js→四柱→buildNongli),

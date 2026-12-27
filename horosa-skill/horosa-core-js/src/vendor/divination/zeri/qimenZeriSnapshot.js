@@ -2,7 +2,7 @@
 // 🔒 三个段头「择日搜索配置/择日条件/命中时辰」与 aiExport.AI_EXPORT_PRESET_SECTIONS.qimenzeri
 // 的追加段逐字成对(四同步纪律),改任一侧必同改另一侧(qimenZeriFourLedger.test.js 钉死)。
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows, zeriRowDurationMin, zeriCancelledEmptyText } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriRowLength, zeriCancelledEmptyText } from './zeriExplainText.js';
 import { qimenLeafSummary } from './qimenConditionTypes.js';
 import {
 	PAIPAN_OPTIONS, SCHOOL_OPTIONS,
@@ -80,7 +80,7 @@ export function buildQimenZeriSnapshotExtra({ cfg, geo, options, tree, results, 
 		// 命中行补时长(分,由 start/end 相减);清单上限全局可配(缺省 60);前 N 行附判读树。
 		appendZeriHitRows(lines, rows, {
 			cancelled, action: '找局',
-			formatRow: (row, i)=>{ const dm = zeriRowDurationMin(row); return `${i + 1}. ${row.start} ~ ${row.end}${dm !== null ? `(${dm}分)` : ''}　${row.juText || ''}`; },
+			formatRow: (row, i)=>{ const len = zeriRowLength(row); return `${i + 1}. ${row.start} ~ ${row.end}${len ? `(${len})` : ''}　${row.juText || ''}`; },
 			tail: (total, cap)=>`(其余 ${total - cap} 条略)`,
 			truncated, truncatedText: '(已达命中上限截断,请缩小时间段)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: qimenLeafSummary,

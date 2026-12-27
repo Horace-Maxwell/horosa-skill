@@ -161,7 +161,7 @@ export function computeLimitYun(pan){
 
 // —— 十精(今义):二目 + 八将,从 pan 现成落点组装成有序 10 项 ——
 // 今义十精 = 文昌·始击(二目) + 计神 + 主大将·主参将 + 客大将·客参将 + 君基·臣基·民基。
-// 《癸巳类稿》古义星名(天皇/帝符/天时/太尊/飞鸟/五行/八风/五风/三风/太一)只入帮助文档,不混今义计算。
+// 古义十精(太乙/天皇/帝符/天时/太尊/飞鸟/五行/八风/五风/三风)另有推法,各自落在盘上(TaiYiCore JING_ORDER),不混进这十项。
 export function computeShiJing(pan){
 	if(!pan){ return null; }
 	const at = (pos, gong) => {
@@ -207,16 +207,16 @@ export function computeHeShen(pan){
 export function computeVictory(pan, geju){
 	if(!pan){ return null; }
 	const home = Number(pan.homeCal), away = Number(pan.awayCal);
-	let side = '势均', verdict = '主客算相等,势均力敌、宜静待时。';
-	if(home > away){ side = '主胜'; verdict = `主算 ${home} > 客算 ${away},主方得算、利主(先动/我方)。`; }
-	else if(away > home){ side = '客胜'; verdict = `客算 ${away} > 主算 ${home},客方得算、利客(后应/彼方)。`; }
-	else { verdict = `主算 ${home} = 客算 ${away},势均力敌、宜静待时。`; }
-	const reasons = [`主客算总则:${verdict}`];
+	let side = '势均', verdict = '主客算相等，势均力敌、宜静待时。';
+	if(home > away){ side = '主胜'; verdict = `主算 ${home} > 客算 ${away}，主方得算、利主(先动/我方)。`; }
+	else if(away > home){ side = '客胜'; verdict = `客算 ${away} > 主算 ${home}，客方得算、利客(后应/彼方)。`; }
+	else { verdict = `主算 ${home} = 客算 ${away}，势均力敌、宜静待时。`; }
+	const reasons = [`主客算总则：${verdict}`];
 	// 太乙宫气(旺衰底色)
 	const tNum = Number(pan.taiyiNum);
-	if(tNum && TAIYI_GONG_INFO[tNum]){ const g = TAIYI_GONG_INFO[tNum]; reasons.push(`太乙临${g.gua}·${g.qi}(${g.men}),${QI_OMEN[g.qi] || ''}。`); }
+	if(tNum && TAIYI_GONG_INFO[tNum]){ const g = TAIYI_GONG_INFO[tNum]; reasons.push(`太乙临${g.gua}·${g.qi}(${g.men})，${QI_OMEN[g.qi] || ''}。`); }
 	// 五将发不发(《太乙局·门发将具》:主将发利为主,客将发利为客;不发宜屯兵固守)
 	const fa = generalsFa(pan, geju);
-	if(fa && !(fa.zhu && fa.ke)){ reasons.push(`五将发不发:${fa.text.replace(/。$/, '')} —— 不发之方宜屯兵固守、待隙而动。`); }
+	if(fa && !(fa.zhu && fa.ke)){ reasons.push(`五将发不发：${fa.text.replace(/。$/, '')} —— 不发之方宜屯兵固守、待隙而动。`); }
 	return { side, verdict, reasons, fa };
 }

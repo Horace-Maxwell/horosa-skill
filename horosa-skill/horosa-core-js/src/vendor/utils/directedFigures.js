@@ -5,8 +5,6 @@ import * as AstroConst from '../../constants/AstroConst.js';
 import * as AstroText from '../../constants/AstroText.js';
 import { buildTimeLordText, timeLordRequestFields } from './timeLordTables.js';
 
-export const DIRECTED_FIGURE_KEYS = ['neroman', 'bezzafigure', 'jayprofection', 'michon', 'timelords'];
-
 export const DIRECTED_FIGURES = {
 	neroman: { label: '演进推运', author: 'Néroman', endpoint: '/astroextra/neroman' },
 	bezzafigure: { label: '推运图', author: 'Bezza', endpoint: '/astroextra/bezzafigure' },
@@ -63,7 +61,7 @@ export function fmtLon(lon){
 
 export function fmtN(v, d = 2){
 	const n = Number(v);
-	return Number.isFinite(n) ? n.toFixed(d) : '-';
+	return Number.isFinite(n) ? n.toFixed(d).replace(/^-(?=0(?:\.0+)?$)/, '') : '-';   // 「-0.00」写成「0.00」
 }
 
 // 世俗时位(0..24 时,天顶 = 0)的写法:四舍五入后到 24 的写成 0 —— 24 时与 0 时是同一个位置,
@@ -122,7 +120,7 @@ export function buildDirectedFigureText(key, r){
 		if(!Array.isArray(r.evolved) || !r.evolved.length){ return ''; }
 		lines.push('[演进推运]');
 		lines.push(...headLines(r));
-		lines.push(`演进弧：${fmtN(r.arc, 4)}°(弧 = ${fmtN(r.k, 2)} × ln(1 + 年龄 ⁄ ${fmtN(r.t0, 2)}),各点赤经逆行减弧)`);
+		lines.push(`演进弧：${fmtN(r.arc, 4)}°(弧 = ${fmtN(r.k, 2)} × ln(1 + 年龄 ⁄ ${fmtN(r.t0, 2)})，各点赤经逆行减弧)`);
 		lines.push(`换到赤道：${r.keepDeclination ? '保留本命赤纬' : '按黄经度数'}`);
 		lines.push('');
 		lines.push('[演进位置]');
@@ -139,7 +137,7 @@ export function buildDirectedFigureText(key, r){
 		if(!Array.isArray(r.points) || !r.points.length){ return ''; }
 		lines.push('[推运图]');
 		lines.push(...headLines(r));
-		lines.push(`推运弧：${fmtN(r.arc, 4)}°(真太阳弧,赤经;各点随自身半弧周日运动推进)`);
+		lines.push(`推运弧：${fmtN(r.arc, 4)}°(真太阳弧，赤经；各点随自身半弧周日运动推进)`);
 		lines.push('');
 		lines.push('[推运图位置]');
 		table(lines, ['点', '本命黄经', '本命时位', '推运时位', '推运黄经'], r.points.map((p)=>[pointName(p.id), fmtLon(p.lon), fmtHour(p.hp0, 3), fmtHour(p.hp1, 3), fmtLon(p.dp)]));
@@ -158,11 +156,11 @@ export function buildDirectedFigureText(key, r){
 		const cols = ['Asc', 'MC', ...['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'], 'Tyche'];
 		lines.push('[周日小限]');
 		lines.push(...headLines(r));
-		lines.push('赤经中天每年 +30°(一年一宫,十二年一周);诸星保持本命 Placidus 世俗位置随天球转动。');
+		lines.push('赤经中天每年 +30°(一年一宫，十二年一周)；诸星保持本命 Placidus 世俗位置随天球转动。');
 		lines.push('');
 		lines.push('[当前小限]');
 		const c = r.current || {};
-		lines.push(`小限上升落本命第 ${c.house || '-'} 宫;${cols.map((k)=>`${pointName(k)} ${fmtLon(c[k])}`).join(';')}`);
+		lines.push(`小限上升落本命第 ${c.house || '-'} 宫；${cols.map((k)=>`${pointName(k)} ${fmtLon(c[k])}`).join('；')}`);
 		lines.push('');
 		lines.push('[逐年小限]');
 		table(lines, ['年龄', '日期', '落宫', ...cols.map(pointName)], r.rows.map((row)=>[fmtN(row.age, 0), row.date || '-', `${row.house || '-'}`, ...cols.map((k)=>fmtLon(row[k]))]));
@@ -170,8 +168,8 @@ export function buildDirectedFigureText(key, r){
 		if(!Array.isArray(r.superpositions) || !r.superpositions.length){ return ''; }
 		const sign = (i)=>{ const s = AstroConst.LIST_SIGNS[i]; return (AstroText.AstroTxtMsg && AstroText.AstroTxtMsg[s]) || s; };
 		lines.push('[双黄道]');
-		lines.push(`恒星黄道岁差：${fmtN(r.ayanamsa, 4)}°(J2000.0 时 26°37′18″,随标准岁差)`);
-		lines.push(`守护：${r.swapMercuryVenus ? '水金互换' : '现代守护'};宫位：${r.equalHouses ? '等宫(上升居第一宫正中)' : '本盘宫制'};容许度 ${fmtN(r.orb, 1)}°`);
+		lines.push(`恒星黄道岁差：${fmtN(r.ayanamsa, 4)}°(J2000.0 时 26°37′18″，随标准岁差)`);
+		lines.push(`守护：${r.swapMercuryVenus ? '水金互换' : '现代守护'}；宫位：${r.equalHouses ? '等宫(上升居第一宫正中)' : '本盘宫制'}；容许度 ${fmtN(r.orb, 1)}°`);
 		lines.push('');
 		lines.push('[叠合]');
 		table(lines, ['序', '回归座', '恒星座', '守护', '距角', '族', '偏差', '宫'], r.superpositions.map((s)=>[

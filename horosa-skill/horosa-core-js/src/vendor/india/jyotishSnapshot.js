@@ -23,8 +23,8 @@
  *
  * v3.14.0（e55c3a66）逐 hunk 复核：buildJyotishSnapshotLines 自上游整段重抽——SIGN_CN_S / scS 上提已是上游原文（此前是
  * skill 偏离 ①，上游这一版修了「开三旗盘整份快照为空」）；新增 [Yoga 判定表] / [印占补充表] 两段（行 builder 在 verbatim 的
- * ../utils/indiaExtraTables.js）；INDIA_PARTIAL_LABELS 补 yogaTable / extraTables 两项。仍保留的唯一偏离 = 三旗盘月序读
- * `m.index ?? m.month`（上游仍读 index，见函数内 🔴 注释）。上游同文件的另外三处改动不在本文件：ensureSection 段内留单个空行、
+ * ../utils/indiaExtraTables.js）；INDIA_PARTIAL_LABELS 补 yogaTable / extraTables 两项。三旗盘月序的 skill 偏离
+ * （读 `m.index ?? m.month`）v3.18.0 起撤掉：上游自己改读 `m.month || i + 1`。上游同文件的另外三处改动不在本文件：ensureSection 段内留单个空行、
  * [星盘信息] 三块之间空一行（Python service/text/chart_family.py 移植）、[穿界时刻]（Python 取数 + tools/indiaJyotish.js 排版）。
  * indiaMain/dasha.js 这一版只改 dashaContainsNow（页面高亮当前大运用，本文件未抽）。
  */
@@ -156,6 +156,17 @@ const gfmTable = (heads, rows)=>{
 
 // AI 挂载补充：把后端 jyotish 真值(Panchanga / 8 卡拉卡 / 节点主照)一并写进快照。
 // 全部读 chartObj.jyotish.*（单一真值源），缺省则该段跳过；不硬编码任何常量。
+const EN_NAME_SECTION = /^(?:KP |座运·|Tajika |Jaimini 三对法|敏感点|寿命判读)/;
+const EN_NAME = {
+	Sun: '太阳', Moon: '月亮', Mars: '火星', Mercury: '水星', Jupiter: '木星', Venus: '金星', Saturn: '土星', Rahu: '罗睺', Ketu: '计都', 'North Node': '罗睺', 'South Node': '计都', Asc: '上升',
+	Aries: '白羊', Taurus: '金牛', Gemini: '双子', Cancer: '巨蟹', Leo: '狮子', Virgo: '处女', Libra: '天秤', Scorpio: '天蝎', Sagittarius: '射手', Capricorn: '摩羯', Aquarius: '水瓶', Pisces: '双鱼',
+};
+const EN_NAME_RE = new RegExp(`(^|[^A-Za-z])(${Object.keys(EN_NAME).sort((a, b)=>b.length - a.length).join('|')})(?![A-Za-z])`, 'g');
+// 左栏选项的代号 → 选项的名字
+const DAY_START_CN = { bphs: '昼夜起座·古典', reversed: '昼夜起座·反转' };
+const CYCLE_CN = { carry: '进位', repeat: '循环', same_nak_carry: '同宿进位', reset: '归零' };
+export const zhNames = (line)=>`${line}`.replace(EN_NAME_RE, (all, pre, n)=>`${pre}${EN_NAME[n]}`);
+
 export function buildJyotishSnapshotLines(chartObj){
 	const j = chartObj && chartObj.jyotish;
 	if(!j){ return {}; }
@@ -175,7 +186,7 @@ export function buildJyotishSnapshotLines(chartObj){
 	if(p){
 		const pl = [];
 		if(p.vara){
-			const civilNote = (p.vara.civilIndex !== undefined && p.vara.civilIndex !== p.vara.index) ? `；日界=日出,民用日为${p.vara.civilLabel}` : '';
+			const civilNote = (p.vara.civilIndex !== undefined && p.vara.civilIndex !== p.vara.index) ? `；日界=日出，民用日为${p.vara.civilLabel}` : '';
 			pl.push(`星期(Vara)：${p.vara.label || p.vara.name || '—'}（主 ${lordOf(p.vara.lord)}${civilNote}）`);
 		}
 		if(p.tithi){ pl.push(`月相(Tithi)：${`${p.tithi.paksha || ''} ${p.tithi.name || ''}`.trim() || '—'}（第 ${p.tithi.index} 日）`); }
@@ -332,7 +343,7 @@ export function buildJyotishSnapshotLines(chartObj){
 	if(sudc && sudc.available && Array.isArray(sudc.rows)){
 		const cur = sudc.rows.find((r)=>r.current);
 		const scOut = gfmTable(['年', '日轮', '月轮', '升轮'], sudc.rows.map((r)=>[`年${r.year}${r.current ? '◀' : ''}`, `日${r.slLabel}`, `月${r.clLabel}`, `升${r.jlLabel}`]));
-		if(cur){ scOut.unshift(`当前年${cur.year}：日轮${cur.slLabel}·月轮${cur.clLabel}·升轮${cur.jlLabel}（三处并读,全合最强）`); }
+		if(cur){ scOut.unshift(`当前年${cur.year}：日轮${cur.slLabel}·月轮${cur.clLabel}·升轮${cur.jlLabel}（三处并读，全合最强）`); }
 		out['Sudarśana Chakra 大运'] = scOut;
 	}
 
@@ -356,7 +367,7 @@ export function buildJyotishSnapshotLines(chartObj){
 	// 所绘为分盘时注明口径:Nāḍī 一组恒取 D1(引擎 Q-393② 已恒取 d1_chart),
 	// 否则读者会以为它跟着所选分盘走。D1(缺省)不出此行 → 缺省快照字节不变。
 	const nadiVargaNote = Number((j.engine || {}).chartnum || 1) !== 1
-		? `Nāḍī 一组(BB / D150 / 同座合 / 木星推进)恒按 D1 本命盘绝对黄经计算,不随所绘分盘 D${Number((j.engine || {}).chartnum)} 漂移。`
+		? `Nāḍī 一组(BB / D150 / 同座合 / 木星推进)恒按 D1 本命盘绝对黄经计算，不随所绘分盘 D${Number((j.engine || {}).chartnum)} 漂移。`
 		: '';
 	if(nadi && nadi.available && nadi.bhriguBindu){
 		const bb = nadi.bhriguBindu;
@@ -399,13 +410,10 @@ export function buildJyotishSnapshotLines(chartObj){
 		[['moon', '月心'], ['saturn', '土心']].forEach(([ck, cl])=>{
 			const c = triY.byCenter[ck];
 			if(c && c.available && Array.isArray(c.months) && c.months.length){
-				// 🔴 skill 偏离（上游 bug，v3.14.0 e55c3a66 仍在）：后端 tripataki.month_rows 的月序键是 `month`（astrostudy/india/tripataki.py:51），
-				// 上游此处读 `m.index`（只在后端**入参** months 上存在；上游自己的 indiaTripatakiSnapshot.test.js 用的是手写的 index 夹具）
-				// → 真盘每格都是「undefined:净分」。优先读 index（上游修键后零变化）、缺则读 month。
-				triRows.push([cl, c.centerSign ? scS(c.centerSign) : '—', c.months.map((m)=>`${m.index !== undefined ? m.index : m.month}:${m.score ? m.score.net : '-'}`).join(' ')]);
+				triRows.push([cl, c.centerSign ? scS(c.centerSign) : '—', c.months.map((m, i)=>`${m.month || i + 1}:${m.score ? m.score.net : '-'}`).join(' ')]);
 			}
 		});
-		if(triRows.length){ out['Tripataki 三旗盘逐月净分'] = gfmTable(['中心', '座', '逐月净分(月序:有效吉−凶)'], triRows); }
+		if(triRows.length){ out['Tripataki 三旗盘逐月净分'] = gfmTable(['中心', '座', '逐月净分(月序：有效吉−凶)'], triRows); }
 	}
 
 	// P2 Āyurdāya 寿命基础（Piṇḍāyu 度式贡献 + Nisargāyu;未施 haraṇa）。
@@ -527,7 +535,7 @@ export function buildJyotishSnapshotLines(chartObj){
 	// QW4 Kartari 夹击格局。
 	const kt = j.kartari;
 	if(kt && kt.available && Array.isArray(kt.yogas) && kt.yogas.length){
-		out['Kartari 夹击格局'] = gfmTable(['目标', '类型', '夹击'], kt.yogas.map((y)=>[`${y.targetLabel}`, `${y.typeLabel}`, `${(y.prevLabels || []).join('')} 夹 ${(y.nextLabels || []).join('')}`]));
+		out['Kartari 夹击格局'] = gfmTable(['目标', '类型', '夹击'], kt.yogas.map((y)=>[`${y.targetLabel}`, `${y.typeLabel}`, `${(y.prevLabels || []).join('、')} 夹 ${(y.nextLabels || []).join('、')}`]));
 	}
 	// QW4 Sudarshana 三盘合参(命/日/月分别为上升)。
 	const sdc = j.sudarshana;
@@ -638,11 +646,11 @@ export function buildJyotishSnapshotLines(chartObj){
 			if(d && d.available !== false && Array.isArray(d.mahadashas) && d.mahadashas.length){
 				const tbl = gfmTable(['座', '年数', '神'], d.mahadashas.slice(0, 12).map((m)=>[scS(m.rasi), `${fx(m.years, 1)}年`, `${m.deity || (key === 'chakra' ? (m.lord || '') : '')}`]));
 				const notes = [];
-				if(d.startRasi && key !== 'kalachakra'){ notes.push(`起座：${scS(d.startRasi)}${d.startRule ? `（${d.startRule}）` : ''}`); }
+				if(d.startRasi && key !== 'kalachakra'){ notes.push(`起座：${scS(d.startRasi)}${d.startRule ? `（${DAY_START_CN[d.startRule] || d.startRule}）` : ''}`); }
 				if(d.seed && /Paryaya/.test(name)){ notes.push(`起座：${scS(d.seed)}`); }
 				// Kālachakra:paramāyus / 起座余年 / 轮终换接(周期换接法开关改的就是这一段),与页面卡片注同字段。
 				if(key === 'kalachakra' && (d.paramayush || d.cycleMethod)){
-					notes.push(`paramāyus ${d.paramayush} 年${d.startRasi ? `；起 ${scS(d.startRasi)}（余 ${d.startBalanceYears} 年）` : ''}${d.cycleMethod ? `；换接法 ${d.cycleMethod}` : ''}${d.nextCycle ? `；轮终换接 ${d.nextCycle.nakshatra} 第${d.nextCycle.pada}pada${d.nextCycle.paramayush ? `（paramāyus ${d.nextCycle.paramayush}）` : ''}` : ''}`);
+					notes.push(`paramāyus ${d.paramayush} 年${d.startRasi ? `；起 ${scS(d.startRasi)}（余 ${d.startBalanceYears} 年）` : ''}${d.cycleMethod ? `；换接法 ${CYCLE_CN[d.cycleMethod] || d.cycleMethod}` : ''}${d.nextCycle ? `；轮终换接 ${d.nextCycle.nakshatra} 第${d.nextCycle.pada}pada${d.nextCycle.paramayush ? `（paramāyus ${d.nextCycle.paramayush}）` : ''}` : ''}`);
 				}
 				// Kālachakra「适用条件」开关此前只挂 applicability 对象、页面/快照零读者 → 写明主用/备览
 				const ap = d.applicability;
@@ -770,7 +778,7 @@ export function buildJyotishSnapshotLines(chartObj){
 		});
 		const di = spx.deathIndicators;
 		if(di && di.available){
-			sl.push(`22nd Drekkana 主(自 Lagna)：${di.drekkana22.lordLabel}；64th Navamsa 主：自 Moon ${di.navamsa64FromMoon ? di.navamsa64FromMoon.lordLabel : '—'} / 自 Lagna ${di.navamsa64FromLagna ? di.navamsa64FromLagna.lordLabel : '—'}（仅风险标注,不构成任何寿命预测）`);
+			sl.push(`22nd Drekkana 主(自 Lagna)：${di.drekkana22.lordLabel}；64th Navamsa 主：自 Moon ${di.navamsa64FromMoon ? di.navamsa64FromMoon.lordLabel : '—'} / 自 Lagna ${di.navamsa64FromLagna ? di.navamsa64FromLagna.lordLabel : '—'}（仅风险标注，不构成任何寿命预测）`);
 		}
 		if(sl.length){ out['敏感点 Sphuta'] = sl; }
 	}
@@ -783,7 +791,7 @@ export function buildJyotishSnapshotLines(chartObj){
 				? sbc.hits.map((h)=>`${h.planet} 过运冲 ${h.ref}(第${h.refNak28}宿)`)
 				: ['本命参照宿当前无凶星 Vedha 命中'];
 		}else{
-			out['全吉盘 SBC'] = ['SBC 经典环锚待录入,当前为占位布局,Vedha 判定未启用(不作任何克应结论)'];
+			out['全吉盘 SBC'] = ['二十八宿各在哪一格没有可核的典籍图式，这里不判 Vedha，也不作克应结论'];
 		}
 	}
 
@@ -825,7 +833,7 @@ export function buildJyotishSnapshotLines(chartObj){
 		const al = [];
 		const M_CN = { pindayu: 'Pindayu', nisargayu: 'Nisargayu', amsayu: 'Amsayu' };
 		const sel = af.methodSelection || {};
-		al.push(`选定方法：${M_CN[sel.selected] || sel.selected || '—'}${sel.override === 'auto' ? '（自动:最强定法;上升以其主代比,平局取上升）' : '（手动指定）'}`);   // 注明代比与平局规则
+		al.push(`选定方法：${M_CN[sel.selected] || sel.selected || '—'}${sel.override === 'auto' ? '（自动：最强定法；上升以其主代比，平局取上升）' : '（手动指定）'}`);   // 注明代比与平局规则
 		if(af.selectedFinal && af.selectedFinal.solarYears != null){
 			al.push(`并入减算总值：${af.selectedFinal.solarYears} 太阳年（${af.selectedFinal.savanaYears} Savana）`);
 		}
@@ -853,6 +861,8 @@ export function buildJyotishSnapshotLines(chartObj){
 		out['寿命判读'] = al;
 	}
 
+	// 引擎有几段直接给英文星名、座名:与别的段落同写中文(梵名、Lagna 这类术语照旧)
+	Object.keys(out).forEach((k)=>{ if(EN_NAME_SECTION.test(k) && Array.isArray(out[k])){ out[k] = out[k].map(zhNames); } });
 	return out;
 }
 
@@ -973,7 +983,7 @@ function buildExtendedDashaSnapshotLines(chartObj, sys, fields){
 // [Windows #80] 小运(Antardasha)全展:此前只在「当前大运」里挑出当下这一支,其余八个大运的小运
 // 后端本就随每个 mahadasha 一并返回(IndiaChartMain 逐条渲染在用),快照却整片不出 ——
 // AI 因此答「没有完整的 Dasha 表」。9×9=81 行 ≈4 千字,在挂载预算内;超上限则截断并明说截了。
-export const DASHA_ANTAR_ROW_MAX = 120;
+export const DASHA_ANTAR_ROW_MAX = 160;
 // 上游 v3.16.0 indiaChart/dashaLines.js 逐字
 // 当下所在的子运 / 微运 / 息运(第 3–5 级):与印占页「大运钻取」同一个细分函数、同一套时刻格式;
 // 只展开「当下」那一支(当前小运里的全部子运 + 当前子运里的全部微运 + 当前微运里正在走的息运),篇幅有界(≤ 9 + 9 + 1 行)。
@@ -993,15 +1003,15 @@ function buildDashaFineLines(mahadashas, system){
 	const name = (l)=>(l && (l.label || l.key)) || '—';
 	const L = DASHA_LEVEL_LABELS;
 	const row = (x)=>`| ${pickNow([x]) ? '▶' : ''} | ${name(x.lord)} | ${formatJyotishDateTime(x.start)} | ${formatJyotishDateTime(x.end)} | ${formatDurationFine(x.years)} |`;
-	const out = [`${L[2].cn}序列(${L[2].en};当前小运 ${name(antar.lord)} 之内,▶ = 当下;与印占页大运钻取同一细分):`,
+	const out = [`${L[2].cn}序列(${L[2].en}；当前小运 ${name(antar.lord)} 之内,▶ = 当下；与印占页大运钻取同一细分)：`,
 		'| 标记 | 主星 | 起 | 讫 | 时长 |', '| --- | --- | --- | --- | --- |', ...prats.map(row)];
 	if(!prat){ return out; }
 	const suks = buildDashaSubPeriods(prat, system, seqCtx);
 	if(suks.length){
-		out.push(`${L[3].cn}序列(${L[3].en};当前子运 ${name(prat.lord)} 之内):`, '| 标记 | 主星 | 起 | 讫 | 时长 |', '| --- | --- | --- | --- | --- |', ...suks.map(row));
+		out.push(`${L[3].cn}序列(${L[3].en}；当前子运 ${name(prat.lord)} 之内)：`, '| 标记 | 主星 | 起 | 讫 | 时长 |', '| --- | --- | --- | --- | --- |', ...suks.map(row));
 		const suk = pickNow(suks);
 		const prana = suk ? pickNow(buildDashaSubPeriods(suk, system, seqCtx)) : null;
-		if(prana){ out.push(`当下${L[4].cn}(${L[4].en}):${name(prana.lord)}(${formatJyotishDateTime(prana.start)} → ${formatJyotishDateTime(prana.end)},${formatDurationFine(prana.years)})`); }
+		if(prana){ out.push(`当下${L[4].cn}(${L[4].en}):${name(prana.lord)}(${formatJyotishDateTime(prana.start)} → ${formatJyotishDateTime(prana.end)}，${formatDurationFine(prana.years)})`); }
 	}
 	return out;
 }
@@ -1030,12 +1040,12 @@ export function buildAntardashaTableLines(mahadashas, helpers){
 	if(!rows.length){
 		return [];
 	}
-	const out = ['小运序列(Antardasha,全大运展开;▶=当下、·=当前大运内):',
+	const out = ['小运序列(Antardasha，全大运展开;▶=当下、·=当前大运内)：',
 		'| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |',
 		'| --- | --- | --- | --- | --- | --- |',
 		...rows];
 	if(truncated){
-		out.push(`（小运行数超过 ${DASHA_ANTAR_ROW_MAX} 已截断;未列出的不代表不存在,勿臆补。）`);
+		out.push(`（小运行数超过 ${DASHA_ANTAR_ROW_MAX} 已截断；未列出的不代表不存在，勿臆补。）`);
 	}
 	return out;
 }

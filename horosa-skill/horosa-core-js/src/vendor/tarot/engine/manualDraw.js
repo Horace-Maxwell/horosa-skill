@@ -99,7 +99,7 @@ function cardNameTiers(card, deck){
 	}else{
 		t1.push(...nameKeys(card.name_cn), ...nameKeys(card.name_en));
 	}
-	t2.push(...nameKeys(card.name_cn), ...nameKeys(card.name_en));
+	t2.push(...nameKeys(card.name_cn), ...nameKeys(card.name_en), ...nameKeys(isTarotStructured(card) ? displayNameCn(card, null) : ''));
 	if(card.names && typeof card.names === 'object'){ Object.keys(card.names).forEach((k) => t2.push(...nameKeys(card.names[k]))); }
 	return [t1, t2];
 }
@@ -125,9 +125,9 @@ export function resolveCardRef(deckId, ref, pool){
 		const hit = tiers.filter((x) => x.t[layer].some((k) => keys.indexOf(k) >= 0)).map((x) => x.c);
 		const uniq = hit.filter((c, i) => hit.findIndex((y) => y.id === c.id) === i);
 		if(uniq.length === 1){ return { ok: true, card: uniq[0] }; }
-		if(uniq.length > 1){ return { ok: false, message: `「${raw}」在${deck.title}里对得上不止一张(${uniq.slice(0, 4).map((c) => `${displayNameCn(c, deck)}=${c.sid}`).join('、')}),请写全名或 sid` }; }
+		if(uniq.length > 1){ return { ok: false, message: `「${raw}」在${deck.title}里对得上不止一张(${uniq.slice(0, 4).map((c) => `${displayNameCn(c, deck)}=${c.sid}`).join('、')})，请写全名或 sid` }; }
 	}
-	return { ok: false, message: `「${raw}」不是${deck.title}这一局里的牌(写本牌组的中文 / 英文牌名或 sid,如 ${cards.slice(0, 2).concat(cards.slice(-1)).map((c) => c.sid).join(' / ')})` };
+	return { ok: false, message: `「${raw}」不是${deck.title}这一局里的牌(写本牌组的中文 / 英文牌名或 sid，如 ${cards.slice(0, 2).concat(cards.slice(-1)).map((c) => c.sid).join(' / ')})` };
 }
 
 // 这一局要报几张:单张逆位占卜 = 按翻牌顺序报到第一张逆位为止(张数不定);其余 = 牌阵位数。
@@ -145,29 +145,29 @@ export function drawnFits(deckId, spreadType, drawnInput, settings){
 	if(!deck || !sp){ return { ok: false, message: '牌组或牌阵不认' }; }
 	const allowed = (deck.caps && deck.caps.spreads) || Object.keys(SPREADS);
 	if(allowed.indexOf(spreadType) < 0){ return { ok: false, message: `${deck.title}不用「${sp.label}」这个牌阵` }; }
-	if(sp.ook){ return { ok: false, message: '开钥要整副七十八张逐次分堆计数,实体牌局报不全;请改别的牌阵,或在塔罗页抽牌' }; }
+	if(sp.ook){ return { ok: false, message: '开钥要整副七十八张逐次分堆计数，实体牌局报不全；请改别的牌阵，或在塔罗页抽牌' }; }
 	const drawn = normalizeDrawn(drawnInput);
 	if(!drawn){ return { ok: false, message: '没有报出牌面' }; }
 	const eff = resolveSettings(deck, settings || {});
 	const pool = readingPool(deck, spreadType, eff);
 	const need = drawnCountOf(spreadType);
-	if(need !== null && drawn.length !== need){ return { ok: false, message: `「${sp.label}」要 ${need} 张,报了 ${drawn.length} 张` }; }
+	if(need !== null && drawn.length !== need){ return { ok: false, message: `「${sp.label}」要 ${need} 张，报了 ${drawn.length} 张` }; }
 	if(need === null){
-		if(!eff.reversals){ return { ok: false, message: '单张逆位占卜以第一张逆位牌为讯息,须开启逆位' }; }
+		if(!eff.reversals){ return { ok: false, message: '单张逆位占卜以第一张逆位牌为讯息，须开启逆位' }; }
 		const firstRev = drawn.findIndex((d) => d.reversed);
 		if(firstRev < 0){ return { ok: false, message: '单张逆位占卜要按翻牌顺序报到第一张逆位牌为止(最后一张标逆位)' }; }
-		if(firstRev !== drawn.length - 1){ return { ok: false, message: `第 ${firstRev + 1} 张已是逆位,翻牌到此为止,后面 ${drawn.length - firstRev - 1} 张不该再翻` }; }
+		if(firstRev !== drawn.length - 1){ return { ok: false, message: `第 ${firstRev + 1} 张已是逆位，翻牌到此为止，后面 ${drawn.length - firstRev - 1} 张不该再翻` }; }
 		if(drawn.length > pool.length){ return { ok: false, message: '报的张数比整副还多' }; }
 	}
 	const ids = pool.map((c) => c.id);
 	const missing = drawn.filter((d) => ids.indexOf(d.id) < 0);
-	if(missing.length){ return { ok: false, message: sp.subset === 'majors' ? `「${sp.label}」只用大牌,报了大牌以外的牌` : '有牌不在本局牌池里' }; }
+	if(missing.length){ return { ok: false, message: sp.subset === 'majors' ? `「${sp.label}」只用大牌，报了大牌以外的牌` : '有牌不在本局牌池里' }; }
 	const dup = drawn.find((d, i) => drawn.findIndex((x) => x.id === d.id) !== i);
 	if(dup){ const c = pool.find((x) => x.id === dup.id); return { ok: false, message: `「${displayNameCn(c, deck)}」报了两次(一副牌每张只有一张)` }; }
 	const sigSid = deck.caps && deck.caps.significator ? resolveSignificatorSid(eff.sig) : null;
 	if(sigSid){
 		const sig = pool.find((c) => c.sid === sigSid);
-		if(sig && drawn.some((d) => d.id === sig.id)){ return { ok: false, message: `「${displayNameCn(sig, deck)}」是这一局的指示牌,抽牌前已从牌堆里拿出,不会再抽到` }; }
+		if(sig && drawn.some((d) => d.id === sig.id)){ return { ok: false, message: `「${displayNameCn(sig, deck)}」是这一局的指示牌，抽牌前已从牌堆里拿出，不会再抽到` }; }
 	}
 	return { ok: true };
 }
@@ -184,7 +184,7 @@ export function resolveDrawnInput(deckId, spreadType, list, settings){
 	for(let i = 0; i < list.length; i++){
 		const p = parseCardRef(list[i]);
 		const r = resolveCardRef(deck.id, p.id !== undefined ? { id: p.id } : p.ref, pool);
-		if(!r.ok){ return { ok: false, message: `第 ${i + 1} 张:${r.message}` }; }
+		if(!r.ok){ return { ok: false, message: `第 ${i + 1} 张：${r.message}` }; }
 		if(p.reversed){ reversedGiven = true; }
 		drawn.push({ id: r.card.id, reversed: !!p.reversed });
 		cards.push(r.card);

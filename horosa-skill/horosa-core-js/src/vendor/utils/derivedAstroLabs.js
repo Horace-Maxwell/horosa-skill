@@ -21,8 +21,11 @@ function positionAndConjunctionLines(res, word){
 	((res && res.positions) || []).forEach((row)=>{
 		if(row && row.id){ out.push(`${cn(row.id)}：本命黄经 ${fix2(row.natalLon)}° → ${word} ${signPos(row.sign, row.signlon)}`); }
 	});
+	const seen = {};
 	((res && res.conjunctions) || []).forEach((c)=>{
-		if(c && c.a && c.b){ out.push(`同频：${cn(c.a)} 合 ${cn(c.b)}（误差 ${c.orb != null ? Number(c.orb).toFixed(3) : '—'}）`); }
+		// 引擎逐点对找,「日合月」「月合日」是同一对,写一次(页面的表同此)
+		const pair = c && c.a && c.b ? [c.a, c.b].sort().join('|') : '';
+		if(pair && !seen[pair]){ seen[pair] = 1; out.push(`同频：${cn(c.a)} 合 ${cn(c.b)}（误差 ${c.orb != null ? Number(c.orb).toFixed(3) : '—'}）`); }
 	});
 	return out;
 }

@@ -5,6 +5,7 @@ const randomStr = (n) => 'x'.repeat(Number(n) || 4);
 const creatTooltip = () => {};
 const drawPath = () => {}; const drawTextH = () => {}; const drawTextV = () => {};
 const buildLiuRengHouseTipObj = () => ({}); const buildLiuRengShenTipObj = () => ({});
+const buildLiuRengStemTipObj = () => null; const bindLiuRengStemTip = () => false;
 
 function extractBranch(value){
 	const txt = `${value || ''}`;
@@ -142,6 +143,18 @@ class ChuangChart {
 				.attr('stroke-width', 0)
 				.style('pointer-events', 'all');
 			creatTooltip(this.divTooltip, zhiHot, zhiTip, null, true, true);
+		}
+		// 上半格是遁干(旬空时写「空」,不是天干,不出)
+		if(this.divTooltip && txtdata.length > 1 && buildLiuRengStemTipObj(txtdata[0])){
+			const ganHot = this.svg.append('rect')
+				.attr('x', x1)
+				.attr('y', y1)
+				.attr('width', w)
+				.attr('height', h / 2)
+				.attr('fill', 'rgba(0,0,0,0.001)')
+				.attr('stroke', 'none')
+				.style('pointer-events', 'all');
+			bindLiuRengStemTip(this.divTooltip, ganHot, txtdata[0]);
 		}
 
 		y1 = y1 + h;

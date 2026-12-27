@@ -15,6 +15,7 @@ import { GOAL_YEAR, LUNAR_SIX, NOTES, SAROS, HEMEROLOGY, EAE, PERIOD_RELATIONS, 
 import { MONTHS } from '../babylon/calendar.js';
 import { classicalBackendOverridesFromFields, chartOrbOverridesFromFields } from './classicalChartGlobals.js';
 
+import { babylonPunct } from '../babylon/punct.js';
 
 // 出生 ±183 日窗口的实算历象(朔望/邻近食;/astroextra/ephemeris)。
 // 公元 1 年前(远古纪元)不请求 —— 历日串口径不一,图式方案照常显示。
@@ -26,6 +27,8 @@ export function usBetween(fromJd, toJd){
 	const us = (toJd - fromJd) * 24 * 60 / 4;
 	return (us > 0 && us < 90) ? Math.round(us * 10) / 10 : null;   // 时距合理域(<6h)
 }
+// 食的类型(后端给英文键);认不得的原样给
+const ECLIPSE_TYPE_CN = { total: '全食', annular: '环食', hybrid: '全环食', partial: '偏食', penumbral: '半影食' };
 // 由 ephemeris 结果整理「Lunar Three 与邻近食」(纯函数,jest 可测)
 export function digestBabylonEphemeris(ephem, birthJdn2){
 	if(!ephem){ return null; }
@@ -36,7 +39,7 @@ export function digestBabylonEphemeris(ephem, birthJdn2){
 	const ecl = byNear(ephem.eclipses || []).slice(0, 2).map((e) => ({
 		date: e.date,
 		kind: e.type === 'solar_eclipse' ? '日食' : '月食',
-		sub: e.eclipseType === 'total' ? '全食' : (e.eclipseType === 'annular' ? '环食' : (e.eclipseType === 'partial' ? '偏食' : (e.eclipseType || ''))),
+		sub: ECLIPSE_TYPE_CN[e.eclipseType] || e.eclipseType || '',
 		digit: e.digit,          // 食分(finger,月/日径 1/12)—— 与楔文口径同构
 		sign: e.sign,
 		before: e.jd < birthJdn2,
@@ -177,10 +180,10 @@ export function buildBabylonHemerologySection(bab){
 	out.push(`出生月:${mon.akk || ''}(${mon.cn || ''})· ${monthLen} 日;出生日:第 ${day} 日${day === 14 ? '（理想满月日）' : ((day === 13 || day === 15 || day === 16) ? '（满月落此为凶之日）' : '')}。月始于日落后新月牙首见;日始于日落;昼夜各三更。`);
 	out.push(`十二月序:${MONTHS.map((m)=>`${m.n}·${m.akk}`).join(' ')};19 年 7 闰:周期第 3,6,8,11,14,17,19 年;第 17 年闰六月,其余闰十二月。`);
 	if(HEMEROLOGY.iqqurIpus){ out.push(`月宜忌汇编（「他拆毁、他建造」）:${HEMEROLOGY.iqqurIpus}`); }
-	if(HEMEROLOGY.babylonianAlmanac){ out.push(`逐日吉凶历:${HEMEROLOGY.babylonianAlmanac}${HEMEROLOGY.caveat ? `（${HEMEROLOGY.caveat}）` : ''}`); }
+	if(HEMEROLOGY.babylonianAlmanac){ out.push(`逐日吉凶历:${HEMEROLOGY.babylonianAlmanac.replace(/^逐日吉凶历：/, '')}`); }
 	const fullMoon = EAE.examples.filter((e)=>`${e.type || ''}`.indexOf('满月') >= 0);
 	if(fullMoon.length){
-		out.push(`诞生月吉凶（诞生预兆链）:${fullMoon.map((e)=>e.text).join('；')}；「生于某月」之吉凶底料出自月宜忌传统。`);
+		out.push(`诞生月吉凶（诞生预兆链）:${fullMoon.map((e)=>`${e.text}`.replace(/。$/, '')).join('；')}；「生于某月」之吉凶底料出自月宜忌传统。`);
 	}
 	if(HEMEROLOGY.links){ out.push(`医疗吉日链:${HEMEROLOGY.links}`); }
 	return out;
@@ -258,7 +261,8 @@ export function buildBabylonSnapshotText(bab, opts){
 		lines.push(`${r.cn}:${r.god}${r.number ? `(圣数 ${r.number})` : ''} · ${r.nature} · ${p.note || ''}`);
 	});
 	if(bab.land){
-		lines.push(`出生月所主之国(月食地理):${bab.land.land}(${bab.land.dir}方)。`);
+		const side = `${bab.land.dir}方`;
+		lines.push(`出生月所主之国(月食地理):${bab.land.land}${`${bab.land.land}`.indexOf(side) >= 0 ? '' : `(${side})`}。`);   // 国名里已带方位的(如 Amurru)不再重写
 	}
 	// [微黄道] 月/日两点的 144 微段定位(×12/×13/×277 三联),与微黄道页同一套纯函数;
 	// 无点位(缺盘)则整段不产,零空段。
@@ -282,19 +286,19 @@ export function buildBabylonSnapshotText(bab, opts){
 	[buildBabylonEphemerisSection(bab, o.lons, o), buildBabylonHemerologySection(bab), buildBabylonAlmanacSection(bab), buildBabylonSkySection(o.skyTables)].forEach((sec)=>{
 		if(sec && sec.length){ lines.push(''); lines.push(...sec); }
 	});
-	return lines.join('\n');
+	return babylonPunct(lines.join('\n'));
 }
 
 // ── 天象实算:七曜所行三道、ziqpu 星钟、目标年取数(后端 /astroextra/babylontables 实算;页面与挂载同一入口) ──
 const SKY_PLANET_CN = { Sun: '日', Moon: '月', Mercury: '水', Venus: '金', Mars: '火', Jupiter: '木', Saturn: '土' };
 const PATH_CN = { Anu: 'Anu 道(中)', Enlil: 'Enlil 道(北)', Ea: 'Ea 道(南)' };
-const fmtDeg = (v)=>{
+export const babylonDegText = (v)=>{
 	const n = Number(v);
 	if(!Number.isFinite(n)){ return '—'; }
-	const a = Math.abs(n);
-	return `${n < 0 ? '−' : '+'}${Math.floor(a)}°${String(Math.round((a % 1) * 60)).padStart(2, '0')}′`;
+	const t = Math.round(Math.abs(n) * 60);   // 先取整到分再拆,免得出 60′
+	return `${n < 0 ? '−' : '+'}${Math.floor(t / 60)}°${String(t % 60).padStart(2, '0')}′`;
 };
-export const beruText = (b)=>(b ? `${b.beru} bēru ${b.us} UŠ(${Math.floor(b.minutes / 60)}h${String(Math.round(b.minutes % 60)).padStart(2, '0')}m)` : '—');
+export const beruText = (b)=>{ if(!b){ return '—'; } const t = Math.round(b.minutes); return `${b.beru} bēru ${b.us} UŠ(${Math.floor(t / 60)}h${String(t % 60).padStart(2, '0')}m)`; };
 const PHENOMENON_CN = {
 	inferiorConjunction: '下合(不可见)', superiorConjunction: '上合(不可见)', conjunction: '合日(不可见)', opposition: '冲日',
 	morningStation: '晨留', eveningStation: '夕留', firstStation: '初留', secondStation: '次留',
@@ -335,7 +339,7 @@ export const BABYLON_SKY_PLANET_CN = SKY_PLANET_CN;
 export function buildBabylonSkySection(sky){
 	if(!sky || !Array.isArray(sky.paths)){ return []; }
 	const out = ['[天象实算]'];
-	out.push(`七曜所行之道(赤纬 ±17° 内为 Anu 道):${sky.paths.map((r)=>`${SKY_PLANET_CN[r.id] || r.id} ${fmtDeg(r.decl)} ${PATH_CN[r.path] || r.path} 距道界 ${Math.abs(Number(r.margin)).toFixed(2)}°`).join(';')}`);
+	out.push(`七曜所行之道(赤纬 ±17° 内为 Anu 道):${sky.paths.map((r)=>`${SKY_PLANET_CN[r.id] || r.id} ${babylonDegText(r.decl)} ${PATH_CN[r.path] || r.path} 距道界 ${Math.abs(Number(r.margin)).toFixed(2)}°`).join(';')}`);
 	const zq = sky.ziqpu && sky.ziqpu.rows;
 	if(Array.isArray(zq) && zq.length){
 		const now = zq.find((r)=>r.state === 'now');

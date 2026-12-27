@@ -78,7 +78,7 @@ export function xingshi(sel = {}) {
 	if (s.scoreMode !== 'nine') {
 		const total = longScore + xueScore + shaScore + shuiScore + xiangScore;
 		return { ...base, total, grade: grade(total),
-			note: '峦头为体·理气为用;龙穴砂水向逐纲打分,配九星形体/倒杖十二法(参考表)综合定真结' };
+			note: '峦头为体·理气为用；龙穴砂水向逐纲打分，配九星形体/倒杖十二法(参考表)综合定真结' };
 	}
 	return nineGang(s, base, jxOf);
 }
@@ -164,6 +164,17 @@ function nineGang(s, base, jxOf) {
 		}
 	}
 
+	// —— 只作参考的四项:不进总分,选了就把它的样子与说法列出来
+	const pickOf = (list, k, v)=>(v ? list.find((x)=>x[k] === v) : null);
+	const zhijiao = pickOf(ZHIJIAO_4GE, 'name', s.zhijiao), kaizhang = pickOf(KAIZHANG_3, 'name', s.kaizhang);
+	const bianXue = pickOf(JIUXING_BIANXUE_8, 'star', s.bianXue), shuiJu = pickOf(SHUI_5JU, 'name', s.shui5ju);
+	const refs = [
+		zhijiao ? { kind: '枝脚四格', name: zhijiao.name, text: `${zhijiao.name}。${zhijiao.pt}。${zhijiao.rank}`, jx: zhijiao.jx } : null,
+		kaizhang ? { kind: '开帐三格', name: kaizhang.name, text: `${kaizhang.name}。${kaizhang.pt}。${kaizhang.zhu}`, jx: 'good' } : null,
+		bianXue ? { kind: '九星变穴', name: bianXue.star, text: `${bianXue.star}。${bianXue.jue}`, jx: 'neutral' } : null,
+		shuiJu ? { kind: '水之五局', name: shuiJu.name, text: `${shuiJu.name}。${shuiJu.def}。${shuiJu.ok}`, jx: shuiJu.jx } : null,
+	].filter(Boolean);
+
 	const total = longScore + base.xue.score + shaScore + base.shui.score + xiangScore
 		+ mingtangScore + longhuScore + shuikouScore + taijiScore;
 
@@ -178,7 +189,7 @@ function nineGang(s, base, jxOf) {
 		shuikou: { score: shuikouScore, jx: jxOf(shuikouScore), sha: skSha, guan: skGuan, lock: skLock },
 		taiji: { score: taijiScore, jx: jxOf(taijiScore), zhengCount: zx13.length, zhengMain: zxMain, zhengSpec: zxSpec,
 			dingXue: dx13, jieJu, guaiXue, veto: vetoList },
-		modulation: mods,
+		modulation: mods, refs,
 		total, grade: grade9(total),
 		weightNote: SHUIFA_WEIGHT,
 		note: '九纲口径：龙穴砂水向 + 明堂龙虎水口太极；砂受龙格调制、入首定真假龙、朝山权重低于龙穴（古籍权重规则，非线性叠加）',

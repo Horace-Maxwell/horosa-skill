@@ -19,8 +19,8 @@ export function decadePartner(card){
 	const n = marseilleNumber(card);
 	if(n === 0){ return { partner: majorByNum(21), kind: 'endless', note: '无限的起点与无限的终点互为一对' }; }
 	if(n === 21){ return { partner: majorByNum(0), kind: 'endless', note: '无限的终点与无限的起点互为一对' }; }
-	if(n >= 1 && n <= 10){ return { partner: majorByNum(n + 10), kind: 'octave', note: `同为第${n}度——此牌为「光明/社会」层,对牌为其「暗夜/内在」八度` }; }
-	if(n >= 11 && n <= 20){ return { partner: majorByNum(n - 10), kind: 'octave', note: `同为第${n - 10}度——此牌为「暗夜/内在」层,对牌为其「光明/社会」八度` }; }
+	if(n >= 1 && n <= 10){ return { partner: majorByNum(n + 10), kind: 'octave', note: `同为第${n}度——此牌为「光明/社会」层，对牌为其「暗夜/内在」八度` }; }
+	if(n >= 11 && n <= 20){ return { partner: majorByNum(n - 10), kind: 'octave', note: `同为第${n - 10}度——此牌为「暗夜/内在」层，对牌为其「光明/社会」八度` }; }
 	return null;
 }
 
@@ -29,18 +29,18 @@ export function sum21Partner(card){
 	if(!card || !isTrumpArcana(card.arcana)){ return null; } // 同上
 	const partner = majorByNum(21 - marseilleNumber(card));
 	if(!partner){ return null; }
-	return { partner, note: '两数相加为廿一——互为隐藏的补牌,一显则另一潜' };
+	return { partner, note: '两数相加为廿一——互为隐藏的补牌，一显则另一潜' };
 }
 
 // 配偶对(此派逐对论述的大牌对子;有据各对,原创转述一句)。键=排序后的 'sidA|sidB'。
 export const MAJOR_COUPLES = {
-	'the_fool|the_world': '起点与圆成:全部能量与全部实现,互为镜照。',
-	'strength|the_magician': '初启之技与初醒之力:手艺遇上兽性能量,始能真正开工。',
-	'high_priestess|the_hierophant': '内蓄之知与外传之教:一守圣所,一开讲席。',
-	'the_emperor|the_empress': '创造之涌与承载之基:一个迸发,一个立骨架。',
-	'the_chariot|the_star': '出征与安处:向外征旅,终在天地间找到自己的位置。',
-	'the_hermit|justice': '独行之慧与持衡之断:内省供出证词,天平给出裁决。',
-	'the_moon|the_sun': '母夜与父昼:接纳之满与辐射之热,轮转不息。',
+	'the_fool|the_world': '起点与圆成：全部能量与全部实现，互为镜照。',
+	'strength|the_magician': '初启之技与初醒之力：手艺遇上兽性能量，始能真正开工。',
+	'high_priestess|the_hierophant': '内蓄之知与外传之教：一守圣所，一开讲席。',
+	'the_emperor|the_empress': '创造之涌与承载之基：一个迸发，一个立骨架。',
+	'the_chariot|the_star': '出征与安处：向外征旅，终在天地间找到自己的位置。',
+	'the_hermit|justice': '独行之慧与持衡之断：内省供出证词，天平给出裁决。',
+	'the_moon|the_sun': '母夜与父昼：接纳之满与辐射之热，轮转不息。',
 };
 export function coupleOf(a, b){
 	if(!a || !b || !isTrumpArcana(a.arcana) || !isTrumpArcana(b.arcana)){ return null; }
@@ -53,14 +53,14 @@ export function degreeRelation(a, b){
 	const da = degreeOf(a);
 	const db = degreeOf(b);
 	if(da === null || db === null){ return null; }
-	if(da === db){ return { kind: 'resonance', text: `同为第${da}度——彼此共振,该度主题被加倍强调` }; }
+	if(da === db){ return { kind: 'resonance', text: `同为第${da}度——彼此共振，该度主题被加倍强调` }; }
 	if(db === da + 1){
-		const tension = (da % 2 === 0) ? '(偶→奇:由承受转入行动)' : '';
-		return { kind: 'evolve', text: `第${da}度→第${db}度:进化之序,顺流而上${tension}` };
+		const tension = (da % 2 === 0) ? '(偶→奇：由承受转入行动)' : '';
+		return { kind: 'evolve', text: `第${da}度→第${db}度：进化之序，顺流而上${tension}` };
 	}
 	if(da === db + 1){
-		const tension = (db % 2 === 0) ? '(奇→偶:由行动退回承受)' : '';
-		return { kind: 'regress', text: `第${da}度→第${db}度:回落之序——或休整蓄力,或退行受阻${tension}` };
+		const tension = (db % 2 === 0) ? '(奇→偶：由行动退回承受)' : '';
+		return { kind: 'regress', text: `第${da}度→第${db}度：回落之序——或休整蓄力，或退行受阻${tension}` };
 	}
 	return null;
 }
@@ -77,8 +77,8 @@ export function gazeInteraction(a, b){
 	if(gazeA === 'left'){ lines.push(`${a.name_cn}背向${b.name_cn}——正离开其所代表的处境`); }
 	if(gazeB === 'left'){ lines.push(`${b.name_cn}面向左侧的${a.name_cn}——回望并承接其能量`); }
 	if(gazeB === 'right'){ lines.push(`${b.name_cn}望向更右——越过此对望向下一步`); }
-	if(gazeA === 'front'){ lines.push(`${a.name_cn}直视观者——邀请自省,讯息指向问者本人`); }
-	if(gazeB === 'front'){ lines.push(`${b.name_cn}直视观者——邀请自省,讯息指向问者本人`); }
+	if(gazeA === 'front'){ lines.push(`${a.name_cn}直视观者——邀请自省，讯息指向问者本人`); }
+	if(gazeB === 'front'){ lines.push(`${b.name_cn}直视观者——邀请自省，讯息指向问者本人`); }
 	return lines.length ? lines.join('；') : null;
 }
 

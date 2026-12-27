@@ -179,7 +179,7 @@ export function yinpanTimeJu(nongli, ganzhi){
 }
 
 // 中门飞宫 / 混合盘四层的档名:奇门页、三式合一页、AI 挂载齿轮同一份(此前三式页少括注、齿轮半角括号,各写一套)
-export const FEI_MEN_ZHONG_CAN_LABELS = Object.freeze({ on: '参与(九门含中,默认)', off: '不参与(八门跳中)' });
+export const FEI_MEN_ZHONG_CAN_LABELS = Object.freeze({ on: '参与(九门含中，默认)', off: '不参与(八门跳中)' });
 
 export const MIX_LAYER_LABELS = Object.freeze({ zhuan: '转宫（排宫）', fei: '飞宫（飞泊）' });
 
@@ -232,9 +232,9 @@ export const ANGAN_MODE_OPTIONS = [
 	{ value: 'manpan_fei_wu', label: '满盘旋转飞(地盘戊宫起甲)', short: '满盘旋转飞·戊宫' },
 	{ value: 'tianpan_zhuan', label: '时干加值使·按天盘干序转' },
 	// 三说只差「何时时干入中」;short = 下拉收起时的短名(半宽格里全名会截成同样的前缀,分不出是哪一档)
-	{ value: 'zhishi_fei_yiqi', label: '时干加值使·六仪三奇序飞布(伏吟入中:值使宫地盘干为时干)', short: '六仪三奇序·地盘同干' },
-	{ value: 'zhishi_fei_yiqi_quan', label: '时干加值使·六仪三奇序飞布(伏吟入中:全伏吟)', short: '六仪三奇序·全伏吟' },
-	{ value: 'zhishi_fei_yiqi_tong', label: '时干加值使·六仪三奇序飞布(伏吟入中:值符值使同宫)', short: '六仪三奇序·同宫' },
+	{ value: 'zhishi_fei_yiqi', label: '时干加值使·六仪三奇序飞布(伏吟入中：值使宫地盘干为时干)', short: '六仪三奇序·地盘同干' },
+	{ value: 'zhishi_fei_yiqi_quan', label: '时干加值使·六仪三奇序飞布(伏吟入中：全伏吟)', short: '六仪三奇序·全伏吟' },
+	{ value: 'zhishi_fei_yiqi_tong', label: '时干加值使·六仪三奇序飞布(伏吟入中：值符值使同宫)', short: '六仪三奇序·同宫' },
 	{ value: 'yinpan_yingan', label: '阴盘隐干' },
 ];
 const YIQI_SEQ = '戊己庚辛壬癸丁丙乙'.split('');   // 六仪三奇序

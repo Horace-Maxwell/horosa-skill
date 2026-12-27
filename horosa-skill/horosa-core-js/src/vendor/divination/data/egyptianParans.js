@@ -160,6 +160,6 @@ export function circumpolarSplit(latDeg, year, catalog = FIXED_STARS){
 	return { always, never };
 }
 
-export const PARAN_NOTE = '共升星按古典斜升法实算:恒星表的历元黄经先岁差到本盘年份(黄纬视为不变),'
-	+ '再由赤经差 AD=asin(tanφ·tanδ)得东地平斜升 OA 与西地平斜降 OD;与目标度的同名量相等即为共起。'
-	+ '故结果随出生地纬度与年代真实变化,不是一张固定对照表。高纬度下部分恒星拱极常显或永不升起,单独列出。';
+export const PARAN_NOTE = '共升星按古典斜升法实算：恒星表的历元黄经先岁差到本盘年份(黄纬视为不变)，'
+	+ '再由赤经差 AD=asin(tanφ·tanδ)得东地平斜升 OA 与西地平斜降 OD；与目标度的同名量相等即为共起。'
+	+ '故结果随出生地纬度与年代真实变化，不是一张固定对照表。高纬度下部分恒星拱极常显或永不升起，单独列出。';

@@ -60,15 +60,15 @@ export function taiyiSituations(taiyiPalace, positions){
 }
 
 const TEXT = {
-	qiu: '与太乙同宫,拘系之象,主奔亡篡弑之祸;行兵遇之,所当之将凶',
-	yan: '与太乙同宫,掩袭击杀之义,王纲失序、君弱臣强',
-	po: '在太乙前后一宫,逼迫挟持之象;宫迫灾缓、辰迫灾急,外迫大臣逆命、内迫后妃同姓',
-	ji: '在太乙前后一宫,上凌下替;外击诸侯逆命、外夷侵凌,内击同姓内宦专权',
-	dui: '冲太乙之宫,大臣怀二心、不逊于君',
-	ge: '冲太乙之宫,上下相格、臣挟君主之象,多侮犯之虞',
-	guan: '主客之将同宫,将相自相嫉忌、事不由君,宜先举者胜',
-	ti: '推势挟持之义,被挟一方凶',
-	xie: '推势挟持之义,被挟一方凶',
+	qiu: '与太乙同宫，拘系之象，主奔亡篡弑之祸；行兵遇之，所当之将凶',
+	yan: '与太乙同宫，掩袭击杀之义，王纲失序、君弱臣强',
+	po: '在太乙前后一宫，逼迫挟持之象；宫迫灾缓、辰迫灾急，外迫大臣逆命、内迫后妃同姓',
+	ji: '在太乙前后一宫，上凌下替；外击诸侯逆命、外夷侵凌，内击同姓内宦专权',
+	dui: '冲太乙之宫，大臣怀二心、不逊于君',
+	ge: '冲太乙之宫，上下相格、臣挟君主之象，多侮犯之虞',
+	guan: '主客之将同宫，将相自相嫉忌、事不由君，宜先举者胜',
+	ti: '推势挟持之义，被挟一方凶',
+	xie: '推势挟持之义，被挟一方凶',
 };
 const KIND_NAME = { qiu: '囚', yan: '掩', po: '迫', ji: '击', dui: '对', ge: '格', guan: '关', ti: '提', xie: '挟' };
 
@@ -106,12 +106,12 @@ export function generalsFa(pan, geju){
 	const res = { text: '' };
 	const parts = [];
 	[['主', 'zhu', Number(pan.homeGeneral)], ['客', 'ke', Number(pan.awayGeneral)]].forEach(([side, key, gen])=>{
-		if(gen === 5){ res[key] = false; parts.push(`${side}将${side}参不出中门,杜塞无门`); return; }
+		if(gen === 5){ res[key] = false; parts.push(`${side}将${side}参不出中门，杜塞无门`); return; }
 		const hit = gj.filter((g)=>g.side === side && BAD[side].indexOf(g.kind) >= 0).map((g)=>g.name);
 		res[key] = !hit.length;
 		parts.push(hit.length ? `${side}将不发(${hit.join('、')})` : `${side}将发`);
 	});
-	res.text = res.zhu && res.ke ? '五将发。' : `${parts.join(';')}。`;
+	res.text = res.zhu && res.ke ? '五将发。' : `${parts.join('；')}。`;
 	return res;
 }
 

@@ -98,7 +98,7 @@ export function duanJueLines(a){
 		if(dj.zhuGui){ out.push(`助鬼伤身：${dj.zhuGui.duan}`); }
 		if(dj.wuGui){ out.push('无鬼无气'); }
 		if(dj.mieMo){ out.push(`四卦${dj.mieMo.kind}例(${dj.mieMo.season})`); }
-		(dj.suiJinFu || []).forEach((ch)=>out.push(`碎金赋：${ch.kind}(第${ch.from}爻${ch.liuqin})${ch.notes.length ? '——' + ch.notes.join(';') : ''}`));
+		(dj.suiJinFu || []).forEach((ch)=>out.push(`碎金赋：${ch.kind}(第${ch.from}爻${ch.liuqin})${ch.notes.length ? '——' + ch.notes.join('；') : ''}`));
 		(dj.feiFu || []).forEach((f)=>out.push(`飞伏：第${f.pos}爻${f.rel}${f.usable ? (f.usable.usable ? '(伏可用)' : '(伏难出)') : ''}`));
 		if(dj.xinpaiShi){ out.push(`新派量化(世)：${dj.xinpaiShi.score}分→${dj.xinpaiShi.grade}`); }
 		if(dj.xinpaiYong){ out.push(`新派量化(用神${dj.xinpaiYongLiuqin || ''})：${dj.xinpaiYong.score}分→${dj.xinpaiYong.grade}`); }
@@ -143,7 +143,7 @@ export function zhanleiLines(a, guaName){
 	// 缓存已由 GuaZhanMain mount 预热(loadDoctrine);未载则省略(不阻断同步快照)。
 	const askType = a && a.settings && a.settings.askType;
 	const doctItems = doctrineSummaryFor(askType, getDoctrine(), { perMen: 4, cap: 20 });
-	doctItems.forEach((it) => out.push(`断语·${it.men}·${it.source}：${(it.text || '').replace(/\s+/g, ' ').slice(0, 70)}`));
+	doctItems.forEach((it) => out.push(`断语·${it.men}·${it.source}：${(it.text || '').replace(/\s+/g, ' ')}`));
 	// 占天时古法(仅「天时占法」设为古法档时有;通行档 a.tianshi 为 null → 本块整体不出)。
 	// 与上面 doctrine 摘要同段、同为「有界摘要 + 带出处」:天时本就是占类之一,不另开段头
 	// —— 新增段头须同步登记 aiExport 的 preset 注册表,而这里并入既有段即可,零登记风险。
@@ -158,7 +158,6 @@ export function zhanleiLines(a, guaName){
 				n += 1;
 			});
 		});
-		(a.tianshi.notImplemented || []).forEach((ni)=>out.push(`天时·未采:${ni.source}(${ni.why})`));
 	}
 	return out;
 }

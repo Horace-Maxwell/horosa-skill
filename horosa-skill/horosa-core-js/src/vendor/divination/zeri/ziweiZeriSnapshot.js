@@ -2,7 +2,7 @@
 // 追加段逐字成对(preflight 对偶锁);基底=紫微全文快照(ZiWeiMain 同链),此处只拼择时态。
 import { ziweiLeafSummary } from './ziweiZeriConditionTypes.js';
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriRowLength, zeriCancelledEmptyText } from './zeriExplainText.js';
 import { ZWEngineOptions, ZIWEI_ZERI_SCAN_FIELDS, LATE_ZI_OPTIONS, lunarBasisFromLateZi } from '../../ziwei/ziweiOptions.js';
 
 function treeLines(node, depth, index, out){
@@ -78,7 +78,7 @@ export function buildZiweiZeriSnapshotExtra({ cfg, geo, natal, tree, results, tr
 		// 行格式 / 尾句 / 截断句字节不变;explainAt 由宿主传入(同步引擎直算 / 异步预取缓存),缺则只列清单。
 		appendZeriHitRows(lines, rows, {
 			cancelled,
-			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${r.durationMin}分)${r.mingText ? ` ${r.mingText}` : ''}${r.juText ? `·${r.juText}` : ''}`,
+			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${zeriRowLength(r)})${r.mingText ? ` ${r.mingText}` : ''}${r.juText ? `·${r.juText}` : ''}`,
 			tail: (total, cap)=>`…共 ${total} 段(仅列前 ${cap})`,
 			truncated, truncatedText: '(扫描达上限截断,清单不完整)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: ziweiLeafSummary,

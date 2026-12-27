@@ -8,8 +8,8 @@ import { jianChuRing } from '../../utils/jianChu.js';
 import { normalizeNum, normalizeShiftPalace, normalizeText, getOptionLabel, parseDateTime, resolveCalcDateTime } from './basics.js';
 import { normalizeQijuMethod } from './juMeta.js';
 import { convertGuaMapToPos, rotateOuterMapByShift, rotateOuterPalaceNum, getKongByMode, resolveKongWangPalaces, resolveYiMa, resolveSpecials, resolveMenPo, buildCells, mapListByPos } from './pan.js';
-import { GUA_POS_MAP, BRANCH_TO_POS, PALACE_NAME, JIU_XING_NAME, BA_MEN_NAME } from './tables.js';
-import { PAIPAN_OPTIONS, normalizeSchool } from './options.js';
+import { GUA_POS_MAP, BRANCH_TO_POS, PALACE_NAME, JIU_XING_NAME, BA_MEN_NAME, JIEQI_NAME } from './tables.js';
+import { PAIPAN_OPTIONS, normalizeSchool, applyGodsPreset, godsPresetApplies } from './options.js';
 
 export function isKinqimenMode(paiPanType){
 	const type = normalizeNum(paiPanType, 3);
@@ -179,6 +179,10 @@ function mergeKinqimenMaps(raw, fallbackPan, opts){
 		tianXing = convStar;
 	}
 	const shenPan = rotateOuterMapByShift(shenBase, shiftPalace);
+	// 八神名与九宫格子同一套取神(计算服务阳遁给勾陈朱雀),否则「神盘」一行与格子各写各的
+	if(godsPresetApplies({ school: opts && opts.school, mixShen: opts && opts.mixShen })){
+		Object.keys(shenPan).forEach((k)=>{ shenPan[k] = applyGodsPreset(shenPan[k], opts && opts.godsPreset); });
+	}
 	return { diPan, tianPan, renPan, tianXing, shenPan };
 }
 
@@ -236,6 +240,10 @@ export function normalizeKinqimenData(backendPan, fallbackPan, options, nongli){
 	});
 	const qimenModeLabel = normalizeText(backendPan.modeLabel || '');
 	const juText = normalizeText(getRawValue(raw, ['排局', '局'], fallbackPan.juText));
+	const sanYuan = juText.indexOf('上元') >= 0 || juText.endsWith('上') ? '上元' : (juText.indexOf('中元') >= 0 || juText.endsWith('中') ? '中元' : (juText.indexOf('下元') >= 0 || juText.endsWith('下') ? '下元' : fallbackPan.sanYuan));
+	// 时家的定局节气以计算服务为准(本机这条路不取交节种子,超神时只认得历法节气);写法与本机排盘同:节气 + 元
+	const servedJieqi = normalizeText(getRawValue(raw, ['節氣', '节气'], ''));
+	const dingju = normalizeNum(opts.paiPanType, 3) === 3 && JIEQI_NAME.indexOf(servedJieqi) >= 0 ? servedJieqi : '';
 	let ganzhi = parseKinqimenGanzhi(getRawValue(raw, ['干支'], ''), fallbackPan.ganzhi);
 	// v2.2.1: 本地 buildGanzhiForQimen 是 lateZi 语义的唯一可信来源(覆盖 4 case 矩阵)。
 	// 后端 kinqimen(kinwangji jieqi)已对齐同一口径:(after23=1 + lateZi=0 + hour==23) 亦返回 戊子,
@@ -254,15 +262,17 @@ export function normalizeKinqimenData(backendPan, fallbackPan, options, nongli){
 		qimenModeLabel,
 		qimenCapabilities: backendPan.capabilities || null,
 		juText: juText || fallbackPan.juText,
-		jieqiText: normalizeText(getRawValue(raw, ['節氣', '节气'], fallbackPan.jieqiText)) || fallbackPan.jieqiText,
+		jieqiText: dingju ? `${dingju}${sanYuan || ''}` : (servedJieqi || fallbackPan.jieqiText),
+		...(dingju ? { dingjuJieqi: dingju } : {}),
 		yinYangDun: juText.indexOf('阴遁') >= 0 ? '阴遁' : (juText.indexOf('阳遁') >= 0 ? '阳遁' : fallbackPan.yinYangDun),
-		sanYuan: juText.indexOf('上元') >= 0 || juText.endsWith('上') ? '上元' : (juText.indexOf('中元') >= 0 || juText.endsWith('中') ? '中元' : (juText.indexOf('下元') >= 0 || juText.endsWith('下') ? '下元' : fallbackPan.sanYuan)),
+		sanYuan,
 		juShu: (juText.match(/[一二三四五六七八九]/) || [fallbackPan.juShu || ''])[0],
 		ganzhi,
 		// 十二建星外环随合并后的四柱重算(外环 / 右栏 / 快照同一份四柱)
 		...(fallbackPan.jianChu ? { jianChu: jianChuRing(ganzhi, fallbackPan.dateStr, fallbackPan.zone) } : {}),
-		xunShou: normalizeText(getRawValue(raw, ['旬首'], fallbackPan.xunShou)),
-		fuTou: normalizeText(getRawValue(raw, ['旬首'], fallbackPan.fuTou)),
+		// 计算服务的「旬首」只给日旬所遁的六仪一个字,既不是旬首干支、也不是定局的符头:两项都用本机算的
+		xunShou: fallbackPan.xunShou,
+		fuTou: fallbackPan.fuTou,
 		xunkong,
 		kongWang,
 		zhiFu: zhiFuShort ? (JIU_XING_NAME[zhiFuShort] || zhiFuShort) : fallbackPan.zhiFu,

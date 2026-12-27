@@ -36,6 +36,16 @@ function guaOfShuangshan(shuangshan) {
 	return meta ? GONG_GUA[meta[0]] : null;
 }
 
+// 坐这一卦、向这几山,各忌哪一方:八曜煞看坐卦,四大黄泉看向
+export function huangquanOf(zuoGua, xiangList) {
+	const baYaoZhi = zuoGua ? huangquanBaYao(zuoGua) : null;   // 坐卦忌方支
+	const siDa = xiangList.map((s)=>({ shan: s, ji: huangquanSiDa(s) })).filter((x)=>x.ji);
+	return {
+		baYao: baYaoZhi ? { zuoGua, jiFang: baYaoZhi, text: `坐${zuoGua}忌${baYaoZhi}方见水来/路冲/恶砂(八曜煞大凶)` } : null,
+		siDa: siDa.length ? siDa.map((x)=>({ xiang: x.shan, jiFang: x.ji, text: `向${x.shan}忌${x.ji}方水去(四大黄泉，去水大凶/来水或救贫)` })) : null,
+	};
+}
+
 // 三合排盘：水口定局 → 24 山长生环 + 十二向 + 黄泉 + 拨砂 + 线法 + 老三合。
 //   shuiKou 去水方山名;waterFlow 左水倒右→旺向/右水倒左→生向;
 //   xiangFaType 显式立向法(覆盖 waterFlow);zuoDeg 坐山度数(线法/老三合);sands 八方砂{卦:sand|water|flat};boshaVariant 消砂法。
@@ -63,13 +73,7 @@ export function sanhe({ shuiKou, waterFlow, xiangFaType, zuoDeg, sands = {}, bos
 		const xiangZhi = selected.shuangshan.slice(-1);
 		const zuoZhi = ZHI_CHONG[xiangZhi];
 		const zuoGua = guaOfShuangshan(SANHE_SHUANGSHAN[zuoZhi]);
-		const baYaoZhi = zuoGua ? huangquanBaYao(zuoGua) : null;   // 坐卦忌方支
-		const siDa = selected.shuangshan.split('').map((s)=>({ shan: s, ji: huangquanSiDa(s) })).filter((x)=>x.ji);
-		huangquan = {
-			zuoGua, zuoShuangshan: SANHE_SHUANGSHAN[zuoZhi],
-			baYao: baYaoZhi ? { zuoGua, jiFang: baYaoZhi, text: `坐${zuoGua}忌${baYaoZhi}方见水来/路冲/恶砂(八曜煞大凶)` } : null,
-			siDa: siDa.length ? siDa.map((x)=>({ xiang: x.shan, jiFang: x.ji, text: `向${x.shan}忌${x.ji}方水去(四大黄泉，去水大凶/来水或救贫)` })) : null,
-		};
+		huangquan = { zuoGua, zuoShuangshan: SANHE_SHUANGSHAN[zuoZhi], ...huangquanOf(zuoGua, selected.shuangshan.split('')) };
 	}
 
 	// ── 拨砂五格（5.11）：以「我」之五行量八方砂卦正五行论生克。
