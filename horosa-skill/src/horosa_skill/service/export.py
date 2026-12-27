@@ -352,6 +352,9 @@ def _build_generated_export_snapshot(
             add_section(title, section.get("raw_title", title), body, section.get("content") or f"[{title}]\n{body}")
         if group:
             continue
+        if title in optional and not _conditional_section_failed(title):
+            absent_conditional.append(title)   # 条件段没触发：列名，不占位、也不另拼一份（正文故意不出的段不能从这里又冒出来）
+            continue
         # 段未进快照时才生成兜底正文。
         section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
         if isinstance(section_data, dict) and "__export_body__" in section_data:
@@ -363,9 +366,6 @@ def _build_generated_export_snapshot(
                 body = _missing_detail_text(title)
         # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
         # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
-        if not body and title in optional and not _conditional_section_failed(title):
-            absent_conditional.append(title)   # 条件段没触发：列名，不占位（以前世俗盘一份印 28 句「未返回」，读起来像算坏了）
-            continue
         body = body or _missing_detail_text(title)
         empty = next(iter(parsed_sections_by_title.get(title, [])), {})
         add_section(title, empty.get("raw_title", title), body, empty.get("content") or f"[{title}]\n{body}".strip())

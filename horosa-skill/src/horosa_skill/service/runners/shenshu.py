@@ -242,6 +242,13 @@ class ShenshuRunners:
                             text_lines.append(f"{s.get('body') or ''}".strip())
             if snapshot_text and text_lines:
                 snapshot_text = f"{snapshot_text}\n\n[判词原文]\n" + "\n".join(text_lines)
+        if key == "taixuan":
+            # 当值首的九赞原文（上游 TaiXuanMain.buildTaixuanQuanwenBlock，同一份 pan.taixuan.allLines；默认关段，几百字）
+            head = response.get("taixuan") if isinstance(response, dict) and isinstance(response.get("taixuan"), dict) else {}
+            verses = [f"◆ {_human_scalar(v.get('name'))}：{_human_scalar(v.get('content'))}" for v in head.get("allLines") or [] if isinstance(v, dict)]
+            if verses:
+                name = (head.get("gua") or {}).get("name")
+                snapshot_text = _replace_snapshot_section(snapshot_text, "太玄经全文", [*([f"当值首：{_human_scalar(name)}"] if name else []), *verses])
         if key == "wangji":
             snapshot_text = self._apply_wangji_xinyi(payload, parts, snapshot_text, result)
             wants_classic = "classicKey" in knobs.applied or "classicSectionIndex" in knobs.applied

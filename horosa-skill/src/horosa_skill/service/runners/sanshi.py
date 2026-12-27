@@ -467,7 +467,7 @@ class SanshiRunners:
         }
         # 只给**上游同判据**的本地路由（五项流派非缺省 / 两源日柱不齐）标声明过的本地算源；ken 畸形被迫回退本地
         # 不标 —— 依据卡照旧把它显示成「与声明不一致」（AGENTS §4 静默回退形状）。
-        if data.get("source") != "kinjinkou" and route_reason in ("school", "day_misaligned"):
+        if data.get("source") != "kinjinkou" and route_reason in ("school", "day_misaligned", "four_positions_differ"):
             result["compute_sources"] = {"jinkou": "local_route_buildJinKouData"}
         if warnings:
             result["_warnings"] = warnings

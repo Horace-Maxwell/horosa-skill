@@ -670,10 +670,10 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # [附加分盘]（v3.11.0 #80）只在给了 indiaExtraVargas 时产；[Tripataki 三旗盘逐月净分]（[Q-127/T-35]）只在
     # indiaTripataki=true（后端 opt-in 多建 12 盘）时产 —— 两段均缺省不产 → 条件段双登记。
     # [古典]：上游 buildIndiaSnapshotText 从不产该段（aiExport.js:596 [MU] 注「死复选框」），skill 同形 → 恒缺席、只登记。
-    # [星盘信息]/[可能性] 经 ensureSection 恒产（空段写「无数据」），不再可选。
+    # [星盘信息] 经 ensureSection 恒产（空段写「无数据」）；[相位] / [可能性] 从 v3.18.0 起一行内容都没有就不出（snapshot.js hasRows）→ 条件段。
     # v3.14.0：[穿界时刻] 是另一条请求（/astroextra/transitevents）取来的，取不到就不出 → 条件段；[Yoga 判定表] / [印占补充表]
     # 随 jyotish.yogaTable / extraTables 两个引擎子块，子块失败（落 partialErrors，[未能计算] 会点名）或极端年份缺星时不出 → 条件段。
-    "indiachart": ["古典", "大运Dasha", "星曜战（Graha Yuddha）", "Kartari 夹击格局", "Tajika Mudda 年运", "问事 Praśna", "Nāḍī · 星座交换", "附加分盘", "Tripataki 三旗盘逐月净分", "未能计算", "Yoga 判定表", "印占补充表", "穿界时刻",
+    "indiachart": ["相位", "可能性", "古典", "大运Dasha", "星曜战（Graha Yuddha）", "Kartari 夹击格局", "Tajika Mudda 年运", "问事 Praśna", "Nāḍī · 星座交换", "附加分盘", "Tripataki 三旗盘逐月净分", "未能计算", "Yoga 判定表", "印占补充表", "穿界时刻",
                    # [过运×大运联动]：过运日落在出生之前（没有在行的大运）时后端不出 dashaLink（builder 判 `dl && dl.mahaLord`）——
                    # 印度择日的展示盘是「命中时刻」那一盘、过运日缺省今天，命中时刻在未来时恒如此。
                    "过运×大运联动"],
