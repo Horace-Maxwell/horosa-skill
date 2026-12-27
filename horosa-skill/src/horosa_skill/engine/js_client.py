@@ -5,13 +5,15 @@ import contextvars
 import json
 import os
 import subprocess
-from collections.abc import Iterator
+import tempfile
+import threading
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 from horosa_skill.config import Settings
 from horosa_skill.engine import node_runtime
-from horosa_skill.errors import ToolTransportError, bilingual
+from horosa_skill.errors import HorosaSkillError, ToolTransportError, bilingual
 from horosa_skill.runtime import HorosaRuntimeManager
 from horosa_skill.runtime import engine_asset
 from horosa_skill.winproc import NO_WINDOW
@@ -217,70 +219,96 @@ class HorosaJsEngineClient:
         """
         if not calls:
             return []
-        roots = [root for root in self._candidate_engine_roots() if (root / "dist" / "app-charts.cjs").is_file()]
-        if not roots:
-            return None
         try:
-            node_bin = self._resolve_node_binary()
-            self._require_node_new_enough(node_bin)
+            return self._app_text_session(calls, None)
         except ToolTransportError:
             return None  # 探针：None 就是答案（调用方各自 _degrade 说明哪段没出；没有能用的 node 的原因由 doctor 的 js_engine 节报）
-        try:
-            completed = subprocess.run(
-                [str(node_bin), str(roots[0] / "bin" / "cli.mjs"), "app-text"],
-                input=json.dumps({"calls": calls}, ensure_ascii=False),
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                capture_output=True,
-                cwd=str(roots[0]),
-                timeout=self.settings.js_engine_timeout_seconds,
-                creationflags=NO_WINDOW,
-            )
-            parsed = json.loads(completed.stdout or "{}")
-        except (OSError, subprocess.TimeoutExpired, ValueError):
-            return None
-        results = parsed.get("results") if isinstance(parsed, dict) and parsed.get("ok") else None
-        if not isinstance(results, list) or len(results) != len(calls):
-            return None
-        return [result if isinstance(result, dict) else {"ok": False, "error": "malformed"} for result in results]
 
-    def run_hosted_app_text(
-        self, name: str, args: dict[str, Any], fetch: Any, *, answers: list[dict[str, Any]] | None = None, rounds: int = 4,
-    ) -> str:
-        """One of the app's own async text builders, run headlessly (adapters/texts.js `hosted`): the builder's backend requests are
-        answered from `answers` ([{path, body?, result}], no body = the first request to that path); the ones nobody answered come back
-        as `needs`, are fetched with `fetch(path, body)` and the builder runs again. A request that fails stays failed for the builder,
-        which then leaves that section out — exactly what the app does.
+    def run_hosted_app_text(self, name: str, args: dict[str, Any], fetch: Callable[[str, dict[str, Any]], Any]) -> dict[str, Any]:
+        """One of the app's own async text builders, run headlessly: every backend request it makes is answered by `fetch(path, body)`.
 
-        Raises ToolTransportError when the text cannot be produced at all (no bundle / node / a crash in the builder).
+        A request whose `fetch` raises is a failed request for the builder, which then leaves that section out — what the app does.
+        Returns the builder's value ({text, …}, `text` stripped); raises ToolTransportError when the text cannot be produced at all.
         """
-        known = list(answers or [])
-        detail: Any = "no bundle"
-        for _ in range(rounds):
-            runs = self.run_app_texts([{"name": name, "args": {**args, "answers": known}}])
-            run = runs[0] if runs else {}
-            value = run.get("value")
-            if not run.get("ok") or not isinstance(value, dict):
-                detail = run.get("error") or detail
-                break
-            needs = value.get("needs") or []
-            if not needs:
-                return f"{value.get('text') or ''}".strip()
-            for need in needs:
-                try:
-                    known.append({**need, "result": fetch(need["path"], need["body"])})
-                except Exception as exc:  # noqa: BLE001 — 上游同：这次请求当失败，正文少那一段
-                    known.append({**need, "error": f"{type(exc).__name__}: {exc}"})
-            detail = f"still asking after {rounds} rounds: {[n['path'] for n in needs]}"
-        raise ToolTransportError(
+        failed: list[HorosaSkillError] = []
+
+        def answer(path: str, body: dict[str, Any]) -> Any:
+            try:
+                return fetch(path, body)
+            except HorosaSkillError as exc:
+                failed.append(exc)
+                raise
+
+        run = self._app_text_session([{"name": name, "args": args}], answer)[0]
+        value = run.get("value")
+        if not run.get("ok") or not isinstance(value, dict):
+            if failed:   # 正文没出是因为数据没取到（上游函数把它抛了出来）：报取数那个错，不报「正文代码没跑起来」
+                raise failed[0]
+            raise self._app_text_error(name, run.get("error") or "the builder returned no text")
+        return {**value, "text": f"{value.get('text') or ''}".strip()}
+
+    @staticmethod
+    def _app_text_error(what: str, detail: Any) -> ToolTransportError:
+        return ToolTransportError(
             bilingual(
-                "星阙原版正文代码没能运行（报告盘图包 dist/app-charts.cjs 或 Node 不可用）：跑 horosa-skill doctor。",
-                "星阙's own text builder could not run (dist/app-charts.cjs or Node is unavailable): run `horosa-skill doctor`.",
+                f"星阙原版正文代码没能运行（{detail}）：跑 horosa-skill doctor 看报告盘图包 dist/app-charts.cjs 与 Node。",
+                f"星阙's own text builder did not run ({detail}): run `horosa-skill doctor` to check dist/app-charts.cjs and Node.",
             ),
             code="js_engine.app_text_failed",
-            details={"text": name, "error": detail},
+            details={"text": what, "error": f"{detail}"},
         )
+
+    def _app_text_session(self, calls: list[dict[str, Any]], fetch: Callable[[str, dict[str, Any]], Any] | None) -> list[dict[str, Any]]:
+        """`cli.mjs app-text`: one JSON line in, one JSON line out; a `{request: {id, path, body}}` line in between is a backend
+        request of the app's own code, answered with `{id, result}` / `{id, error}`. Each wait for the next line has the engine
+        timeout (the time `fetch` takes is not counted)."""
+        what = ", ".join(f"{call.get('name')}" for call in calls)
+        roots = [root for root in self._candidate_engine_roots() if (root / "dist" / "app-charts.cjs").is_file()]
+        if not roots:
+            raise self._app_text_error(what, "dist/app-charts.cjs is not in any engine root")
+        node_bin = self._resolve_node_binary()
+        self._require_node_new_enough(node_bin)
+        with tempfile.TemporaryFile() as stderr, subprocess.Popen(
+            [str(node_bin), str(roots[0] / "bin" / "cli.mjs"), "app-text"],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr, cwd=str(roots[0]), creationflags=NO_WINDOW,
+        ) as process:
+            assert process.stdin is not None and process.stdout is not None
+
+            def say(message: dict[str, Any]) -> None:
+                # ASCII only: Node's readline also ends a line at U+2028 / U+2029
+                process.stdin.write(json.dumps(message).encode("ascii") + b"\n")   # type: ignore[union-attr]
+                process.stdin.flush()   # type: ignore[union-attr]
+
+            try:
+                say({"calls": calls})
+                while True:
+                    timer = threading.Timer(self.settings.js_engine_timeout_seconds, process.kill)
+                    timer.start()
+                    try:
+                        line = process.stdout.readline()
+                    finally:
+                        timer.cancel()
+                    message = json.loads(line) if line.strip() else {}
+                    request = message.get("request")
+                    if request is None:
+                        break
+                    try:
+                        if fetch is None:
+                            raise RuntimeError("this text entry may not make requests")
+                        answer = {"id": request["id"], "result": fetch(request["path"], request["body"])}
+                    except Exception as exc:  # noqa: BLE001 — 上游同：这次请求当失败，正文少那一段（调用方在 fetch 里说明原因）
+                        answer = {"id": request["id"], "error": f"{type(exc).__name__}: {exc}"}
+                    say(answer)
+            except (OSError, ValueError) as exc:
+                raise self._app_text_error(what, f"{type(exc).__name__}: {exc}") from exc
+            finally:
+                process.kill()
+            results = message.get("results") if message.get("ok") else None
+            if not isinstance(results, list) or len(results) != len(calls):
+                stderr.seek(0)
+                tail = stderr.read().decode("utf-8", "replace").strip().splitlines()[-1:]
+                raise self._app_text_error(what, (message.get("error") or {}).get("message") or (tail[0] if tail else "no answer"))
+        return [result if isinstance(result, dict) else {"ok": False, "error": "malformed"} for result in results]
 
     def node_choice(self) -> node_runtime.NodeChoice:
         """这次调用会用哪个 Node（含来源、版本、问题）。doctor 读的也是它。"""

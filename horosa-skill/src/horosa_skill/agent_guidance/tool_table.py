@@ -1645,7 +1645,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "houseStartMode": "0 八字公式起盘（缺省，读 Java /chart 农历时支）| 1 ASC 起盘（此档下 ascRaMode 生效：[起盘信息] 多一行「上升取法：…」，"
         "命宫与「上升」所落宿度随档位；data.ascRaMode = 实际生效档）",
         "nongliTimeAlg": "0 真太阳时（缺省）| 1 直接时间 | 3 平太阳时（只作用于八字公式所读的农历时支）",
-        "szchart/szshape": "外盘 0–7 / 盘型 0 圆 1 方：只进 [起盘信息] 标签行（缺省不出该行，同星阙）",
+        "szchart/szshape": "外盘 0–7（决定正文里的「外盘对照」表；缺省星座外盘）/ 盘型 0 圆 1 方（缺省方形，只进 [起盘信息] 标签行）",
         "hsys": "缺省 1（星阙页面缺省宫制）",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },

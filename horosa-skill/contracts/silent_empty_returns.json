@@ -1,8 +1,7 @@
 {
   "_comment": "Ratchet baseline for src/tools/*.js early-returns that carry no error code. New ones fail CI; paying debt down means lowering these numbers. Refresh with `uv run python scripts/verify_silent_returns.py --update-baseline`.",
-  "total": 20,
+  "total": 17,
   "per_file": {
-    "babylon.js": 3,
     "baziGeju.js": 1,
     "calendarExtras.js": 1,
     "classicalDerived.js": 2,

@@ -2,8 +2,8 @@
   "_comment": "Provenance of horosa-core-js/dist/app-charts.cjs. Rebuild: node horosa-core-js/app-charts/build.mjs --source-root <Horosa-Public>; --check verifies.",
   "upstream_commit": "66a0d6d0523807b73dbe86c7d5f780f3dd1f060a",
   "esbuild": "0.25.0",
-  "bundle_sha256": "09ae4ab7ae3ef48ed4f7655410fbd7b92cdd63509c4953809cc3876265295844",
-  "bundle_bytes": 5968702,
+  "bundle_sha256": "f56b1f72fe5d8ab8cf681e825f47c67886c93da2efc847205ee74abc27851cd8",
+  "bundle_bytes": 5991387,
   "kinds": [
     "natal_wheel",
     "bi_wheel",
@@ -610,6 +610,7 @@
     "css/styles.less": "8d85286660e5d0a7d1738d5bc8acf291246ba14ad54ef53b6d4d373a618ebbd9",
     "data/uranianMeanings.js": "6617be0031e515a7fd66a7cc1d5e476b56279810dadf6e81cbb281b240593716",
     "data/uranianTnpReference.js": "9e92c8c21ebced56a7bee748cb1c37f7d1bd8dcbd1fc6c734ad7c4d082c3a031",
+    "divination/babylon/babylonSchools.js": "7c3179b3180bb9a6e13b0b02c8bc6e56381bf4d62cb0d8180a74e83a36ee2094",
     "divination/babylon/calendar.js": "454ec2d064699235f1b8a8b82bdd1044327c2e8c8d7c67b0c9cf438b09dd5e64",
     "divination/babylon/horoscope.js": "9bd7059333d9006865e55a1e81d6e559f205f8bd1c65fecaddbac06486c38c81",
     "divination/babylon/mathAstro.js": "1dadee968848b51a41f1f91ccf40a1c53578a20115eeb548965541f6905baf8b",

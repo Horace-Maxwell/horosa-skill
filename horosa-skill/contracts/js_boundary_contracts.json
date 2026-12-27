@@ -3,21 +3,6 @@
     "_comment": "Documented false positives for the dead-key check, each with a reason. Ratcheted: the verifier FAILS if an exemption is no longer needed, so this list can only shrink. Never add one to silence a finding you have not actually traced to a consumer.",
     "dead_key": [
       {
-        "tool": "babylon.js",
-        "key": "solstice",
-        "reason": "同一个 opts 包喂两个引擎：buildHoroscope 不读它，紧接着的 buildBabylonSnapshotText 读（babylonAiSnapshot.js:113 用它选「春分白羊 8°/10°」）。已逐行核实有消费方。"
-      },
-      {
-        "tool": "babylon.js",
-        "key": "schemeCn",
-        "reason": "同上：babylonAiSnapshot.js:113 用它打派系显示名；buildHoroscope 不读。"
-      },
-      {
-        "tool": "babylon.js",
-        "key": "ephemerisSource",
-        "reason": "同上：同一 opts 包紧接着喂 buildBabylonSnapshotText，babylonAiSnapshot.js:120 用它选 [数理星历] 木星阶梯/锯齿函数（systemA/systemB）；buildHoroscope 不读。已逐行核实有消费方。"
-      },
-      {
         "tool": "sanshiUnited.js",
         "key": "nianMing",
         "reason": "上游同构（SanShiUnitedMain.js:3805-3807）：同一个 liureng 对象既喂 LiuRengMain 的 buildLiuRengReferenceBundle / buildLiuRengSnapshotText（二者不读 nianMing），也喂 buildSanShiUnitedSnapshotText（:1461 读 liureng.nianMing 出【起盘信息】年命行）。已逐行核实有消费方。"
@@ -35,31 +20,6 @@
         "arg": 0,
         "keys": [
           "chart"
-        ]
-      }
-    ],
-    "babylon.js": [
-      {
-        "callee": "buildHoroscope",
-        "module": "../vendor/babylon/horoscope.js",
-        "line": 83,
-        "arg": 2,
-        "via_local": "opts",
-        "keys": [
-          "ephemerisSource",
-          "schemeCn",
-          "solstice"
-        ]
-      },
-      {
-        "callee": "buildBabylonSnapshotText",
-        "module": "../vendor/utils/babylonAiSnapshot.js",
-        "line": 95,
-        "arg": 1,
-        "keys": [
-          "ephemDigest",
-          "lons",
-          "skyTables"
         ]
       }
     ],

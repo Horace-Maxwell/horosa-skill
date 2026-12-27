@@ -4,11 +4,15 @@
 //
 //   germany_snapshot  — AstroMidpoint.buildGermanySnapshotForFields(fields, disp): the whole 量化盘 text, headless, as the app mounts it
 //                       (requests are answered by the host, see `hosted` below)
+//   babylon_snapshot  — babylonAiSnapshot.buildBabylonSnapshotForFields(fields, opts): the whole 巴比伦 text (chart, full moon / new moon /
+//                       eclipses, NA / KUR, sky tables: up to five requests), plus the jdn / opts its board is drawn with
 //   chart_detail_full — chartDetailTablesText.buildChartDetailFullTables(result, tables, settings) → ■ 全表·… blocks
 //   sky_state         — utils/aiTools/tools/skyAt.js skyStateText(state, opts) → ■ 观测 / ■ 日月行星 / 恒星 / 亮星（/planetarium/state 的结果；opts.stars 指名查星）
 //   sky_center / sky_find / sky_meta — 同文件 centerStateText / findResultText / SKY_CENTERS·SKY_FIND_KINDS（上游 v3.16.0 两种新模式）
 import { buildGermanySnapshotForFields } from '@horosa-app/components/germany/AstroMidpoint.js';
 import { presetForSchool } from '@horosa-app/components/germany/UranianSchools.js';
+import { buildBabylonSnapshotForFields, babylonBirthJdn } from '@horosa-app/utils/babylonAiSnapshot.js';
+import { BABYLON_PARAM_SPEC, SCHEME_ORDER, judgeOpts, schemeOf } from '@horosa-app/divination/babylon/babylonSchools.js';
 import DateTime from '@horosa-app/components/comp/DateTime.js';
 import { ServerRoot, ResultKey } from '@horosa-app/utils/constants.js';
 import { buildChartDetailFullTables, CHART_DETAIL_TABLE_KEYS } from '@horosa-app/components/astro/chartDetailTablesText.js';
@@ -34,41 +38,38 @@ function fieldsOf(params) {
   return { ...fields, zone: { value: p.zone || '+08:00' }, date: { value: moment().startOf('date') }, time: { value: moment() } };
 }
 
-const canonical = (v) => (v && typeof v === 'object' && !Array.isArray(v)
-  ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, canonical(v[k])]))
-  : (Array.isArray(v) ? v.map(canonical) : v));
-const sameBody = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
-
 /**
- * Run one of the app's own async builders. Its backend requests are answered from `args.answers` = [{ path, body?, result?, error? }]:
- * an answer with a body matches that exact request, one without answers the first request to its path. A request nobody answered is
- * collected into `needs` and rejected (the app treats it as a request that failed, so the run still finishes and every independent
- * request of the run is collected at once); the Python side fetches `needs` and runs again. `args.people` = the saved-chart library.
+ * Run one of the app's own async builders: its backend requests go to `request(path, body)` (bin/cli.mjs asks the Python side and
+ * waits), a rejected one is a request that failed — the app then leaves that section out. `args.people` = the saved-chart library.
  */
-async function hosted(args, run) {
-  const answers = (args.answers || []).map((x) => ({ ...x }));
-  const needs = [];
-  const request = async (url, options = {}) => {
-    const path = `${url}`.replace(ServerRoot, '');
-    const body = options.body ? JSON.parse(options.body) : {};
-    const hit = answers.find((x) => x.path === path && (x.body ? sameBody(x.body, body) : !x.used));
-    if (!hit) {
-      if (!needs.some((x) => x.path === path && sameBody(x.body, body))) needs.push({ path, body });
-      throw new Error(`not answered: ${path}`);
-    }
-    hit.used = true;
-    if (hit.error) throw new Error(`${hit.error}`);
-    return { [ResultKey]: hit.result };
+async function hosted(args, host, run) {
+  globalThis.__horosaHost = {
+    people: args.people || [],
+    request: async (url, options = {}) => ({ [ResultKey]: await host.request(`${url}`.replace(ServerRoot, ''), options.body ? JSON.parse(options.body) : {}) }),
   };
-  globalThis.__horosaHost = { request, people: args.people || [] };
   try {
-    return { text: await run(), needs };
-  } catch (error) {
-    if (needs.length) return { text: '', needs };
-    throw error;
+    return await run();
   } finally {
     delete globalThis.__horosaHost;
   }
+}
+
+// 巴比伦派系口径 → buildHoroscope / 正文 opts，与挂载（regenChart 的 babylon 分支）同一套：派系档给底，用户另给的键覆盖。
+// 值不在上游词表里 → invalid（由 Python 报错，不静默当缺省）。
+function babylonOpts(settings) {
+  const s = settings || {};
+  const given = (k) => s[k] !== undefined && s[k] !== null && s[k] !== '';
+  const words = [...BABYLON_PARAM_SPEC, { key: 'scheme', options: SCHEME_ORDER.map((value) => ({ value })) }];
+  const invalid = words.filter((p) => given(p.key) && Array.isArray(p.options) && !p.options.some((o) => o.value === s[p.key]))
+    .map((p) => ({ key: p.key, value: s[p.key], allowed: p.options.map((o) => o.value) }));
+  if (!['scheme', ...BABYLON_PARAM_SPEC.map((p) => p.key)].some(given)) return { opts: undefined, invalid };
+  const sid = given('scheme') ? `${s.scheme}` : 'swissA10';
+  const own = Object.fromEntries(BABYLON_PARAM_SPEC.map((p) => p.key).filter(given).map((k) => [k, s[k]]));
+  const scheme = schemeOf(sid);
+  return {
+    invalid,
+    opts: { ...judgeOpts(sid, own), ephemerisSource: own.ephemerisSource || scheme.backend.ephemerisSource, solstice: own.solstice || scheme.backend.solstice, schemeCn: scheme.cn },
+  };
 }
 
 // 选流派 = 套该派的四项（挂载齿轮 onDraftChange 的 germanySchoolPresetDraft：两个容许度 / 六宫框 / 严格因子集），用户给了的键再覆盖。
@@ -79,10 +80,16 @@ function schoolDisp(school) {
 }
 
 export const TEXTS = {
-  germany_snapshot: (a) => hosted(a, () => {
+  germany_snapshot: (a, host) => hosted(a, host, async () => {
     const disp = a.disp || {};
-    return buildGermanySnapshotForFields(fieldsOf(a.params), { ...schoolDisp(disp.school), ...disp });
+    return { text: await buildGermanySnapshotForFields(fieldsOf(a.params), { ...schoolDisp(disp.school), ...disp }) };
   }),
+  babylon_snapshot: (a, host) => {
+    const { opts, invalid } = babylonOpts(a.settings);
+    if (invalid.length) return { text: '', invalid };
+    const fields = fieldsOf(a.params);
+    return hosted(a, host, async () => ({ text: await buildBabylonSnapshotForFields(fields, opts), board: { jdn: babylonBirthJdn(fields), opts: opts || {} } }));
+  },
   chart_detail_full: (a) => buildChartDetailFullTables(a.result || null, a.tables || [], a.settings || {}),
   chart_detail_table_keys: () => CHART_DETAIL_TABLE_KEYS.slice(),
   // 天文馆取数（上游 v3.15.0 AI 工具 sky_at 的回包正文）：Python 取 /planetarium/state（与工具 run() 同一请求体），这里只排版。
@@ -103,14 +110,17 @@ export const TEXTS = {
   sky_meta: () => ({ centers: SKY_CENTERS.slice(), findKinds: SKY_FIND_KINDS.slice() }),
 };
 
-/** Run a batch of text calls: [{ name, args }] → [{ ok, value } | { ok: false, error }]; one bad call never sinks the rest. */
-export async function runTexts(calls) {
+/**
+ * Run a batch of text calls: [{ name, args }] → [{ ok, value } | { ok: false, error }]; one bad call never sinks the rest.
+ * `host.request(path, body)` answers the backend requests of the entries that make any (`*_snapshot`).
+ */
+export async function runTexts(calls, host = { request: () => Promise.reject(new Error('no host to answer requests')) }) {
   const out = [];
   for (const call of Array.isArray(calls) ? calls : []) {
     const run = TEXTS[call && call.name];
     if (!run) { out.push({ ok: false, error: `unknown text: ${call && call.name}` }); continue; }
     try {
-      out.push({ ok: true, value: await run(call.args || {}) });
+      out.push({ ok: true, value: await run(call.args || {}, host) });
     } catch (error) {
       out.push({ ok: false, error: error instanceof Error ? error.message : String(error) });
     }

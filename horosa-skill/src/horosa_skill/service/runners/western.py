@@ -455,20 +455,19 @@ class WesternRunners:
             disp["synastryPeople"] = ["lib:partner"]
         chart_payload = {k: v for k, v in payload.items() if k not in self._GERMANY_DISP_KEYS and k not in ("davison", "partner")}
         chart_payload["predictive"] = 0
-        chart_response = self._call_remote("/chart", chart_payload)
-        asked: dict[str, Any] = {}
+        # 函数依次要：本命盘、本命中点盘，再是各时间层 / 叠盘对象的盘——头一次的两份就是本次结果的 chart 与中点。
+        first: dict[str, Any] = {}
 
         def fetch(path: str, body: dict[str, Any]) -> Any:
-            response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"})
-            if path == "/germany/midpoint" and "natal" not in asked:
-                asked["natal"] = response
+            response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"} if path in first else
+                                         {**chart_payload, **{k: v for k, v in body.items() if v is not None and k != "cid"}})
+            first.setdefault(path, response)
             return response
 
         snapshot_text = self.js_client.run_hosted_app_text(
             "germany_snapshot", {"params": chart_payload, "disp": disp, "people": people}, fetch,
-            answers=[{"path": "/chart", "result": chart_response}],
-        )
-        germany_result = asked.get("natal") or {}
+        )["text"]
+        chart_response, germany_result = first.get("/chart") or {}, first.get("/germany/midpoint") or {}
         result = {
             "chart": chart_response.get("chart"),
             "midpoints": germany_result.get("midpoints", germany_result if isinstance(germany_result, list) else []),
@@ -509,109 +508,65 @@ class WesternRunners:
         }
 
     def _run_babylon_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """巴比伦占星：恒星黄道 · 毕宿锚盘 → vendored 纯函数链铺各段（v3.14.0 起含后端实算的 [天象实算]）。
+        """巴比伦占星：恒星黄道 · 毕宿锚盘；正文整份由上游无头函数出（babylonAiSnapshot.buildBabylonSnapshotForFields）。
 
-        上游的编排函数自己发两个请求，headless 侧按 §5 由 Python 发、JS 只算与排版。
-        `/astroextra/ephemeris`（朔望/邻近食）取不到时，[分至天狼星] 段内两行实算自动省略、
-        图式行照常 —— 与上游同一条降级口径，故不视为失败。
+        那个函数自己发五个请求（盘 → 前后半年朔望与食 → 满月 / 残月那天的日月升落 → [天象实算] 表），这里逐个代它去取。
+        历象或天象实算取不到时它自己少那几行，与上游同；取不到的原因由这里说出来。
         """
-        chart_payload = {
-            **payload,
-            "predictive": 0,
-            "tradition": 1,
-            # 口径由体系决定，不是用户可选项：巴比伦盘恒为恒星黄道 + 毕宿锚（金牛 15°）。
-            "zodiacal": 1,
-            "siderealAyanamsa": "aldebaran_15tau",
-        }
-        for stale in ("scheme", "solstice", "era", "ephemerisSource", "dodecaVariant", "cubitDeg", "schemeCn",
-                      "datetime", "dirZone", "dirLat", "dirLon"):
-            chart_payload.pop(stale, None)
-        chart = self._call_remote("/chart", chart_payload)
-        # 带符号年（上游 dateStrSafe.parseDateParts）：公元前在入口统一成 '-0500-03-21'（input_normalization._fold_era）。
-        # 旧 split('-') 把前导负号切成空段 → 公元前日期一律「Invalid date」。
-        parsed_date = _parse_date_parts(payload.get("date"))
-        if parsed_date is None:
-            raise ToolValidationError(f"Invalid date for tool `babylon`: {payload.get('date')!r}")
-        year, month, day = parsed_date
-        if f"{payload.get('ad', 1)}" == "-1":
-            year = -abs(year)  # 公元前：同上游 babylonBirthJdn 的 signedYear 分支
-        ephemeris = None
+        settings = {key: payload.get(key) for key in ("scheme", "solstice", "era", "ephemerisSource", "dodecaVariant", "cubitDeg")}
+        params = {k: v for k, v in payload.items() if k not in settings and k not in ("schemeCn", "datetime", "dirZone", "dirLat", "dirLon")}
+        seen: dict[str, Any] = {}
+
+        def fetch(path: str, body: dict[str, Any]) -> Any:
+            try:
+                response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"})
+            except Exception as exc:  # noqa: BLE001 — 盘取不到由上游函数抛错；历象 / 天象实算取不到只少那几行
+                if path != "/chart":
+                    what = "[天象实算] 段" if path.endswith("babylontables") else "[分至天狼星] 段的朔望 / 食两行"
+                    _degrade("babylon %s failed: %s", path, exc, note=f"巴比伦 {what}本次未产出（{path} 取数失败：{exc}），其余照常。")
+                raise
+            seen.setdefault(path, response)
+            return response
+
         try:
-            ephemeris = self._call_remote("/astroextra/ephemeris", {**chart_payload, "kinds": "lunations"})
-        except Exception as exc:  # noqa: BLE001 — 实算历象缺失只丢两行，不影响成段
-            _degrade("babylon ephemeris fetch failed: %s", exc)
-        # [天象实算]（上游 v3.14.0，aiExport v64）：七曜所行三道 / 26 颗 ziqpu 星钟 / 目标年取数 / 五星周期现象与出生时可见状态，
-        # 后端 /astroextra/babylontables 实算。请求体照上游 fetchBabylonSkyTables（babylonAiSnapshot.js:398-403）：盘面参数里的
-        # date / time / zone / lat / lon / ad 六键（无其他口径——「目标年」取本盘年份减各星周期，不是入参）。
-        # 上游取不到就静默少这一段；这里说出来（段缺席 + warnings）。
-        sky_tables = None
-        try:
-            sky = self._call_remote(
-                "/astroextra/babylontables",
-                {key: chart_payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad")},
-            )
-            if isinstance(sky, dict) and isinstance(sky.get("paths"), list):
-                sky_tables = sky
-                # 后端四块各自 try/except，失败的那块回 None（babylon_tables.build_babylon_tables）：段里少那一行，说出来。
-                lost = [cn for key, cn in (("ziqpu", "ziqpu 星钟"), ("goalYear", "目标年取数"), ("phenomena", "周期现象")) if sky.get(key) is None]
-                if lost:
-                    _degrade(
-                        "babylon sky tables partial: %s", "/".join(lost),
-                        note=f"巴比伦 [天象实算] 段缺 {'、'.join(lost)}（排盘引擎这一块没有算出来），其余行照常。",
-                    )
-            else:
-                _degrade(
-                    "babylon sky tables: 响应无 paths",
-                    note="巴比伦 [天象实算] 段本次未产出：/astroextra/babylontables 没有回七曜三道（paths），其余段不受影响。",
-                )
-        except Exception as exc:  # noqa: BLE001 — 天象实算取不到只少这一段
-            _degrade(
-                "babylon sky tables fetch failed: %s", exc,
-                note=f"巴比伦 [天象实算] 段本次未产出（/astroextra/babylontables 取数失败：{exc}），其余段不受影响。",
-            )
-        js = self.js_client.run(
-            "babylon",
-            {
-                "chart": chart,
-                "year": year,
-                "month": month,
-                "day": day,
-                "ephemeris": ephemeris,
-                "skyTables": sky_tables,
-                # scheme 是**档 id**（JS 侧据它查 BABYLON_SCHEMES 解析出 judge 参数），
-                # solstice/dodecaVariant/cubitDeg/era/ephemerisSource 是显式覆写，缺省则跟档走（v3.11：era 进
-                # [起盘信息] 纪元行、ephemerisSource 选 [数理星历] 木星函数；值域锚定 BABYLON_PARAM_SPEC）。
-                "scheme": payload.get("scheme"),
-                "solstice": payload.get("solstice"),
-                **{k: payload[k] for k in ("dodecaVariant", "cubitDeg", "schemeCn", "era", "ephemerisSource") if payload.get(k) is not None},
-            },
-        )
-        invalid = (js or {}).get("invalid") if isinstance(js, dict) else None
+            made = self.js_client.run_hosted_app_text("babylon_snapshot", {"params": params, "settings": settings}, fetch)
+        except ToolTransportError as exc:
+            if exc.code == "js_engine.app_text_failed" and "没有回七曜位置" in f"{exc.details.get('error')}":
+                raise ToolTransportError(
+                    bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
+                    code="tool.babylon_chart_unavailable",
+                    details={"message": exc.details.get("error")},
+                ) from exc
+            raise
+        invalid = made.get("invalid")
         if invalid:
-            parts = [f"{i.get('key')}={i.get('value')!r}（可选：{'/'.join(i.get('allowed') or [])}）" for i in invalid if isinstance(i, dict)]
+            parts = [f"{i.get('key')}={i.get('value')!r}（可选：{'/'.join(f'{x}' for x in i.get('allowed') or [])}）" for i in invalid if isinstance(i, dict)]
             raise ToolValidationError(
                 bilingual(f"巴比伦派系参数取值无效：{'；'.join(parts)}。", f"babylon setting(s) invalid: {'; '.join(parts)}."),
                 code="tool.babylon_invalid_setting",
                 details={"invalid": invalid},
             )
-        if isinstance(js, dict) and js.get("error") == "no_planet_positions":
-            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照。
-            raise ToolTransportError(
-                bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
-                code="tool.babylon_chart_unavailable",
-                details={"message": js.get("message")},
-            )
-        snapshot_text = f"{(js or {}).get('text') or ''}".strip()
-        board = (js or {}).get("board") if isinstance(js, dict) else None
+        chart = seen.get("/chart") or {}
+        sky_tables = seen.get("/astroextra/babylontables")
+        if isinstance(sky_tables, dict) and isinstance(sky_tables.get("paths"), list):
+            # 后端四块各自 try/except，失败的那块回 None（babylon_tables.build_babylon_tables）：段里少那一行，说出来。
+            lost = [cn for key, cn in (("ziqpu", "ziqpu 星钟"), ("goalYear", "目标年取数"), ("phenomena", "周期现象")) if sky_tables.get(key) is None]
+            if lost:
+                _degrade("babylon sky tables partial: %s", "/".join(lost),
+                         note=f"巴比伦 [天象实算] 段缺 {'、'.join(lost)}（排盘引擎这一块没有算出来），其余行照常。")
+        elif sky_tables is not None:
+            sky_tables = None
+            _degrade("babylon sky tables: 响应无 paths",
+                     note="巴比伦 [天象实算] 段本次未产出：/astroextra/babylontables 没有回七曜三道（paths），其余段不受影响。")
         return {
             "chart": chart.get("chart"),
             "raw": chart,
-            # 报告盘图（app 原版 BabylonHoroscope）用的起盘口径：JS 算正文时的同一 jdn / 派系 opts，不另算
-            "board_context": board if isinstance(board, dict) else None,
+            # 报告盘图（app 原版 BabylonHoroscope）用的起盘口径：出正文时的同一 jdn / 派系 opts，不另算
+            "board_context": made.get("board"),
             # 天象实算原始数据（/astroextra/babylontables；[天象实算] 段的来源，取不到为 None）
             "sky_tables": sky_tables,
-            "snapshot_text": snapshot_text,
-            "export_snapshot": self._augment_export_payload(technique="babylon", snapshot_text=snapshot_text),
+            "snapshot_text": made["text"],
+            "export_snapshot": self._augment_export_payload(technique="babylon", snapshot_text=made["text"]),
         }
 
     def _run_draconic_tool(self, payload: dict[str, Any]) -> dict[str, Any]:

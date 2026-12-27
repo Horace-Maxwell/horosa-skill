@@ -1009,9 +1009,26 @@ _SUZHAN_STUB_TEXT = "\n".join([
 ])
 
 
+def real_app_text_client() -> HorosaJsEngineClient:
+    """The real engine client pinned to this checkout's horosa-core-js, for texts built by the app bundle."""
+    import tempfile
+    from pathlib import Path
+
+    from horosa_skill.config import Settings
+
+    spare = Path(tempfile.gettempdir()) / "horosa-skill-app-text-tests"
+    client = HorosaJsEngineClient(Settings(server_root="http://127.0.0.1:9", runtime_root=spare / "rt", db_path=spare / "m.db", output_dir=spare / "o"))
+    client._candidate_engine_roots = lambda: [Path(__file__).resolve().parents[1] / "horosa-core-js"]  # type: ignore[method-assign]
+    return client
+
+
 class FakeJsClient(HorosaJsEngineClient):
     def __init__(self) -> None:
         self.settings = None
+
+    def run_hosted_app_text(self, name: str, args: dict, fetch) -> dict:
+        """量化盘 / 巴比伦的正文整份由星阙 app 自己的无头函数出：没有值得手抄一份的替身，跑真代码，后端仍是假的。"""
+        return real_app_text_client().run_hosted_app_text(name, args, fetch)
 
     def run(self, tool_name: str, payload: dict[str, object]) -> dict:
         if tool_name == "tianxing":
@@ -1879,21 +1896,6 @@ class FakeJsClient(HorosaJsEngineClient):
             for title in _P[tool_name]:
                 blocks.append(f"[{title}]\n{title}：离线替身内容。")
             return {"text": "\n\n".join(blocks)}
-        if tool_name == "babylon":
-            # 六段的离线替身：段头与顺序须与上游一致（微黄道居末，上游测试断言了这一点）。
-            lines = [
-                "[起盘信息]", "技法:巴比伦占星(美索不达米亚天象体系);坐标:恒星黄道 · 毕宿锚。",
-                "", "[七曜按宫]", "月:巨蟹 6°25′(ALLA);可变",
-                "", "[分至天狼星]", "图式:春分白羊 10°。",
-                "", "[位三法]", "月位:三分之一 · 昼段。",
-                "", "[行星神性]", "月 = Sîn(月神);中性偏吉。",
-                "", "[微黄道]", "十二分变体:B;微段 = 2;30°,全周 144 段。",
-            ]
-            sky = payload.get("skyTables")
-            if isinstance(sky, dict) and isinstance(sky.get("paths"), list):
-                # v3.14.0 [天象实算]：真 builder（vendored buildBabylonSkySection）在夹具同一份 /astroextra/babylontables 响应上的原文。
-                lines += ["", "[天象实算]", *_SYNC314_MUNDANE["babylontables"]["seattle_1975"]["section"]]
-            return {"text": "\n".join(lines)}
         if tool_name == "chart_details":
             from sync314_western_fakes import fake_chart_details_js
 

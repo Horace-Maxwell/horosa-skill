@@ -54,7 +54,6 @@ import { runZeriScan, ZERI_TECHNIQUES } from '../src/tools/zeriScan.js';
 import { runMundaneCards } from '../src/tools/mundaneCards.js';
 import { zeriRowOpts, withLeafKind } from '../src/tools/zeriSnapshotOpts.js';
 import { runAcgSection } from '../src/tools/acgSection.js';
-import { runBabylon } from '../src/tools/babylon.js';
 import { runBaziLocal } from '../src/tools/baziLocal.js';
 import { Gua64 } from '../src/vendor/gua/GuaConst.js';
 import { buildJyotishSnapshotLines } from '../src/vendor/india/jyotishSnapshot.js';
@@ -1671,60 +1670,6 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   const bb = cards({ bbSet: 'slow5', bbStart: 1800, bbEnd: 2100, bbData: { points: [{ year: 1990, month: 1, index: 300 }, { year: 2000, month: 1, index: 100 }], harm: 2, setKey: 'outer3', startYear: 1900, endYear: 2050 } })
     .find((c) => c.title === 'Barbault 聚散指数').text.split('\n');
   assert(bb[1] === '（慢星组合 仅外三星 ♅♆♇（最平滑） · 2 次谐波 · 1900–2050 · 2 点）', `barbault head: ${bb[1]}`);
-});
-
-// 巴比伦 [天象实算]（上游 utils/babylonAiSnapshot.js buildBabylonSkySection 逐字 vendored；数据 = 后端 /astroextra/babylontables）。
-// 期望值按上游规则手推：赤纬 −23.2635° → 「−23°16′」（0.2635 × 60 = 15.8 → 16），|δ| > 17° 且在南 → Ea 道，距道界 23.2635 − 17 = 6.26°；
-// +22.5065° → 「+22°30′」Enlil 道，距道界 5.51°；bēru 行 = `${beru} bēru ${us} UŠ(${时}h${分}m)`（68 分钟 = 1h08m）；
-// 目标年：月亮无年数 → 「−223 月」，其余「−N 年」；周期现象取 state=last / next 两条。样本数值取自 vendored 引擎对
-// 1975-02-10 21:15 −08:00 西雅图的实算（金星 1974-12-29 16:5x 夕始见后可见——上游 astropy/tests/test_babylon_tables.py 同值）。
-check('babylon 值级金标：[天象实算] 三道 / 星钟 / 目标年 / 周期现象（vendored buildBabylonSkySection）', () => {
-  const sky = {
-    paths: [
-      { id: 'Mars', decl: -23.26353036788721, path: 'Ea', margin: 6.26353036788721 },
-      { id: 'Saturn', decl: 22.506521634590857, path: 'Enlil', margin: 5.506521634590857 },
-      { id: 'Venus', decl: -7.23312132451583, path: 'Anu', margin: 9.76687867548417 },
-    ],
-    ziqpu: { rows: [
-      { name: '弯杖之手', star: 'ρ Aur', state: 'now', ago: { beru: 0, us: 17, minutes: 68.0 } },
-      { name: '蟹', star: 'M44', ago: { beru: 10, us: 2, minutes: 1208.0 } },
-      { name: '双子', star: 'α Gem', state: 'next', in: { beru: 0, us: 16, minutes: 65.2 }, next: '1975-02-10 22:19:36' },
-    ] },
-    goalYear: [
-      { id: 'Moon', years: null, date: '1957-01-30 13:34:10', dl: 11.04, de: -0.06 },
-      { id: 'Mercury', years: 46, date: '1929-02-10 21:15:00', dl: 2.36, de: 2.52 },
-    ],
-    phenomena: [
-      { id: 'Venus', visible: true, since: '1974-12-29 16:54:21', polar: false, twilight: 0, visibleByTwilight: false, events: [
-        { kind: 'eveningFirst', state: 'last', date: '1974-12-29 16:54:21' }, { kind: 'eveningLast', state: 'next', date: '1975-08-02 03:10:00' },
-      ] },
-      { id: 'Mars', visible: null, since: null, polar: true, twilight: 0, visibleByTwilight: false, events: [
-        { kind: 'conjunction', state: 'last', date: '1974-10-14 04:55:00' }, { kind: 'firstStation', state: 'next', date: '1975-11-06 10:00:00' },
-      ] },
-    ],
-  };
-  const base = { chart, year: 1975, month: 2, day: 10 };
-  const section = (payload) => {
-    const out = runBabylon(payload);
-    assert(out.text, `babylon text empty: ${JSON.stringify(out).slice(0, 200)}`);
-    const lines = out.text.split('\n');
-    const at = lines.indexOf('[天象实算]');
-    return at < 0 ? null : lines.slice(at, at + 5);
-  };
-  const got = section({ ...base, skyTables: sky });
-  assert(JSON.stringify(got) === JSON.stringify([
-    '[天象实算]',
-    '七曜所行之道（赤纬 ±17° 内为 Anu 道）：火 −23°16′ Ea 道（南） 距道界 6.26°；土 +22°30′ Enlil 道（北） 距道界 5.51°；金 −7°14′ Anu 道（中） 距道界 9.77°',
-    'ziqpu 星钟：最近过中天 弯杖之手（ρ Aur）已过 0 bēru 17 UŠ(1h08m)；下一颗 双子（α Gem）还有 0 bēru 16 UŠ(1h05m)，约 1975-02-10 22:19:36',
-    '目标年取数：月 −223 月（1957-01-30）黄经差 11.04° 距日差 -0.06°；水 −46 年（1929-02-10）黄经差 2.36° 距日差 2.52°',
-    '周期现象（出生前后各一个会合周期；高纬夏夜推迟到离日 40° 以外的始见末见照列，标「高纬推迟」）：金 出生时可见（自 1974-12-29 16:54），前 夕始见 1974-12-29，后 夕末见 1975-08-02；火 高纬不算可见度，前 合日（不可见） 1974-10-14，后 初留 1975-11-06',
-  ]), `sky section: ${JSON.stringify(got)}`);
-  // 没取到 / 失败信封（无 paths）→ 整段不出；其余段照常（上游 fetchBabylonSkyTables 的 `res && res.paths` 判据）。
-  assert(section(base) === null, '[天象实算] must not appear without skyTables');
-  assert(section({ ...base, skyTables: { err: 'param error' } }) === null, 'an error envelope must not become a section');
-  // 后端某一块失败回 null（ziqpu / goalYear / phenomena 各自 try）：只少那一行。
-  const partial = section({ ...base, skyTables: { paths: sky.paths, ziqpu: null, goalYear: null, phenomena: null } });
-  assert(partial.length >= 2 && partial[0] === '[天象实算]' && partial[1].startsWith('七曜所行之道') && !partial.slice(2).some((l) => /^(ziqpu|目标年|周期现象)/.test(l)), `partial sky: ${JSON.stringify(partial)}`);
 });
 
 // ── v0.40 mingli：八字 / 紫微 / 宿占 改由 vendored 上游 builder 出快照 ────────────────────────────

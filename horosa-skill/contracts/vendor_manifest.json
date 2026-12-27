@@ -278,41 +278,6 @@
         }
       ]
     },
-    "babylon/babylonSchools.js": {
-      "upstream": "divination/babylon/babylonSchools.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "babylon/calendar.js": {
-      "upstream": "divination/babylon/calendar.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "babylon/horoscope.js": {
-      "upstream": "divination/babylon/horoscope.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "babylon/mathAstro.js": {
-      "upstream": "divination/babylon/mathAstro.js",
-      "mode": "verbatim"
-    },
-    "babylon/microzodiac.js": {
-      "upstream": "divination/babylon/microzodiac.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "babylon/punct.js": {
-      "upstream": "divination/babylon/punct.js",
-      "mode": "verbatim",
-      "deviations": [],
-      "why": "上游 v3.18.0 巴比伦快照的标点整理（纯函数）。"
-    },
-    "babylon/units.js": {
-      "upstream": "divination/babylon/units.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
     "bazi/ZWConst.js": {
       "upstream": "constants/ZWConst.js",
       "mode": "verbatim",
@@ -536,16 +501,6 @@
     },
     "divination/data/aspects.js": {
       "upstream": "divination/data/aspects.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "divination/data/babylonianData.js": {
-      "upstream": "divination/data/babylonianData.js",
-      "mode": "verbatim",
-      "deviations": []
-    },
-    "divination/data/babylonianData.json": {
-      "upstream": "divination/data/babylonianData.json",
       "mode": "verbatim",
       "deviations": []
     },
@@ -3350,11 +3305,6 @@
           "why": "两个 AstroConst 陷阱（AGENTS §5）：vendor/constants 是 32 行 Uranian 子集，无 LIST_SIGNS/SignsProp → 静默 undefined；钉到 151 行共享 shim"
         }
       ]
-    },
-    "utils/babylonAiSnapshot.js": {
-      "upstream": "utils/babylonAiSnapshot.js",
-      "mode": "verbatim",
-      "deviations": []
     },
     "utils/beijingTimeShift.js": {
       "upstream": "utils/beijingTimeShift.js",

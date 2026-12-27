@@ -236,16 +236,8 @@ def test_liureng_snapshot_prints_clock_time_line_when_time_alg_is_1(tmp_path: Pa
 # ── 巴比伦：/chart 没回七曜 → 不出快照（v3.13.0 buildBabylonSnapshotForFields）───────────────────────
 
 @requires_node
-def test_babylon_refuses_snapshot_without_planet_positions() -> None:
-    """上游 v3.13.0：七曜位置为空即抛错、不出快照（此前空 lons 照样铺六段）。负向对照：babylon.js 去掉空检 → text 非空 → 红。"""
-    out = _node("tools/babylon.js", "return m.runBabylon({year: 2000, month: 1, day: 1, chart: {chart: {objects: []}}});")
-    assert out["text"] == "" and out["error"] == "no_planet_positions"
-
-
-@requires_node
 def test_babylon_tool_reports_missing_planet_positions_instead_of_an_empty_snapshot(tmp_path) -> None:
-    """runner 侧：JS 回 error=no_planet_positions → 结构化报错（tool.babylon_chart_unavailable），不再交出空快照。
-    负向对照：去掉 _run_babylon_tool 里该分支 → env.ok 为真、断言红（实跑过）。"""
+    """上游 v3.13.0：七曜位置为空即抛错、不出快照 → runner 报结构化错误（tool.babylon_chart_unavailable），不交出空快照。"""
     import copy
 
     from fakes import FakeClient

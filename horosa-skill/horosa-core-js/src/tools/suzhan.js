@@ -1,15 +1,15 @@
 import { buildSuzhanSnapshotText, suzhanAscRaModeOf } from '../vendor/suzhan/SuZhanMain.js';
 import { ASC_RA_MODE_CLASSIC, ASC_RA_MODE_IMPROVED, chartHasEastPoint } from '../vendor/utils/ascRaMode.js';
-import { DEFAULT_OBJECTS } from '../constants/AstroConst.js';
+import { SZChart } from '../vendor/suzhan/SZConst.js';
 
 /**
  * 宿占（suzhan）快照 = 上游 buildSuzhanSnapshotText（vendored suzhan/SuZhanMain.js，verbatim：上游全文件 + 声明式 deviation）。
  *
  * 上游的 `fields` 是 dva 表单对象（`fields.date.value.format('YYYY-MM-DD')`、其余 `.value`）；headless 用同形薄适配。
- * 与上游页面一致的两条口径：
- *   · 外盘 / 盘型两行只在调用方显式给了 szchart / szshape 时出（上游 astro 模型缺省不带这两键，SuZhanInput 改了才写入）；
+ * 口径同上游 AI 挂载（regenChart 的 suzhan 分支）：
+ *   · 外盘 / 盘型没给 = SZConst.SZChart 的缺省（星座外盘 / 方形盘），两行与「外盘对照」表恒出；
  *   · 宿法 / 人事十二宫起盘两行恒出（模型缺省 doubingSu28=0、houseStartMode=0，models/astro.js:117-119/:312-316）。
- * planetDisplay 缺省 = 上游 app 模型缺省 DEFAULT_OBJECTS（models/app.js:255）。
+ * planetDisplay 缺省 = null = 全部传统星曜（七政四余 + 四轴 + 北交，isTraditionPlanet）；挂载恒传 null，页面传的是星盘页的显示选择。
  * 人事十二宫「八字公式起盘」读 chart.nongli.bazi（只有 Java /chart 带）；缺它 computeAscSignIndex 回落 ASC（上游同），
  * 本工具把「是否拿到了农历时支」回报给 Python（data.nongliHour），由 Python 决定是否进 warnings。
  *
@@ -37,12 +37,10 @@ export function runSuzhan(payload) {
   if (p.ascRaMode === ASC_RA_MODE_IMPROVED || p.ascRaMode === ASC_RA_MODE_CLASSIC) {
     fields.ascRaMode = { value: p.ascRaMode };
   }
-  ['szchart', 'szshape'].forEach((key) => {
-    if (p[key] !== undefined && p[key] !== null && p[key] !== '') {
-      fields[key] = { value: p[key] };
-    }
-  });
-  const planetDisplay = Array.isArray(source.planetDisplay) && source.planetDisplay.length ? source.planetDisplay : DEFAULT_OBJECTS;
+  const given = (value, fallback) => ({ value: value === undefined || value === null || value === '' ? fallback : value });
+  fields.szchart = given(p.szchart, SZChart.chart);
+  fields.szshape = given(p.szshape, SZChart.shape);
+  const planetDisplay = Array.isArray(source.planetDisplay) && source.planetDisplay.length ? source.planetDisplay : null;
   const chart = chartObj.chart || {};
   const bazi = (chart.nongli && chart.nongli.bazi) || (chartObj.nongli && chartObj.nongli.bazi) || null;
   const hourZhi = bazi && bazi.time && bazi.time.branch ? bazi.time.branch.cell : null;
