@@ -1,0 +1,301 @@
+"""同一张盘两边的正文：星阙自己的「AI 挂载」（node 里跑上游的出稿代码，tests/upstream_entries/mount.js）与 skill 的导出正文。
+
+`test_upstream_mount_parity.py` 用它做常设对照；本文件自己能当命令跑——**设置项逐个拨**：上游「每技法设置」的每一项各拨一两个
+非缺省值（藏着的项连同能让它出来的那一项一起拨），两边逐段比：
+
+    HOROSA_SOURCE_ROOT=<装了 node_modules 的上游检出> HOROSA_CHART_SERVER_ROOT=http://127.0.0.1:8877 \\
+    HOROSA_SERVER_ROOT=http://127.0.0.1:9977 .venv/bin/python tests/app_mount.py [技法键 …] [--hidden] [--out 结果.json]
+
+缺省口径对得上，不等于开关是活的：流派只改了显示名、参数名对不上被静默吞掉、辅助请求没带上容许度——都只在拨开关时才看得见。
+全套约一千项、二十来分钟，不进日常门禁；同步上游后跑一遍（docs/OPERATIONS.md 的 re-vendor 清单）。
+"""
+
+from __future__ import annotations
+
+import http.server
+import json
+import os
+import re
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from skips import run_upstream
+from test_local_js_tools import make_service
+
+from horosa_skill.engine.client import HorosaApiClient
+from horosa_skill.engine.registry import TOOL_DEFINITIONS
+
+# 两个样本：昼生男、东八区；夜生女、西五区（西经、负时区、阴遁、女命逆行都走到）。
+SAMPLES: dict[str, dict[str, Any]] = {
+    "day-male": {"date": "1990-05-04", "time": "12:30:00", "zone": "+08:00", "lat": "31n14", "lon": "121e30",
+                 "gpsLat": 31.2333, "gpsLon": 121.5, "gender": 1, "name": "甲"},
+    "night-female": {"date": "1985-11-23", "time": "22:10:00", "zone": "-05:00", "lat": "40n43", "lon": "74w00",
+                     "gpsLat": 40.7167, "gpsLon": -74.0, "gender": 0, "name": "乙"},
+}
+_WHEN = {"datetime": "2026-01-01 12:00:00"}   # 推运目标时刻两边写死同一个，不比「此刻」
+
+# 命盘类：上游技法键 → (skill 工具, skill 另加的入参, 上游记录另加的键)
+CHARTS: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
+    **{key: (key, {}, {}) for key in (
+        "harmonic", "draconic", "transformchart", "zodiacsystems", "firdaria", "distributions", "agepoint", "planetaryages",
+        "ephemeris", "returntimeline", "prenatalsyzygy", "prog", "vedicprog", "balbillus", "triplicityrulers", "keypoints",
+        "lunationphase", "neroman", "bezzafigure", "jayprofection", "michon", "timelords", "extrareturns", "yearsystem129",
+        "persiandirected", "planetaryarc", "jaynesprog", "decennials", "suzhan", "germany", "babylon", "canping", "zhengchuan", "heluo",
+        "dongya", "zhufang", "yizhangjing", "xianqin", "cetian", "qizhengkin", "shaozi", "tieban", "fendjing", "beiji",
+        "nanji", "chunzi")},
+    "astrochart": ("chart", {}, {}), "hellenastro": ("chart13", {}, {}), "dwadasamsa": ("chart12", {}, {}),
+    "bazi": ("bazi_birth", {}, {}), "ziwei": ("ziwei_birth", {}, {}), "indiachart": ("india_chart", {}, {}),
+    "guolao": ("guolao_chart", {}, {}), "huangji": ("wangji", {}, {}), "zodialrelease": ("zr", {}, {}),
+    "primarydirect": ("pd", {}, {}), "primarydirchart": ("pdchart", _WHEN, _WHEN),
+    **{key: (key, _WHEN, _WHEN) for key in ("profection", "solararc", "solarreturn", "lunarreturn", "givenyear")},
+}
+# 事盘类（起课时刻 = 样本时刻）。
+CASES: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
+    **{key: (key, {}, {}) for key in ("guice", "horary", "huangli", "qimen", "shenyishu", "taiyi", "tongshu", "wuzhao", "xiaoliuren")},
+    "liureng": ("liureng_gods", {}, {}), "sixyao": ("sixyao", {"castMethod": "time"}, {}), "xiaochengtu": ("xiaochengtu", {"qiguaFa": "time"}, {}),
+    # 事盘记录没存宫制 / 古典开关时挂载补 Alcabitius / 0；页面缺省是整宫制 / 1，skill 跟页面 → 记录里写成页面那一组再比。
+    "election": ("election", {}, {"hsys": 0, "tradition": 1}), "jieqi": ("jieqi_year", {}, {"hsys": 0}),
+}
+NOT_COMPARED = {
+    "relocation": "挂载用出生地当迁移地，skill 要求给迁移地（缺了先问）",
+    "jinkou": "挂载走本地算法，页面与 skill 走 ken 后端",
+    "sanshiunited": "skill 用页面的【】正文（sanshi/main/snapshot.js 逐字 vendored），挂载是另一种拼法",
+    "mundane": "缺省宫制页面与挂载不同，且 skill 多出页签里的盘（新月图、地区盘 …）",
+    "feigong": "挂载不读记录里的性别，流年一律按男顺；skill 读",
+    "taixuan": "没存起筮记录就现起一课，两边不是同一课", "jingjue": "同上", "lingqi": "同上", "lingqian": "同上",
+    "geomancy": "同上", "tarot": "同上", "tongshefa": "同上", "xingming": "要姓名才有正文",
+}
+# 只有 Java `/chart` 聚合才给的内容；skill 的本命盘直接问 Python 星盘服务。
+ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点(?= \|)")}
+EXTRA = {   # skill 比挂载多给的段
+    "primarydirect": {"本命盘星与虚点"},
+    "primarydirchart": {"主限法盘相位"},
+    "huangji": {"心易发微"},
+    "liureng": {"年命上神"},   # 给了生年就排
+}
+MISSING = {"huangji": {"经典原文"}}   # 默认关段：点名 classicKey / classicSectionIndex 才给（整章太长）
+_NOW = re.compile(r"^(导出时刻|推运时间)：")
+_OUR_KEYS = re.compile(r"^指定日期：传 datetime=")   # 波斯向运末行：skill 自己加的入参说明
+_HEAD = re.compile(r"\[([^\]]+)\]|【([^】]+)】")
+_FLOAT = re.compile(r"-?\d+\.\d+")
+
+
+def _sections(text: str) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    body = out.setdefault("", [])
+    for line in text.split("\n"):
+        if head := _HEAD.fullmatch(line):
+            body = out.setdefault(head[1] or head[2], [])
+        elif line.strip() and not any(rule.search(line) for rule in (ONLY_IN_JAVA["line"], _NOW, _OUR_KEYS)):
+            body.append(ONLY_IN_JAVA["cell"].sub(lambda hit: "" if hit[0][0] == "、" else "-", line.rstrip()))
+    return out
+
+
+def _same(ours: str, theirs: str) -> bool:
+    """逐字相同；小数末位容 0.002（两次起算同一个「此刻」差几秒）。"""
+    if ours == theirs:
+        return True
+    a, b = _FLOAT.findall(ours), _FLOAT.findall(theirs)
+    return _FLOAT.sub("#", ours) == _FLOAT.sub("#", theirs) and all(abs(float(x) - float(y)) <= 0.002 for x, y in zip(a, b, strict=True))
+
+
+def differences(key: str, ours: str, theirs: str) -> list[str]:
+    mine, app = _sections(ours), _sections(theirs)
+    found = [f"缺段 [{name}]" for name in app if name and name not in mine
+             and name not in ONLY_IN_JAVA["sections"] | MISSING.get(key, set())]
+    found += [f"多段 [{name}]" for name in mine if name and name not in app and name not in EXTRA.get(key, set())]
+    for name in app:
+        a, b = mine.get(name), app[name]
+        if a is None or name == "":
+            continue
+        if len(a) != len(b):
+            lost, added = [x for x in b if x not in a][:3], [x for x in a if x not in b][:3]
+            found.append(f"[{name}] {len(a)} 行 / 星阙 {len(b)} 行；缺 {lost}；多 {added}")
+        else:
+            found += [f"[{name}] {x!r} / 星阙 {y!r}" for x, y in zip(a, b, strict=True) if not _same(x, y)][:3]
+    return found
+
+
+class _Relay(http.server.BaseHTTPRequestHandler):
+    """上游页面代码的请求出口：转给点名的实例。`/raw/…` = 直接问星盘服务的那几家（太乙、神数）。"""
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+    def do_POST(self) -> None:
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path.startswith("/raw/"):
+            got = httpx.post(os.environ["HOROSA_CHART_SERVER_ROOT"].rstrip("/") + self.path[4:], content=raw,
+                             headers={"Content-Type": "application/json"}, timeout=120)
+            status, body = got.status_code, got.content
+        else:
+            asked, status = json.loads(raw), 200
+            try:
+                answer: dict[str, Any] = {"data": HorosaApiClient(os.environ["HOROSA_SERVER_ROOT"], timeout=120).call(asked["endpoint"], asked["body"] or {})}
+            except Exception as exc:   # noqa: BLE001 —— 交给上游自己的失败分支
+                answer = {"error": f"{exc}"[:600]}
+            body = json.dumps(answer, ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def _record(sample: str, extra: dict[str, Any]) -> dict[str, Any]:
+    birth = SAMPLES[sample]
+    return {**{k: v for k, v in birth.items() if k not in ("date", "time")}, "birth": f"{birth['date']} {birth['time']}", **extra}
+
+def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -> dict[str, Any]:
+    """{ 名字: (技法键, 上游设置) } → { 名字: 星阙正文 }。一次出齐：打包上游源码比出稿慢得多。"""
+    moment = _record(sample, {"sourceModule": ""})
+    built: dict[str, Any] = {}
+    for name, (key, options) in jobs.items():
+        case = key in CASES
+        record = {**moment, "divTime": moment["birth"], **CASES[key][2]} if case else _record(sample, CHARTS[key][2])
+        built[name] = {"key": key, "record": record, **({"payload": {}} if case else {}), **({"options": options} if options else {})}
+    relay = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Relay)
+    threading.Thread(target=relay.serve_forever, daemon=True).start()
+    texts: dict[str, Any] = {}
+    names = list(built)
+    try:
+        for start in range(0, len(names), 20):
+            texts |= run_upstream("mount", {"jobs": {n: built[n] for n in names[start:start + 20]}, "proxy": f"http://127.0.0.1:{relay.server_port}/"})
+    finally:
+        relay.shutdown()
+        relay.server_close()
+    return texts
+
+
+# 上游设置名 → skill 入参名（同名的不列）。点号 = 嵌套对象里的键。
+NAMES: dict[tuple[str, str], str] = {
+    ("indiachart", "indiaChartnum"): "chartnum",
+    ("germany", "orbPersonal"): "personalOrb", ("germany", "showDeclination"): "declination", ("germany", "showHouseFrames"): "frames",
+    ("babylon", "babylonScheme"): "scheme", ("babylon", "babylonEra"): "era",
+    ("ephemeris", "ephStartDate"): "startDate", ("ephemeris", "ephEndDate"): "endDate",
+    ("returntimeline", "rtStartYear"): "startYear", ("returntimeline", "rtCount"): "count",
+    ("horary", "topicId"): "category", ("horary", "horarySchool"): "school",
+    ("election", "westSchool"): "school", ("election", "crisisDate"): "crisisBase",
+    ("guolao", "lifeMode"): "guolaoLifeMode", ("guolao", "bodyMode"): "guolaoBodyMode", ("guolao", "nodeMode"): "guolaoNodeMode",
+    ("guolao", "su28Mode"): "doubingSu28", ("guolao", "trueSolarTime"): "guolaoTrueSolarTime", ("guolao", "nodeType"): "guolaoNodeType",
+    ("guolao", "lilithType"): "guolaoLilithType", ("guolao", "guolaoTransitDate"): "moiraTransitDate", ("guolao", "guolaoTransitTime"): "moiraTransitTime",
+    ("liureng", "guireng"): "options.guirengType",
+    **{("xianqin", theirs): f"options.{ours}" for theirs, ours in {
+        "yanqinSchool": "school", "yanqinWoBi": "woBi", "yanqinXunOffset": "xunOffset", "yanqinMonthVerse": "monthVerse",
+        "yanqinHuoYao": "huoYaoVariant", "yanqinSansuo": "sansuo", "yanqinQinWuxing": "qinWuxing"}.items()},
+}
+PREFIXES = ("india", "dongya", "zc", "xingming")   # 上游记录里带技法前缀的键：indiaSchool ↔ school
+NESTED = {"sixyao": "liuyaoSettings"}
+FLAT = {("taiyi", "school_"): "options.school.", ("horary", "hp_"): "options.", ("election", "ep_"): "options."}
+
+
+def our_path(technique: str, name: str, declared: Any) -> str:
+    """上游设置名 → skill 的键路径。"""
+    if (technique, name) in NAMES:
+        return NAMES[(technique, name)]
+    if technique in NESTED:
+        return f"{NESTED[technique]}.{name}"
+    for (key, prefix), target in FLAT.items():
+        if key == technique and name.startswith(prefix):
+            return target + name[len(prefix):]
+    if name in declared:
+        return name
+    for prefix in PREFIXES:
+        rest = name[len(prefix):]
+        if name.startswith(prefix) and rest and rest[0].lower() + rest[1:] in declared:
+            return rest[0].lower() + rest[1:]
+    return f"options.{name}" if "options" in declared else name
+
+
+def put(payload: dict[str, Any], path: str, value: Any) -> None:
+    *parents, last = path.split(".")
+    here = payload
+    for key in parents:
+        here[key] = dict(here.get(key) or {})
+        here = here[key]
+    here[last] = value
+
+
+def values(field: dict[str, Any]) -> list[Any]:
+    """这一项试哪几个非缺省值：开关反过来；枚举取头尾两个；数字加一。文本 / 日期类没有通用的合法值，不试。"""
+    options, default = field.get("options"), field.get("default")
+    if field["type"] == "switch":
+        return [not default if isinstance(default, bool) else (0 if default else 1)]
+    if isinstance(options, list):
+        others = [o.get("value") for o in options if o.get("value") not in (default, "", None)]
+        if field["type"] == "multiselect":
+            return [others[:2]] if others else []
+        return others[:2] if len(others) < 8 else [others[0], others[-1]]
+    if field["type"] == "number":
+        try:
+            base = float(default)
+        except (TypeError, ValueError):
+            base = float(field.get("min") or 1)
+        moved = base + 1 if field.get("max") is None or base + 1 <= float(field["max"]) else base - 1
+        return [int(moved) if moved == int(moved) else moved]
+    return []
+
+
+def cases(schema: dict[str, Any], hidden_only: bool = False) -> dict[str, dict[str, Any]]:
+    """{ 名字: 上游设置 }。藏着的项连同能让它出来的那一项一起给，两边才真的都读到它。"""
+    out: dict[str, dict[str, Any]] = {}
+    for field in schema.get("fields") or []:
+        if ("needs" in field and field["needs"] is None) or (hidden_only and "needs" not in field):
+            continue
+        for value in values(field):
+            out[f"{field['name']}={json.dumps(value, ensure_ascii=False)}"] = {**(field.get("needs") or {}), field["name"]: value}
+    return out
+
+
+def our_text(home: Path, sample: str, key: str, options: dict[str, Any] | None = None) -> str:
+    """skill 对同一张盘、同一组设置（写成 skill 的参数名）的导出正文；没出盘就把错误抛出来。"""
+    tool, extra = (CASES.get(key) or CHARTS[key])[:2]
+    payload = {**SAMPLES[sample], **extra, **({"year": SAMPLES[sample]["date"][:4]} if key == "jieqi" else {}), "agent_confirmed_settings": True}
+    declared = TOOL_DEFINITIONS[tool].input_model.model_fields
+    for name, value in (options or {}).items():
+        put(payload, our_path(key, name, declared), value)
+    env = make_service(home).run_tool(tool, payload, save_result=False)
+    if not env.ok or env.error:
+        raise AssertionError(f"{tool} {options}: {env.error}")
+    return f"{env.data['export_snapshot']['export_text']}"
+
+
+def main(argv: list[str]) -> int:
+    schema = run_upstream("settings", {})
+    assert isinstance(schema, dict)
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else None
+    named = [a for a in argv if a in schema]
+    found: dict[str, dict[str, Any]] = {}
+    for key in named or [k for k in schema if (k in CHARTS or k in CASES) and k not in NOT_COMPARED]:
+        started, todo = time.time(), cases(schema[key], hidden_only="--hidden" in argv)
+        if not todo:
+            continue
+        texts = app_texts("day-male", {"": (key, None), **{name: (key, options) for name, options in todo.items()}})
+        rows: dict[str, dict[str, Any]] = {}
+        for name, options in todo.items():
+            theirs = texts[name]
+            try:
+                diff = differences(key, our_text(Path(tempfile.mkdtemp()), "day-male", key, options), theirs) if isinstance(theirs, str) else [f"上游没出稿：{theirs}"]
+            except Exception as exc:  # noqa: BLE001 —— 一项出不来不拦别的项，写进结果里看
+                diff = [f"skill 没出盘：{exc}"[:400]]
+            rows[name] = {"moved": theirs != texts[""], "diff": diff}
+        found[key] = rows
+        bad = {name: row for name, row in rows.items() if row["diff"]}
+        print(f"{key}：{len(rows)} 项，差 {len(bad)}，上游没动 {sum(not r['moved'] for r in rows.values())}（{time.time() - started:.0f} 秒）", flush=True)
+        for name, row in bad.items():
+            print(f"  {name}", *(f"      {line[:300]}" for line in row["diff"]), sep="\n", flush=True)
+        if out:
+            out.write_text(json.dumps(found, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

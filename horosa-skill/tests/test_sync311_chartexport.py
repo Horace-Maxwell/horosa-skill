@@ -272,7 +272,7 @@ def test_classical_section_pattern_overview_matches_upstream() -> None:
 @pytest.mark.parametrize("case", ["no_bazi_default", "bazi_wu", "house_start_asc"])
 def test_jieqi_su_section_matches_upstream(case: str) -> None:
     """JieQiChartsMain.js:739-821 逐字：宫位「地支—星次—星座座—第N宫」（八字起宫 = 日赤经座 − 时支座 − 5；缺 nongli.bazi /
-    起宫=ASC 时按 ASC 赤经）、按二十八宿分组、宿内度 = 星赤经 − 距星赤经、页面星表缺省 DEFAULT_OBJECTS。
+    起宫=ASC 时按 ASC 赤经）、按二十八宿分组、宿内度 = 星赤经 − 距星赤经；星表同 AI 挂载（没传显示选择 = 传统星）。
     旧代码是自拟格式（「日期/外盘/盘型」头 + `宫位：House1` + 黄道座内度），与上游零行相同。"""
     fx = FIXTURE["jieqi_su"][case]
     expected = fx["expected"]

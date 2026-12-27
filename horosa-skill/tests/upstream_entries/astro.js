@@ -2,14 +2,13 @@
 import { buildAstroSnapshotContent } from 'app/utils/astroAiSnapshot/store.js';
 import { buildClassicalSection } from 'app/utils/astroAiSnapshot/classical.js';
 import { buildRelativeSnapshotText } from 'app/components/astro/AstroRelative.js';
-import { DEFAULT_OBJECTS } from 'app/constants/AstroConst.js';
 import { buildJieQiSuSection } from 'app/components/jieqi/main/snapshot.js?expose=buildJieQiSuSection';
 
 const wrap = (fields) => Object.fromEntries(Object.entries(fields || {}).map(([key, value]) => [key, { value }]));
 const KINDS = {
   content: (j) => buildAstroSnapshotContent(j.chart, wrap(j.fields), j.options || {}),
   classical: (j) => buildClassicalSection(j.chart).join('\n'),
-  jieqiSu: (j) => buildJieQiSuSection(j.chart, wrap(j.fields), DEFAULT_OBJECTS),
+  jieqiSu: (j) => buildJieQiSuSection(j.chart, wrap(j.fields), null),
   relative: (j) => buildRelativeSnapshotText(j.comp),
 };
 

@@ -731,11 +731,12 @@ def _india_mount_varga_label(chartnum: int) -> str:
 
 # 上游 AstroConst.INDIA_DASHA_DISPLAY_ONLY_SYSTEMS（:1819）：前端展示体系，数据恒在响应 dasha 块，不下发 dashaSystem。
 _INDIA_DASHA_DISPLAY_ONLY = ("taraDasha", "akkg")
-# 上游 AstroConst.INDIA_SCHOOL_DEFAULTS（:1650-1676）的 ayanamsa / hsys 两列：无头复算「给了 indiaSchool 但未显式给
-# 岁差/宫制时按该派预设补默认」（IndiaChart.resolveIndiaHeadlessParams :1197-1213）。只取这两列；流派行文字走 JS 同源表。
-_INDIA_SCHOOL_PRESETS: dict[str, tuple[str, int]] = {
-    "parashari": ("lahiri", 0), "jaimini": ("lahiri", 0), "tajika": ("lahiri", 0),
-    "kp": ("krishnamurti", 3), "nadi": ("lahiri", 0), "western_sidereal": ("fagan_bradley", 3),
+# 上游 AstroConst.INDIA_SCHOOL_DEFAULTS 的 ayanamsa / hsys / dashaFocus 三列：给了 indiaSchool 而没显式给这几项 → 按该派预设补
+# （techniqueMountSettings/astroFields.js indiaSchoolPresetDraft）。dashaFocus 只在它是一种大运体系时才算（tajika 的 mudda、
+# nadi 的 jupiterProgression 不是 → None）。流派行文字走 JS 同源表。
+_INDIA_SCHOOL_PRESETS: dict[str, tuple[str, int, str | None]] = {
+    "parashari": ("lahiri", 0, "vimshottari"), "jaimini": ("lahiri", 0, "chara"), "tajika": ("lahiri", 0, None),
+    "kp": ("krishnamurti", 3, "vimshottari"), "nadi": ("lahiri", 0, None), "western_sidereal": ("fagan_bradley", 3, "vimshottari"),
 }
 _INDIA_PRASHNA_KEYS = ("prashnaNumber", "prashnaMatter", "prashnaSchools", "prashnaCuspMode", "prashnaPrimaryHouse")
 # 直通键（webindiasrv 按名读：dashaSystem :408 / dashaSeed :404 / sthiraStart :405 / transitDate :590 / tajakaYear :686 /
@@ -744,13 +745,15 @@ _INDIA_VERBATIM_KEYS = ("dashaSystem", "dashaSeed", "sthiraStart", "transitDate"
 
 
 def _india_apply_school_presets(payload: dict[str, Any]) -> dict[str, Any]:
-    """流派预设补默认（resolveIndiaHeadlessParams :1197-1213）：给了 indiaSchool 而未显式给岁差/宫制 → 按该派预设补。
+    """流派预设补默认：给了 indiaSchool 而未显式给岁差 / 宫制 / 大运体系 → 按该派预设补（Jaimini = Chara 星座大运）。
     幂等；run_tool 在取盘**之前**对规范化输入套用一次 —— 快照 [起盘信息] 的岁差/宫制行与请求同一口径。"""
     school = f"{payload.get('indiaSchool') or ''}".strip()
     if school not in _INDIA_SCHOOL_PRESETS:
         return payload
-    ayan, hsys = _INDIA_SCHOOL_PRESETS[school]
+    ayan, hsys, dasha = _INDIA_SCHOOL_PRESETS[school]
     out = dict(payload)
+    if dasha and out.get("dashaSystem") in (None, ""):
+        out["dashaSystem"] = dasha
     if out.get("indiaAyanamsa") in (None, ""):
         out["indiaAyanamsa"] = ayan
         out["siderealMode"] = ayan

@@ -212,6 +212,23 @@ _DEFAULT_OFF_REASON = "默认关段（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS：�
 FENGSHUI_FLOOR_PLAN_SECTIONS = frozenset({"风水·纳气盘", "风水·八卦阳宅"})
 
 
+_OFF = ("0", "false", "False")
+# 神数设置关掉 / 换掉的段（上游：该段直接不出）：{技法: [(设置键, 哪些值, 受影响的段（None = 这次缺的全算）, 理由)]}。
+_SECTIONS_OFF_BY_SETTING: dict[str, list[tuple[str, tuple[str, ...], tuple[str, ...] | None, str]]] = {
+    "tieban": [("method", ("suanpan",), None, "算盘定部法（method=suanpan）不排这一段")],
+    "cetian": [
+        ("method", ("kentang",), None, "kentang 算法（method=kentang）不排这一段"),
+        ("palaceNameMode", ("monk",), None, "僧道宫名（palaceNameMode=monk）下没有这一宫"),
+        ("showLiunian", _OFF, ("流年飞星", "流年七煞", "十七飞星"), "showLiunian 关了"),
+        ("showShensha", _OFF, ("神煞·岁前", "神煞·岁后", "神煞·年干", "神煞·月煞"), "showShensha 关了"),
+        ("showZaYao", _OFF, ("杂曜",), "showZaYao 关了"),
+        ("showDuanjue", _OFF, ("断诀",), "showDuanjue 关了"),
+        ("showXiu", _OFF, ("三日宫", "廿八宿分野"), "showXiu 关了"),
+        ("showBianyao", _OFF, ("十干变曜",), "showBianyao 关了"),
+    ],
+}
+
+
 def _sections_not_requested(
     technique: str, input_normalized: dict[str, Any], preset_sections: list[str], *, tool_name: str | None = None,
     produced: set[str] | frozenset[str] = frozenset(),
@@ -224,6 +241,7 @@ def _sections_not_requested(
     - 多重回归：日月返照年表、指定日期后的回归都是给了参数才出。
     - 时主轮转：月亮日一法（`tlMethod=moondays`）没有 [当前时段] / [后续]。
     - 这个工具按设计永不产出的段（exports.registry.SECTIONS_NOT_PRODUCED_BY_DESIGN，逐段带理由）——只在确实缺席时归入。
+    - 神数设置关掉 / 换掉的段（_SECTIONS_OFF_BY_SETTING）。
     - 默认关段缺席时（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS）。"""
     from horosa_skill.exports.registry import AI_EXPORT_DEFAULT_OFF_SECTIONS, SECTIONS_NOT_PRODUCED_BY_DESIGN
 
@@ -254,6 +272,10 @@ def _sections_not_requested(
         # 18 派选几派出几段；户型图点位标注那半边的段（标记判定 … 改运建议、纳气盘、八卦阳宅）只来自外部粘贴的导出。
         out.update({title: "这次没选这一派" if title.startswith("风水·") and title not in FENGSHUI_FLOOR_PLAN_SECTIONS else "要在户型图上点位标注（星阙桌面版）"
                     for title in preset_sections if title != "起盘信息" and title not in produced})
+    options = input_normalized.get("options") if isinstance(input_normalized.get("options"), dict) else {}
+    for key, values, titles, reason in _SECTIONS_OFF_BY_SETTING.get(technique, []):
+        if f"{options.get(key, input_normalized.get(key))}" in values:
+            out.update({title: reason for title in titles or preset_sections if title in preset_sections and title not in produced})
     for title, reason in SECTIONS_NOT_PRODUCED_BY_DESIGN.get(tool_name or "", {}).items():
         if title in preset_sections and title not in produced:
             out[title] = reason

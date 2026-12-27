@@ -575,7 +575,7 @@ class GuolaoRunners:
                             "electionData": ele_pan, "transitChartObj": transit_chart, "moiraRules": rules if isinstance(rules, dict) else {},
                             "election": wheel_election, "transitDate": transit_date,
                             "gpsLat": transit_params.get("gpsLat"), "gpsLon": transit_params.get("gpsLon"),
-                            "at": f"{transit_date} {transit_time}".strip(), "lifeMode": wheel_life,
+                            "at": f"{_guolao_slash_date(transit_date)} {transit_time}".strip(), "lifeMode": wheel_life,
                         })
                         wheel_text = f"{(ele_js or {}).get('text') or ''}".strip() if isinstance(ele_js, dict) else ""
                     except Exception as exc:  # noqa: BLE001 — 双轮段缺席并说明，其余段不受影响
@@ -650,11 +650,11 @@ class GuolaoRunners:
     def _aux_guolao_moira(self, payload: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
         """GuoLaoMoiraWheel 要整张七政盘 + 流年盘 + Moira 规则全集 + 择日端点的静盘宫位（页面 requestElectionData）；结果只留正文
         用的那几键。在补算作用域里按同一载荷重起一次 guolao_chart（不存档），runner 交出规则全集与流年盘；流年时刻钉回原结果
-        起盘那一刻（缺省「今天」，否则隔天出报告流年就变了）。重起的盘与规则须与存档逐键一致，否则不画。"""
+        起盘那一刻（缺省「此刻」，否则过后出报告流年就变了）。重起的盘与规则须与存档逐键一致，否则不画。"""
         payload = dict(payload)
         generated = f"{(stored.get('technique_card') or {}).get('generated_at') or ''}"
         if not payload.get("moiraTransitDate") and generated:
-            payload["moiraTransitDate"] = _moira_transit_moment(payload, now=datetime.fromisoformat(generated))[0]
+            payload["moiraTransitDate"], payload["moiraTransitTime"] = _moira_transit_moment(payload, now=datetime.fromisoformat(generated))
         with figure_capture() as captured:
             env = self.run_tool("guolao_chart", payload, save_result=False, gate="checked")
         moira = captured.get("guolao_moira")

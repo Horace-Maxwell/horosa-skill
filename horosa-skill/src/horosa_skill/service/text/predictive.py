@@ -766,8 +766,8 @@ def _build_persiandirected_snapshot_text(
         return _render_snapshot_text([("波斯向运（Persian Directed）", "（本盘无波斯向运应期）")])
     way = "逆向(Converse)" if direction == "converse" else "顺向"
     if rate_key == "periodic":
-        head = (f"七龄周期律：十星各按所配年数走一周{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周;"
-                "七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期),交点与阿拉伯点不向运,本命宫头不动；下表为向运星触及本命的应期。")
+        head = (f"七龄周期律：十星各按所配年数走一周{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周；"
+                "七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期)，交点与阿拉伯点不向运，本命宫头不动；下表为向运星触及本命的应期。")
     else:
         head = (f"黄经象征向运({_PERSIAN_RATE_LABEL.get(rate_key) or rate_key})：所有行星/点按此速率"
                 f"{way}推进，本命宫头不动；下表为向运星触及本命的应期。")

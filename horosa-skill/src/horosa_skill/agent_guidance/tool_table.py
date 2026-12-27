@@ -1612,7 +1612,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "liuYueBasis": "doujun（缺省）| taisui（只影响 [运限] 流月）",
         "liunianSihuaGan": "year_gan（缺省）| ming_gong_gan（只影响 [运限] 流年）",
         "xiaoxianMode": "'0' 男顺女逆（缺省）| '1' 阳男阴女顺（= ziweiXiaoxianYinyang；只影响流年段小限行）",
-        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）",
+        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）, showDaySihua / showYearAges / showXiaoxianAges（宫位总览加日干四化括注 / 流年岁数列 / 小限岁数列）",
         "taijiPalace": "活盘太极点（配 huoPan=1）：宫名如 官禄 / 财帛，以该宫为新命宫逆布十二人事宫名（星曜不动）",
         "taiSuiRelatives": "「午:母:female 子」或 [{branch,role,sex}]（配 taiSuiRuGua=1）",
         "period": "公历日期 {from:'2027-03-01', to:'2027-03-07'} 或 {liuri:['2027-03-15']}（自动换成农历的年月日）；也可按序号 {daxian:[宫序0–11], daxianOrd:[第几限1–12], liunian:[公历年], liuyue:[农历月1–12], liuri:[农历日1–30], liushi:[0–11]} → [运限] 段",

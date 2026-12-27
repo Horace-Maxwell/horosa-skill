@@ -5,7 +5,7 @@ import math
 import re
 from typing import Any
 
-from horosa_skill.civil_calendar import _ad_of_date, _civil_ymd_exists, _parse_date_parts
+from horosa_skill.civil_calendar import _ad_of_date, _civil_ymd_exists, _format_signed_date, _parse_date_parts
 from horosa_skill.errors import ToolValidationError, bilingual, tool_code
 from horosa_skill.input_fields import DAY_SWITCH_DEFAULTS
 from horosa_skill.schemas.tools import (
@@ -586,6 +586,16 @@ def _parse_taiyi_datetime_text(text: Any) -> dict[str, int] | None:
         "year": int(year), "month": int(month), "day": int(day),
         "hour": int(hour), "minute": int(minute), "second": int(second or 0),
     }
+
+
+def _ken_moment(payload: dict[str, Any], solar_text: Any = None) -> dict[str, Any]:
+    """起局用的那一刻（上游 fieldsDateTime 的返回形）：年月日时分秒分量 + 同一刻的 date / time 两串——后端拿两串写「日期」行。
+    `solar_text`：真太阳时起局时 = nongli.birth；认不出就按钟表时。"""
+    solar = _parse_taiyi_datetime_text(solar_text) if solar_text else None
+    if not solar:
+        return {**_ken_datetime_parts(payload), "date": payload.get("date"), "time": payload.get("time")}
+    return {**solar, "date": _format_signed_date(solar["year"], solar["month"], solar["day"]),
+            "time": f"{solar['hour']:02d}:{solar['minute']:02d}:{solar['second']:02d}"}
 
 
 def _qimen_ken_payload(payload: dict[str, Any], options: dict[str, Any], nongli: Any) -> dict[str, Any]:

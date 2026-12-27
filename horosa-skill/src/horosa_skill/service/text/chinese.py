@@ -109,12 +109,12 @@ def _build_guolao_limit_lines(chart: dict[str, Any], payload: dict[str, Any]) ->
 
 
 def _moira_transit_moment(payload: dict[str, Any], now: datetime | None = None) -> tuple[str, str]:
-    """流年盘时刻：显式 moiraTransitDate/Time，缺省 = 当前日期（按出生时区）正午。`now`（带时区）= 按那一刻算「当前」
-    （报告补算 Moira 盘时钉回原结果起盘的那一刻，流年与正文同一年同一天）。"""
+    """流年盘时刻（上游 paramsWithMoiraTransit）：给了日期没给时刻 = 那天 12:00；没给日期 = 此刻（按出生时区的日期与钟点）。
+    `now`（带时区）= 按那一刻算「此刻」（报告补算 Moira 盘时钉回原结果起盘的那一刻，流年与正文同一时刻）。"""
     date = f"{payload.get('moiraTransitDate') or ''}".strip().replace("/", "-")
-    time_text = f"{payload.get('moiraTransitTime') or ''}".strip() or "12:00:00"
+    time_text = f"{payload.get('moiraTransitTime') or ''}".strip()
     if date:
-        return date, time_text
+        return date, time_text or "12:00:00"
     zone = f"{payload.get('zone') or ''}".strip()
     offset = timedelta(0)
     m = re.match(r"^([+-])(\d{1,2})(?::?(\d{2}))?$", zone)
@@ -124,7 +124,7 @@ def _moira_transit_moment(payload: dict[str, Any], now: datetime | None = None) 
     elif re.fullmatch(r"-?\d{1,2}(\.\d+)?", zone):
         offset = timedelta(hours=float(zone))
     moment = (now.astimezone(timezone.utc) if now is not None else _clock.now(timezone.utc)) + offset
-    return moment.strftime("%Y-%m-%d"), time_text
+    return moment.strftime("%Y-%m-%d"), time_text or moment.strftime("%H:%M:%S")
 
 
 def _swap_guolao_node_ids_deep(value: Any) -> Any:

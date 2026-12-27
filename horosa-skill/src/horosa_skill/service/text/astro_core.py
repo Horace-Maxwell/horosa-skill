@@ -167,21 +167,6 @@ ASTRO_EGYPTIAN_TERMS: dict[str, list[tuple[str, int, int]]] = {
     "Pisces": [("Venus", 0, 12), ("Jupiter", 12, 16), ("Mercury", 16, 19), ("Mars", 19, 28), ("Saturn", 28, 30)],
 }
 
-ASTRO_OBJECT_ORDER: list[str] = [
-    "Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn",
-    "Uranus", "Neptune", "Pluto", "North Node", "South Node", "Dark Moon",
-    "Purple Clouds", "Syzygy", "Pars Fortuna", "Intp_Apog", "Intp_Perg",
-    "Chiron", "Pholus", "Ceres", "Pallas", "Juno", "Vesta", "LifeMasterDeg74",
-]
-
-ASTRO_LOT_ORDER: list[str] = [
-    "Pars Spirit", "Pars Mercury", "Pars Venus", "Pars Mars", "Pars Jupiter", "Pars Saturn",
-    "Pars Faith", "Pars Substance", "Pars Wedding [Female]", "Pars Wedding [Male]", "Pars Sons",
-    "Pars Mother", "Pars Father", "Pars Brothers", "Pars Friends", "Pars Enemies", "Pars Diseases",
-    "Pars Death", "Pars Travel", "Pars Horsemanship", "Pars Life", "Pars Radix",
-]
-
-
 ASTRO_HOUSE_SYSTEM_TEXT: dict[str, str] = {
     "0": "整宫制",
     "1": "Alcabitius",
@@ -326,30 +311,6 @@ def _lon_to_sign_degree(lon: Any) -> str:
     return _format_sign_degree(sign, value - sign_index * 30)
 
 
-def _format_speed(obj: dict[str, Any] | None) -> str:
-    if not isinstance(obj, dict):
-        return ""
-    try:
-        current = float(obj.get("lonspeed"))
-    except (TypeError, ValueError):
-        return ""
-    try:
-        mean = float(obj.get("meanSpeed"))
-    except (TypeError, ValueError):
-        mean = 0.0
-    text = f"{_round3(current)}度"
-    if current < 0:
-        text += "；逆行"
-    delta = abs(current - mean)
-    if delta > 1:
-        text += "; 快速" if current > mean else "; 慢速"
-    elif 0 < current < 0.003:
-        text += "; 停滞"
-    else:
-        text += "; 平均"
-    return text
-
-
 def _build_base_info_lines(chart_wrap: dict[str, Any], fields: dict[str, Any], *, with_time_basis: bool = False) -> list[str]:
     return _astro_snap.build_base_info_lines(chart_wrap, fields, with_time_basis=with_time_basis)
 
@@ -393,29 +354,6 @@ def _chart_wrap_from_response(response: dict[str, Any], key: str) -> dict[str, A
         fallback_lots=response.get("lots"),
         fallback_aspects=response.get("aspects"),
     )
-
-
-def _chart_position_table_lines(chart_wrap: dict[str, Any], *, limit: int | None = None) -> list[str]:
-    object_map = _get_objects_map(chart_wrap)
-    rows = ["| 星体/虚点 | 位置 | 宫位 | 速度 |", "| --- | --- | --- | --- |"]
-    count = 0
-    for object_id in [*ASTRO_OBJECT_ORDER, *ASTRO_LOT_ORDER]:
-        obj = object_map.get(object_id)
-        if not isinstance(obj, dict) or obj.get("sign") is None or obj.get("signlon") is None:
-            continue
-        rows.append(
-            "| "
-            f"{_astro_msg(object_id, short=True)} | "
-            f"{_format_sign_degree(obj.get('sign'), obj.get('signlon'))}{_format_retrograde_text(obj)} | "
-            f"{_astro_msg(obj.get('house')) or '—'} | "
-            f"{_format_speed(obj) if obj.get('lonspeed') is not None else '—'} |"
-        )
-        count += 1
-        if limit is not None and count >= limit:
-            break
-    if count == 0:
-        rows.append("| 无 | 无 | 无 | 无 |")
-    return rows
 
 
 def _only_ruler_exalt_reception(fields: dict[str, Any] | None) -> bool:

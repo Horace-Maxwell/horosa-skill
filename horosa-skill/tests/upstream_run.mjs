@@ -20,9 +20,9 @@ const REAL = /^(moment|lunar-javascript|astronomy-engine|tz-lookup|d3(-[a-z-]+)?
 
 // esbuild 把 CJS 模块包成「以它的原型为原型的新对象」，所以空壳的原型也要是它自己，具名导入才取得到东西。
 const PROXY = 'const h={get:(t,k)=>k==="__esModule"?true:(k==="default"?p:(k===Symbol.toPrimitive?()=>"":(k==="then"?undefined:p))),apply:()=>p,construct:()=>p,getPrototypeOf:()=>p};const p=new Proxy(function(){},h);module.exports=p;';
-// 组件只要能定义、不用能画：真 React 的 createElement 会去枚举空壳的默认属性，永远枚举不完。
+// 组件只要能定义、不用能画：真 React 的 createElement 会去枚举空壳的默认属性，永远枚举不完。这里只把元素原样包起来（盘面细节全表从元素树取字）。
 const REACT = 'class Component { constructor(props) { this.props = props; this.state = {}; } setState() {} forceUpdate() {} } const same = (x) => x;'
-  + 'const React = { Component, PureComponent: Component, Fragment: "f", createElement: () => null, cloneElement: () => null, isValidElement: () => false, createRef: () => ({ current: null }),'
+  + 'const React = { Component, PureComponent: Component, Fragment: "f", createElement: (type, props, ...kids) => ({ element: true, type, props: { ...props, children: kids.length > 1 ? kids : kids[0] } }), cloneElement: () => null, isValidElement: (x) => !!x && x.element === true, createRef: () => ({ current: null }),'
   + 'createContext: (value) => ({ Provider: "p", Consumer: "c", value }), memo: same, forwardRef: same, lazy: () => () => null, Children: { map: () => [], toArray: () => [], forEach() {} } };'
   + 'for (const name of ["useState", "useEffect", "useRef", "useMemo", "useCallback", "useContext", "useReducer", "useLayoutEffect", "useId", "useImperativeHandle"]) { React[name] = () => [undefined, () => {}]; } module.exports = React;';
 const plugin = {
@@ -37,6 +37,7 @@ const plugin = {
     }));
     build.onResolve({ filter: /\.(less|css|png|jpg|svg|ttf|woff2?)$/ }, (a) => ({ path: a.path, namespace: 'shell' }));
     build.onResolve({ filter: /(^|\/)request(\.js)?$/ }, (a) => (path.resolve(path.dirname(a.importer), a.path).replace(/\.js$/, '') === path.join(src, 'utils/request') ? { path: 'request', namespace: 'request' } : undefined));
+    build.onResolve({ filter: /^opencc-js\/dist\// }, (a) => ({ path: path.join(ui, 'node_modules', a.path) }));   // 包没导出这个子路径
     build.onResolve({ filter: /^react$/ }, () => ({ path: 'react', namespace: 'react' }));
     build.onLoad({ filter: /.*/, namespace: 'react' }, () => ({ contents: REACT, loader: 'js' }));
     build.onResolve({ filter: /^[^./]/ }, (a) => (a.kind === 'entry-point' || a.path.startsWith('app/') || REAL.test(a.path) || !a.importer.startsWith(src)

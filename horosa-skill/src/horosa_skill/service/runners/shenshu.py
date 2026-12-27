@@ -133,6 +133,8 @@ class ShenshuRunners:
             if remote_payload.get("method", "book") == "book" and "liunianYear" not in remote_payload:
                 remote_payload["liunianYear"] = _clock.now().year
                 settings_applied["liunianYear"] = {"label": "流年年份（未指定→取今年）", "value": remote_payload["liunianYear"]}
+        elif key == "shenyishu" and remote_payload.get("seasonSource") == "manual":
+            remote_payload.setdefault("manualSeason", "夏")   # 上游 ShenYiShuMain 缺省；后端缺这一键时按「春」
         elif key == "qizhengkin":
             # 大运所在年缺省=「今年」（webqizhengkinsrv.py:546 datetime.now()）：同 cetian，钉住并入卡。
             if "qizhengKinCurrentYear" not in remote_payload and "currentYear" not in remote_payload:

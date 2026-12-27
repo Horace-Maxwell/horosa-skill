@@ -22,13 +22,12 @@ from horosa_skill.service.options_cn import (
     _jinkou_school_overrides,
     _jinkou_validate_options,
     _js_parse_int,
-    _ken_datetime_parts,
+    _ken_moment,
     _liureng_chart_payload,
     _liureng_gods_payload,
     _liureng_remote_payload,
     _liureng_runyear_from,
     _liureng_time_alg,
-    _parse_taiyi_datetime_text,
     _qimen_effective_options,
     _qimen_ken_payload,
     _qimen_local_route_reasons,
@@ -287,11 +286,7 @@ class SanshiRunners:
         _g = payload.get("gender")
         _sex_from_gender = "女" if _g in (0, "0", False, "女", "female", "f") else "男"
         sex = options.get("sex") or _sex_from_gender
-        ken_parts: dict[str, Any] = _ken_datetime_parts(payload)
-        if time_basis == "trueSolar":
-            solar = _parse_taiyi_datetime_text((nongli or {}).get("birth"))
-            if solar:
-                ken_parts = {**ken_parts, **solar}
+        ken_parts = _ken_moment(payload, (nongli or {}).get("birth") if time_basis == "trueSolar" else None)
         # 上游 v3.16.1 fetchTaiyiPan：盘上显示的四柱 + 钟面时刻 + 出生地时区随请求下发，计算服务以这份四柱算局（此前按东八区自己取柱，
         # 出生地不在东八区 / 真太阳时跨交节时年计、月计差一柱）。四柱取法跑 vendored displayPillars（JS taiyi_context），不在 Python 重写。
         taiyi_ctx = self.js_client.run("taiyi_context", {**payload, "options": options, "nongli": nongli})
@@ -306,8 +301,6 @@ class SanshiRunners:
                 "sex": sex,
                 "timeBasis": time_basis,
                 "enableGameTheory": bool(options.get("gameTheory") in (1, True, "1")),
-                "date": payload.get("date"),
-                "time": payload.get("time"),
                 "realSunTime": (nongli or {}).get("birth", ""),
                 "jiedelta": (nongli or {}).get("jiedelta", ""),
                 **day_switches,
@@ -371,7 +364,8 @@ class SanshiRunners:
         warnings: list[str] = []
         ken_response = None
         if not school_overrides:
-            ken_parts: dict[str, Any] = _ken_datetime_parts(payload)
+            # 上游 fetchJinKouPan → resolveCalculationDateTime（v3.13.0）：真太阳时 = liureng.nongli.birth。
+            ken_parts = _ken_moment(payload, nongli.get("birth") if time_basis == "trueSolar" else None)
             # 上游 v3.16.0 fetchJinKouPan：没手选月将时也把本地按起课时刻（含中气）算好的月将带给 ken——ken 只认 jiedelta
             # （「某节后第 N 天」，不认中气），中气到下一个节之间的半个月月将会晚一宫。
             ken_yuejiang = _jinkou_manual_branch(options.get("yueJiang") or options.get("yuejiang"))
@@ -379,11 +373,6 @@ class SanshiRunners:
                 auto = self.js_client.run("jinkou_yuejiang", {"nongli": nongli, "school": options.get("schoolYueJiang"),
                                                               "zone": payload.get("zone")}) or {}
                 ken_yuejiang = f"{((auto.get('data') or {}) if isinstance(auto, dict) else {}).get('yueJiang') or ''}"
-            if time_basis == "trueSolar":
-                # 上游 fetchJinKouPan → resolveCalculationDateTime（JinKouCalc.js:2630，v3.13.0）：真太阳时 = liureng.nongli.birth。
-                solar = _parse_taiyi_datetime_text(nongli.get("birth"))
-                if solar:
-                    ken_parts = {**ken_parts, **solar}
             ken_response = self._call_remote(
                 "/jinkou/pan",
                 {
@@ -395,8 +384,6 @@ class SanshiRunners:
                     "timeBasis": time_basis,
                     "realSunTime": nongli.get("birth", ""),
                     "jiedelta": nongli.get("jiedelta", ""),
-                    "date": payload.get("date"),
-                    "time": payload.get("time"),
                     # 日界 + 晚子时两开关（上游 JinKouCalc.js:2747-2748 fetchJinKouPan 两键齐发，缺省=defaultAfter23NewDay()=1）：
                     # 显式给定才发送，缺省不发 → ken 缺省 1/1（webjinkousrv.py:244-245）= 上游出厂缺省，且与六壬前置同口径
                     # （LiuRengGodsInput.after23NewDay 缺省不再硬塞 False）。

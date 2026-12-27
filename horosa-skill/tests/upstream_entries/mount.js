@@ -1,8 +1,11 @@
-// 上游「AI 挂载」的无头出稿：{ jobs: { 名字: { key, record, payload? } }, proxy } → { 名字: 正文 | { error } }。
+// 上游「AI 挂载」的无头出稿：{ jobs: { 名字: { key, record, payload?, options? } }, proxy } → { 名字: 正文 | { error } }。
+// options = 挂载「每技法设置」里拨的项，照 getAnalysisTechniqueContextWithOptions 的三条路并进去。
 // 发请求交给 proxy（调用方起的本机转发，背后是测试实例）；payload 给了就走事盘那条路。
 import { regenerateChartTechniqueSnapshot } from 'app/utils/aiAnalysisContext/regenChart.js';
 import { regenerateAstroChartSnapshot } from 'app/utils/aiAnalysisContext/techniqueContext.js?expose=regenerateAstroChartSnapshot';
 import { regenerateCaseTechniqueSnapshot } from 'app/utils/aiAnalysisContext/regenCase.js';
+import { withGuolaoStoredOverrides } from 'app/components/guolao/GuoLaoChartStyle.js';
+import { getTechniqueSettingsSchema, localStorageOverrideMap, mergeOptionsIntoPayload, mergeOptionsIntoRecord } from 'app/utils/techniqueMountSettings.js';
 import { buildDerivedLabHeadless, DERIVED_LAB_HEADLESS_KEYS } from 'app/utils/aiAnalysisContext/derivedLabsHeadless.js';
 
 export default async function run({ jobs, proxy, trace }) {
@@ -22,12 +25,17 @@ export default async function run({ jobs, proxy, trace }) {
     return got.data;
   };
   const out = {};
-  for (const [name, { key, record, payload }] of Object.entries(jobs)) {   // 逐条跑：上游用模块级缓存，并发会互相覆盖
+  for (const [name, { key, record: plain, payload: stored, options }] of Object.entries(jobs)) {   // 逐条跑：上游用模块级缓存，并发会互相覆盖
     try {
-      if (payload) { out[name] = await regenerateCaseTechniqueSnapshot(record, key, payload); }
-      else if (key === 'astrochart') { out[name] = await regenerateAstroChartSnapshot(record); }
-      else if (DERIVED_LAB_HEADLESS_KEYS.includes(key)) { out[name] = await buildDerivedLabHeadless(record, key); }
-      else { out[name] = await regenerateChartTechniqueSnapshot(record, key); }
+      const { kind } = getTechniqueSettingsSchema(key) || {};
+      const record = options && !stored ? mergeOptionsIntoRecord(plain, key, options) : plain;
+      const payload = options && stored ? mergeOptionsIntoPayload(stored, key, options) : stored;
+      const text = () => {
+        if (payload) { return regenerateCaseTechniqueSnapshot(record, key, payload); }
+        if (key === 'astrochart') { return regenerateAstroChartSnapshot(record); }
+        return DERIVED_LAB_HEADLESS_KEYS.includes(key) ? buildDerivedLabHeadless(record, key) : regenerateChartTechniqueSnapshot(record, key);
+      };
+      out[name] = await (options && kind === 'localStorage' ? withGuolaoStoredOverrides(localStorageOverrideMap(key, options, plain), text) : text());
     } catch (error) { out[name] = { error: `${(error && error.stack) || error}`.slice(0, 1500) }; }
   }
   return trace ? { out, sent } : out;

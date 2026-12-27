@@ -192,7 +192,8 @@ class BirthInput(FlexibleModel):
     @model_validator(mode="before")
     @classmethod
     def _classical_frontend_names(cls, data: Any) -> Any:
-        """恒星轨的前端名 fixedStarOrb / fixedStarOrbMode 未声明（走 extra，键名保留），同一张词表在这里判。"""
+        """恒星轨的前端名 fixedStarOrb / fixedStarOrbMode 未声明（走 extra，键名保留），同一张词表在这里判；
+        `/chart` 只读后端名 starOrb / starOrbMode，没给后端名就补上（只留前端名 = 主盘静默按缺省轨算）。"""
         if not isinstance(data, dict) or not any(name in data for name in CLASSICAL_UNDECLARED_FIELDS):
             return data
         from horosa_skill.input_fields import FieldIssue, is_blank, note_parsed, pydantic_field_error
@@ -209,6 +210,9 @@ class BirthInput(FlexibleModel):
                 out[name] = note_parsed(classical_vocabulary(name).parse(out[name]), name)
             except FieldIssue as issue:
                 raise pydantic_field_error(issue, name) from None
+            backend = name.removeprefix("fixed").replace("StarOrb", "starOrb")
+            if backend in cls.model_fields and is_blank(out.get(backend)):
+                out[backend] = out[name]
         return out
 
     @model_validator(mode="after")

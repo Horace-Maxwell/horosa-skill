@@ -63,7 +63,7 @@ class IndiaChartInput(BirthInput):
         "indiaTransitPlanet", "indiaTransitKind", "indiaTransitDays",
     })
     dashaSystem: str | None = Field(default=None, description="大运体系（15 档，缺省 vimshottari）：决定 [大运Dasha] 段所列体系。")
-    indiaSchool: str | None = Field(default=None, description="流派：parashari（缺省）/jaimini/tajika/kp/nadi/western_sidereal；未给岁差/宫制时按派补预设。")
+    indiaSchool: str | None = Field(default=None, description="流派：parashari（缺省）/jaimini/tajika/kp/nadi/western_sidereal；未给岁差 / 宫制 / 大运体系时按派补预设。")
     dashaSeed: str | None = Field(default=None, description="大运起点：moon（缺省）/七政/节点/上升/特殊上升/副星。")
     sthiraStart: str | None = Field(default=None, description="Sthira 座运起座：lagna（缺省）| brahma。")
     transitDate: str | None = Field(default=None, description="过运日期 YYYY/MM/DD（缺省今日）。")

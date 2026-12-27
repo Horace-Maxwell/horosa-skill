@@ -54,6 +54,8 @@ PROTOCOL_OPERATIONS = frozenset({"agent_guidance", "export_parse", "export_regis
 # 标签集 = service/text/divination 里原文之后可能出现的各格（通用 _XUANSHI_FIELD_ORDER 在原文之后的各项 + 天象族
 # _xuanshi_celestial_lines 的档案格）；tests/test_sync3131_followups.py 用真库逐条核对区段 == 原文。
 CLASSIC_TOOLS = frozenset({"xuanshi"})
+# 典籍库（knowledge/classics.DOMAIN）的命中与正文：整串都是古籍原文，标题与出处也是书里的字。
+CLASSIC_DOMAIN = "classics"
 _CLASSIC_HEAD = "原文："
 _CLASSIC_NEXT_LABELS = (
     "白话", "解读", "可信度", "互见", "摘要", "正文", "说明", "注",
@@ -100,22 +102,22 @@ def classic_spans(text: str) -> tuple[tuple[int, int], ...]:
     return tuple(spans)
 
 
-def _text(value: Any, script: str, classic: bool = False) -> Any:
+def _text(value: Any, script: str, classic: bool | str = False) -> Any:
     if isinstance(value, str):
-        return convert(value, script, classic_spans(value) if classic else ())
+        return convert(value, script, ((0, len(value)),) if classic == CLASSIC_DOMAIN else classic_spans(value) if classic else ())
     if isinstance(value, list):
         return [_text(item, script, classic) if isinstance(item, (str, list)) else _walk(item, script, classic) for item in value]
     return _walk(value, script, classic)
 
 
-def _walk(value: Any, script: str, classic: bool = False) -> Any:
+def _walk(value: Any, script: str, classic: bool | str = False) -> Any:
     if isinstance(value, list):
         return [_walk(item, script, classic) for item in value]
     if not isinstance(value, dict):
         return value
     if value.get("tool") in PROTOCOL_OPERATIONS and "input_normalized" in value:
         return value
-    classic = classic or value.get("tool") in CLASSIC_TOOLS
+    classic = CLASSIC_DOMAIN if value.get("domain") == CLASSIC_DOMAIN else classic or value.get("tool") in CLASSIC_TOOLS
     out: dict[str, Any] = {}
     for key, item in value.items():
         if key in SKIP_KEYS:

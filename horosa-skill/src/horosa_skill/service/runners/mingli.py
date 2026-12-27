@@ -427,6 +427,8 @@ class MingliRunners:
         "ziweiXiaoxianYinyang", "sihuaSchool", "sihuaCustomTable", "brightnessCustomTable",
         # 上游 v3.16.0 挂载键（紫微无头挂载透传给快照 builder）：活盘太极点（配 huoPan=1，宫名）与宫干飞化表开关
         "taijiPalace", "feihuaTable",
+        # 上游 v3.18.0：宫位总览的显示开关（日干四化括注 / 流年岁数 / 小限岁数）
+        "showDaySihua", "showYearAges", "showXiaoxianAges",
     )
 
     def _ziwei_params(self, payload: dict[str, Any]) -> dict[str, Any]:

@@ -179,15 +179,15 @@ def test_classic_tables_equal_upstream_value_for_value() -> None:
     负向对照：classic.范.words 删去「示范」→ 红（实跑过）。"""
     import re
 
-    from test_textscript import _upstream_consts
+    from test_textscript import _upstream_tables
 
-    up = _upstream_consts()
+    up = _upstream_tables()
     ours = json.loads(RULES_JSON.read_text(encoding="utf-8"))["classic"]
     assert {k for k in ours if not k.startswith("_")} == set(up["CLASSIC_RULES"])
     for char, words in up["CLASSIC_RULES"].items():
         assert ours[char]["words"] == words, char
         assert ours[char]["to"] == ("範" if char == "范" else "裡")   # hantRules.js CLASSIC_INDEX 的 to
-        assert set(ours[char]["right_veto"]) == set(up["CLASSIC_NOT_RIGHT"].get(char, set())), char
+        assert set(ours[char]["right_veto"]) == set(up["CLASSIC_NOT_RIGHT"].get(char, "")), char
     test_js = upstream_source(UPSTREAM_UI / "utils" / "__tests__" / "hantClassicScope.test.js")
     cases = re.findall(r"\['([^']+)', '([^']+)'\]", test_js)
     assert len(cases) >= 18

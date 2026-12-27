@@ -622,6 +622,7 @@ class EnrichMixin:
                     # 交点 / 容许度体系 / 点度计数…，后端 analyze_chart 按它们算）。此前只转发上面十来个键，用户改了口径
                     # 主盘照改、[古典格局] 却仍按缺省口径算（审计 C-01 附注；westNodeType / termsVariant / orbSystem 等实测改结果）。
                     **classical_backend_overrides_from_fields(payload),
+                    **_chart_orb_overrides(payload),
                     # [M-1][Q-340/T-321]（上游 aiExport.js:6742 fixedStarOrbParamsFor）：恒星轨随盘（此前硬编 1°，
                     # 用户给了 starOrb/starOrbMode 时 [古典格局] 的恒星命中与主盘口径分叉）。
                     **_fixed_star_orb_params(payload),

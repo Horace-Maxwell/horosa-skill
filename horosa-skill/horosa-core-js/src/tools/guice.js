@@ -6,7 +6,7 @@ import { strokesOfText } from '../vendor/gua/meihua/strokes.js';
 import { buildGuicePan } from '../vendor/guice/core/guicePan.js';
 import { buildGuiceSnapshotText } from '../vendor/guice/guiceSnapshot.js';
 import { castTimeLines } from '../shared/castTime.js';
-import { normalizeGuiceSettings, DEFAULT_GUICE_SETTINGS } from '../vendor/guice/guiceSchools.js';
+import { applyPreset, normalizeGuiceSettings, setOption, DEFAULT_GUICE_SETTINGS } from '../vendor/guice/guiceSchools.js';
 
 const SETTING_KEYS = ['school', 'qiguaFa', 'yanshuFa', 'jiGongMode', 'qiguaShu', 'shenSha', 'shiFang', 'shuXi', 'dadingTable', 'shiyingSet'];
 const CAST_KEYS = ['nums', 'wuShu', 'shengShu', 'text', 'shu', 'shu2', 'tones', 'strokes', 'zhang', 'chi', 'cun', 'qu', 'wuGuaNum', 'fangGuaNum', 'kind'];
@@ -25,7 +25,10 @@ export function runGuice(payload) {
   const input = payload && typeof payload === 'object' ? payload : {};
   const rawSettings = {};
   SETTING_KEYS.forEach((k) => { if (input[k] !== undefined && input[k] !== null) { rawSettings[k] = input[k]; } });
-  const settings = normalizeGuiceSettings(rawSettings);
+  // 先取流派的整套预设，再逐项覆盖（与上游页面 / 挂载同序）：偏离预设的标「自定义」。此前 school 只改了显示名，十个开关仍是通用档。
+  const { school, ...single } = rawSettings;
+  const settings = school === 'custom' ? normalizeGuiceSettings(rawSettings)
+    : normalizeGuiceSettings(Object.entries(single).reduce((all, [key, value]) => setOption(all, key, value), applyPreset(school || 'default')));
   const fa = settings.qiguaFa || DEFAULT_GUICE_SETTINGS.qiguaFa;
   // 起卦输入：法专属字段 + 占时四要（年支/农历月日/时支，time 法与多数报数法之下卦即时数）。
   const castInput = { hourZhi: input.hourZhi, yearZhi: input.yearZhi, lunarMonth: input.lunarMonth, lunarDay: input.lunarDay };
