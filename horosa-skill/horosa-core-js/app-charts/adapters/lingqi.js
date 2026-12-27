@@ -1,9 +1,9 @@
 // 灵棋经 — the app's 灵棋盘 (LingQiMain.renderCenter, layouts/app/21-lingqi.less light theme) is HTML. The run's counts are the
 // page's state.counts; faces = the app's facesFromCounts; we render renderCenter with the app's own code (SSR on a bare
-// instance) and lay its markup out as SVG with the stylesheet's light-theme numbers: board padding 18 / 22, radius 12, warm
-// paper ground; header (title / kicker / counts badge); three layers (上 / 中 / 下: a centred gold label + role + 枚数 pill;
-// four 72 px chips — 字面 #7a541c on #f6efdd, 覆 as a plain darker disc); the result band (卦序 13 px, 卦名 28 px gold, 象 15 px,
-// attr 12.5 px).
+// instance) and lay its markup out as SVG with the stylesheet's light-theme numbers: board padding 18 / 22, warm paper ground;
+// header (title / counts badge); three layers (上 / 中 / 下: a centred gold label + role + 枚数 pill; four 72 px chips — 字面
+// #7a541c on #f6efdd, 覆 as a plain darker disc); the result band under a hairline (卦序 13 px, 卦名 28 px gold, 象 15 px, attr
+// 12.5 px; v3.18.0 took its box and the header's second line away).
 // The 六戊日 tag is the app's isWuDay on the cast day (antd Tag can't render server-side, so that one tag is drawn here).
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -30,12 +30,11 @@ export function renderLingqi(data) {
   const out = [];
   let y = 18;
   out.push(tx(PX, y + 13, q('.horosa-cnx-board-title').textContent, 20, CNX.text, 700, 'start', ' letter-spacing="0.8"'));
-  out.push(tx(PX, y + 26 + 5 + 9, q('.horosa-cnx-board-kicker').textContent, 12.5, CNX.text, 400, 'start', ' opacity="0.78"'));
   const badge = q('.horosa-cnx-board-badge').textContent;
   const bw = cnxWidth(badge, 12) + 20;
   out.push(`<rect x="${W - PX - bw}" y="${y + 2}" width="${bw}" height="20" rx="10" fill="${CNX.accentSoft(0.14)}" stroke="${CNX.lineStrong}" stroke-width="1"/>`);
   out.push(tx(W - PX - bw / 2, y + 12, badge, 12, CNX.accentStrong, 700));
-  y += 26 + 5 + 18 + 12;
+  y += 26 + 12;
   out.push(`<line x1="${PX}" y1="${y + 0.5}" x2="${W - PX}" y2="${y + 0.5}" stroke="${CNX.line}" stroke-width="1"/>`);
   y += 18;
   // Layers as the app lays them out on a 680 px board (measured in Chrome with the app's stylesheet, v3.14.0): rows of
@@ -80,8 +79,8 @@ export function renderLingqi(data) {
   if (band) {
     const sub = q('.horosa-lingqi-result-sub', band);
     const wu = isWuDay(data.day_ganzhi ? { dayGanZi: data.day_ganzhi } : null);
-    const bh = 2 + 16 + 44 + 7 + 19.6 + 13; // border + padding 16 / 13, the 卦名 line (28 px × 1.5715), 7, the attribute line
-    out.push(`<rect x="${PX + 0.5}" y="${y + 0.5}" width="${W - PX * 2 - 1}" height="${bh - 1}" rx="12" fill="rgba(154, 106, 37, 0.045)" stroke="rgba(154, 106, 37, 0.3)" stroke-width="1"/>`);
+    const bh = 1 + 16 + 44 + 7 + 19.6 + 6; // hairline + padding 16 / 6, the 卦名 line (28 px × 1.5715), 7, the attribute line
+    out.push(`<line x1="${PX}" y1="${y + 0.5}" x2="${W - PX}" y2="${y + 0.5}" stroke="${CNX.line}" stroke-width="1"/>`);
     const ord = q('.horosa-lingqi-result-ordinal', band).textContent;
     const name = q('.horosa-lingqi-result-name', band).textContent;
     const xiang = q('.horosa-lingqi-result-xiang', band).textContent;
