@@ -183,7 +183,7 @@ const ASTRO_KEYS = {
 function loadModule(filePath, exportExpression, contextExtras = {}) {
   let code = fs.readFileSync(filePath, "utf8");
   code = code.replace(/^import .*$/gm, "");
-  code = code.replace(/export function /g, "function ");
+  code = code.replace(/^export (?=function |const |let )/gm, "");
   const context = vm.createContext({
     console,
     ...contextExtras,

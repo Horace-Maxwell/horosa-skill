@@ -451,9 +451,12 @@ class SanshiRunners:
                 board_chart = self._call_remote("/chart", _liureng_chart_payload(payload))
             except Exception as exc:  # noqa: BLE001 — 盘图上下文缺失只影响报告配图，须留痕
                 _degrade("jinkou board chart fetch failed: %s", exc, note="金口诀报告盘图：取起课盘失败，报告里不画金口诀盘。")
+        board_context = _liureng_board_context(board_chart, payload, "jinkou")
+        if board_context is not None and isinstance(js_result.get("runyear"), dict):
+            board_context["runyear"] = js_result["runyear"]  # 盘图右下的行年 / 年龄 = [行年] 段那一份
         result: dict[str, Any] = {
             "jinkou": data,
-            "board_context": _liureng_board_context(board_chart, payload, "jinkou"),
+            "board_context": board_context,
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="jinkou", snapshot_text=snapshot_text),
             "prerequisites": {"liureng": liureng},

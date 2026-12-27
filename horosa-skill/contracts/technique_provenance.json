@@ -46,17 +46,11 @@
       "notes": "不起盘：读本地离线库 / 内置注册表"
     },
     "babylon": {
-      "compute_class": "headless_js",
-      "engines": [
-        "babylon"
-      ],
-      "endpoints": [
-        "/astroextra/babylontables",
-        "/astroextra/ephemeris",
-        "/chart"
-      ],
+      "compute_class": "local_data",
+      "engines": [],
+      "endpoints": [],
       "export_technique": "babylon",
-      "notes": "纯 headless JS，无后端引擎"
+      "notes": "不起盘：读本地离线库 / 内置注册表"
     },
     "balbillus": {
       "compute_class": "composite",
@@ -346,14 +340,11 @@
       "notes": "Python _call_remote 打 chart 服务（/chart · /predict/* · /astroextra/* · /india/* …）+ Python snapshot builder"
     },
     "germany": {
-      "compute_class": "python_chart_backend",
+      "compute_class": "local_data",
       "engines": [],
-      "endpoints": [
-        "/chart",
-        "/germany/midpoint"
-      ],
+      "endpoints": [],
       "export_technique": "germany",
-      "notes": "Python _call_remote 打 chart 服务（/chart · /predict/* · /astroextra/* · /india/* …）+ Python snapshot builder"
+      "notes": "不起盘：读本地离线库 / 内置注册表"
     },
     "givenyear": {
       "compute_class": "python_chart_backend",

@@ -53,8 +53,8 @@
    },
    {
     "type": "changsheng",
-    "zh": "changsheng「日干长生态」（纳音长生）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「日干于时支:长生/临官/帝旺」；于 at：time=时支（缺省） / day=日支(自坐) / month=月支(月令)。negate:true = 取反。",
-    "en": "changsheng '日干长生态' (纳音长生): passes when the day / moment meets it as set by params; the default params read '日干于时支:长生/临官/帝旺'; at (于): time=时支 (default) / day=日支(自坐) / month=月支(月令). negate:true inverts it."
+    "zh": "changsheng「日干长生态」（纳音长生）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「日干于时支：长生/临官/帝旺」；于 at：time=时支（缺省） / day=日支(自坐) / month=月支(月令)。negate:true = 取反。",
+    "en": "changsheng '日干长生态' (纳音长生): passes when the day / moment meets it as set by params; the default params read '日干于时支：长生/临官/帝旺'; at (于): time=时支 (default) / day=日支(自坐) / month=月支(月令). negate:true inverts it."
    },
    {
     "type": "xunkong",
@@ -133,8 +133,8 @@
    },
    {
     "type": "jie_delta",
-    "zh": "jie_delta「节气后第 N 天(含中气,1 起)」（历法）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「节气后第 1-5 天」。negate:true = 取反。",
-    "en": "jie_delta '节气后第 N 天(含中气,1 起)' (历法): passes when the day / moment meets it as set by params; the default params read '节气后第 1-5 天'. negate:true inverts it."
+    "zh": "jie_delta「节气后第 N 天(含中气，1 起)」（历法）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「节气后第 1-5 天」。negate:true = 取反。",
+    "en": "jie_delta '节气后第 N 天(含中气，1 起)' (历法): passes when the day / moment meets it as set by params; the default params read '节气后第 1-5 天'. negate:true inverts it."
    }
   ],
   "huanglizeri": [
@@ -225,8 +225,8 @@
    },
    {
     "type": "hour_yiji",
-    "zh": "hour_yiji「时辰宜忌(逐时)」（时辰）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时宜含:祭祀」；判面 mode：yi=时宜含(某时辰宜中含该事项即命中)（缺省） / ji=时忌含(某时辰忌中含该事项即命中;要「无忌」请取反)。negate:true = 取反。",
-    "en": "hour_yiji '时辰宜忌(逐时)' (时辰): passes when the day / moment meets it as set by params; the default params read '时宜含:祭祀'; mode (判面): yi=时宜含(某时辰宜中含该事项即命中) (default) / ji=时忌含(某时辰忌中含该事项即命中;要「无忌」请取反). negate:true inverts it."
+    "zh": "hour_yiji「时辰宜忌(逐时)」（时辰）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「时宜含:祭祀」；判面 mode：yi=时宜含(某时辰宜中含该事项即命中)（缺省） / ji=时忌含(某时辰忌中含该事项即命中；要「无忌」请取反)。negate:true = 取反。",
+    "en": "hour_yiji '时辰宜忌(逐时)' (时辰): passes when the day / moment meets it as set by params; the default params read '时宜含:祭祀'; mode (判面): yi=时宜含(某时辰宜中含该事项即命中) (default) / ji=时忌含(某时辰忌中含该事项即命中；要「无忌」请取反). negate:true inverts it."
    },
    {
     "type": "hour_shen",
@@ -623,8 +623,8 @@
    },
    {
     "type": "speed_state",
-    "zh": "speed_state「曜行度态」（行度）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水逆」；态 state：retro=逆行（缺省） / direct=顺行 / stationary=留(逐曜留阈,同主七政页) / slow=迟(仅水金火;木土留阈≥迟阈恒不成立) / fast=速(仅五星)。negate:true = 取反。",
-    "en": "speed_state '曜行度态' (行度): passes when the day / moment meets it as set by params; the default params read '水逆'; state (态): retro=逆行 (default) / direct=顺行 / stationary=留(逐曜留阈,同主七政页) / slow=迟(仅水金火;木土留阈≥迟阈恒不成立) / fast=速(仅五星). negate:true inverts it."
+    "zh": "speed_state「曜行度态」（行度）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「水逆」；态 state：retro=逆行（缺省） / direct=顺行 / stationary=留(逐曜留阈，同主七政页) / slow=迟(仅水金火；木土留阈≥迟阈恒不成立) / fast=速(仅五星)。negate:true = 取反。",
+    "en": "speed_state '曜行度态' (行度): passes when the day / moment meets it as set by params; the default params read '水逆'; state (态): retro=逆行 (default) / direct=顺行 / stationary=留(逐曜留阈，同主七政页) / slow=迟(仅水金火；木土留阈≥迟阈恒不成立) / fast=速(仅五星). negate:true inverts it."
    },
    {
     "type": "combust",
@@ -1149,8 +1149,8 @@
    },
    {
     "type": "mutual_reception",
-    "zh": "mutual_reception「互容」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 水星 与 金星 互容(任意对)」；配对 pairing：any_pair=任意层级对（缺省） / same_level=同级互容。negate:true = 取反。",
-    "en": "mutual_reception '互容' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 水星 与 金星 互容(任意对)'; pairing (配对): any_pair=任意层级对 (default) / same_level=同级互容. negate:true inverts it."
+    "zh": "mutual_reception「互容」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 水星 与 金星 互容(庙·旺·任意对·须相位)」；配对 pairing：any_pair=任意层级对（缺省） / same_level=同级互容。negate:true = 取反。",
+    "en": "mutual_reception '互容' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 水星 与 金星 互容(庙·旺·任意对·须相位)'; pairing (配对): any_pair=任意层级对 (default) / same_level=同级互容. negate:true inverts it."
    },
    {
     "type": "rulership",
@@ -1169,8 +1169,8 @@
    },
    {
     "type": "considerations",
-    "zh": "considerations「择日考量」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮空亡 VOC」；VOC 口径 vocMode：classic=经典(1647)（缺省） / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免；快慢口径 speedMode：ramesey=13°10′（缺省） / mean=平均日速 / twelve=12°；燃烧之路口径 variant：standard=天秤15°-天蝎15°（缺省） / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217。negate:true = 取反。",
-    "en": "considerations '择日考量' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮空亡 VOC'; vocMode (VOC 口径): classic=经典(1647) (default) / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免; speedMode (快慢口径): ramesey=13°10′ (default) / mean=平均日速 / twelve=12°; variant (燃烧之路口径): standard=天秤15°-天蝎15° (default) / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217. negate:true inverts it."
+    "zh": "considerations「择日考量」（boolean）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「查找 月亮空亡 VOC(经典(1647))」；VOC 口径 vocMode：classic=经典(1647)（缺省） / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免；快慢口径 speedMode：ramesey=13°10′（缺省） / mean=平均日速 / twelve=12°；燃烧之路口径 variant：standard=天秤15°-天蝎15°（缺省） / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217。negate:true = 取反。",
+    "en": "considerations '择日考量' (boolean): passes when the day / moment meets it as set by params; the default params read '查找 月亮空亡 VOC(经典(1647))'; vocMode (VOC 口径): classic=经典(1647) (default) / by_sign_orb=出座前逼近容许度 / by_sign_perfect=本座内须完成 / by_orb=容许度 12°30′ / kenodromia=希腊化 30° / exempt4=四座豁免; speedMode (快慢口径): ramesey=13°10′ (default) / mean=平均日速 / twelve=12°; variant (燃烧之路口径): standard=天秤15°-天蝎15° (default) / scorpioFull=天秤15°-天蝎尾 / bothFull=天秤头-天蝎尾 / narrow=窄口径 208-217. negate:true inverts it."
    },
    {
     "type": "aspect_pattern",
@@ -1316,8 +1316,8 @@
    },
    {
     "type": "ming_changsheng",
-    "zh": "ming_changsheng「命宫长生态」（命身）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「命宫长生:长生/帝旺/临官」。negate:true = 取反。",
-    "en": "ming_changsheng '命宫长生态' (命身): passes when the day / moment meets it as set by params; the default params read '命宫长生:长生/帝旺/临官'. negate:true inverts it."
+    "zh": "ming_changsheng「命宫长生态」（命身）：按参数判定这一天 / 这一刻是否满足；缺省设定读作「命宫长生：长生/帝旺/临官」。negate:true = 取反。",
+    "en": "ming_changsheng '命宫长生态' (命身): passes when the day / moment meets it as set by params; the default params read '命宫长生：长生/帝旺/临官'. negate:true inverts it."
    },
    {
     "type": "star_in_gong",

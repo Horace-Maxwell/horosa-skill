@@ -31,7 +31,8 @@ GLYPH_FONTS = {
 }
 TEXT_FAMILY = "HorosaReportText"
 TEXT_BOLD_FAMILY = "HorosaReportTextBold"
-# 装饰性符号（塔罗没有牌面图时的符号牌面 ✦ / 🐎 …）：报告字体与补字链都印不出来时整个去掉，不印方块
+# 装饰性符号：报告字体与补字链都印不出来时整个去掉，不印方块。v0.58 及以前的引擎包画塔罗符号牌面（✦ / 🐎 …）用它；
+# 新包画的是矢量图案，不再发这个字族，这里留给装着旧包的安装
 OPTIONAL_GLYPH_SVG_FAMILY = "horosa-optional-glyph"
 OPTIONAL_FAMILY = "HorosaOptionalGlyph"
 
@@ -307,7 +308,7 @@ def attach_app_svgs(
         if result and result.get("ok") and isinstance(result.get("svg"), str):
             out[index].update(renderer="app", app_kind=request["kind"], app_svg=result["svg"])
             if isinstance(result.get("note"), str) and result["note"].strip():
-                # adapter 交回的图下说明（如金口诀没有行年时右下格为什么空着）：进规格的 lines，PDF / DOCX / PNG 都印在图下
+                # adapter 交回的图下说明：进规格的 lines，PDF / DOCX / PNG 都印在图下
                 out[index]["lines"] = [*(out[index].get("lines") or []), result["note"].strip()]
             if request.get("title"):
                 out[index]["title"] = request["title"]  # app 的这张盘与自绘图不是同一种（三式：自绘六壬天地盘 → app 三式合一盘）

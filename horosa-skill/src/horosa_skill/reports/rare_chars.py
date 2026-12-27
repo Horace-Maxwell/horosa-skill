@@ -9,13 +9,14 @@
 字体去画）都不经这里。
 
 v3.15.0 上游把 `pdfSafeText` 扩成整条缺字链（`pdf_fallback`）：不占位的字直接不画 → 专门映射（˚→°、⁄→/、✓→√…，
-`PDF_CHAR_FALLBACK`）→ 兼容分解（NFKC）→ 去附加符号（NFD 去 U+0300–036F）→ 希腊字母名（α→alpha）→ 繁体 / 异体的通行写法
+`PDF_CHAR_FALLBACK`）→ 兼容分解（NFKC）→ 去附加符号（NFD 去 U+0300–036F）→ 希腊 / 希伯来字母名（α→alpha、ש→Shin）→ 繁体 / 异体的通行写法
 （`data/pdfGlyphFallback.json`）→ 罕见字通行写法 / 〔拆字〕。三张表同样由 build.mjs 从 pin 写进 rare_chars.json。
 skill 的 PDF 比上游多一层：先在补字字体链里找画得出的字体，整条链都画不了才走这里（上游只有一款内嵌字体）。
 """
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from collections.abc import Callable
 from functools import lru_cache
@@ -77,6 +78,22 @@ def greek_name(ch: str) -> str:
     return ""
 
 
+@lru_cache(maxsize=1)
+def hebrew_names() -> dict[str, str]:
+    """上游 HEBREW_NAMES（v3.18.0）：希伯来字母 → 读音（诸方历法的字母数值、路径牌）。"""
+    return _str_table("hebrew_names")
+
+
+_HEBREW_BEFORE_NAME = re.compile("([\u05D0-\u05EA]+)([ \u00a0]?)(?=[A-Za-z])")
+
+
+def keep_name_only(text: str, drawable: Callable[[int], bool]) -> str:
+    """上游 keepNameOnly：字体没有希伯来字形时，单个字母后面跟着读音的（「ש Shin」「שShin」）只留读音；整个词不动。"""
+    if drawable(0x05D0) or not _HEBREW_BEFORE_NAME.search(text):
+        return text
+    return _HEBREW_BEFORE_NAME.sub(lambda m: "" if len(m[1]) == 1 else m[0], text)
+
+
 def is_zero_width_mark(code: int) -> bool:
     """上游 isZeroWidthMark：本身不占位的字（组合附加符号、格式符、变体选择符、标签字符）——字体里没有就不画，画成方块反而多出一格。"""
     return (0x0300 <= code <= 0x036F or 0x1AB0 <= code <= 0x1AFF or 0x1DC0 <= code <= 0x1DFF or 0x20D0 <= code <= 0x20FF
@@ -86,7 +103,7 @@ def is_zero_width_mark(code: int) -> bool:
 
 
 def pdf_fallback(ch: str, drawable: Callable[[int], bool]) -> str | None:
-    """这个字画不出时 PDF 里写什么（上游 v3.15.0 pdfSafeText 的整条链，顺序照抄）；"" = 不画（不占位的字）；None = 没有可用
+    """这个字画不出时 PDF 里写什么（上游 pdfSafeText 的整条链，顺序照抄）；"" = 不画（不占位的字）；None = 没有可用
     写法（调用方照旧：符号换占位 / 记缺字）。每一步的候选都要整串画得出才用。"""
     def ok(text: str) -> bool:
         return bool(text) and all(drawable(ord(piece)) for piece in text)
@@ -96,7 +113,8 @@ def pdf_fallback(ch: str, drawable: Callable[[int], bool]) -> str | None:
     mapped = char_fallback().get(ch)
     if mapped and ok(mapped):
         return mapped
-    nfkc = unicodedata.normalize("NFKC", ch)
+    # 兼容分解出来的字也可能要再换一次（「⅓」→「1⁄3」，那道分数斜杠字体里没有，v3.18.0）
+    nfkc = "".join(piece if drawable(ord(piece)) else char_fallback().get(piece, piece) for piece in unicodedata.normalize("NFKC", ch))
     if nfkc != ch and ok(nfkc):
         return nfkc
     base = "".join(piece for piece in unicodedata.normalize("NFD", ch) if not 0x0300 <= ord(piece) <= 0x036F)
@@ -105,6 +123,9 @@ def pdf_fallback(ch: str, drawable: Callable[[int], bool]) -> str | None:
     greek = greek_name(ch)
     if greek and ok(greek):
         return greek
+    hebrew = hebrew_names().get(ch)
+    if hebrew and ok(hebrew):
+        return hebrew
     common = glyph_fallback().get(ch)
     if common and ok(common):
         return common
@@ -113,7 +134,7 @@ def pdf_fallback(ch: str, drawable: Callable[[int], bool]) -> str | None:
 
 def cache_clear() -> None:
     """换了 DATA（测试）后清掉所有表缓存。"""
-    for cached in (_data, table, char_fallback, glyph_fallback, _greek_names):
+    for cached in (_data, table, char_fallback, glyph_fallback, _greek_names, hebrew_names):
         cached.cache_clear()
 
 

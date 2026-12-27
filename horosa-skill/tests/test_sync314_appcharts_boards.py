@@ -4,7 +4,7 @@ v3.14.0 做了「全站界面亮暗统一」。跑 app 原版绘图代码的那�
 包重建后它们的 SVG 一字不变，正是因为数字是抄的。这里把两版之间真正变了的每一处钉成数值：
 
 - 符号字体 ywastro 换了三个字形的度量（狮子座 e、150° 相位 V、凯龙 y）：随包字体必须就是 pin 上那个文件；
-- 五行颜色全站统一：金 #ab5500、土 #7a4f2a（此前 #866a00 / #805526）；
+- 五行颜色全站统一（v3.18.0：金 #c96200、土 #6b4423；历次旧值见用例）；
 - 小六壬：传序角标改到宫格右上竖排，一传实底；
 - 小成图：宫格内边距 19 / 12 / 9、行距 8，角标一行（用宫在左、推 N 靠右）；
 - 地占护盾方盘：得地角标 16 px 粗体；
@@ -105,20 +105,22 @@ def test_declination_ladder_glyph_advances_are_the_packaged_fonts() -> None:
 
 @needs_node
 def test_five_element_colours_are_the_v3140_unified_set() -> None:
-    """01-base.less 亮色：--horosa-bazi-metal #ab5500、--horosa-bazi-earth #7a4f2a（v3.13.2 是 #866a00 / #805526）。
+    """01-base.less 亮色：--horosa-bazi-metal / --horosa-bazi-earth 全站一套（v3.13.2 是 #866a00 / #805526；v3.18.0 的现值见 bundle 的亮色令牌）。
     八字、奇门、五兆、金口诀的干支都按这一套上色。负向对照：换回 v3.13.2 的包 → 四个盘都还印着旧色 → 红。"""
+    tones = ("#c96200", "#6b4423")  # 金 / 土（v3.18.0）
+    retired = ("#866a00", "#805526", "#ab5500", "#5e6266", "#7a4f2a")
     for tool, kind in (("bazi_birth", "bazi"), ("qimen", "qimen"), ("wuzhao", "wuzhao"), ("jinkou", "jinkou")):
         data = FIXTURE[tool]
         figures = app_charts.attach_app_svgs(extract_figures(tool, data, tool), tool, data, _Client())
         svg = next(f for f in figures if f.get("app_kind") == kind)["app_svg"].lower()
-        assert "#ab5500" in svg or "#7a4f2a" in svg, f"{tool}: 金 / 土 must be drawn in the unified colours"
-        assert "#866a00" not in svg and "#805526" not in svg, f"{tool}: v3.13.2 five-element colours left in the figure"
+        assert any(tone in svg for tone in tones), f"{tool}: 金 / 土 must be drawn in the unified colours"
+        assert not [tone for tone in retired if tone in svg], f"{tool}: five-element colours of an older palette left in the figure"
 
 
 @needs_node
 def test_page_scopes_combine_and_the_astro_scope_repoints_the_secondary_ink() -> None:
     """卜 · 其他各页的根是 `horosa-astro-redesign horosa-huangji-redesign`：前者把 --horosa-text-secondary 改指 astro-muted
-    （亮色 = --horosa-text-soft #5f584c），后者给 huangji 令牌。只认一个作用域时次级字色落回全局的 #6f695f（小成图中宫、五兆）。
+    （亮色 = --horosa-text-soft #5f584c），后者给 huangji 令牌。只认一个作用域时次级字色落回全局的 #69635a（小成图中宫、五兆）。
     负向对照：index.js 改回只认单个作用域名 → 两个断言都红。"""
     import subprocess
 
@@ -129,8 +131,8 @@ def test_page_scopes_combine_and_the_astro_scope_repoints_the_secondary_ink() ->
     both, huangji, bare = json.loads(subprocess.run(["node", "-e", script, str(CORE_JS / "dist" / "app-charts.cjs")],
                                                    capture_output=True, text=True, encoding="utf-8", check=True).stdout)
     assert both == '<a fill="#5f584c" stroke="#7d5419"/>', both
-    assert huangji == '<a fill="#6f695f" stroke="#7d5419"/>', huangji
-    assert bare == '<a fill="#6f695f" stroke="#000"/>', bare
+    assert huangji == '<a fill="#69635a" stroke="#7d5419"/>', huangji
+    assert bare == '<a fill="#69635a" stroke="#000"/>', bare
     xct = _tool_data("const x = await import(process.argv[1]);"
                      "process.stdout.write(JSON.stringify(x.runXiaoChengTu({ qiguaFa: 'manual', up: '乾', lo: '兑', dongYaos: [3], yongGong: 1 }).data));",
                      "xiaochengtu.js")
@@ -140,11 +142,13 @@ def test_page_scopes_combine_and_the_astro_scope_repoints_the_secondary_ink() ->
 
 # ───────────────────────────── 小六壬 ─────────────────────────────
 
+XLR_CELL = (680 - 2 * 22 - 2 * 10) / 3  # 宫格外沿边长：盘宽 − 内边距 − 两道 10 px 间距
+
 @needs_node
 def test_xiaoliuren_sequence_badges_stack_at_the_palace_corner_and_the_first_is_filled() -> None:
     """19-cnx-divination.less（v3.14.0）：`.horosa-xlr-page .horosa-cnx-cell-sq .horosa-cnx-cell-seqs { top: 5px; right: 5px;
     flex-direction: column; align-items: flex-end; gap: 2px }`、角标 `padding: 0 4px; line-height: 14px`（连边 16 高）；
-    `.horosa-cnx-seq.is-1` 实底 --horosa-huangji-cta-bg #7d5419 配 #fffaf0 字，二传 30 %、三传 12 % 的金底。
+    `.horosa-cnx-seq.is-1` 实底 --horosa-huangji-cta-bg #7d5419 配 #fffaf0 字，二传 18 %（v3.18.0 前 30 %）、三传 12 % 的金底。
     三数 1、1、2（道门九宫）一传二传同落大安：两个角标同一右沿、竖着相隔 18。
     负向对照：adapter 改回横排（y 同、x 递减）→「同一右沿」红；去掉 is-1 的实底 → 颜色红。"""
     data = _tool_data("const l = await import(process.argv[1]);"
@@ -164,67 +168,70 @@ def test_xiaoliuren_sequence_badges_stack_at_the_palace_corner_and_the_first_is_
     assert abs(right(first) - right(second)) < 0.01, "stacked badges share the right edge"
     assert abs(float(second["y"]) - float(first["y"]) - 18) < 0.01, "16 px pill + 2 px gap"
     assert first["fill"] == "#7d5419" and first["stroke"] == "#7d5419" and badges["一传"][1]["fill"] == "#fffaf0"
-    assert second["fill"] == "rgba(154, 106, 37, 0.3)" and badges["三传"][0]["fill"] == "rgba(154, 106, 37, 0.12)"
-    assert badges["二传"][1]["fill"] == badges["三传"][1]["fill"] == "#9b6a2d"
-    # 角标贴宫格右上角：距宫格外沿 6（1 px 边 + 5）。宫格 = 202 见方的大方框。
-    cell = next(r for r in rects if r.get("rx") == "10" and abs(float(r["width"]) - 201) < 0.01
-                and float(r["x"]) < float(first["x"]) < float(r["x"]) + 201 and float(r["y"]) < float(first["y"]) < float(r["y"]) + 201)
+    assert second["fill"] == "rgba(154, 106, 37, 0.18)" and badges["三传"][0]["fill"] == "rgba(154, 106, 37, 0.12)"
+    assert badges["二传"][1]["fill"] == badges["三传"][1]["fill"] == "#7a541c"
+    # 角标贴宫格右上角：距宫格外沿 6（1 px 边 + 5）。宫格 = 205.3 见方的大方框。
+    cell = next(r for r in rects if r.get("rx") == "10" and abs(float(r["width"]) - (XLR_CELL - 1)) < 0.01
+                and float(r["x"]) < float(first["x"]) < float(r["x"]) + XLR_CELL and float(r["y"]) < float(first["y"]) < float(r["y"]) + XLR_CELL)
     # 矩形都按半像素落笔（x + 0.5、宽 − 1）：外沿 = 属性值 ± 0.5
-    assert abs((float(cell["x"]) - 0.5 + 202) - (right(first) + 0.5) - 6) < 0.01 and abs(float(first["y"]) - float(cell["y"]) - 6) < 0.01
+    assert abs((float(cell["x"]) - 0.5 + XLR_CELL) - (right(first) + 0.5) - 6) < 0.01 and abs(float(first["y"]) - float(cell["y"]) - 6) < 0.01
 
 
 @needs_node
 def test_xiaoliuren_board_is_laid_out_as_the_app_does_at_a_desktop_window() -> None:
-    """app 自己的版式（680 px 盘、桌面窗口，Chrome 里量）：盘内边距 26（+1 边）、九宫 202 见方、宫名 23 px、三传条 102 高、
-    整盘 879.1 高（六宫 667.1）。此前按约 1050 px 窗口的 clamp 值手排（内边距 22、宫名 21、整盘 861）。"""
-    for school, height in (("dao", 880), ("main", 668)):
+    """app 自己的版式（680 px 盘、桌面窗口）：v3.18.0 起盘外不再套框，内边距 22、题名 24 px、九宫 205.3 见方、宫名 23 px、吉凶是宫名前的
+    小圆点（此前宫格底部的横条）。负向对照：把底部横条画回去 / 去掉圆点 → 圆点数红。"""
+    for school, height in (("dao", 878), ("main", 663)):
         data = _tool_data("const l = await import(process.argv[1]);"
                           f"process.stdout.write(JSON.stringify(l.runXiaoLiuRen({{ nums: [5, 20, 7], school: '{school}' }}).data));", "xiaoliuren.js")
         svg = _render("xiaoliuren", {"xiaoliuren": data})
         assert f'width="680" height="{height}"' in svg[:120], svg[:120]
         names = [attrs for attrs, body in _texts(svg) if attrs.get("font-size") == "23"]
         assert len(names) == (9 if school == "dao" else 6) and {attrs["font-weight"] for attrs in names} == {"800"}
-        cells = [r for r in _rects(svg) if r.get("rx") == "10" and abs(float(r["width"]) - 201) < 0.01 and abs(float(r["height"]) - 201) < 0.01]
-        assert len(cells) == len(names) and min(float(r["x"]) for r in cells) == 27.5
+        cells = [r for r in _rects(svg) if r.get("rx") == "10" and abs(float(r["width"]) - (XLR_CELL - 1)) < 0.01 and abs(float(r["height"]) - (XLR_CELL - 1)) < 0.01]
+        assert len(cells) == len(names) and min(float(r["x"]) for r in cells) == 22.5
+        dots = re.findall(r'<circle [^>]*r="3.5" fill="([^"]+)"', svg)
+        assert len(dots) == len(names) and set(dots) <= {"#2b7560", "#9a6a25", "#cf1322"}, "one 吉 / 平 / 凶 dot per palace"
+        assert not [r for r in _rects(svg) if r.get("height") == "3"], "no tone bar at the bottom of a palace"
 
 
 # ───────────────────────────── 小成图 ─────────────────────────────
 
 @needs_node
 def test_xiaochengtu_palaces_carry_the_v3140_padding_and_badge_row() -> None:
-    """19-cnx-divination.less（v3.14.0）：`.horosa-xct-cell { gap: 8px; padding: 19px 12px 9px }`（此前 9 / 14px 12px）；
+    """19-cnx-divination.less（v3.18.0）：`.horosa-xct-cell { gap: 8px; padding: 24px 12px 10px }`（v3.14.0 是 19 / 9）；
     角标行 `top: 3px; left: 6px; right: 6px`，`.is-step { margin-left: auto }`——用宫在左、推 N 贴右。
-    桌面窗口下宫名 44 px（clamp 上限）：宫高 = 2 + 19 + 9 + 18 + 8 + 44 + 8 + 13.5 × 1.5715 = 129.2，卦画顶 = 宫顶 + 20。
+    桌面窗口下宫名 44 px（clamp 上限）：宫高 = 2 + 24 + 10 + 18 + 8 + 44 + 8 + 13.5 × 1.5715 = 135.2，卦画顶 = 宫顶 + 25。
     负向对照：把内边距改回 14 / 14、行距 9 → 卦画顶与宫名中线两条断言红；角标改回右上横排 → 用宫的左沿断言红。"""
     data = _tool_data("const x = await import(process.argv[1]);"
                       "process.stdout.write(JSON.stringify(x.runXiaoChengTu({ qiguaFa: 'manual', up: '乾', lo: '兑', dongYaos: [3], yongGong: 1 }).data));",
                       "xiaochengtu.js")
     svg = _render("xiaochengtu", {"xiaochengtu": data})
     rects, texts = _rects(svg), _texts(svg)
-    cells = [r for r in rects if r.get("rx") == "10" and abs(float(r["height"]) - 128.2152) < 0.01]
-    assert len(cells) == 9, "nine palaces of 129.2 (border included)"
+    cells = [r for r in rects if r.get("rx") == "10" and abs(float(r["height"]) - 134.2152) < 0.01]
+    assert len(cells) == 9, "nine palaces of 135.2 (border included)"
     step = next((attrs, body) for attrs, body in texts if re.fullmatch(r"推\d", body))
-    yong = next((attrs, body) for attrs, body in texts if body == "用宫" and attrs["font-size"] == "10")
+    yong = next((attrs, body) for attrs, body in texts if body == "用宫" and attrs["font-size"] == "12")
     home = next(r for r in cells if float(r["x"]) < float(yong[0]["x"]) < float(r["x"]) + float(r["width"])
                 and float(r["y"]) < float(yong[0]["y"]) < float(r["y"]) + float(r["height"]))
     x0, y0, width = float(home["x"]) - 0.5, float(home["y"]) - 0.5, float(home["width"]) + 1
-    yong_box = next(r for r in rects if r.get("height") == "14" and abs(float(r["y"]) - (y0 + 4.5)) < 0.01 and float(r["x"]) < float(yong[0]["x"]) < float(r["x"]) + float(r["width"]))
+    yong_box = next(r for r in rects if r.get("height") == "18" and abs(float(r["y"]) - (y0 + 4.5)) < 0.01 and float(r["x"]) < float(yong[0]["x"]) < float(r["x"]) + float(r["width"]))
     assert abs(float(yong_box["x"]) - (x0 + 7.5)) < 0.01, "用宫 starts 6 px inside the border, 3 px below it"
     assert yong_box["fill"] == "#7d5419" and yong[0]["fill"] == "#fffaf0", "用宫 is an is-1 badge: filled"
-    step_boxes = [r for r in rects if r.get("height") == "14" and float(r["x"]) < float(step[0]["x"]) < float(r["x"]) + float(r["width"])
-                  and abs(float(r["y"]) + 7 - float(step[0]["y"])) < 1]
+    step_boxes = [r for r in rects if r.get("height") == "18" and float(r["x"]) < float(step[0]["x"]) < float(r["x"]) + float(r["width"])
+                  and abs(float(r["y"]) + 9 - float(step[0]["y"])) < 1]
     assert step_boxes, "推N badge drawn"
     step_cell = next(r for r in cells if float(r["x"]) < float(step[0]["x"]) < float(r["x"]) + float(r["width"])
                      and float(r["y"]) < float(step[0]["y"]) < float(r["y"]) + float(r["height"]))
     assert abs((float(step_cell["x"]) - 0.5 + width) - (float(step_boxes[0]["x"]) + float(step_boxes[0]["width"])) - 7.5) < 0.01, "推N sits at the right edge"
-    # 卦画（30 × 4 的条）顶在宫顶 + 20；宫名 44 px 的中线在宫顶 + 68；地盘行中线在宫顶 + 108.6
+    # 卦画（30 × 4 的条）顶在宫顶 + 25；宫名 44 px 的中线在宫顶 + 73；地盘行中线在宫顶 + 113.6
     bars_top = min(float(r["y"]) for r in rects if r.get("width") in {"30", "12"} and r.get("height") == "4"
-                   and x0 < float(r["x"]) < x0 + width and y0 < float(r["y"]) < y0 + 129.3)
-    assert abs(bars_top - (y0 + 20)) < 0.01, bars_top - y0
-    name = next(attrs for attrs, _body in texts if attrs.get("font-size") == "44" and x0 < float(attrs["x"]) < x0 + width and y0 < float(attrs["y"]) < y0 + 129.3)
-    assert abs(float(name["y"]) - (y0 + 68)) < 0.01 and name["font-weight"] == "800"
-    meta = next(attrs for attrs, _body in texts if attrs.get("font-size") == "13.5" and x0 < float(attrs["x"]) < x0 + width and y0 < float(attrs["y"]) < y0 + 129.3)
-    assert abs(float(meta["y"]) - (y0 + 108.6076)) < 0.01
+                   and x0 < float(r["x"]) < x0 + width and y0 < float(r["y"]) < y0 + 135.3)
+    assert abs(bars_top - (y0 + 25)) < 0.01, bars_top - y0
+    name = next(attrs for attrs, _body in texts if attrs.get("font-size") == "44" and x0 < float(attrs["x"]) < x0 + width and y0 < float(attrs["y"]) < y0 + 135.3)
+    assert abs(float(name["y"]) - (y0 + 73)) < 0.01 and name["font-weight"] == "800"
+    meta = next(attrs for attrs, _body in texts if attrs.get("font-size") == "13.5" and x0 < float(attrs["x"]) < x0 + width and y0 < float(attrs["y"]) < y0 + 135.3)
+    assert abs(float(meta["y"]) - (y0 + 113.6076)) < 0.01
 
 
 # ───────────────────────────── 地占 · 灵棋 ─────────────────────────────
@@ -296,7 +303,7 @@ def test_the_bundle_draws_with_the_v3140_app_code() -> None:
     assert opening and all('stroke="none"' in tag for tag in opening)
     for tool, kind in (("babylon", "babylon"), ("michon", "michon")):
         svg = next(f for f in app_charts.attach_app_svgs(extract_figures(tool, FIXTURE[tool], tool), tool, FIXTURE[tool], _Client()) if f.get("app_kind") == kind)["app_svg"]
-        assert 'class="horosa-plain-text-board"' in svg[:200], tool
+        assert re.search(r'^<svg [^>]*class="horosa-plain-text-board[" ]', svg), tool
 
 
 # ───────────────────────────── 两条出图路径 · 规整规则 ─────────────────────────────

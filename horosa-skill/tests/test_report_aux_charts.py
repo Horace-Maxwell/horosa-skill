@@ -149,7 +149,7 @@ def test_qizhengzeri_moira_wheel_replaces_the_square_board() -> None:
     svg = spec["app_svg"]
     assert "七政四余 · Moira 风" in svg, "the wheel's own side caption"
     transit = FIXTURE["qizhengzeri"]["aux"]["moira"]["transitParams"]
-    assert f"流年时间：{transit['date'].replace('-', '/')} {transit['time']}" in svg, "the 流年 ring is the transit chart the text was written from"
+    assert f"流年时间：{transit['date'].replace('/', '-')} {transit['time']}" in svg, "the 流年 ring is the transit chart the text was written from"
     assert "moira-western-house-grid" in svg, "static western houses from the election endpoint are drawn"
     assert "var(" not in svg and "--moira" not in svg, "component tokens resolved to the light theme"
 
@@ -224,7 +224,7 @@ def test_guolao_chart_draws_the_pages_moira_wheel_and_keeps_the_square_board_as_
     svg = spec["app_svg"]
     assert "七政四余 · Moira 风" in svg and "静盘：回归今宿" in svg, "the sample casts with 宿度制 2"
     transit = FIXTURE["guolao_chart"]["aux"]["moira"]["transitParams"]
-    assert f"流年时间：{transit['date'].replace('-', '/')} {transit['time']}" in svg
+    assert f"流年时间：{transit['date'].replace('/', '-')} {transit['time']}" in svg
 
     class Gone:
         def render_app_charts(self, figures):
@@ -290,7 +290,7 @@ def test_jaynesprog_draws_the_apps_declination_ladder_from_the_stored_result() -
     for row in [*data["raw"]["natalDeclinations"], *method["declinations"]]:
         assert f"{'+' if row['decl'] >= 0 else ''}{row['decl']:.1f}°" in svg, row
     drawn = [p for p in method["parallels"] if p["a"] in {d["id"] for d in method["declinations"]}]
-    assert svg.count('stroke-width="1.3"') == len(drawn), "one line per engine parallel / contraparallel"
+    assert len(re.findall(r'stroke-width="1\.[34]" opacity="0\.85"', svg)) == len(drawn), "one line per engine parallel / contraparallel"
     # the HTML boxes, read from the app's render: title centred across the card, legend runs without the blanks svg would
     # drop (the full-width spaces are advanced over), card = 760 content + 2 × 12 padding (+ border)
     title_x = float(re.search(r'<text x="([\d.]+)"[^>]*>赤纬图</text>', svg).group(1))

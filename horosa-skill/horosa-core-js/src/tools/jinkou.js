@@ -134,6 +134,7 @@ export function runJinkou(payload) {
     input_normalized: { ...payload, options },
     data,
     route: { schoolsDefault: isDefault, source: data.source === 'kinjinkou' ? 'kinjinkou' : 'local', reason },
+    runyear, // [行年] 段用的那一份：报告盘图右下的行年 / 年龄两格也印它
     snapshot_text,
   };
 }

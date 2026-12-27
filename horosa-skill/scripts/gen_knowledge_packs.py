@@ -109,15 +109,16 @@ HELPDOC_DOMAINS: dict[str, tuple[str, str]] = {
     "DongyaHelpDoc": ("dongya", "东亚诸术 · 操作手册"),
     "ZhufangHelpDoc": ("zhufang", "诸方杂术 · 操作手册"),
     "MingOtherHelpDoc": ("mingother", "命 · 其他（策天飞星等）· 操作手册"),
+    # v3.18.0：姓名自成一页，手册从合订本里分出来（合订本仍收它的章，按引用不重存）
+    "XingMingHelpDoc": ("xingming", "姓名 · 操作手册"),
     # 七政四余的手册在 components/guolao/（不在 help/ 目录），只扫目录的旧实现从没收过它；注册表里一直有
     "GuoLaoHelpDoc": ("guolao", "七政四余 · 操作手册"),
 }
 
 # 明文排除的手册（政策性排除，不是缺口）——排除项台账见 docs/LESSONS.md「开源栈上不可得的段」。
 EXCLUDED_HELPDOCS: dict[str, str] = {
-    # 上游 v3.16.0 新增两页工具（非排盘技法）；维护者 2026-12-03 定本轮同步只跟技法更正，这两页另开一轮评估（书库体积、
-    # CC BY-SA 署名、能否 headless）——评估定了再收手册或改写成永久排除理由。
-    "DianjiHelpDoc": "「典籍」工具页（186 种公版古籍阅读 / 检索 / 批注）：v3.16.0 同步范围外，待单独评估是否上架。",
+    # 上游 v3.16.0 新增的两页工具，都不是排盘技法。
+    "DianjiHelpDoc": "「典籍」工具页：古籍全文已接进知识检索（domain=\"classics\"，v0.58.0）；这本手册讲的是页面上的书架 / 批注 / 朗读操作，不收。",
     "VerifyHelpDoc": "「验证」工具页（拿名人库 / 命盘验断语）：v3.16.0 同步范围外，待单独评估是否上架。",
 }
 

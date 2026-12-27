@@ -29,7 +29,7 @@ export function renderLingqi(data) {
   const PX = 22;
   const out = [];
   let y = 18;
-  out.push(tx(PX, y + 13, q('.horosa-cnx-board-title').textContent, 20, CNX.text, 700, 'start', ' letter-spacing="0.8"'));
+  out.push(tx(PX, y + 13, q('.horosa-cnx-board-title').textContent, 24, CNX.text, 600, 'start'));
   const badge = q('.horosa-cnx-board-badge').textContent;
   const bw = cnxWidth(badge, 12) + 20;
   out.push(`<rect x="${W - PX - bw}" y="${y + 2}" width="${bw}" height="20" rx="10" fill="${CNX.accentSoft(0.14)}" stroke="${CNX.lineStrong}" stroke-width="1"/>`);

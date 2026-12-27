@@ -1,4 +1,4 @@
-"""河洛理数的 app 信息板（HeLuoMain.renderCenter，HTML）→ 报告盘图。
+"""河洛理数的 app 信息板（v3.18.0 起是 HeLuoViews.js 的 HeLuoCenter，HTML）→ 报告盘图。
 
 河洛的正文（[起命] / 爻辞 / [命运篇] / 大限 / 流年 / [断验]）里没有 app 中栏盘上的大半内容：起卦详情（简断、数理、数名、气运、
 值月消息卦、元气化工、先后天变化、五命、元堂爻位、命格、十吉、卦气旺衰、命局对体）、先后天卦的卦画 + 纳甲六亲世应 + 元堂、
@@ -13,6 +13,7 @@ from __future__ import annotations
 import copy
 import gzip
 import json
+import re
 import shutil
 
 import pytest
@@ -52,10 +53,19 @@ def test_heluo_boards_are_drawn_by_the_app_from_the_engine_result() -> None:
     detail, xian, hou, daxian = (f["app_svg"] for f in figures)
     ctx = data["heluo"]["board_context"]
     chart = data["heluo"]["chart"]
-    assert ctx["extras"]["jianDuan"] in detail and ctx["nayin"] in detail, "起卦详情 rows come from board_context"
-    assert f'{chart["xian"]["name"]} → {chart["hou"]["name"]}' in detail
-    assert chart["xian"]["name"] in xian and "元堂" in xian and chart["hou"]["name"] in hou
-    assert all(seg["gua"] in daxian for seg in data["heluo"]["dayun"]["all"])
+    # v3.18.0：板上的字按界面用字（简体）写，结果字段仍是古法引擎的繁体
+    from horosa_skill.textscript import fold_to_simplified
+
+    said = [fold_to_simplified(ctx["extras"]["jianDuan"]), ctx["nayin"], fold_to_simplified(ctx["extras"]["bianYi"])]
+    assert not [word for word in said if word not in detail], "起卦详情 rows come from board_context"
+    names = [fold_to_simplified(chart[key]["name"]) for key in ("xian", "hou")]
+    assert all(f">{name}</text>" in detail for name in names)
+    assert names[0] in xian and "元堂" in xian and names[1] in hou
+    steps = data["heluo"]["dayun"]
+    # 大限每步写明先天 / 后天：页面按对象身份认（xian.indexOf(step)），结果过了一遍 JSON，adapter 要把同一批对象还给它
+    # （负向对照：直接传 h.dayun → 十二步全写成「后天」，v0.59.0 目检抓到）
+    assert re.findall(r">(先天|后天)</text>", daxian) == ["先天"] * len(steps["xian"]) + ["后天"] * len(steps["hou"])
+    assert all(fold_to_simplified(seg["gua"]) in daxian for seg in steps["all"])
     for svg in (detail, xian, hou, daxian):
         assert svg.startswith("<svg") and "var(" not in svg
         # 纸面上无意义的交互件：经文展开钮、下钻箭头、「点行看爻辞」提示
