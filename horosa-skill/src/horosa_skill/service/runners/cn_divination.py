@@ -425,6 +425,7 @@ class CnDivinationRunners:
             request["lunarDay"] = nongli.get("dayInt")
             request["isLeapMonth"] = bool(nongli.get("leap"))
             request["gender"] = payload.get("gender")
+            request["date"] = payload.get("date")   # 起盘信息「生年」= 立春界干支年，由年柱 + 生日反推
             for key in ("askGz", "fatherAge", "motherAge", "yuan", "askHourZhi", "env", "dadingYear", "dayun", "xiaoyun", "suijun", "age"):
                 if payload.get(key) is not None:
                     request[key] = payload[key]

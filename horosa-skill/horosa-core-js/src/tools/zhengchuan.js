@@ -8,9 +8,11 @@ import { calcLiuqin } from '../vendor/zhengchuan/zhengchuanLiuqinLocal.js';
 import { calcXinyi } from '../vendor/zhengchuan/zhengchuanXinyiLocal.js';
 // deriveDadingYearPillars = 上游 utils/zhengchuanDadingLocal.js（[挂载自检 F-47] 页面与 AI 无头同源），vendored 直调；
 // 此前本文件留着一份自 ZhengChuanMain 抽出的手抄件（第二份真值源）。
-import { dadingDeathYear, dadingDeathMonth, deriveDadingYearPillars } from '../vendor/zhengchuan/zhengchuanDadingLocal.js';
+import { dadingDeathYear, dadingDeathMonth, dadingYears, deriveDadingYearPillars } from '../vendor/zhengchuan/zhengchuanDadingLocal.js';
 import { buildZhengChuanSnapshotText } from '../vendor/zhengchuan/zhengchuanSnapshot.js';
 import { buildLocalBaziResult } from '../vendor/bazi/baziLunarLocal.js';
+import { parseYearFromDateStr } from '../vendor/bazi/dateStrSafe.js';
+import { ganzhiYearBase } from '../vendor/utils/ganzhiYearBase.js';
 
 function insufficient(normalized, reason, message) {
   return {
@@ -91,7 +93,7 @@ export async function runZhengChuan(payload) {
     const year = dadingDeathYear(dInput);
     const month = year ? dadingDeathMonth(pillars[1], pillars[0][0]) : null;
     if (year) {
-      model = { school: 'dading', input: dInput, year, month, derived };
+      model = { school: 'dading', input: dInput, year, month, derived, years: dadingYears(bazi, pillars) };
       model.pillar_source_note = '四柱取后端权威柱；大定推运表（虚岁/小运/大运/岁君·年粒度）取自本地 bazi 链，与八字盘同源。';
     }
   } else {
@@ -100,7 +102,8 @@ export async function runZhengChuan(payload) {
   if (!model) {
     return insufficient(normalized, 'calc_failed', `zhengchuan ${school} 排盘失败（起数/装卦/推运未足）。`);
   }
-  const snapshot_text = buildZhengChuanSnapshotText(model, verses);
+  // 起盘信息的「四柱」「生年」两行（上游 buildZhengChuanSnapshotForRecord：_birthYear = 立春界干支年）
+  const snapshot_text = buildZhengChuanSnapshotText({ ...model, _pillars: pillars, _birthYear: ganzhiYearBase(parseYearFromDateStr(`${input.date || ''}`) || 0, pillars[0]) }, verses);
   return {
     tool: 'zhengchuan',
     technique: 'zhengchuan',

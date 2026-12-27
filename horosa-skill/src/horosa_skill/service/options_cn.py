@@ -486,6 +486,9 @@ def _qimen_effective_options(payload: dict[str, Any]) -> dict[str, Any]:
     # PAIPAN_OPTIONS，不传就印成「奇门遁甲方盘（）」。
     if options.get("paiPanType") in (None, ""):
         options["paiPanType"] = 3
+    # [盘型]「命式」行随性别（上游 regenDivination：options.sex ← record.gender）；没给性别就不印这一行。
+    if options.get("sex") in (None, "") and payload.get("gender") is not None:
+        options["sex"] = 0 if payload["gender"] in (0, "0", False, "女", "female", "f") else 1
     method = options.get("qijuMethod")
     if method in (None, ""):
         options["qijuMethod"] = "zhirun"

@@ -754,8 +754,10 @@ def _build_primarydirect_snapshot_text(
     proj_label = _pd_projection_label_with_geometry(params, params.get("pdGeometry")) or projection or "Ptolemy（半弧）"
     proj_label += _pd_type_baseline_note(pdtype_raw, projection, frame)
     # 旧单维「推运方法」只在没有显式弧算法时决定弧；有显式两维时由「弧算法 / 盘面宫制」两行表达（上游 :363-367）。
-    # skill 的显式 = 调用载荷 / 本命回显里带了 pdProjection（_pd_effective_params 补的推导值不算）。
-    setting = [] if explicit_projection else [f"推运方法：{_primary_direction_method_text(method)}"]
+    # skill 的显式 = 调用载荷 / 本命回显里带了 pdProjection（_pd_effective_params 补的推导值不算）。页面与挂载没选时恒显式补
+    # 缺省 ptolemy（pdRequest.js / regenChart.js），所以缺省也不写；只有点名要旧单维 pdMethod（非缺省）才写它。
+    legacy_method = not explicit_projection and f"{params.get('pdMethod') or 'core_alchabitius'}" != "core_alchabitius"
+    setting = [f"推运方法：{_primary_direction_method_text(method)}"] if legacy_method else []
     setting += [
         f"度数换算：{_primary_direction_time_key_text(time_key)}",
         f"方向类型：{_PD_TYPE_LABELS[_pd_normalize_type(pdtype_raw)]}",

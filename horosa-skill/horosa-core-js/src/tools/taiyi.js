@@ -1,7 +1,7 @@
 import { makeFields, normalizeDateTimeInput } from '../shared/fields.js';
 import { unwrapNamedObject, unwrapResultEnvelope } from '../shared/unpack.js';
 import { buildTaiyiSnapshotText, buildTaiyiBaziLocal, calcTaiyi, normalizeBackendPan, displayPillars } from '../vendor/taiyi/TaiYiCalc.js';
-import { parseFieldsDateTime } from '../vendor/utils/fieldsDateTime.js';
+import { parseFieldsDateTime, placeOfFields } from '../vendor/utils/fieldsDateTime.js';
 import { applyTaiyiSchool, DEFAULT_TAIYI_SCHOOL, TAIYI_SCHOOL_OPTIONS, normalizeTaiyiSchool } from '../vendor/taiyi/core/taiyiSchool.js';
 
 const SCHOOL_AXES = Object.keys(DEFAULT_TAIYI_SCHOOL);
@@ -94,6 +94,7 @@ export function runTaiyi(payload) {
     // 此前默认「直接时间」盘在时辰边界上标着真太阳时的时柱（ken 用钟表时起局，两套时辰）。
     const baziLocal = buildTaiyiBaziLocal(fields, options);
     pan = normalizeBackendPan(ken, options, nongli, baziLocal);
+    if (pan) pan.place = placeOfFields(fields);   // [起盘信息] 时区 / 经纬度（上游 fetchTaiyiPan 尾段同）
     if (pan && !pan.clockTime && fields && fields.date && fields.date.value && fields.time && fields.time.value) {
       pan.clockTime = `${fields.date.value.format('YYYY-MM-DD')} ${fields.time.value.format('HH:mm:ss')}`;
     }

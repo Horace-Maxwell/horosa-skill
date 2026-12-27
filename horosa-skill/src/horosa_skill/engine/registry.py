@@ -337,8 +337,8 @@ CLASSICAL_ANALYSIS_TOOLS = frozenset({"chart", "relocation"})
 # （AstroRelocationLab.js relocParams）。占星地图（acg）的本命盘段在 runner 里按 "chart" 挂（上游 locastro preset 同有此段）。
 CHART_DETAILS_TOOLS = CLASSICAL_ANALYSIS_TOOLS
 
-# 本命四盘缺省的严格接纳（service `_apply_chart_request_defaults` 补 0；说明与上游出处见 service/text/chart_family.py）。
-STRONG_RECEPTION_DEFAULT_TOOLS = frozenset({"chart", "chart13", "chart12", "hellen_chart"})
+# 本命四盘 + 卜卦 / 择日 / 世俗盘（divination/engine/chartRequest.js 同带，缺省 0）缺省的严格接纳（service `_apply_chart_request_defaults` 补 0；说明与上游出处见 service/text/chart_family.py）。
+STRONG_RECEPTION_DEFAULT_TOOLS = frozenset({"chart", "chart13", "chart12", "hellen_chart", "horary", "election", "mundane"})
 
 # 🔴 别挪进 schemas/tools/：verify_schema_knob_wiring 只认 schema 包外出现的字段名，挪进去这七个旋钮就成了「没人用」。
 # 埃及历七轴（上游随盘键 egypt_<axis>，egyptianSchools.EGYPT_RECORD_KEYS；挂载齿轮 techniqueMountSettings.js:965-980）。

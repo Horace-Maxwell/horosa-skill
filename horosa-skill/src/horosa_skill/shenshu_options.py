@@ -62,7 +62,8 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
     "wangji": {
         "historyYear": _k("year_or_random", "所推之年（元会运世值卦；缺省=盘面年；\"random\" = 软件以系统随机源在 1900–2100 等概率取一年，同上游「随机历史年」）",
                           lo=-4712, hi=9999),
-        "classicKey": _k("enum", "典籍", choices=("huangji_jingshi_shu", "xinyi_fawei", "guanwu_yanyi")),
+        "classicKey": _k("enum", "典籍（给了它或 classicSectionIndex 才出 [经典原文] 段）", choices=("huangji_jingshi_shu", "xinyi_fawei", "guanwu_yanyi")),
+        "classicSectionIndex": _k("int", "[经典原文] 取第几章（0 起；缺省首章，章名见该段的章节目录）", lo=0, hi=999, layer="skill"),
     },
     # webwuzhaosrv.py:476-506,650-667；上游 WuZhaoMain.normalizeCalcOptions（:296-322）同域。
     "wuzhao": {

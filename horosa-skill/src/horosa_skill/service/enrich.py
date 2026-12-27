@@ -970,7 +970,7 @@ class EnrichMixin:
             enriched["_wuyun"] = self._wuyun_year(input_normalized)
         charts = response_data.get("charts")
         if isinstance(charts, dict):
-            charts = self._jieqi_sidereal_recharts(input_normalized, charts)
+            charts = self._jieqi_term_charts(input_normalized, charts)
             enriched["charts"] = self._enrich_embedded_astro_charts(charts)
         return enriched
 
@@ -990,51 +990,48 @@ class EnrichMixin:
                 "[五运六气] 只能排公元 1 年大寒到 9999 年大寒之间。", "[五运六气] covers the years 1 to 9999 only."))
         return text
 
-    def _jieqi_sidereal_recharts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:
-        """F16：恒星黄道岁差逐节气重排（上游 JieQiChartsMain.js:524-553 loadJieqiChart → buildChartRequestParams）。
+    def _jieqi_term_charts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:
+        """每个节气按交节时刻各起一张 `/chart`，请求体 = 上游 components/jieqi/main/charts.js buildChartRequestParams。
 
-        上游的分至盘是逐节气一次 `/chart`（带 siderealAyanamsa）；本仓主调用走 Python `/jieqi/year`，它按
-        YearJieQi.params（zone/lat/lon/hsys/zodiacal/doubingSu28）起 PerChart —— **不带岁差键**，于是恒星黄道盘
-        一律是 swisseph 缺省岁差。所以给了 siderealAyanamsa（且 zodiacal=1，PerChart 只在恒星黄道下读它）时，
-        按交节时刻（charts[x].params.birth）逐盘重发 `/chart`。重排失败 → 该节气盘不出 + warnings
-        （留着缺省岁差的盘冒充所选岁差，比缺段更糟）。
+        `/jieqi/year` 自带的分至盘少东西：不收岁差与接纳口径（接纳表按「严格」算、少几行），没有农历四柱（[X宿盘] 的人事
+        十二宫要按八字公式起）。上游页面与挂载用的都是逐节气的 Java `/chart`；Java 不可用退 Python `/chart`；再不行才用
+        `/jieqi/year` 自带的盘——给了岁差时那张盘是缺省岁差，不能冒充，宁可不出。
         """
         ayan = f"{input_normalized.get('siderealAyanamsa') or ''}".strip()
-        if not ayan or f"{input_normalized.get('zodiacal', 0)}" not in ("1", "Sidereal"):
-            return charts
-        out: dict[str, Any] = {}
-        for title, one in charts.items():
-            params = one.get("params") if isinstance(one, dict) else None
-            birth = f"{(params or {}).get('birth') or ''}".strip()
-            date_text, _, time_text = birth.partition(" ")
-            if not date_text or not time_text:
-                _degrade("jieqi_year sidereal re-chart: %s has no birth time", title,
-                         note=f"{title}盘缺交节时刻，无法按所选岁差 {ayan} 重排，该盘不出。")
-                continue
-            request = {
-                "ad": input_normalized.get("ad", 1),
-                "date": date_text, "time": time_text,
-                "zone": input_normalized.get("zone"), "lat": input_normalized.get("lat"), "lon": input_normalized.get("lon"),
-                "gpsLat": input_normalized.get("gpsLat"), "gpsLon": input_normalized.get("gpsLon"),
-                "hsys": input_normalized.get("hsys", 0), "southchart": False,
-                "zodiacal": 1, "siderealAyanamsa": ayan, "tradition": 0,
-                "doubingSu28": input_normalized.get("doubingSu28", 0),
-                "strongRecption": 0, "simpleAsp": 0, "virtualPointReceiveAsp": 0, "predictive": 0,
-                "pdaspects": [0, 60, 90, 120, 180],
-                **{k: input_normalized[k] for k in ("userAyanT0", "userAyanDeg") if input_normalized.get(k) is not None},
-            }
-            try:
-                chart = self._call_remote("/chart", {k: v for k, v in request.items() if v is not None})
-            except Exception as exc:  # noqa: BLE001 — 单盘失败不带崩其余节气
-                _degrade("jieqi_year sidereal re-chart %s failed: %s", title, exc,
-                         note=f"{title}盘按所选岁差 {ayan} 重排失败（{exc}），该盘不出，其余段不受影响。")
-                continue
-            if isinstance(chart, dict) and _is_astro_chart_payload(chart):
-                out[title] = chart
-            else:
-                _degrade("jieqi_year sidereal re-chart %s returned no chart", title,
-                         note=f"{title}盘按所选岁差 {ayan} 重排未返回盘面，该盘不出。")
-        return out
+        custom_ayan = bool(ayan) and f"{input_normalized.get('zodiacal', 0)}" in ("1", "Sidereal")
+
+        def _one(title: str, own: Any) -> Any:
+            params = own.get("params") if isinstance(own, dict) else None
+            date_text, _, time_text = f"{(params or {}).get('birth') or ''}".strip().partition(" ")
+            if date_text and time_text:
+                request = {
+                    "ad": input_normalized.get("ad", 1),
+                    "date": date_text, "time": time_text,
+                    **{k: input_normalized.get(k) for k in ("zone", "lat", "lon", "gpsLat", "gpsLon")},
+                    "hsys": input_normalized.get("hsys", 0), "southchart": False,
+                    "zodiacal": input_normalized.get("zodiacal", 0), "siderealAyanamsa": ayan, "tradition": 0,
+                    "doubingSu28": input_normalized.get("doubingSu28", 0),
+                    "strongRecption": 0, "simpleAsp": 0, "virtualPointReceiveAsp": 0, "predictive": 0,
+                    "pdaspects": [0, 60, 90, 120, 180],
+                    **{k: input_normalized.get(k) for k in ("userAyanT0", "userAyanDeg", "after23NewDay", "lateZiHourUseNextDay")},
+                }
+                for route in ({"backend": "java"}, {}):
+                    try:
+                        chart = self._call_remote("/chart", {k: v for k, v in request.items() if v is not None}, **route)
+                    except Exception as exc:  # noqa: BLE001 — 换下一条路；都不行时下面说明
+                        logger.info("jieqi_year %s chart via %s failed: %s", title, route or "python", exc)
+                        continue
+                    if isinstance(chart, dict) and _is_astro_chart_payload(chart):
+                        return {**chart, "params": {**(chart.get("params") or {}), **(params or {}), "birth": f"{date_text} {time_text}"}}
+            if custom_ayan:
+                _degrade("jieqi_year chart %s not cast with ayanamsa %s", title, ayan, note=f"{title}盘没能按所选岁差 {ayan} 起出来，该盘不出，其余段不受影响。")
+                return None
+            _degrade("jieqi_year chart %s fell back to /jieqi/year", title,
+                     note=f"{title}盘没能单独起出来，用节气表自带的盘：接纳按严格算、宿盘的人事十二宫按上升起。")
+            return own
+
+        cast = in_parallel([lambda title=title, own=own: _one(title, own) for title, own in charts.items()])
+        return {title: chart for title, chart in zip(charts, cast) if chart is not None}
 
     @staticmethod
     def _split_ymd(value: Any, *, tool: str) -> tuple[int, int, int]:

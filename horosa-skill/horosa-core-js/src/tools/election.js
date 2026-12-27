@@ -221,7 +221,7 @@ export function runElectionTool(payload) {
   if (!invalid.length) {
     try {
       judgment = runElection(chart, topicId, natalFacts, null, opts);
-      snapshot_text = judgment ? (buildElectionSnapshot(judgment, snapshotExtra) || '') : '';
+      snapshot_text = judgment ? (buildElectionSnapshot(judgment, { ...snapshotExtra, chart }) || '') : '';
       if (judgment && judgment.facts && judgment.topic) {
         const packSig = (o) => JSON.stringify(evaluateTopicPack(judgment.facts, judgment.topic, o));
         const base = JSON.stringify(judgment.topicPack);

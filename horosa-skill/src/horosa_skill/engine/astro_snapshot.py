@@ -1934,10 +1934,10 @@ def suzhan_asc_ra_mode_of(fields: Any) -> str:
     return ASC_RA_MODE_IMPROVED
 
 
-def build_jieqi_su_section(chart_obj: Any, fields: Any, planet_display: Any = DEFAULT_OBJECTS) -> str:
+def build_jieqi_su_section(chart_obj: Any, fields: Any, planet_display: Any = None) -> str:
     """JieQiChartsMain.js buildJieQiSuSection（v3.14.0 :746-828）：逐宫「宫位：地支—星次—星座座—第N宫」+ 按二十八宿分组的星曜行
-    （宿内度 = 星赤经 − 该宿距星赤经，无距星表回落黄道座内度）。`planet_display` = 页面星表（上游 props.planetDisplay，
-    缺省 DEFAULT_OBJECTS）；传空 → 传统星（isTraditionPlanet）。
+    （宿内度 = 星赤经 − 该宿距星赤经，无距星表回落黄道座内度）。`planet_display` 空 = 全部传统星（isTraditionPlanet），上游 AI
+    挂载（buildJieQiSnapshotForRecordFields）恒传空；页面传的是星盘页的显示选择。
     v3.14.0：内嵌宿盘的上升取法跟随宿占页设置（只在 ASC 起盘时起作用）——先按档换上升点，ASC 起盘时段首写明档位。"""
     asc_ra_mode = suzhan_asc_ra_mode_of(fields)
     obj = with_asc_ra_mode_root(chart_obj if isinstance(chart_obj, dict) else {}, asc_ra_mode)

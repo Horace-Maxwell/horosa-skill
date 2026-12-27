@@ -11,7 +11,7 @@ from horosa_skill.errors import (
     bilingual,
 )
 from horosa_skill.service import _clock
-from horosa_skill.service._common import _human_scalar, _replace_snapshot_line, _replace_snapshot_section
+from horosa_skill.service._common import _human_scalar, _replace_snapshot_section
 from horosa_skill.service._context import _degrade
 from horosa_skill.service.endpoints import _SHENSHU_ENDPOINTS
 from horosa_skill.service.options_cn import (
@@ -33,48 +33,30 @@ from horosa_skill.shenshu_options import SHENSHU_OPTION_KNOBS, resolve_shenshu_o
 
 
 
-# 两门神数的后端把 dict / dict 列表直接交给 row()，正文印成「palace_index：2；branch：2；branch_name：寅…」
-# 「name：蛟吞日月；ganzhi：壬午、name：…」。按响应里的结构化值重排这几行（值一字不改，只换排版）；上游 bug 已记，AGENTS §10 登记。
-_XIANQIN_LITERATURE_ROWS = (("贵格", "gui"), ("贱格", "jian"), ("福禄上格", "fulu"), ("贫贱下命", "pinjian"))
+def _with_wangji_classic(pan: Any, index: int, snapshot_text: str, *, shown: bool) -> str:
+    """皇极 [经典原文]（默认关段：点了 classicKey / classicSectionIndex 才出）= 上游 HuangJiMain.buildSnapshotText：典籍 + 章节目录 + 所选一章的正文。
 
-
-def _xianqin_literature_text(items: Any) -> str | None:
-    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
-        return None
-    parts = []
-    for item in items:
-        name = f"{item.get('name') or ''}".strip()
-        extra = "；".join(f"{item.get(k)}".strip() for k in ("ganzhi", "stars", "condition") if f"{item.get(k) or ''}".strip())
-        if name:
-            parts.append(f"{name}（{extra}）" if extra else name)
-    return "、".join(parts) or "—"
-
-
-def _qizheng_dasha_text(current: Any) -> str | None:
-    if not isinstance(current, dict) or not current.get("palace_name"):
-        return None
-    span = f"{current.get('start_age')}-{current.get('end_age')}岁"
-    years = f"{current.get('start_year')}–{current.get('end_year')} 年" if current.get("start_year") is not None else ""
-    if current.get("years") is not None:
-        years = f"{years}，共 {current.get('years')} 年" if years else f"共 {current.get('years')} 年"
-    head = "｜".join(f"{v}" for v in (current.get("palace_name"), span, current.get("lord"), current.get("branch_name")) if v)
-    return f"{head}（{years}）" if years else head
-
-
-def _undict_shenshu_rows(key: str, response: Any, snapshot_text: str) -> str:
-    if not isinstance(response, dict):
+    后端随盘回整部书（一两百章、数十万字）；上游快照口径只含所选那章，这里取完就把其余各章的正文从结果里去掉。
+    """
+    classics = pan.get("classics") if isinstance(pan, dict) else None
+    sections = classics.get("sections") if isinstance(classics, dict) else None
+    if not isinstance(sections, list) or not sections:
         return snapshot_text
-    if key == "qizhengkin":
-        dasha = (response.get("qizheng") or {}).get("dasha") if isinstance(response.get("qizheng"), dict) else None
-        text = _qizheng_dasha_text((dasha or {}).get("current") if isinstance(dasha, dict) else None)
-        if text:
-            snapshot_text = _replace_snapshot_line(snapshot_text, "年限", "当前大限", text)
-    if key == "xianqin" and isinstance(response.get("literature"), dict):
-        for label, field in _XIANQIN_LITERATURE_ROWS:
-            text = _xianqin_literature_text(response["literature"].get(field))
-            if text:
-                snapshot_text = _replace_snapshot_line(snapshot_text, "情性与格局", label, text)
-    return snapshot_text
+    index = max(0, min(index, len(sections) - 1))
+    lines = []
+    meta = next((m for m in classics.get("meta") or [] if m.get("key") == classics.get("selectedKey")), None)
+    if meta:
+        lines += [f"典籍：{_human_scalar(meta.get('title'))}（{_human_scalar(meta.get('author'))}）", f"说明：{_human_scalar(meta.get('description'))}"]
+    lines += [
+        f"章节目录（共{len(sections)}节，快照仅含选中章节全文）：{'、'.join(str(s.get('title')) for s in sections)}",
+        f"◆ {sections[index].get('title')}",
+        f"{sections[index].get('content') or '本节无正文内容'}",
+    ]
+    classics["sections"] = [s if i == index else {k: v for k, v in s.items() if k != "content"} for i, s in enumerate(sections)]
+    classics["contentOmitted"] = True
+    pan.pop("fullText", None)
+    return _replace_snapshot_section(snapshot_text, "经典原文", lines) if shown else snapshot_text
+
 
 class ShenshuRunners:
     def _run_shenshu_tool(self, payload: dict[str, Any], key: str) -> dict[str, Any]:
@@ -180,7 +162,6 @@ class ShenshuRunners:
                 code="transport.shenshu_snapshot_unavailable",
                 details={"technique": key, "endpoint": endpoint, "engine": response.get("engine") if isinstance(response, dict) else None},
             )
-        snapshot_text = _undict_shenshu_rows(key, response, snapshot_text)
         if replay_note:
             # 上游 buildWuZhaoSnapshotForFields：回落干支起例后复现说明并入 [揲筮] 段（:394）。
             snapshot_text = _append_replay_note(snapshot_text, "揲筮", replay_note)
@@ -263,6 +244,8 @@ class ShenshuRunners:
                 snapshot_text = f"{snapshot_text}\n\n[判词原文]\n" + "\n".join(text_lines)
         if key == "wangji":
             snapshot_text = self._apply_wangji_xinyi(payload, parts, snapshot_text, result)
+            wants_classic = "classicKey" in knobs.applied or "classicSectionIndex" in knobs.applied
+            snapshot_text = _with_wangji_classic(response, knobs.skill.get("classicSectionIndex") or 0, snapshot_text, shown=wants_classic)
         result["params_applied"] = knobs.applied
         result["params_ignored"] = knobs.ignored
         if knobs.ignored:

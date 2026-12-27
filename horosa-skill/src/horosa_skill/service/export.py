@@ -303,16 +303,17 @@ def _build_generated_export_snapshot(
     if technique_info["supports_astro_meaning"] or technique_info["supports_hover_meaning"]:
         settings_used["astroMeaning"][technique] = technique_info["astro_meaning_default"]
 
-    parsed_sections_by_title = {}
+    # 同一个登记名可以有好几段（[座运·Narayana]、[座运·Drig] … 都归在「座运·X」名下）：按原次序全留，不能后来的盖掉前面的。
+    parsed_sections_by_title: dict[str, list[dict[str, Any]]] = {}
     detected_titles: list[str] = []
     unknown_detected_sections: list[str] = []
     missing_selected_sections: list[str] = []
     if isinstance(parsed_snapshot, dict):
         for section in parsed_snapshot.get("sections", []):
             if isinstance(section, dict) and section.get("title"):
-                parsed_sections_by_title[section["title"]] = section
                 title = f"{section['title']}".strip()
-                if title and title not in forbidden_sections:
+                parsed_sections_by_title.setdefault(title, []).append(section)
+                if title and title not in forbidden_sections and title not in detected_titles:
                     detected_titles.append(title)
         if detected_titles:
             merged_sections = list(preset_sections)
@@ -325,7 +326,7 @@ def _build_generated_export_snapshot(
         missing_selected_sections = list(parsed_snapshot.get("missing_selected_sections", []) or [])
 
     # 这次调用没要的段（节气盘只查「立春」/ seedOnly：二分二至的盘本就不算）：不选、不占位、不算缺。
-    produced = {title for title, section in parsed_sections_by_title.items() if f"{section.get('body') or ''}".strip()}
+    produced = {title for title, group in parsed_sections_by_title.items() if any(f"{section.get('body') or ''}".strip() for section in group)}
     not_requested = _sections_not_requested(technique, input_normalized, preset_sections, tool_name=tool_name, produced=produced)
     if not_requested:
         selected_sections = [title for title in selected_sections if title not in not_requested]
@@ -336,39 +337,38 @@ def _build_generated_export_snapshot(
     rendered_blocks: list[str] = []
     optional = set(AI_EXPORT_OPTIONAL_SECTIONS.get(technique, [])) if detected_titles else set()
     absent_conditional: list[str] = []
-    for title in selected_sections:
-        parsed_section = parsed_sections_by_title.get(title, {})
-        body = f"{parsed_section.get('body') or ''}".strip()
-        if not body:
-            # 段未进快照时才生成兜底正文。
-            section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
-            if isinstance(section_data, dict) and "__export_body__" in section_data:
-                body = _stringify_export_body(section_data.get("__export_body__"))
-            else:
-                body = _stringify_export_body(section_data)
-                # 守卫按**字节+行数**双判：单行 JSON dump 曾靠「只数行」漏进 export_text（303 KB）。
-                if body and (len(body.encode("utf-8")) > 2048 or len(body.splitlines()) > 80):
-                    body = _missing_detail_text(title)
-            # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
-            # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
-            if not body and title in optional and not _conditional_section_failed(title):
-                absent_conditional.append(title)   # 条件段没触发：列名，不占位（以前世俗盘一份印 28 句「未返回」，读起来像算坏了）
-                continue
-            if not body:
-                body = _missing_detail_text(title)
-        content = parsed_section.get("content") or (f"[{title}]\n{body}".strip() if body else f"[{title}]")
+
+    def add_section(title: str, raw_title: str, body: str, content: str) -> None:
         rendered_blocks.append(content)
         # 段只存 body（content 可由 "[title]\nbody" 推导）；全文只存 export_text 一份；引擎对象只在
-        # data.<key> 存一份 —— 段不再带 data 键（envelope schema 0.8.0）。
-        sections.append(
-            {
-                "index": len(sections) + 1,
-                "raw_title": parsed_section.get("raw_title", title),
-                "title": title,
-                "included": True,
-                "body": body,
-            }
-        )
+        # data.<key> 存一份 —— 段不再带 data 键（envelope schema 0.8.0）。整族占位名（「座运·X」）对读者没有意义，段名用实际段头。
+        sections.append({"index": len(sections) + 1, "raw_title": raw_title, "title": raw_title if title.endswith("·X") else title,
+                         "included": True, "body": body})
+
+    for title in selected_sections:
+        group = [section for section in parsed_sections_by_title.get(title, []) if f"{section.get('body') or ''}".strip()]
+        for section in group:
+            body = f"{section['body']}".strip()
+            add_section(title, section.get("raw_title", title), body, section.get("content") or f"[{title}]\n{body}")
+        if group:
+            continue
+        # 段未进快照时才生成兜底正文。
+        section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
+        if isinstance(section_data, dict) and "__export_body__" in section_data:
+            body = _stringify_export_body(section_data.get("__export_body__"))
+        else:
+            body = _stringify_export_body(section_data)
+            # 守卫按**字节+行数**双判：单行 JSON dump 曾靠「只数行」漏进 export_text（303 KB）。
+            if body and (len(body.encode("utf-8")) > 2048 or len(body.splitlines()) > 80):
+                body = _missing_detail_text(title)
+        # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
+        # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
+        if not body and title in optional and not _conditional_section_failed(title):
+            absent_conditional.append(title)   # 条件段没触发：列名，不占位（以前世俗盘一份印 28 句「未返回」，读起来像算坏了）
+            continue
+        body = body or _missing_detail_text(title)
+        empty = next(iter(parsed_sections_by_title.get(title, [])), {})
+        add_section(title, empty.get("raw_title", title), body, empty.get("content") or f"[{title}]\n{body}".strip())
 
     if absent_conditional:
         selected_sections = [title for title in selected_sections if title not in absent_conditional]

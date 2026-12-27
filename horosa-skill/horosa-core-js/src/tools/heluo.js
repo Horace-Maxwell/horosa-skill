@@ -163,6 +163,9 @@ export function runHeluo(payload) {
       board_context: { nayin: nayinStr, extras },
     },
     // extra 带 opts/monthZhi：流年分歧口径随取法走，且 [断验] 的时令/先后天卦气三行由 monthZhi→SEASON 救活
-    snapshot_text: buildSnapshotText(chart, jg, dy, { opts: hlOpts, monthZhi, birthYear }),
+    // detail = [起卦详情] 段与 [起命] 四柱行（上游 buildHeluoSnapshotForRecord / heluoSnapshotDetail 同形：四柱、月支、节气三候、年纳音、干支年基准）。
+    snapshot_text: buildSnapshotText(chart, jg, dy, {
+      opts: hlOpts, monthZhi, birthYear, detail: { fourPillars, monthZhi, st, nayin: nayinStr, birthYear },
+    }),
   };
 }
