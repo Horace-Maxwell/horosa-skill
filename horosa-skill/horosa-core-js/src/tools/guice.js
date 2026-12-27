@@ -1,13 +1,15 @@
 // 皇极轨策 formatter —— 十二法起卦·演数四位·卦变断法·三要十应·元会运世·大定起数，纯函数进程内，零后端。
 // 卦为【冻结值】：起卦一经起出即不重起，改流派/十开关只重排断法。占时四柱由 Python service 层 前置
 // /nongli/time 拼 ctx（立春界年柱 + 农历月日 + 时支）后传入，JS 层不发 HTTP（AGENTS §4）。
-import { qiGua } from '../vendor/guice/core/guiceQiGua.js';
+import { qiGua, ziOf, ziZhanWay } from '../vendor/guice/core/guiceQiGua.js';
+import { strokesOfText } from '../vendor/gua/meihua/strokes.js';
 import { buildGuicePan } from '../vendor/guice/core/guicePan.js';
 import { buildGuiceSnapshotText } from '../vendor/guice/guiceSnapshot.js';
+import { castTimeLines } from '../shared/castTime.js';
 import { normalizeGuiceSettings, DEFAULT_GUICE_SETTINGS } from '../vendor/guice/guiceSchools.js';
 
 const SETTING_KEYS = ['school', 'qiguaFa', 'yanshuFa', 'jiGongMode', 'qiguaShu', 'shenSha', 'shiFang', 'shuXi', 'dadingTable', 'shiyingSet'];
-const CAST_KEYS = ['nums', 'wuShu', 'shengShu', 'text', 'shu', 'shu2', 'tones', 'zhang', 'chi', 'cun', 'qu', 'wuGuaNum', 'fangGuaNum', 'kind'];
+const CAST_KEYS = ['nums', 'wuShu', 'shengShu', 'text', 'shu', 'shu2', 'tones', 'strokes', 'zhang', 'chi', 'cun', 'qu', 'wuGuaNum', 'fangGuaNum', 'kind'];
 
 function insufficient(normalized, reason, message) {
   return {
@@ -28,6 +30,10 @@ export function runGuice(payload) {
   // 起卦输入：法专属字段 + 占时四要（年支/农历月日/时支，time 法与多数报数法之下卦即时数）。
   const castInput = { hourZhi: input.hourZhi, yearZhi: input.yearZhi, lunarMonth: input.lunarMonth, lunarDay: input.lunarDay };
   CAST_KEYS.forEach((k) => { if (input[k] !== undefined && input[k] !== null) { castInput[k] = input[k]; } });
+  // 字占两三个字按笔画取数（v3.18.0）：没给 strokes 就按康熙笔画自动数，与上游页面左栏自动填的同一份
+  if (fa === 'zizhan' && !(Array.isArray(castInput.strokes) && castInput.strokes.length) && ziZhanWay(ziOf(castInput.text).length) === 'bihua') {
+    castInput.strokes = strokesOfText(castInput.text);
+  }
   const ctx = {
     yearZhi: input.yearZhi,
     monthZhi: input.monthZhi,
@@ -41,11 +47,11 @@ export function runGuice(payload) {
     askEvent: `${input.askEvent ?? ''}`.trim(),
   };
   const shiyingInputs = input.shiyingInputs && typeof input.shiyingInputs === 'object' ? input.shiyingInputs : {};
-  const timeLines = Array.isArray(input.timeLines) ? input.timeLines : [];
+  const timeLines = castTimeLines(input.castAt);
   const normalized = { qiguaFa: fa, settings, ctx, shiyingInputs };
   const gua = qiGua(fa, castInput);
-  if (!gua) {
-    return insufficient(normalized, 'qigua_failed', `guice ${fa} 法起卦失败：所需之输入未足（见 QIGUA_FA_INPUTS）。`);
+  if (!gua || gua.error) {
+    return insufficient(normalized, 'qigua_failed', gua ? `${gua.error}。` : `guice ${fa} 法起卦失败：所需之输入未足（见 QIGUA_FA_INPUTS）。`);
   }
   let pan;
   try {

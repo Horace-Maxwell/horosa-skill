@@ -3,6 +3,7 @@
 // 占时起局（时支 + 日干支）由 Python service 层 前置 /nongli/time 派生后传入，JS 层不发 HTTP（AGENTS §4）。
 import { resolveQiZhi, buildJu } from '../vendor/feigong/feigongJu.js';
 import { buildFeiGongSnapshotText } from '../vendor/feigong/feigongSnapshot.js';
+import { castTimeLines } from '../shared/castTime.js';
 
 function insufficient(normalized, reason, message) {
   return {
@@ -29,7 +30,7 @@ export function runFeiGong(payload) {
     mingGender,
     liuYueMonth: input.liuYueMonth != null ? Math.trunc(Number(input.liuYueMonth)) : null,
     koujing,
-    timeLines: Array.isArray(input.timeLines) ? input.timeLines : [],
+    timeLines: castTimeLines(input.castAt),
   };
   const normalized = {
     qiMode, qiZhi, dayGan, dayZhi,

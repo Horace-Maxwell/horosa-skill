@@ -49,17 +49,17 @@ EMPTY_CELL = "—"
 _HOUSE_ID = re.compile(r"House\s*(\d+)")
 
 # astroAiSnapshot.js:37-39 —— 段内三句定文，逐字。
-WHOLE_SIGN_RULERS_HEAD = "◆ 整宫制宫主表(wholeSignRulers)"
+WHOLE_SIGN_RULERS_HEAD = "◆ 整宫制宫主表"
 RULER_CALIBRE_LINE = (
     "判读口径：宫主/主宰一律按整宫制（自上升星座起算，与[起盘信息]行星后的 nR 宫主标记同源，见下表）；"
     "行星力量、角/续/果与实际落宫按当前分宫制衡量，见[分宫制宫神星表]段。"
 )
-HOUSE_SYSTEM_RULERS_COLLAPSED = "当前分宫制即整宫制：宫神星表与[主宰星链]段「◆ 整宫制宫主表(wholeSignRulers)」逐行相同，不再重复列出。"
+HOUSE_SYSTEM_RULERS_COLLAPSED = "当前分宫制即整宫制：宫神星表与[主宰星链]段「◆ 整宫制宫主表」逐行相同，不再重复列出。"
 
 # AstroConst.HOUSE_SYSTEM_OPTIONS → HouseSys（数字宫制 → 选项表标签；键序 0..24 与 JS Object.keys 同）。
 HOUSE_SYSTEM_LABELS: dict[str, str] = {
     "0": "整宫制",
-    "1": "Alcabitus",
+    "1": "Alcabitius",
     "2": "Regiomontanus",
     "3": "Placidus",
     "4": "Koch",
@@ -85,13 +85,13 @@ HOUSE_SYSTEM_LABELS: dict[str, str] = {
     "24": "福点整宫制",
 }
 HSYS_WHOLE_SIGN = "Whole Sign"   # AstroConst.HSYS_Whole_Sign
-HSYS_ALCABITUS = "Alcabitus"     # AstroConst.HSYS_Alcabitus
+HSYS_ALCABITUS = "Alcabitus"     # AstroConst.HSYS_Alcabitus（后端回显名沿用 flatlib 拼法，显示用通行拼法 Alcabitius）
 # wholeSignRulers.js:147 —— flatlib 内部拼写（极区回退标记/盘级回显用它）的显式别名。
 _FLATLIB_HSYS_ALIAS: dict[str, str] = {"Porphyrius": "Porphyry", "Azimuthal": "Horizontal"}
 # AstroText.AstroMsg[HSYS_*]（AstroText.js:316-339）：上游 msg(label) 对回显文本/选项标签的译名。
 _HSYS_ASTRO_MSG: dict[str, str] = {
     "Whole Sign": "整宫制",
-    "Alcabitus": "Alcabitus",
+    "Alcabitus": "Alcabitius",
     "Regiomontanus": "Regiomontanus",
     "Placidus": "Placidus",
     "Koch": "Koch",
@@ -512,7 +512,7 @@ def build_house_system_ruler_section_lines(chart_obj: Any, fields: Any, msg: Cal
     """[分宫制宫神星表] 段正文（astroAiSnapshot.js:1063-1077）。
 
     chart.houses 空 → []（不产段）；上升整宫制（hsys 0）且整宫表可出 → 折叠成一行说明；否则
-    「◆ 当前分宫制(<label>)宫神星表(houseRows)」+ GFM 表。福点整宫制（24）从福点起算 ≠ 上升整宫制，不折叠。
+    「◆ 当前分宫制(<label>)宫神星表」+ GFM 表。福点整宫制（24）从福点起算 ≠ 上升整宫制，不折叠。
     """
     rows = build_house_system_ruler_rows(chart_obj)
     if not rows:
@@ -522,6 +522,6 @@ def build_house_system_ruler_section_lines(chart_obj: Any, fields: Any, msg: Cal
         return [HOUSE_SYSTEM_RULERS_COLLAPSED]
     label = hsys_label_msg(resolved["label"]) if resolved["label"] else ""
     return [
-        f"◆ 当前分宫制{f'({label})' if label else ''}宫神星表(houseRows)",
+        f"◆ 当前分宫制{f'({label})' if label else ''}宫神星表",
         *gfm_table_lines(HOUSE_SYSTEM_RULERS_HEADERS, [ruler_row_cells(row, msg) for row in rows]),
     ]

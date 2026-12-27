@@ -8,6 +8,7 @@
 //    回传 seed + counts：传回 seed 或 counts 都能重开同一卦。
 // 🔴 卦是冻结值：调用方给了 `counts` 就照它复排，绝不重掷（读档/事盘纪律）。
 import { buildLingqiSnapshotText } from '../vendor/lingqi/lingqiSnapshot.js';
+import { castTimeLines } from '../shared/castTime.js';
 import { castLingqi, resolveLingqiSeed, isWuDay } from '../vendor/lingqi/core/lingqiCast.js';
 
 // 上游 computeTimeSeed 读的是 antd/dayjs 的 `{ value: { format(fmt) } }`；headless 侧用等价 shim 喂它，
@@ -66,7 +67,7 @@ export function runLingqi(payload) {
       zhuVisible,
       // 六戊日提示：日干由 Python 侧经 /nongli/time 归一后传入（引擎自带 dayGanZi 兜底口径）。
       wuDay: isWuDay(p.nongli || (p.dayGanZi ? { dayGanZi: p.dayGanZi } : null)),
-      timeLines: Array.isArray(p.timeLines) ? p.timeLines : [],
+      timeLines: castTimeLines(p.castAt),
     });
     if (!snapshotText || !snapshotText.trim()) {
       return { snapshot_text: '' };

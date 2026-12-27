@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from horosa_skill.engine import astro_snapshot as _astro_snap
+from horosa_skill.engine.astro_snapshot import aspect_phases_of, is_positions_only
 from horosa_skill.engine.astroextra_snapshots import _UNDEFINED as _ASTRO_UNDEF
 from horosa_skill.engine.astroextra_snapshots import _js_number as _astro_snap_js_number
 from horosa_skill.engine.registry import STRONG_RECEPTION_DEFAULT_TOOLS
@@ -40,6 +41,7 @@ _PO_SIGN_MODALITY = {
 _PO_MODALITY_CN = {"cardinal": "转宫", "fixed": "定宫", "mutable": "二体宫"}
 _PO_MALEFIC_HOUSES = frozenset({6, 8, 12})
 _PO_JUP_WEAK_HOUSES = frozenset({3, 6, 8, 12})
+_PO_NON_MUNDANE = frozenset({8, 12})
 
 
 def _po_norm360(x: Any) -> float:
@@ -92,6 +94,7 @@ def _po_compute_dispositors(objects: list[Any]) -> dict[str, Any]:
         if dom is not None:
             step[k] = dom
     loops: list[list[str]] = []
+    finals: list[str] = []
     for start in _PO_TRAD_KEYS:
         if start not in step:
             continue
@@ -106,6 +109,8 @@ def _po_compute_dispositors(objects: list[Any]) -> dict[str, Any]:
             path.append(cur)
             nxt = step[cur]
             if nxt == cur:
+                if cur not in finals:
+                    finals.append(cur)
                 break
             cur = nxt
     uniq: list[list[str]] = []
@@ -115,7 +120,28 @@ def _po_compute_dispositors(objects: list[Any]) -> dict[str, Any]:
         if key not in seen_loop:
             seen_loop.add(key)
             uniq.append(c)
-    return {"step": step, "loops": uniq}
+    return {"step": step, "loops": uniq, "finals": finals}
+
+
+def _po_classify_star(rules: list[int], fall: int | None) -> str | None:
+    """astroPatternOverview.js classifyStar：非世俗宫只有 8 / 12；没有主宰宫或没有落宫 → 不可分型。"""
+    if not rules or fall is None:
+        return None
+    rules_eso, fall_eso = any(h in _PO_NON_MUNDANE for h in rules), fall in _PO_NON_MUNDANE
+    if rules_eso:
+        return "T2" if fall_eso else "T4"
+    return "T3" if fall_eso else "T1"
+
+
+def _po_realm_purity(parts: list[tuple[list[int], int | None]]) -> str:
+    """astroPatternOverview.js judgeRealmPurity + pureOf：'' = 有一颗分不了型，整条不写有情无情。"""
+    types = {_po_classify_star(rules, fall) for rules, fall in parts}
+    if not types or None in types:
+        return ""
+    # 两星各落对方所主之宫 = 互换，恒有情。
+    if len(parts) == 2 and parts[1][1] in parts[0][0] and parts[0][1] in parts[1][0]:
+        return {("T1",): "有情·世俗纯粹", ("T2",): "有情·玄纯粹"}.get(tuple(types), "有情·玄谋世俗") + "·互换"
+    return {("T1",): "有情·世俗纯粹", ("T2",): "有情·玄纯粹", ("T3",): "有情·玄谋世俗"}.get(tuple(types), "无情")
 
 
 def _po_conj_linked(id_a: Any, id_b: Any, response: dict[str, Any]) -> bool:
@@ -128,7 +154,7 @@ def _po_conj_linked(id_a: Any, id_b: Any, response: dict[str, Any]) -> bool:
         row = na.get(frm) if na is not None and isinstance(frm, str) else None
         if not isinstance(row, dict):
             return False
-        for cat in ("Exact", "Applicative", "Separative"):
+        for cat in aspect_phases_of(response, frm):
             for x in row.get(cat) or []:
                 if isinstance(x, dict) and x.get("id") == to and _astro_snap_js_number(x.get("asp", _ASTRO_UNDEF)) == 0:
                     return True
@@ -338,7 +364,7 @@ def _pattern_overview(response: dict[str, Any], *, only_ruler_exalt: bool = Fals
             check_apriori(pa, pb, "互容")
     for it in list(r.get("normal") or []) + list(r.get("abnormal") or []):
         if isinstance(it, dict):
-            check_apriori(it.get("beneficiary"), it.get("supplier"), "接纳")
+            check_apriori(it.get("supplier"), it.get("beneficiary"), "接纳")   # 读作「甲接纳乙」：甲 = 尊贵所在的一方
     for lp in disp["loops"]:
         ids = [i for i in (_PO_KEY_TO_ID.get(k) for k in lp) if i]
         for x in range(len(ids)):
@@ -354,8 +380,22 @@ def _pattern_overview(response: dict[str, Any], *, only_ruler_exalt: bool = Fals
                 check_apriori(ia, ib, "映点")
     apriori["eightKill"] = apriori["has"] and not is_day
 
+    def purity(ids: list[Any]) -> str:
+        return _po_realm_purity([(rule_houses(by_id[i]), house_of(by_id[i])) for i in ids if i in by_id])
+
+    def pair_purity(a: Any, b: Any) -> str:
+        return purity([a, b]) if a in by_id and b in by_id else ""
+
+    mutual = [((it.get("planetA") or {}).get("id"), (it.get("planetB") or {}).get("id")) for k in ("normal", "abnormal") for it in m[k]]
+    reception = [(it.get("supplier"), it.get("beneficiary")) for k in ("normal", "abnormal") for it in r[k]]
+    loops = [[i for i in (_PO_KEY_TO_ID.get(k) for k in lp) if i] for lp in disp["loops"]]
     return {"dragon": dragon, "loneMoon": lone_moon, "moonMercury": moon_mercury,
-            "vocation": vocation, "jupiter": jupiter, "afflictedRulers": afflicted, "apriori": apriori}
+            "vocation": vocation, "jupiter": jupiter, "afflictedRulers": afflicted, "apriori": apriori,
+            "connections": {"mutual": [{"a": a, "b": b, "purity": pair_purity(a, b)} for a, b in mutual],
+                            "reception": [{"a": a, "b": b, "purity": pair_purity(a, b)} for a, b in reception]},
+            "dispositor": {"finals": [_PO_KEY_TO_ID[k] for k in disp["finals"]],
+                           "loops": [{"ids": ids, "purity": purity(ids) if len(ids) >= 2 else ""} for ids in loops]},
+            "surroundKinds": [b.get("kind") for b in ((response.get("surround") or {}).get("besiegement") or []) if isinstance(b, dict)]}
 
 
 # classicalParamSpec.js:249-256 的全局仓缺省（headless 无本机仓 = 缺省档）：恒星平轨 1°、轨档 school。
@@ -435,13 +475,27 @@ def _india_replace_calibre_line(base_info: list[str], calibre_line: str | None) 
     return lines
 
 
+def _without_empty_dignity(response: dict[str, Any]) -> dict[str, Any]:
+    """上游 withoutEmptyDignity：印占盘不算西占的必然尊贵（每颗星都是空表），公用的行星表会把空表读成「游走」。"""
+    chart = response.get("chart")
+    if not isinstance(chart, dict) or not isinstance(chart.get("objects"), list):
+        return response
+    objects = [{**o, "selfDignity": None} if isinstance(o, dict) and o.get("selfDignity") == [] else o for o in chart["objects"]]
+    return {**response, "chart": {**chart, "objects": objects}}
+
+
+def _has_rows(lines: Any) -> bool:
+    """上游 hasRows：只有小标题、没有一行内容的段不出。"""
+    return any(f"{line or ''}".strip() and not re.match(r"^(◆|无数据$)", f"{line}".strip()) for line in _india_lines(lines))
+
+
 def _build_india_snapshot_text(payload: dict[str, Any], response: dict[str, Any]) -> str:
     """印度律盘快照 = 上游 buildIndiaSnapshotText（IndiaChart.js:1248-1305，v3.13.0）的段组成，逐段同序：
 
     [起盘信息] = 流派 / 大运流派开关 / 当前分盘 / 分盘四行（vendored buildIndiaSchoolHeaderLines）+ 本命 [起盘信息] 各行，
       其中首条黄道行换成印占实际口径行（indiaCalibreLine：恒星黄道·<岁差>，<印占分宫制>）；
     [星盘信息] = 本命 [宫位宫头] + [星与虚点] + [信息] 三段正文拼接（上游不单列宫位宫头/星与虚点）；
-    [信息] / [相位] / [行星] / [希腊点] / [可能性] 各一段（ensureSection：空段写「无数据」）；
+    [信息] / [相位] / [行星] / [希腊点] / [可能性] 各一段（ensureSection：空段写「无数据」；相位 / 可能性没有一行内容就不出）；
     数据段（buildIndiaSnapshotDataSections）：[大运Dasha]（有行才出）→ Jyotish 派生段（v3.14.0 起含 [Yoga 判定表] / [印占补充表]）
     → [未能计算]；[穿界时刻]（v3.14.0）接在全文末尾，附加分盘再接其后（buildIndiaSnapshotForFields:1491-1510）。
     上游 buildIndiaSnapshotText 不挑 [月宿]/[古典]（aiExport.js:596 [MU] 注：印度盘 [古典] 是死复选框），skill 此前照本命盘
@@ -451,11 +505,14 @@ def _build_india_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
     # 各段行 = 上游 buildAstroSnapshotContent 的同一段（engine/astro_snapshot.py 逐字移植：GFM 表、[V6-W2] 请求参数优先的
     # 宫制/黄道标注、showOnlyRulExaltReception 接纳过滤），本函数只按 buildIndiaSnapshotText 挑拣重排（splitSections 同口径）。
     snap = _astro_snap
+    response = _without_empty_dignity(response)
     only_rul_exalt = _only_ruler_exalt_reception(payload)
     base_info = _india_replace_calibre_line(
         _india_lines(snap.build_base_info_lines(response, payload, with_time_basis=True)), response.get("_indiaCalibreLine")
     )
     info = _india_lines(snap.build_info_section(response, payload, only_ruler_exalt=only_rul_exalt))
+    if info:
+        info = _india_replace_calibre_line(info, response.get("_indiaCalibreLine"))
     lines: list[str] = []
     _india_ensure_section(lines, "起盘信息", [*_india_lines(response.get("_indiaSchoolLines")), *base_info])
     # v3.14.0（:1275-1277）：三块各自成表 / 成段，中间空一行——紧挨着时下游 markdown 会把第二张表的表头当成第一张表的数据行。
@@ -465,10 +522,13 @@ def _build_india_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
             star_info = [*star_info, "", *part] if star_info else [*part]
     _india_ensure_section(lines, "星盘信息", star_info)
     _india_ensure_section(lines, "信息", info)
-    _india_ensure_section(lines, "相位", snap.build_aspect_section(response))
+    aspects, possibility = snap.build_aspect_section(response), snap.build_possibility_lines(response)
+    if _has_rows(aspects):
+        _india_ensure_section(lines, "相位", aspects)
     _india_ensure_section(lines, "行星", snap.build_planet_section(response))
     _india_ensure_section(lines, "希腊点", snap.build_lots_section(response))
-    _india_ensure_section(lines, "可能性", snap.build_possibility_lines(response))
+    if _has_rows(possibility):
+        _india_ensure_section(lines, "可能性", possibility)
     # 数据段 = vendored 上游 buildIndiaSnapshotDataSections（IndiaChart.js:1315-1331，v3.12.0 起）：[大运Dasha]（有行才出）
     # → Jyotish 派生段（buildJyotishSnapshotLines 键序）→ [未能计算]（回包 partialErrors 非空才出）。由 _attach_jyotish_sections
     # 挂 `_indiaDataSections`；旧 runtime 的 JS 引擎不回该键时退回分开的 `_indiaDashaLines` + `_jyotishSections`（同序、无 [未能计算]）。
@@ -572,7 +632,7 @@ def _build_astro_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
     egypt = response.get("_egyptSection")
     if isinstance(egypt, str) and egypt.strip():
         add("埃及历", (egypt.split("\n", 1)[1] if egypt.startswith("[埃及历]\n") else egypt).split("\n"))
-    if extras:
+    if extras and not is_positions_only(response):   # 寿命按一个人的本命盘论，组合盘不出
         add("寿命格局", f"{extras.get('寿命格局') or ''}".split("\n"))
     add("可能性", snap.build_possibility_lines(response))
     # 派生盘专属段（v3.9.2「快照重定源」）：[龙盘]/[调波盘]/[重置盘]，由各 runner 按上游 AuxLab builder 逐字排出并挂

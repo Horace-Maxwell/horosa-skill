@@ -225,11 +225,15 @@
     },
     "astroextra/natalExtras.js": {
       "mode": "bespoke",
-      "why": "no upstream file of this name (skill-authored)"
+      "why": "本命增补三项（12 分度 / 主宰星链 / 寿命格局）只取计算、交 Python 排版，算法同上游 astroAiSnapshot/chartSections.js 的 buildDodecaSection / buildDispositorSection / buildLifespanSection；源 sha 由 derived_sha256 看守。",
+      "derived_from": "utils/astroAiSnapshot/chartSections.js",
+      "derived_sha256": "f28212b95b8ee127d3e3c9a36401b5ba65e71c4335e5ddc522a3fb6cf37f336e"
     },
     "astroextra/progConst.js": {
       "mode": "bespoke",
-      "why": "no upstream file of this name (skill-authored)"
+      "why": "推运两件（balbillus / yearSystem129）要的 AstroConst / AstroText 最小子集：七政 id、星座表与中文名；源 sha 由 derived_sha256 看守。",
+      "derived_from": "constants/AstroConst/bodies.js",
+      "derived_sha256": "58bff916a59afd07d52386718ebadf5b0c4e336c03662478123814761c43a882"
     },
     "astroextra/triplicityRulers.js": {
       "upstream": "utils/triplicityRulers.js",
@@ -1231,7 +1235,9 @@
     },
     "feigong/feigongSnapshot.js": {
       "mode": "bespoke",
-      "why": "no upstream file of this name (skill-authored)"
+      "why": "自上游 FeiGongMain.js 逐字抽出 buildFeiGongSnapshotText（剥 React 外壳）；源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
+      "derived_from": "components/feigong/FeiGongMain.js",
+      "derived_sha256": "f91395ff6934c3ea618e4a3914c07df3a6ba2e2892e2c6989e6e07759976acb8"
     },
     "fengshui/bazhai.js": {
       "upstream": "components/fengshui/bazhai.js",
@@ -2429,10 +2435,6 @@
           "why": "React 元素，只服务被剥掉的 React 尾部。"
         }
       ]
-    },
-    "liureng/liurengRefContext.js": {
-      "mode": "bespoke",
-      "why": "no upstream file of this name (skill-authored)"
     },
     "liureng/main/birthRunYear.js": {
       "upstream": "components/lrzhan/main/birthRunYear.js",
@@ -3866,7 +3868,9 @@
     },
     "xiaoliuren/xiaoliurenSnapshot.js": {
       "mode": "bespoke",
-      "why": "no upstream file of this name (skill-authored)"
+      "why": "自上游 XiaoLiuRenMain.js 逐字抽出 buildXiaoLiuRenSnapshotText（剥 React 外壳）；源 sha 由 derived_sha256 看守，源一动即红、复核后 --restamp。",
+      "derived_from": "components/xiaoliuren/XiaoLiuRenMain.js",
+      "derived_sha256": "a2aed0fc653a29d82a02df341fe9d25da05aed5ecabe47057f40c384d6efaab1"
     },
     "xingming/core/xingmingEngine.js": {
       "upstream": "components/xingming/core/xingmingEngine.js",
@@ -4210,6 +4214,49 @@
       "upstream": "components/ziwei/zwPatternText.js",
       "mode": "verbatim",
       "why": "上游 v3.16.0：紫微快照格局行下附成格条件 / 破格条件 / 出处（patternConditionLines），ziweiSnapshotText.js 经它取（纯逻辑）"
+    },
+    "guazhan/main/castSteps.js": {
+      "upstream": "components/guazhan/main/castSteps.js",
+      "mode": "verbatim",
+      "deviations": [],
+      "why": "上游 v3.18.0 报数一类起法（三数 / 掷骰 / 测字 / 两次声音 / 方位 / 数字）的演算过程写法，tools/liuyao.js 起卦时随卦记下。"
+    },
+    "guazhan/LiuYaoCastPad.js": {
+      "upstream": "components/guazhan/LiuYaoCastPad.js",
+      "mode": "verbatim",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export default class LiuYaoCastPad",
+          "why": "只要面板之前的纯函数（numsToGua / fangweiToGua / singleNumberGua / FANGWEI）；React 面板剥掉。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "react",
+          "stub": "",
+          "why": "只服务被剥掉的 React 面板。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../xq-ui.js",
+          "stub": "const Select = {};",
+          "why": "只服务被剥掉的 React 面板；文件顶部有一行 `const { Option } = Select`。"
+        }
+      ],
+      "why": "上游六爻页「其他起卦法」的成卦函数，页面与上游 AI 起卦同用；tools/liuyao.js 取。"
+    },
+    "utils/divinationTimeDraft.js": {
+      "upstream": "utils/divinationTimeDraft.js",
+      "mode": "verbatim",
+      "deviations": [
+        {
+          "kind": "stub_import",
+          "specifier": "../components/astro/AstroHelper.js",
+          "stub": "const convertLatToStr = () => { throw new Error('headless stub: geoPatchFromRec is UI only'); };\nconst convertLonToStr = convertLatToStr;",
+          "why": "只在左栏选地点（geoPatchFromRec）时用；headless 不走。"
+        }
+      ],
+      "why": "上游卜类各页「起卦时间」三行（公历 / 农历 / 四柱）的唯一写法 buildQiKeTimeLines 与本地农历 deriveLocalNongli；shared/castTime.js 取（v3.18.0 起各卜类无头快照都写这三行）。"
     }
   }
 }

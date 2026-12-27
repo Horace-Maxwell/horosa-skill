@@ -217,7 +217,7 @@ def test_election_topic_inputs_reach_the_rule_pack(tmp_path: Path) -> None:
     talismanStar / surgeryPart / surgeryPartOpposite）。负向对照：旧 runner 不转交这四键 → [用事专属] 一律「（选…后判）」跳过。"""
     service = _service(tmp_path, RecordingClient(chart_for=lambda p: CHART_TRADITIONAL))
     trade = service.run_tool("election", {**BIRTH, "topicId": "trade", "tradeSide": "sell"}, save_result=False)
-    assert "售:己方(1宫主" in _section(trade.data["snapshot_text"], "用事专属")
+    assert "售：己方(1宫主" in _section(trade.data["snapshot_text"], "用事专属")
     talisman = service.run_tool("election", {**BIRTH, "topicId": "talisman", "talismanStar": "jupiter"}, save_result=False)
     assert "护符主星 木星 不逆行/不燃烧/不在座末" in _section(talisman.data["snapshot_text"], "用事专属")
     surgery = service.run_tool(
@@ -606,7 +606,7 @@ def test_mundane_ruleset_head_and_cards_follow_the_ruleset(tmp_path: Path) -> No
     assert _section(text, "世俗入宫").splitlines()[:3] == ["规则集：托勒密古典", "入宫节气：春分", "年份：2025"]
     card = _section(text, "年盘概要").splitlines()
     assert card[2] == "本盘上升 变动星座 · 托勒密古典 → 主管约 6 个月；季度递归 → 须再起 秋分·天秤 入境盘各管一季"
-    assert card[3] == "四轴变动座 → 白羊盘主管半年,须再起秋分(天秤)入境"
+    assert card[3] == "四轴变动座 → 白羊盘主管半年，须再起秋分(天秤)入境"
     ingress_chart = next(p for e, p in client.calls if e == "/chart" and str(p.get("date")).replace("/", "-") == "2025-03-20")
     assert (ingress_chart["zodiacal"], ingress_chart["siderealAyanamsa"], ingress_chart["cazimiOrb"]) == (1, "lahiri", 1)
     assert "mundaneRuleset" not in ingress_chart
@@ -628,7 +628,7 @@ def test_mundane_vedic_founding_inputs_reach_the_vedic_cards(tmp_path: Path) -> 
                                        "vedicNatalAsc": "taurus", "vedicDashaYearLen": 360}, save_result=False)
     assert env.ok, env.error
     text = env.data["snapshot_text"]
-    assert "Muntha 敏感点：天蝎（建国上升每年顺进一座,盘龄 78）" in _section(text, "吠陀世运·年度盘")
+    assert "Muntha 敏感点：天蝎（建国上升每年顺进一座，盘龄 78）" in _section(text, "吠陀世运·年度盘")
     assert _section(text, "世运大运").startswith("（Vimshottari · 年长口径 360（传统））")
 
 
@@ -724,7 +724,7 @@ def test_eminence_predominator_options_reach_the_eminence_section(tmp_path: Path
     p_pred = next(line for line in p.splitlines() if line.startswith("主宰光体"))
     t_pred = next(line for line in t.splitlines() if line.startswith("主宰光体"))
     assert "有利宫(9)" not in p_pred and "当前判法=庙主派" in p_pred and "动力学分区加权" not in p_pred
-    assert "有利宫(9)" in t_pred and "当前判法=界主派" in t_pred and ";动力学分区加权" in t_pred
+    assert "有利宫(9)" in t_pred and "当前判法=界主派" in t_pred and "；动力学分区加权" in t_pred
     assert "七射线分布" not in p and "七射线分布(加权 · 灵学体系推算)" in t
     bad = service.run_tool("chart", {**BIRTH, "busyPlaces": "1,2,3"}, save_result=False)
     assert bad.ok is False and bad.error.code == "tool.chart_invalid_setting"

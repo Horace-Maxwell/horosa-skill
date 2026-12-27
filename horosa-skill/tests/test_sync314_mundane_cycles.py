@@ -135,7 +135,7 @@ def test_default_cycle_table_request_is_chart_params_plus_target_and_fields(tmp_
     # 没给年份不带 startYear / endYear（后端以盘面年份为中心）；世运专属键不许漏进请求体。
     assert not {"startYear", "endYear", "mundaneType", "cycleTable", "year", "ingressTerm", "bbSet", "bbHarm"} & set(req)
     body = _section(env.data["snapshot_text"], "世运周期表")
-    assert body[:2] == ["表：大中小合(木土、火土、火木的真实地心合,标出换三分性的一合)", "合：大合(木土)"]
+    assert body[:2] == ["表：大中小合(木土、火土、火木的真实地心合，标出换三分性的一合)", "合：大合(木土)"]
     # 行 = 后端 rows 逐行（夹具是真实响应的前 8 行）：三重合 / 换三分性标志同上游 test_great_conjunctions_of_the_last_century。
     assert [line for line in body if line.startswith("1961-02")] == ["1961-02-19 摩羯 25.20°"]
     assert [line for line in body if line.startswith("1980-12")] == ["1980-12-31 天秤 9.50° 换三分性"]
@@ -281,7 +281,7 @@ def _live_rows(tmp_path, **extra) -> list[str]:
 @requires_current_runtime_contract
 def test_live_great_conjunctions_match_published_dates_and_longitudes(tmp_path) -> None:
     rows = _live_rows(tmp_path)
-    assert rows[:2] == ["表：大中小合(木土、火土、火木的真实地心合,标出换三分性的一合)", "合：大合(木土)"]
+    assert rows[:2] == ["表：大中小合(木土、火土、火木的真实地心合，标出换三分性的一合)", "合：大合(木土)"]
     signs = ["白羊", "金牛", "双子", "巨蟹", "狮子", "处女", "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼"]
     # (日期, 星座, 公布的座内度°′, 标志)：日期与标志 = 上游 test_great_conjunctions_of_the_last_century / test_element_change_is_flagged；
     # 黄经 = 公布星历值（度分），引擎值须在 0.02° 内。

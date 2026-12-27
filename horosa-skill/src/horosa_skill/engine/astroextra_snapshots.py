@@ -86,8 +86,8 @@ ASTRO_TXT_MSG: dict[str, str] = {
     "Antivertex": "反宿命点",
     "Chiron": "凯龙",
     "Syzygy": "月亮朔望点",
-    "Intp_Apog": "月亮平均远地点",
-    "Intp_Perg": "月亮平均近地点",
+    "Intp_Apog": "月亮插值远地点",
+    "Intp_Perg": "月亮插值近地点",
     "Pholus": "人龙星",
     "Ceres": "谷神星",
     "Pallas": "智神星",
@@ -164,7 +164,7 @@ ASTRO_MSG_TEXT: dict[str, str] = {
     "Hayyiz": "得时得地",
     "DemiHayyiz": "得时不得地",
     "InWrongPos": "失时",
-    "Cazimi": "日熔",
+    "Cazimi": "日核",
     "Combust": "灼伤",
     "Sunbeams": "日光蔽匿",
     "House1": "第一宫",
@@ -222,7 +222,7 @@ ASTRO_MSG_TEXT: dict[str, str] = {
     "Sidereal": "恒星黄道",
     "Tropical": "回归黄道",
     "Whole Sign": "整宫制",
-    "Alcabitus": "Alcabitus",
+    "Alcabitus": "Alcabitius",
     "Regiomontanus": "Regiomontanus",
     "Placidus": "Placidus",
     "Koch": "Koch",
@@ -289,7 +289,7 @@ EGYPTIAN_TERMS: dict[str, tuple[tuple[str, int, int], ...]] = {
 # 上游 constants/AstroConst.js:939 HOUSE_SYSTEM_OPTIONS → HouseSys（键为 `${value}`）
 HOUSE_SYS: dict[str, str] = {
     "0": "整宫制",
-    "1": "Alcabitus",
+    "1": "Alcabitius",
     "2": "Regiomontanus",
     "3": "Placidus",
     "4": "Koch",
@@ -328,7 +328,7 @@ AYANAMSA_LABELS: dict[str, str] = {
     "ushashashi": "Usha/Shashi",
     "deluce": "De Luce",
     "true_citra": "True Citra（角宿真星）",
-    "true_revati": "True Revati（娄宿真星）",
+    "true_revati": "True Revati（奎宿真星）",
     "true_pushya": "True Pushya / 普舍亚",
     "true_mula": "True Mula（Chandra Hari）",
     "true_sheoran": "Vedic / Sheoran",
@@ -447,10 +447,9 @@ def fmt_num(value: Any, digits: int = 2) -> str:
     num = _js_number(value)
     if not math.isfinite(num):
         return "-"
-    if num == 0:
-        num = 0.0  # (-0).toFixed → '0.00'（JS 只对 x < 0 加负号）
     quantum = Decimal(1).scaleb(-digits)
-    return format(Decimal(num).quantize(quantum, rounding=ROUND_HALF_UP), "f")
+    text = format(Decimal(num).quantize(quantum, rounding=ROUND_HALF_UP), "f")
+    return text[1:] if text.startswith("-") and not float(text) else text  # v3.18.0：舍入成 0 的负数不带负号
 
 
 def sign_name(sign_id: Any) -> str:
@@ -462,6 +461,11 @@ def sign_name(sign_id: Any) -> str:
         if ASTRO_MSG_TEXT.get(key):
             return ASTRO_MSG_TEXT[key]
     return _js_str(sign_id) if _js_truthy(sign_id) else "-"
+
+
+def _prog_speed_text(point: Any, digits: int) -> str:
+    """AstroProgChart.js:15 progSpeedText（v3.18.0）：四轴没有自己的速度，写「—」。"""
+    return "—" if _get(point, "id") in ("Asc", "MC", "Desc", "IC") else fmt_num(_get(point, "lonspeed"), digits)
 
 
 def fmt_degree(item: Any) -> str:
@@ -858,7 +862,16 @@ def _list_of(result: dict[str, Any], key: str) -> list[Any]:
     return value if isinstance(value, list) else []
 
 
-EPHEMERIS_ROW_CAP = 60  # 上游 buildEphemerisSnapshotText 的 cap：每张表最多列这么多行
+# AstroEphemeris.js:31-39 EVENT_WORDS / ephWord（v3.18.0）：后端回的方向 / 月相 / 食相代码 → 中文；表里没有的照原样。
+_EVENT_WORDS = {
+    "Direct": "顺行", "Retrograde": "逆行", "New Moon": "新月", "First Quarter": "上弦", "Full Moon": "满月", "Last Quarter": "下弦",
+    "solar_eclipse": "日食", "lunar_eclipse": "月食",
+    "total": "全食", "annular": "环食", "hybrid": "全环食", "partial": "偏食", "penumbral": "半影食",
+}
+
+
+def _eph_word(value: Any) -> str:
+    return _EVENT_WORDS.get(_js_str(value)) or _cell(value)
 
 
 def build_ephemeris_snapshot_text(
@@ -887,10 +900,9 @@ def build_ephemeris_snapshot_text(
     ta = _list_of(result, "transitAspects")
     if not ing and not sta and not ph and not ecl and not ta:
         return ""
-    cap = EPHEMERIS_ROW_CAP
     lines: list[str] = [*predictive_birth_header_lines(chart_obj)]
     lines.append("[星历事件（入座 · 留逆 · 朔望弦 · 食相）]")
-    lines.append(f"区间：{start_date} 至 {end_date}（以本命盘地点与时区计;各表最多列 {cap} 行）")
+    lines.append(f"区间：{start_date} 至 {end_date}（以本命盘地点与时区计）")
     picked = [f"{label}只列 {'、'.join(_txt_name(name) for name in names)}"
               for label, names in (("入座与留逆", planets), ("行运触发", transit_planets if include_transits else None)) if names]
     if picked:
@@ -904,7 +916,7 @@ def build_ephemeris_snapshot_text(
     lines.append("| --- | --- | --- | --- |")
     if not ing:
         lines.append("| — | — | — | — |")
-    for e in ing[:cap]:
+    for e in ing:
         lines.append(f"| {_cell(_get(e, 'datetime'))} | {_txt_name(_get(e, 'body'))} | {_txt_name(_get(e, 'toSign'))} | {_eph_degree(e)} |")
     lines.append("")
     lines.append("留与顺逆转向：")
@@ -912,23 +924,23 @@ def build_ephemeris_snapshot_text(
     lines.append("| --- | --- | --- | --- |")
     if not sta:
         lines.append("| — | — | — | — |")
-    for e in sta[:cap]:
-        lines.append(f"| {_cell(_get(e, 'datetime'))} | {_txt_name(_get(e, 'body'))} | {_cell(_get(e, 'direction'))} | {_eph_degree(e)} |")
+    for e in sta:
+        lines.append(f"| {_cell(_get(e, 'datetime'))} | {_txt_name(_get(e, 'body'))} | {_eph_word(_get(e, 'direction'))} | {_eph_degree(e)} |")
     lines.append("")
     lines.append("朔望弦：")
     lines.append("| 时间 | 月相 | 月亮位置 |")
     lines.append("| --- | --- | --- |")
     if not ph:
         lines.append("| — | — | — |")
-    for e in ph[:cap]:
-        lines.append(f"| {_cell(_get(e, 'datetime'))} | {_cell(_get(e, 'phase'))} | {_eph_degree(e)} |")
+    for e in ph:
+        lines.append(f"| {_cell(_get(e, 'datetime'))} | {_eph_word(_get(e, 'phase'))} | {_eph_degree(e)} |")
     lines.append("")
     lines.append("食相：")
     lines.append("| 时间 | 类型 | 细分 | 位置 | 食分 |")
     lines.append("| --- | --- | --- | --- | --- |")
     if not ecl:
         lines.append("| — | — | — | — | — |")
-    for e in ecl[:cap]:
+    for e in ecl:
         digit = _get(e, "digit")
         band = _get(e, "band")
         if digit is _UNDEFINED or digit is None:  # JS `e.digit == null`
@@ -936,7 +948,7 @@ def build_ephemeris_snapshot_text(
         else:
             digit_text = f"{fmt_num(digit)}{(' ' + _js_str(band)) if _js_truthy(band) else ''}"
         lines.append(
-            f"| {_cell(_get(e, 'datetime'))} | {_cell(_get(e, 'type'))} | {_cell(_get(e, 'eclipseType'))} | {_eph_degree(e)} | {digit_text} |"
+            f"| {_cell(_get(e, 'datetime'))} | {_eph_word(_get(e, 'type'))} | {_eph_word(_get(e, 'eclipseType'))} | {_eph_degree(e)} | {digit_text} |"
         )
     lines.append("")
     lines.append("[行运触发本命]")
@@ -947,7 +959,7 @@ def build_ephemeris_snapshot_text(
         lines.append("| --- | --- | --- | --- | --- |")
         if not ta:
             lines.append("| — | — | — | — | — |")
-        for e in ta[:cap]:
+        for e in ta:
             lines.append(
                 f"| {_cell(_get(e, 'datetime'))} | {_txt_name(_get(e, 'transitBody'))} | {fmt_num(_get(e, 'aspect'), 0)}° | "
                 f"{_txt_name(_get(e, 'natalPoint'))} | {fmt_num(_get(e, 'orb'), 3)} |"
@@ -993,7 +1005,7 @@ def build_return_timeline_snapshot_text(
     lines: list[str] = [*predictive_birth_header_lines(chart_obj)]
     lines.append("[太阳/月亮返照时间轴]")
     lines.append(
-        f"区间：{_js_str(start_year)} 年起 {_js_str(count)} 年（太阳返照 = 太阳回到本命度;首个月亮返照 = 该年首个月亮回本命度）"
+        f"区间：{_js_str(start_year)} 年起 {_js_str(count)} 年（太阳返照 = 太阳回到本命度；首个月亮返照 = 该年首个月亮回本命度）"
     )
     lines.append("| 年份 | 太阳返照 | 首个月亮返照 | 太阳返照上升 | 月亮返照上升 |")
     lines.append("| --- | --- | --- | --- | --- |")
@@ -1189,10 +1201,10 @@ def build_prog_snapshot_text(
                 lines.append(f"推运时刻：{when}")
             if method.get("method") == "minor":
                 lines.append(f"月长算法：{MINOR_VARIANT_LABEL.get(minor_variant) or minor_variant}")
-            lines.append(f"| 点 | {variant['posCol']} | 速度 |")
+            lines.append(f"| 点 | {variant['posCol']} | 速度（°/日） |")
             lines.append("| --- | --- | --- |")
             for p in event_points(m_positions):
-                lines.append(f"| {_sym(p.get('id'))} | {fmt_degree(p)} | {fmt_num(_get(p, 'lonspeed'), 4)} |")
+                lines.append(f"| {_sym(p.get('id'))} | {fmt_degree(p)} | {_prog_speed_text(p, 4)} |")
         aspects = method.get("aspectsToNatal")
         if isinstance(aspects, list) and aspects:
             lines.append("")

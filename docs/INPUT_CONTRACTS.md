@@ -41,10 +41,10 @@ horosa_agent_guidance({ "tool_name": "solarreturn" })
 | `name` | 当事人 | `妈妈` | 透传盘头；存档可按人查找（`horosa_memory_query {"entity": …}`） |
 | `profile` | 命主档案名 | `妈妈` | `horosa_profile` 存过的出生信息；显式字段逐键优先 |
 | `gender` | 性别 | `女` / `0` | 也认 `男/女`、`乾造/坤造`、`先生/小姐`、`male/female`；结果随性别而变的技法缺了会单独问 |
-| `hsys` | 宫制 | `1` | 星阙默认 `1` = Alcabitus（不是 Placidus；`0` 整宫制、`3` Placidus）；也认宫制名（`Placidus`、`整宫制`、`whole sign`…），越表的编号被拒并列出全表 |
+| `hsys` | 宫制 | `1` | 星阙默认 `1` = Alcabitius（不是 Placidus；`0` 整宫制、`3` Placidus）；也认宫制名（`Placidus`、`整宫制`、`whole sign`…），越表的编号被拒并列出全表 |
 | `zodiacal` | 黄道体系 | `0` | 星阙默认 `0` 为回归黄道；`1` 恒星黄道配 `siderealAyanamsa`（缺省 lahiri） |
 | `agent_confirmed_settings` | 已确认设置 | `true` | 用户回答设置类问题后才带；代替不了事实 |
-| `clarification_notes` | 确认说明 | `用户确认出生时间、地点、Alcabitus 宫制、回归黄道。` | 用于 memory 和审计（过长会截断并告警） |
+| `clarification_notes` | 确认说明 | `用户确认出生时间、地点、Alcabitius 宫制、回归黄道。` | 用于 memory 和审计（过长会截断并告警） |
 
 IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset。例如 `date=2026-05-18`、`time=13:14`、`zone=America/Los_Angeles` 会归一化为 `-07:00`；冬令时日期会自动归一化为 `-08:00`；钟点落在夏令时切换的空档或重叠里时回 `tool.zone_ambiguous`，请用户在两个偏移里选。如果用户只给时区名但没有日期/时间，agent 必须先补问日期和时间，不能让后端猜。
 

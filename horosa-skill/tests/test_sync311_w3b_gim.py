@@ -495,13 +495,13 @@ def test_india_dasha_section_lists_every_antardasha_row(tmp_path) -> None:
                 f"{fmt_date(a['start'])} | {fmt_date(a['end'])} | {_js_to_fixed(n1(a.get('years')), 1)} 年 |"
             )
     assert len(antar_rows) == 90
-    expected += ["小运序列(Antardasha,全大运展开;▶=当下、·=当前大运内):", "| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |", "| --- | --- | --- | --- | --- | --- |", *antar_rows]
+    expected += ["小运序列(Antardasha，全大运展开;▶=当下、·=当前大运内)：", "| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |", "| --- | --- | --- | --- | --- | --- |", *antar_rows]
     got = _section(env.data["snapshot_text"], "大运Dasha").split("\n")
     # 上游 v3.16.0（dashaLines.buildDashaFineLines）：小运序列之后接「当下」细分——当前小运里的子运表 + 当前子运里的微运表 + 当下息运一行
     # （与印占页大运钻取同一细分函数）。前面各行逐字照旧；细分块另验形状（行数随当下时刻变，篇幅有界 ≤ 9 + 9 + 1 行数据）。
     assert got[: len(expected)] == expected
     fine = got[len(expected):]
-    assert fine and fine[0].startswith("子运序列(Pratyantar;当前小运 ") and fine[1] == "| 标记 | 主星 | 起 | 讫 | 时长 |", fine[:2]
+    assert fine and fine[0].startswith("子运序列(Pratyantar；当前小运 ") and fine[1] == "| 标记 | 主星 | 起 | 讫 | 时长 |", fine[:2]
     assert sum(1 for line in fine if line.startswith("| ")) <= 2 * (9 + 2) and any(line.startswith("当下息运(") for line in fine), fine
     assert not any("已截断" in line for line in got)
     assert sum(1 for line in got[: len(expected)] if line.startswith("| ▶ |")) == 2  # 当前大运一行 + 当下小运一行（夹具日期跨 2025–2152，当下恒落在表内）
@@ -671,7 +671,7 @@ def test_mundane_region_analysis_sections_follow_the_ruleset(tmp_path) -> None:
     assert geo_p[5] == f"| 下降(外邦) | {'、'.join(libra_ptolemaic[:4])} |"
     assert geo_m[5] == f"| 下降(外邦) | {'、'.join((libra_ptolemaic + libra_modern)[:4])} |"
     assert geo_m[3] == geo_p[3] == "| 上升(国民) | 英格兰、法国(高卢)、德国、叙利亚 |"  # 白羊 ptolemaic 层已满 4 条 → 两档同
-    assert geo_m[-1] == geo_p[-1] == "（多源综合·传统占星学术参考,非现实地缘断言）"
+    assert geo_m[-1] == geo_p[-1] == "（多源综合·传统占星学术参考，非现实地缘断言）"
     victor_m = _section(modern.data["snapshot_text"], "定局·年主/盘主").split("\n")[0]
     victor_p = _section(ptole.data["snapshot_text"], "定局·年主/盘主").split("\n")[0]
     assert victor_m.startswith("年主星：金星（累分 30）") and victor_p.startswith("年主星：火星（累分 30）")

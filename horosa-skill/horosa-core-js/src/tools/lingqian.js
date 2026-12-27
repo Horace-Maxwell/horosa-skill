@@ -4,6 +4,7 @@
 // 求签三档与上游 resolveLingqianSeed 同名同义：random（缺省）= 当场取系统随机记录 tr1-…；time_seed = 占时种子（同一分钟同签）；
 // seed 显式 = 手动档（回传的 tr1- 记录或任意串，原样重开）。
 // 🔴 签是冻结值：给了 no（庙里已求得的签号，或上次的结果）就照它查签文，绝不重求。
+import { castTimeLines } from '../shared/castTime.js';
 import { LINGQIAN_SETS } from '../vendor/lingqian/data/lingqianSets.js';
 import { JIAO_MODES, drawLingqian, resolveLingqianSeed } from '../vendor/lingqian/core/lingqianCast.js';
 import {
@@ -57,7 +58,7 @@ export function runLingqian(payload) {
     },
     snapshot_text: buildLingqianSnapshotText({
       set: set.key, no, rounds, jiao, manualPick: seedMode === 'number', question: p.question || '', category, visible,
-      timeLines: Array.isArray(p.timeLines) ? p.timeLines : [],
+      timeLines: castTimeLines(p.castAt),
     }),
   };
 }

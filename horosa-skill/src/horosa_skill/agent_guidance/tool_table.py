@@ -821,14 +821,14 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "fenyeVersion/ichingMerge/hsys",
                 "question": "算命学藏干表、易卦星盘合卦方式与宫制是否沿用星阙默认？",
-                "options": ["沿用默认（藏干通行版 · 按地平上下合卦 · 宫制 1 Alcabitus）", "指定（键见 options_keys）"],
+                "options": ["沿用默认（藏干通行版 · 按地平上下合卦 · 宫制 1 Alcabitius）", "指定（键见 options_keys）"],
             },
         ],
         safe_defaults=[
             {"field": "flowYear", "value": None, "meaning": "未给 = 今年（上游页面流年框留空 / 挂载齿轮「留空 = 今年」）；实际用的年份在 data.dongya.settings.flowYear"},
             {"field": "fenyeVersion", "value": "common", "meaning": "算命学藏干表通行版（上游 EAST_ASIA_PAGE_SETTINGS 出厂值；fajue = 法诀版，改 [算命学] 藏干行）"},
             {"field": "ichingMerge", "value": "horizon", "meaning": "星卦按地平上下合入：7–12 宫合上卦、1–6 宫合下卦（upper 恒合上卦 / lower 恒合下卦；改 [易卦星盘] 各行「→」后的卦）"},
-            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitus（星阙 DefaultHouseSystem）：决定七政落宫 → [易卦星盘] 的宫卦与按地平合卦"},
+            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitius（星阙 DefaultHouseSystem）：决定七政落宫 → [易卦星盘] 的宫卦与按地平合卦"},
             {"field": "zodiacal", "value": 0, "meaning": "回归黄道；1 = 恒星黄道（[易卦星盘] 的度卦 / 座卦按恒星黄经取，同上游页面读当前盘）"},
         ],
         do_not_assume=["gender", "flow year when the user asks about a specific year"],
@@ -847,14 +847,14 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "mayanCorrelation/hdTrueNode/spiritQuadrant/hsys",
                 "question": "玛雅历关联常数、人类图交点、灵名字母象限与宫制是否沿用星阙默认？",
-                "options": ["沿用默认（584283 · 真交点 · 象限 1（1·4·7·10 宫）· 宫制 1 Alcabitus）", "指定（键见 options_keys）"],
+                "options": ["沿用默认（584283 · 真交点 · 象限 1（1·4·7·10 宫）· 宫制 1 Alcabitius）", "指定（键见 options_keys）"],
             },
         ],
         safe_defaults=[
             {"field": "mayanCorrelation", "value": 584283, "meaning": "GMT 关联常数（2012-12-21 = 13.0.0.0.0）；584285 / 584286 让长历日数与卓尔金 / 哈布各退 2 / 3 日"},
             {"field": "hdTrueNode", "value": True, "meaning": "人类图用真交点（false = 平交点；只改个人 / 设计两组的北交 / 南交闸门，可能连带改通道与类型）"},
             {"field": "spiritQuadrant", "value": 1, "meaning": "灵名字母象限取 1·4·7·10 宫（2 = 2·5·8·11 宫，3 = 3·6·9·12 宫）"},
-            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitus（星阙 DefaultHouseSystem）：决定十一宫与象限四宫的宫头 → [灵名字母] 的度数主星行"},
+            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitius（星阙 DefaultHouseSystem）：决定十一宫与象限四宫的宫头 → [灵名字母] 的度数主星行"},
         ],
     ),
     "acg": _policy(
@@ -939,7 +939,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         safe_defaults=[
             {"field": "doubingSu28", "value": 0, "meaning": "星阙默认：宿法 0（荀爽距星）；0–8 九档见 options_keys"},
             {"field": "houseStartMode", "value": 0, "meaning": "星阙默认：八字公式起盘（1=ASC 起盘）"},
-            {"field": "hsys", "value": 1, "meaning": "星阙页面缺省宫制 1（Alcabitus）"},
+            {"field": "hsys", "value": 1, "meaning": "星阙页面缺省宫制 1（Alcabitius）"},
         ],
     ),
     "hellen_chart": ASTRO_CHART_POLICY,
@@ -1379,7 +1379,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
                     "5 等宫 / Lagna Bhava",
                     "7 Sripati（Bhāva Chalit）",
                     "3 KP / Placidus",
-                    "其它（2 Regio / 4 Koch / 6 Vehlow / 8 Alcabitus / 10 Campanus / 13 Topocentric 等，见 INDIA_HOUSE_SYSTEM_LABELS）",
+                    "其它（2 Regio / 4 Koch / 6 Vehlow / 8 Alcabitius / 10 Campanus / 13 Topocentric 等，见 INDIA_HOUSE_SYSTEM_LABELS）",
                 ],
             },
             {
@@ -1668,7 +1668,7 @@ _MINGLI_OPTIONS_KEYS["dongya"] = {
     "flowYear": "流年，1–9999 的整数；缺省 = 今年。藏占（流年八卦 / 当年九宫）按藏历年，洛书流年 / 天中杀近年按公历年；早于出生的年份段内写明「早于出生」",
     "fenyeVersion": "算命学藏干表：common 通行版（缺省）| fajue 法诀版（与八字页「月律分野」同一张表）",
     "ichingMerge": "易卦星盘星卦合入：horizon 地平上（7–12 宫）合上卦、地平下合下卦（缺省）| upper 恒合上卦 | lower 恒合下卦",
-    "hsys": "宫制（缺省 1 Alcabitus）：七政落宫 → 宫卦与按地平合卦；全表同西占 hsys",
+    "hsys": "宫制（缺省 1 Alcabitius）：七政落宫 → 宫卦与按地平合卦；全表同西占 hsys",
     "zodiacal / siderealAyanamsa": "缺省 0 回归黄道；1 = 恒星黄道（易卦星盘的度卦 / 座卦按恒星黄经取）",
     "response_sections": "只取其中几段：[\"藏历\", \"藏占\", \"蒙古 Zurkhai\", \"算命学\", \"九星气学\", \"洛书流年\", \"易卦星盘\"] 的子集（段名或序号 1–7）",
 }
@@ -1676,7 +1676,7 @@ _MINGLI_OPTIONS_KEYS["zhufang"] = {
     "mayanCorrelation": "玛雅历关联常数：584283（GMT，缺省）| 584285 | 584286",
     "hdTrueNode": "人类图交点：true 真交点（缺省）| false 平交点（也收 mean）",
     "spiritQuadrant": "灵名字母象限：1 = 1·4·7·10 宫（缺省）| 2 = 2·5·8·11 宫 | 3 = 3·6·9·12 宫",
-    "hsys": "宫制（缺省 1 Alcabitus）：灵名字母读上升与宫头；全表同西占 hsys。人类图不读宫位",
+    "hsys": "宫制（缺省 1 Alcabitius）：灵名字母读上升与宫头；全表同西占 hsys。人类图不读宫位",
     "zodiacal": "不生效：人类图按定义用回归黄经，灵名字母后端固定回归黄道（给 1 进 warnings）",
     "response_sections": "只取其中几段：[\"玛雅历\", \"十三月亮历\", \"人类图\", \"灵名字母\"] 的子集（段名或序号 1–4）",
 }

@@ -143,9 +143,9 @@ def test_yearsystem129_periods_follow_the_upstream_algorithm(tmp_path: Path) -> 
     )
     assert "| 主限 | 子限 | 起始日期 | 时长(年) |" in lines
     # 手算（yearSystem129.js:18-21）：日主限 19 年、起于出生日；日数法子限 日 = 19 × ⌊2.5×19⌋ = 893 日 = 2.445 年 → toFixed 2.44。
-    assert "| 日(19.00年,起 1998-02-20) | 日 | 1998-02-20 | 2.44 |" in lines
+    assert "| 日(19.00年，起 1998-02-20) | 日 | 1998-02-20 | 2.44 |" in lines
     # 第二个主限是黄经序上紧随太阳的木星（1998-02-20 盘：日 双鱼 1°，木 双鱼 9°），起于 19 年后的出生纪念日附近。
-    assert "| 木(12.00年,起 2017-02-20) | 木 | 2017-02-20 | 0.99 |" in lines
+    assert "| 木(12.00年，起 2017-02-20) | 木 | 2017-02-20 | 0.99 |" in lines
 
 
 def test_yearsystem129_options_change_the_result(tmp_path: Path) -> None:
@@ -155,7 +155,7 @@ def test_yearsystem129_options_change_the_result(tmp_path: Path) -> None:
     )["snapshot_text"]
     # 1998-02-20 20:48 上海 = 夜生盘 → 区分光体起月；迦勒底序月之后是土；360 日年；七等分 25/7 = 3.57。
     assert "起始星=区分光体 → 月、次序=迦勒底序（土木火日金水月）、年制=希腊化配期年（360 日）、子限=七等分（主限 ⁄ 7）" in text
-    assert "| 月(25.00年,起 1998-02-20) | 月 | 1998-02-20 | 3.57 |" in text
+    assert "| 月(25.00年，起 1998-02-20) | 月 | 1998-02-20 | 3.57 |" in text
     assert "| 土(30.00年," in text
 
 

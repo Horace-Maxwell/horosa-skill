@@ -36,6 +36,8 @@ from horosa_skill.service import (
     _chart_family_snapshot_fields,
 )
 
+from skips import needs_upstream_run, run_upstream
+
 CORE_JS = Path(__file__).resolve().parents[1] / "horosa-core-js"
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "sync311_chartexport_live.json").read_text(encoding="utf-8"))
 requires_node = pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not installed")
@@ -68,6 +70,63 @@ def _service(tmp_path, client=None, js_client=None) -> HorosaSkillService:
     return HorosaSkillService(settings, client=client or FakeClient(), store=MemoryStore(settings), js_client=js_client or FakeJsClient())
 
 
+_PAIR = {
+    "inner": {"name": "甲", "date": "2028-04-06", "time": "09:33:00", "lon": "121e28", "lat": "31n13"},
+    "outer": {"name": "乙", "date": "1992-03-02", "time": "08:18:00", "lon": "121e28", "lat": "31n13"},
+    "hsys": 1, "zodiacal": 0, "relative": 0,
+}
+
+
+def _upstream_jobs(fx: dict) -> dict[str, tuple[dict, str, dict]]:
+    """每条金标 → （它所在的字典、键、交给 tests/upstream_entries/astro.js 的活）。"""
+    def record(one: dict) -> dict:
+        return {"record": {"name": one["name"], "birth": f"{one['date']} {one['time']}", "lon": one["lon"], "lat": one["lat"]}}
+
+    pair = {"chartA": record(_PAIR["inner"]), "chartB": record(_PAIR["outer"]), "params": {"hsys": 1, "zodiacal": 0}}
+    rel = fx["relative_synthetic"]
+    jobs = {name: (fx[name], "upstream_text", {"kind": "content", "chart": fx[name]["chart"], "fields": fx[name]["fields"]})
+            for name in ("tropical_default", "sidereal_classical_hsys8")}
+    jobs["pattern"] = (fx["pattern_synthetic"], "classical", {"kind": "classical", "chart": fx["pattern_synthetic"]["chart"]})
+    jobs["comp"] = (rel, "comp_text", {"kind": "relative", "comp": {**pair, "currentTab": "Comp", "result": rel["comp_result"]}})
+    jobs["score"] = (rel, "score_text", {"kind": "relative", "comp": {**pair, "currentTab": "Score", "result": rel["score_result"]}})
+    for name, one in fx["jieqi_su"].items():
+        jobs[f"su:{name}"] = (one, "expected", {"kind": "jieqiSu", "chart": one["chart"], "fields": one["fields"]})
+    return jobs
+
+
+def _derived_sections(fx: dict) -> dict[str, str]:
+    one = fx["tropical_default"]
+    job = {"kind": "content", "chart": one["chart"], "fields": one["fields"], "options": {"classicalDerived": True}}
+    sections = _split(run_upstream("astro", {"jobs": {"derived": job}})["derived"])
+    return {title: sections[title] for title in one["upstream_classical_derived"]}
+
+
+def _write_fixture() -> None:
+    """上游改了这几个 builder 时重生金标（录好的盘面回包不动）：
+    HOROSA_SOURCE_ROOT=… uv run python -c "import sys; sys.path[:0]=['tests']; import test_sync311_chartexport as t; t._write_fixture()" """
+    jobs = _upstream_jobs(FIXTURE)
+    texts = run_upstream("astro", {"jobs": {name: job for name, (_, _, job) in jobs.items()}})
+    for name, (holder, key, _) in jobs.items():
+        holder[key] = texts[name]
+    FIXTURE["tropical_default"]["upstream_classical_derived"] = _derived_sections(FIXTURE)
+    FIXTURE["_provenance"] = (
+        "chart / *_result = recorded engine responses (private _keys stripped); every upstream text = the upstream page module run in node "
+        "by tests/upstream_run.mjs + tests/upstream_entries/astro.js. Regenerate with test_sync311_chartexport._write_fixture; never hand-edit."
+    )
+    path = Path(__file__).resolve().parent / "fixtures" / "sync311_chartexport_live.json"
+    path.write_text(json.dumps(FIXTURE, ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
+@needs_upstream_run
+def test_the_goldens_are_what_upstream_prints_today() -> None:
+    """上游改了这几个 builder → 红：先看差在哪、移植，再用 _write_fixture 重生。负向对照（实跑）：夹具里「插值远地点」改回旧名 → 红。"""
+    jobs = _upstream_jobs(FIXTURE)
+    assert run_upstream("astro", {"jobs": {name: job for name, (_, _, job) in jobs.items()}}) == {
+        name: holder[key] for name, (holder, key, _) in jobs.items()
+    }
+    assert _derived_sections(FIXTURE) == FIXTURE["tropical_default"]["upstream_classical_derived"]
+
+
 # ─────────────────────────── 整盘：与上游 buildAstroSnapshotContent 逐字节 ───────────────────────────
 @requires_node
 @pytest.mark.parametrize("case", ["tropical_default", "sidereal_classical_hsys8"])
@@ -96,14 +155,41 @@ def test_chart_snapshot_matches_upstream_builder_byte_for_byte(case: str, tmp_pa
 
 def test_start_info_house_system_label_is_request_first() -> None:
     """[V6-W2]（astroAiSnapshot.js:457-467）：宫制标注 = derivedWholeSignLabelOf → HouseSys[fields.hsys] → chart.hsys 回显。
-    夹具盘回显「Alcabitius」；旧实现回显优先 → hsys 8/9/14/24 统统标成回显值（8 撞名 Alcabitus、24 撞名整宫制）。"""
+    夹具盘回显「Alcabitus」（后端的老拼法，显示时改正）；旧实现回显优先 → hsys 8/9/14/24 统统标成回显值（8 撞名 Alcabitus、24 撞名整宫制）。"""
     chart = FIXTURE["tropical_default"]["chart"]
     assert chart["chart"]["hsys"] == "Alcabitus"   # perchart 盘级回显 = HouseSys['1'] 的同名串（8/24 的回显也撞这类名）
     for hsys, label in ((8, "天顶为10宫中点等宫制"), (9, "Porphyry"), (14, "Horizontal"), (24, "福点整宫制")):
         start = _split(_build_astro_snapshot_text({"hsys": hsys}, chart))["起盘信息"].splitlines()
         assert f"回归黄道，{label}" in start, (hsys, start)
     # 请求缺宫制键 → 回显兜底（上游同序第三位）
-    assert "回归黄道，Alcabitus" in _split(_build_astro_snapshot_text({}, chart))["起盘信息"].splitlines()
+    assert "回归黄道，Alcabitius" in _split(_build_astro_snapshot_text({}, chart))["起盘信息"].splitlines()
+
+
+def _marked(chart: dict, flag: str) -> dict:
+    return {**chart, "chart": {**chart["chart"], flag: True}}
+
+
+def test_midpoint_charts_claim_no_birth_moment_and_transformed_charts_say_whose_coordinates() -> None:
+    """v3.18.0：组合盘（chart.positionsOnly）各点是两盘的中点 → 不写第一个人的时刻、地点、速度、坐标、寿命；
+    十三分 / 龙 / 调波盘（chart.coordsOfNatal）只换了黄经 → 坐标表先说清其余坐标是本命盘的。"""
+    chart, fields = FIXTURE["tropical_default"]["chart"], FIXTURE["tropical_default"]["fields"]
+    still = _split(_build_astro_snapshot_text(fields, {**_marked(chart, "positionsOnly"), "_natalExtras": {"寿命格局": "区分：昼生盘"}}))
+    assert still["起盘信息"].splitlines()[:3] == ["两盘同名各点取中点合成，没有自己的出生时刻与地点。", "日生盘", "回归黄道，Alcabitius"]
+    assert "◆ 位置\n| 星曜 | 落座 | 落宫 | 月宿 |\n" in still["行星"] and "◆ 坐标" not in still["行星"] and "寿命格局" not in still
+    moved = _split(_build_astro_snapshot_text(fields, _marked(chart, "coordsOfNatal")))["行星"]
+    assert "◆ 坐标\n说明：黄经是这张盘的，黄纬、赤经、赤纬与地平坐标是本命盘的。\n" in moved
+
+
+@needs_upstream_run
+def test_flagged_charts_match_upstream() -> None:
+    chart, fields = FIXTURE["tropical_default"]["chart"], FIXTURE["tropical_default"]["fields"]
+    flags = ("positionsOnly", "coordsOfNatal")
+    texts = run_upstream("astro", {"jobs": {f: {"kind": "content", "chart": _marked(chart, f), "fields": fields} for f in flags}})
+    computed_in_js = {"12分度", "主宰星链", "寿命格局", "埃及历"}   # 这几段由 JS 侧算，服务层另挂
+    for flag in flags:
+        mine = _split(_build_astro_snapshot_text(fields, {**_marked(chart, flag), "_natalExtras": {"主宰星链": "—"}}))
+        theirs = {k: v for k, v in _split(texts[flag]).items() if k not in computed_in_js}
+        assert {k: mine[k] for k in theirs} == theirs, flag
 
 
 def test_chart_family_snapshot_fields_default_day_boundary_to_upstream_globals() -> None:
@@ -112,7 +198,7 @@ def test_chart_family_snapshot_fields_default_day_boundary_to_upstream_globals()
     旧代码：时间基准行「否；否」且无「排盘规则」行（上游 buildBaseInfoLines:446-455 恒出）。"""
     chart = FIXTURE["tropical_default"]["chart"]
     start = _split(_build_astro_snapshot_text(_chart_family_snapshot_fields({"hsys": 1}), chart))["起盘信息"].splitlines()
-    assert "时间基准：钟表时(按输入钟面时刻,无真太阳时校正)；晚子时归次日：是；23 点换日：是" in start
+    assert "时间基准：钟表时(按输入钟面时刻，无真太阳时校正)；晚子时归次日：是；23 点换日：是" in start
     assert "排盘规则：日柱开关【23点算第二天(日柱进位次日)】+ 时柱开关【晚子时按次日日柱计算(时干用次日日干起子时)】。本盘四柱按此规则计算。" in start
     flipped = _split(_build_astro_snapshot_text(_chart_family_snapshot_fields({"after23NewDay": 0, "lateZiHourUseNextDay": 0}), chart))["起盘信息"]
     assert "排盘规则：日柱开关【24点算第二天(日柱守今、24点才换日柱)】+ 时柱开关【晚子时按当日柱计算(时干用今日日干起子时)】。本盘四柱按此规则计算。" in flipped
@@ -190,10 +276,6 @@ def test_jieqi_su_section_matches_upstream(case: str) -> None:
     旧代码是自拟格式（「日期/外盘/盘型」头 + `宫位：House1` + 黄道座内度），与上游零行相同。"""
     fx = FIXTURE["jieqi_su"][case]
     expected = fx["expected"]
-    if case == "house_start_asc":
-        # 上游 v3.14.0（JieQiChartsMain.js buildJieQiSuSection）：ASC 起盘时段首多一行上升取法（夹具录自 v3.11，其余行逐字未变；
-        # 夹具盘的上升点没有 eastPointLon，缺省档 = 改进）。两档与经典档的值级用例在 tests/test_sync314_cn_a_ascra.py。
-        expected = "上升取法：改进(上升点真赤经,与行星、宫头同一坐标)\n" + expected
     assert snap.build_jieqi_su_section(fx["chart"], fx["fields"]) == expected
 
 
@@ -219,12 +301,7 @@ def test_relative_tables_and_score_match_upstream() -> None:
     """AstroRelative.js:74-133/207-226：互摄相位 / 中点 / 映点 / 关系量化连接一律 GFM 表，空列表不产段；契合分数按 JS 数字串
     （66，不是 66.0）。旧代码：行式「主体：…/与 … 成 … 相位」、空列表印占位存根、分数 `66.0`。"""
     fx = FIXTURE["relative_synthetic"]
-    payload = {
-        "inner": {"name": "甲", "date": "2028-04-06", "time": "09:33:00", "lon": "121e28", "lat": "31n13"},
-        "outer": {"name": "乙", "date": "1992-03-02", "time": "08:18:00", "lon": "121e28", "lat": "31n13"},
-        "hsys": 1, "zodiacal": 0, "relative": 0,
-    }
-    skill = _split(_build_relative_snapshot_text(payload, {**fx["comp_result"], "_relativeScore": fx["score_result"]}))
+    skill = _split(_build_relative_snapshot_text(_PAIR, {**fx["comp_result"], "_relativeScore": fx["score_result"]}))
     upstream = _split(fx["comp_text"])
     score = _split(fx["score_text"])
     score.pop("关系起盘信息")   # 上游无头合盘把 Score 页签的重复 [关系起盘信息] 剥掉（aiAnalysisContext.js:1252）

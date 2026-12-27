@@ -416,7 +416,7 @@ def _taiyi(data: dict[str, Any], whole: dict[str, Any]) -> list[dict[str, Any]]:
 _SIGN_IDS = ("Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius",
              "Pisces")
 _SIGN_BRANCH = dict(zip(_SIGN_IDS, ("戌", "酉", "申", "未", "午", "巳", "辰", "卯", "寅", "丑", "子", "亥")))
-_BRANCH_CI = {"戌": "降娄", "酉": "大梁", "申": "实沉", "未": "鹑首", "午": "鹑火", "巳": "鹑尾", "辰": "寿星", "卯": "大火",
+_BRANCH_CI = {"戌": "降娄", "酉": "大梁", "申": "实沈", "未": "鹑首", "午": "鹑火", "巳": "鹑尾", "辰": "寿星", "卯": "大火",
               "寅": "析木", "丑": "星纪", "子": "玄枵", "亥": "娵訾"}
 _GUOLAO_SIGN_LABELS = dict(zip(_SIGN_IDS, ("白羊", "金牛", "双子", "巨蟹", "狮子", "处女", "天秤", "天蝎", "射手", "摩羯", "水瓶",
                                            "双鱼")))

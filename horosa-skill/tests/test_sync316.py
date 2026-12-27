@@ -261,7 +261,7 @@ def test_tieban_framework_writes_twin_and_adoption_lines(tmp_path) -> None:
     plain = js.run("tieban_framework", base)["text"]
     marked = js.run("tieban_framework", {**base, "tiebanTwinFen": "zhong", "tiebanGuofang": 1})["text"]
     assert "双胞胎" not in plain and "过房" not in plain
-    assert "双胞胎:中分(条文按这一分查)" in marked and "过房 / 养子:是(六亲条文按过房对条)" in marked
+    assert "双胞胎:中分(条文按这一分查)" in marked and "过房 / 养子：是(六亲条文按过房对条)" in marked
 
 
 # ── 七政 [天星择日双轮]（用户 2026-12-03 定：这次就做）────────────────────────────────────────────────────
@@ -283,12 +283,12 @@ def test_guolao_election_wheel_section_follows_the_gear(tmp_path) -> None:
     assert text.rstrip().endswith(section.rstrip()), "双轮段缀在七政正文最后"
     lines = section.split("\n")
     assert lines[1] == "择时时刻:2028-04-06 10:00:00"
-    assert lines[2] == "动盘:地平动盘 · 子正:正北 · 二十四山:地盘 · 日出立命" and lines[3] == "座山:0.0° 子山"
+    assert lines[2] == "动盘：地平动盘 · 子正：正北 · 二十四山：地盘 · 日出立命" and lines[3] == "座山:0.0° 子山"
     assert lines[4] == "| 星 | 黄道静盘 | 动盘 | 态 |" and any(ln.startswith("| 日 | ") and "山" in ln for ln in lines[6:])
     tuned = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": "1", "guolaoEleZiZheng": "magnetic", "guolaoElePlate": "tian",
                                           "guolaoEleZuoShan": 135, "guolaoEleLifeMode": "noon"}, save_result=False)
     head = tuned.data["snapshot_text"].split("[天星择日双轮]", 1)[1].split("\n")
-    assert head[2].startswith("动盘:地平动盘 · 子正:磁北(磁偏 ") and "二十四山:天盘 · 正午立命" in head[2]
+    assert head[2].startswith("动盘：地平动盘 · 子正：磁北(磁偏 ") and "二十四山:天盘 · 正午立命" in head[2]
     assert head[3] == "座山:135.0° 巽山"
     for key, bad in (("guolaoElePlate", "x"), ("guolaoEleZuoShan", 400), ("guolaoElectionWheel", "maybe"), ("guolaoEleLifeMode", "custom")):
         env = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": 1, key: bad}, save_result=False)
@@ -368,7 +368,7 @@ def test_sky_at_named_stars_and_the_upstream_tables(tmp_path) -> None:
     svc = HorosaSkillService(_settings(tmp_path), client=client, store=MemoryStore(_settings(tmp_path)))
     out = svc.sky_at({**_SKY_BASE, "stars": ["Vega", "不存在星"], "bodies": ["Sun"]})
     assert [b for e, b in client.requests if e == "/planetarium/state"][-1]["starLimit"] == 9000
-    assert "■ 指名恒星" in out["content"] and "Vega" in out["content"] and "星表里没找到:不存在星" in out["content"]
+    assert "■ 指名恒星" in out["content"] and "Vega" in out["content"] and "星表里没找到：不存在星" in out["content"]
     [meta] = svc.js_client.run_app_texts([{"name": "sky_meta"}])
     assert meta["ok"] and tuple(meta["value"]["centers"]) == SKY_CENTERS and tuple(meta["value"]["findKinds"]) == SKY_FIND_KINDS
 

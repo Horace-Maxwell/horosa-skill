@@ -242,8 +242,8 @@ def test_xiaochengtu_pikoujing_flips_the_pi_reading(tmp_path) -> None:
     base = {"qiguaFa": "manual", "up": "乾", "lo": "兑", "dongYaos": [3], "yongGong": 1, "askEvent": "求财"}
     zheng = _run(service, "xiaochengtu", base).data["snapshot_text"]
     yiwen = _run(service, "xiaochengtu", {**base, "piKoujing": "yiwen"}).data["snapshot_text"]
-    assert _lines(zheng, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:害)", "闢卦细判口径:正传(得配害·失配利)"]
-    assert _lines(yiwen, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:利)", "闢卦细判口径:异文(得配利·失配害)"]
+    assert _lines(zheng, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:害)", "闢卦细判口径：正传(得配害·失配利)"]
+    assert _lines(yiwen, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:利)", "闢卦细判口径：异文(得配利·失配害)"]
 
 
 @requires_upstream

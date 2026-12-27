@@ -78,53 +78,11 @@ def test_an_unknown_body_is_refused_before_the_ephemeris_runs(tmp_path: Path) ->
     assert env.ok is False and env.error.code == "tool.predictive_invalid_option" and calls == []
 
 
-@pytest.mark.parametrize(("count", "cut"), [(60, False), (61, True)])
-def test_a_table_that_is_cut_says_where_it_stops(tmp_path: Path, count: int, cut: bool) -> None:
-    env, _calls = _eph(tmp_path, {"ingresses": [], "transitAspects": _transits(count)})
+def test_every_event_of_the_window_is_listed(tmp_path: Path) -> None:
+    """v3.18.0 起正文列全区间内的事件（此前每张表只列前 60 行）；逆行退回上一座的时刻由引擎算准，skill 不再另发校正请求。"""
+    env, calls = _eph(tmp_path, {"ingresses": [], "transitAspects": _transits(75)})
     assert env.ok, env.error
-    notes = [note for note in env.warnings if "只列到 2027-01-15 03:00:00" in note]
-    assert bool(notes) is cut
-
-
-RETRO = {"jd": 2461455.1666667, "datetime": "2027-02-19 00:00:00", "date": "2027-02-19", "time": "00:00:00", "type": "ingress",
-         "body": "Mercury", "toSign": "Aquarius", "lon": 329.8244, "speed": -1.12}
-DIRECT = {"jd": 2461426.5, "datetime": "2027-01-20 15:29:51", "date": "2027-01-20", "time": "15:29:51", "type": "ingress",
-          "body": "Sun", "toSign": "Aquarius", "lon": 300.0000001, "speed": 1.0}
-
-
-def _refining(hits):
-    def answer(payload: dict) -> dict:
-        if payload.get("natalPoints") == ["Mercury"] and payload.get("aspects"):
-            if isinstance(hits, Exception):
-                raise hits
-            return {"transitAspects": hits}
-        return {"ingresses": [DIRECT, RETRO], "transitAspects": []}
-    return answer
-
-
-HIT = {"jd": 2461455.01, "datetime": "2027-02-18 20:15:34", "date": "2027-02-18", "time": "20:15:34", "transitBody": "Mercury",
-       "natalPoint": "Mercury", "aspect": 0.1756, "lon": 330.0, "speed": -1.125}
-
-
-def test_a_retrograde_reentry_is_timed_exactly(tmp_path: Path) -> None:
-    # 同一距离在另一侧也会命中（顺行那次、位置差 0.35°），只认落在星座边界上且逆行的那一条。
-    other = {**HIT, "datetime": "2027-02-20 01:00:00", "lon": 329.6488}
-    env, calls = _eph(tmp_path, _refining([other, HIT]), includeTransits=False)
-    assert env.ok, env.error
-    rows = env.data["ephemeris"]["ingresses"]
-    assert [row["datetime"] for row in rows] == ["2027-01-20 15:29:51", "2027-02-18 20:15:34"]
-    assert rows[1]["toSign"] == "Aquarius" and "2027-02-19 00:00:00" not in env.data["snapshot_text"]
-    ask = calls[1]
-    assert (ask["startDate"], ask["endDate"], ask["aspects"]) == ("2027-02-17", "2027-02-19", [pytest.approx(0.1756)])
-    assert len(calls) == 2   # 顺行的入座不必校正
-
-
-@pytest.mark.parametrize("hits", [[], RuntimeError("down")])
-def test_a_reentry_that_cannot_be_refined_says_so(tmp_path: Path, hits) -> None:
-    env, _calls = _eph(tmp_path, _refining(hits), includeTransits=False)
-    assert env.ok, env.error
-    assert [row["datetime"] for row in env.data["ephemeris"]["ingresses"]] == ["2027-01-20 15:29:51", "2027-02-19 00:00:00"]
-    assert any("时刻只准到当天" in note for note in env.warnings)
+    assert env.data["snapshot_text"].count("| 火 | 90° | 日 |") == 75 and env.warnings == [] and len(calls) == 1
 
 
 # ─────────────────────────── 指定日期后的回归 ───────────────────────────

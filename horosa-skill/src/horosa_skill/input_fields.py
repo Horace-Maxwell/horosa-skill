@@ -1094,7 +1094,7 @@ _HOUSE_SYSTEM_ALIASES: dict[str, int] = {
 }
 
 
-# 印占（webindiasrv）另有一张编号表（astro_sidereal.INDIA_HOUSE_SYSTEM_LABELS：3=KP/Placidus、5=Equal、8=Alcabitus……）。
+# 印占（webindiasrv）另有一张编号表（astro_sidereal.INDIA_HOUSE_SYSTEM_LABELS：3=KP/Placidus、5=Equal、8=Alcabitius……）。
 _INDIA_HOUSE_SYSTEM_ALIASES: dict[str, int] = {
     "wholesign": 0, "wholesigns": 0, "whole": 0, "rashi": 0, "整宫": 0, "整宫制": 0, "regiomontanus": 2, "regio": 2, "kp": 3, "placidus": 3,
     "koch": 4, "equal": 5, "lagnabhava": 5, "bhava": 5, "等宫制": 5, "vehlow": 6, "sripati": 7, "alcabitus": 8, "alcabitius": 8, "porphyry": 9,
@@ -1112,7 +1112,7 @@ def house_system_table(family: str = "astro") -> dict[int, str]:
         if family == "india-hsys":
             # 印占模型上的通用 `hsys`：上游印占页的请求照带页面通用宫制（缺省 1，录制见 tests/fixtures/sync311_w3b_india_live.json），
             # 印占后端只在没有 indiaHsys / 流派预设时才按印占表读它——所以多收一个 1。`indiaHsys` 严格按印占表。
-            table = dict(sorted({**table, 1: "Alcabitus（页面通用缺省；印占按 indiaHsys / 流派预设）"}.items()))
+            table = dict(sorted({**table, 1: "Alcabitius（页面通用缺省；印占按 indiaHsys / 流派预设）"}.items()))
         return table
     return {int(key): label for key, label in HOUSE_SYSTEM_LABELS.items()}
 

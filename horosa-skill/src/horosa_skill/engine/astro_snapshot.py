@@ -247,6 +247,8 @@ def format_speed(obj: Any) -> str:
     if not _js_truthy(obj) or not isinstance(obj, dict):
         return ""
     lonspeed = _get(obj, "lonspeed")
+    if not isinstance(lonspeed, (int, float)) or isinstance(lonspeed, bool) or not math.isfinite(lonspeed):
+        return ""   # 有的点不带速度
     mean = _get(obj, "meanSpeed")
     speed = f"{round3(lonspeed)}度"
     if _js_lt(lonspeed, 0):
@@ -336,7 +338,7 @@ CLASSICAL_PARAM_SPEC_NON_DEFAULT: tuple[tuple[str, str | None, str, Any, tuple[A
     ("stationMarking", None, "str", "off", (), ("off", "exactWindow", "distance", "absSpeed", "relSpeed")),
     ("solarReturnVariant", None, "str", "precise", (), ("precise", "hellenistic")),
     ("returnLatitudeMode", None, "str", "ecliptic", (), ("ecliptic", "withLatitude")),
-    ("houseCuspAdvance", None, "int", 5, (), (5, 3, 1, 0)),
+    ("houseCuspAdvance", None, "int", 0, (), (0, 1, 3, 5)),
     ("vulcanCalc", None, "str", "off", (), ("off", "weston", "baker")),
 )
 
@@ -529,6 +531,37 @@ def _day_boundary_bit(value: Any) -> int:
     return 1
 
 
+def is_positions_only(chart_obj: Any) -> bool:
+    """组合盘（各点取两盘中点）：没有自己的时刻、地点、速度与坐标（后端打 chart.positionsOnly）。"""
+    return _js_truthy(_as_dict(_as_dict(chart_obj).get("chart")).get("positionsOnly"))
+
+
+def aspect_phases_of(chart_obj: Any, obj_id: Any) -> tuple[str, ...]:
+    """utils/aspectLines.js aspectPhasesOf：组合盘分不出入相离相，相位全在「None」一栏；四轴自己的行与行星行重复，不取。"""
+    phases = ("Exact", "Separative", "Applicative")
+    return (*phases, "None") if is_positions_only(chart_obj) and obj_id not in {"Asc", "MC", "Desc", "IC"} else phases
+
+
+def axis_degree_line(chart: dict[str, Any], object_map: dict[str, Any]) -> str:
+    """infoSection.js axisDegreeLine：整宫、等宫一类宫头不落在四轴上 → 单独写上升 / 天顶的准确度数。"""
+    asc, mc = object_map.get("Asc"), object_map.get("MC")
+    if not isinstance(asc, dict) or not isinstance(mc, dict) or not _js_truthy(asc.get("sign")) or not _js_truthy(mc.get("sign")):
+        return ""
+
+    def on_cusp(point: dict[str, Any], house: str) -> bool:
+        cusp = next((_as_dict(h).get("lon") for h in _as_list(chart.get("houses")) if _as_dict(h).get("id") == house), None)
+        lon = point.get("lon")
+        if not all(isinstance(x, (int, float)) and math.isfinite(x) for x in (lon, cusp)):
+            return True
+        gap = abs(lon - cusp) % 360
+        return min(gap, 360 - gap) < 0.01
+
+    if on_cusp(asc, "House1") and on_cusp(mc, "House10"):
+        return ""
+    return (f"四轴：上升 {_format_sign_degree(asc['sign'], _get(asc, 'signlon'))}，"
+            f"天顶 {_format_sign_degree(mc['sign'], _get(mc, 'signlon'))}")
+
+
 def build_base_info_lines(chart_obj: Any, fields: Any, *, with_time_basis: bool = False) -> list[str]:
     """astroAiSnapshot.js:418-500 buildBaseInfoLines。
 
@@ -547,30 +580,30 @@ def build_base_info_lines(chart_obj: Any, fields: Any, *, with_time_basis: bool 
     if not _js_truthy(lat):
         lat = params.get("lat") if _js_truthy(params.get("lat")) else ""
     zone = params.get("zone") if params.get("zone") is not None else field_value(fields, "zone")
-    if _js_truthy(lon) or _js_truthy(lat):
+    still = is_positions_only(obj)
+    if still:
+        lines.append("两盘同名各点取中点合成，没有自己的出生时刻与地点。")
+        lines.append("日生盘" if _js_truthy(chart.get("isDiurnal")) else "夜生盘")
+    if not still and (_js_truthy(lon) or _js_truthy(lat)):
         lines.append(f"经度：{_js_str(lon)}， 纬度：{_js_str(lat)}")
-    if _js_truthy(params.get("birth")):
+    if not still and _js_truthy(params.get("birth")):
         dayofweek = chart.get("dayofweek")
         lines.append(_js_str(params["birth"]) + (f" {_js_str(dayofweek)}" if _js_truthy(dayofweek) else ""))
-    if zone is not None:
+    if not still and zone is not None:
         lines.append(f"时区：{_js_str(zone)} ，{'日生盘' if _js_truthy(chart.get('isDiurnal')) else '夜生盘'}")
     nongli = chart.get("nongli")
     if isinstance(nongli, dict) and _js_truthy(nongli.get("birth")):
         lines.append(f"真太阳时：{_js_str(nongli['birth'])}")
-    if with_time_basis:
-        lines.append(
-            build_time_basis_line(
-                time_alg=1,
-                late_zi_hour_use_next_day=field_value(fields, "lateZiHourUseNextDay"),
-                after23_new_day=field_value(fields, "after23NewDay"),
-            )
-        )
-    # 用户拍板·v2.2.1（:446-455）：fieldValue 永不回 undefined（缺键 → null），故本行恒出；null 按 1 计。
+    # 两行说明取同一个值；缺键按 1 计（上游全局缺省）。
     a23 = _day_boundary_bit(field_value(fields, "after23NewDay"))
     lzh = _day_boundary_bit(field_value(fields, "lateZiHourUseNextDay"))
+    if not still and with_time_basis:
+        lines.append(build_time_basis_line(time_alg=1, late_zi_hour_use_next_day=lzh, after23_new_day=a23))
+    # 用户拍板·v2.2.1（:446-455）：fieldValue 永不回 undefined（缺键 → null），故本行恒出。
     day_label = "23点算第二天(日柱进位次日)" if a23 == 1 else "24点算第二天(日柱守今、24点才换日柱)"
     hour_label = "晚子时按次日日柱计算(时干用次日日干起子时)" if lzh == 1 else "晚子时按当日柱计算(时干用今日日干起子时)"
-    lines.append(f"排盘规则：日柱开关【{day_label}】+ 时柱开关【{hour_label}】。本盘四柱按此规则计算。")
+    if not still:
+        lines.append(f"排盘规则：日柱开关【{day_label}】+ 时柱开关【{hour_label}】。本盘四柱按此规则计算。")
     zodiacal = ZODIACAL.get(_js_str(field_value(fields, "zodiacal"))) or chart.get("zodiacal")
     hsys = derived_whole_sign_label_of(chart) or HOUSE_SYS.get(_js_str(field_value(fields, "hsys"))) or chart.get("hsys")
     if _js_truthy(zodiacal) or _js_truthy(hsys):
@@ -579,6 +612,9 @@ def build_base_info_lines(chart_obj: Any, fields: Any, *, with_time_basis: bool 
             ayan_key = chart.get("siderealAyanamsa") if _js_truthy(chart.get("siderealAyanamsa")) else ""
         zodiacal_txt = _zodiacal_display_text(zodiacal, ayan_key) if _js_truthy(zodiacal) else msg(zodiacal)
         lines.append(f"{zodiacal_txt}，{msg(hsys)}")
+    axes = axis_degree_line(chart, _objects_map(obj))
+    if axes:
+        lines.append(axes)
     # v3.13.0 astroAiSnapshot.js buildBaseInfoLines：极区天顶标记（houses[].polarMc）→ 说明行。
     if polar_mc_of(chart):
         lines.append(POLAR_MC_NOTE)
@@ -898,7 +934,7 @@ def build_planet_section(chart_obj: Any) -> list[str]:
             msg(item["house"]) if _js_truthy(item.get("house")) else _EMPTY_CELL,
             nak_cell,
             round3(mean) if mean is not _UNDEFINED else _EMPTY_CELL,
-            format_speed(item) if "lonspeed" in item else _EMPTY_CELL,
+            format_speed(item) or _EMPTY_CELL,
         ])
 
         coord_cells = [
@@ -950,11 +986,15 @@ def build_planet_section(chart_obj: Any) -> list[str]:
             star_groups.append((name, stars))
 
     lines: list[str] = []
+    still = is_positions_only(obj)
     if pos_rows:
-        lines.append("◆ 位置与速度")
-        lines.extend(_gfm_table_lines(["星曜", "落座", "落宫", "月宿", "平均速度", "当前速度"], pos_rows))
-    if coord_rows:
+        width = 4 if still else 6   # 组合盘：中点没有速度与坐标，只列位置
+        lines.append("◆ 位置" if still else "◆ 位置与速度")
+        lines.extend(_gfm_table_lines(["星曜", "落座", "落宫", "月宿", "平均速度", "当前速度"][:width], [row[:width] for row in pos_rows]))
+    if coord_rows and not still:
         lines.append("◆ 坐标")
+        if _js_truthy(chart.get("coordsOfNatal")):
+            lines.append("说明：黄经是这张盘的，黄纬、赤经、赤纬与地平坐标是本命盘的。")
         lines.extend(_gfm_table_lines(["星曜", "黄经", "黄纬", "赤经", "赤纬", "真地平纬度", "视地平纬度", "地坪经度"], coord_rows))
     if dignity_rows:
         lines.append("◆ 尊贵与主宰")
@@ -1041,7 +1081,9 @@ _LIFESPAN_KEY_TO_ID = {
     "saturn": "Saturn", "asc": "Asc", "mc": "MC", "fortune": "Pars Fortuna", "syzygy": "Syzygy",
     "north_node": "North Node", "south_node": "South Node",
 }
-_VIA_DIG = {"ruler": "本垣", "exalt": "擢升", "triplicity": "三分", "term": "界", "face": "面 / 十度"}
+_LIFESPAN_METHOD_CN = {"ptolemy": "托勒密", "alcabitius": "阿尔卡比修斯", "dorotheus": "多罗修斯"}
+_LIFESPAN_KIND_CN = {"benefic": "吉星", "malefic": "凶星", "combust": "焦伤"}
+_VIA_DIG = {"domicile": "本垣", "exaltation": "擢升", "ruler": "本垣", "exalt": "擢升", "triplicity": "三分", "term": "界", "face": "面 / 十度"}
 _ANGLR = {"angular": "角宫", "succedent": "续宫", "cadent": "果宫"}
 _BAND_CN = {"greatest": "大限", "mean": "中限", "least": "小限", "max": "大限", "min": "小限"}
 _STATE_HAYYIZ = {"Hayyiz": "得时得地", "DemiHayyiz": "半得", "InWrongPos": "失位", "None": ""}
@@ -1096,7 +1138,7 @@ def build_lifespan_lines(res: Any) -> list[str]:
         if parts:
             lines.append(f"盘主体系：{'；'.join(parts)}{'（家主=盘主，格局相合）' if _js_truthy(rulers.get('concordant')) else ''}")
     if _js_truthy(res.get("method")):
-        lines.append(f"取主法：{_js_str(res['method'])}")
+        lines.append(f"取主法：{_LIFESPAN_METHOD_CN.get(_js_str(res['method'])) or _js_str(res['method'])}")
     if _js_truthy(res.get("birthType")):
         lines.append(f"朔/望月：{'朔月(合)' if res['birthType'] == 'conjunctional' else '望月(冲)'}")
     candidates = res.get("candidates")
@@ -1106,7 +1148,7 @@ def build_lifespan_lines(res: Any) -> list[str]:
             if not isinstance(c, dict) or not _js_truthy(c.get("key")):
                 continue
             aphetic = "投射" if _js_truthy(c.get("aphetic")) else "非投射"
-            rank = f"rank={_js_str(c['rank'])}" if c.get("rank") is not None else ""
+            rank = f"权重{_js_str(c['rank'])}" if c.get("rank") is not None else ""
             reason = f"·{_js_str(c['reason'])}" if _js_truthy(c.get("reason")) else ""
             house = f"第{_js_str(c['house'])}宫" if _js_truthy(c.get("house")) else ""
             lines.append(f"{lifespan_name(c.get('key'))} {house}·{aphetic}{'·' + rank if rank else ''}{reason}")
@@ -1130,7 +1172,7 @@ def build_lifespan_lines(res: Any) -> list[str]:
                 planet = lifespan_name(m["planet"]) if _js_truthy(m.get("planet")) else ""
                 aspect = f"·{_js_str(m['aspect'])}" if _js_truthy(m.get("aspect")) else ""
                 delta = f"(Δ{_js_str(m['delta'])})" if m.get("delta") is not None else ""
-                kind = f"·{_js_str(m['kind'])}" if _js_truthy(m.get("kind")) else ""
+                kind = f"·{_LIFESPAN_KIND_CN.get(_js_str(m['kind'])) or _js_str(m['kind'])}" if _js_truthy(m.get("kind")) else ""
                 lines.append(f"修正：{planet}{aspect}{delta}{kind}")
     medical = res.get("medical")
     if _js_truthy(medical) and isinstance(medical, dict):
@@ -1321,6 +1363,17 @@ def build_pattern_overview_lines(data: Any) -> list[str]:
             for lk in _as_list(ap.get("links"))
         )
         lines.append(f"先验权力：{links}{'·夜生·八杀朝天大贵' if _js_truthy(ap.get('eightKill')) else '·昼生·非八杀朝天'}")
+    conn = _as_dict(data.get("connections"))
+    mutual, reception = _as_list(conn.get("mutual")), _as_list(conn.get("reception"))
+    pure = [f"{msg(c['a'])}与{msg(c['b'])}互容 {c['purity']}" for c in mutual if c["purity"]]
+    pure += [f"{msg(c['a'])}接纳{msg(c['b'])} {c['purity']}" for c in reception if c["purity"]]
+    if pure:
+        lines.append(f"有情无情：{'、'.join(dict.fromkeys(pure))}")
+    loop = _as_dict(data.get("dispositor"))
+    chain = [f"终极 {''.join(msg(x) for x in loop['finals'])}"] if loop.get("finals") else []
+    chain += [f"环 {''.join(msg(x) for x in lp['ids'])}{' ' + lp['purity'] if lp['purity'] else ''}" for lp in _as_list(loop.get("loops"))]
+    if chain:
+        lines.append(f"主宰循环：{'；'.join(chain)}")
     mm = _as_dict(data.get("moonMercury"))
 
     def one_mm(o: Any) -> str:
@@ -1353,6 +1406,14 @@ def build_pattern_overview_lines(data: Any) -> list[str]:
     afflicted = _as_list(data.get("afflictedRulers"))
     if afflicted:
         lines.append(f"后天凶星：{'、'.join(msg(x) for x in afflicted)}")
+    # 不成立的几项合成一行（主页「格局速览」逐项写着「无 / 否」）。
+    kinds = _as_list(data.get("surroundKinds"))
+    absent = [k for k in ("围攻", "围荣", "围耀") if k not in kinds]
+    absent += [name for name, present in (
+        ("互容", mutual), ("接纳", reception), ("先验权力", ap.get("has")), ("龙截龙拥", d.get("has")),
+        ("孤月独明", _as_dict(data.get("loneMoon")).get("has")), ("主宰循环", chain), ("后天凶星", afflicted)) if not present]
+    if absent:
+        lines.append(f"未见：{'、'.join(absent)}")
     return lines
 
 
@@ -1690,7 +1751,7 @@ SZ_ZI_SIGN: dict[str, str] = {
 }
 SZ_SIGN_ZI: dict[str, str] = {sign: zi for zi, sign in SZ_ZI_SIGN.items()}
 # SZSigns[i] 前两字（按 LIST_SIGNS 序：白羊=降娄 …）
-SZ_SIGN_AREA: tuple[str, ...] = ("降娄", "大梁", "实沉", "鹑首", "鹑火", "鹑尾", "寿星", "大火", "析木", "星纪", "玄枵", "娵訾")
+SZ_SIGN_AREA: tuple[str, ...] = ("降娄", "大梁", "实沈", "鹑首", "鹑火", "鹑尾", "寿星", "大火", "析木", "星纪", "玄枵", "娵訾")
 SU28_ORDER: tuple[str, ...] = (
     "角", "亢", "氐", "房", "心", "尾", "箕", "斗", "牛", "女", "虚", "危", "室", "壁",
     "奎", "娄", "胃", "昴", "毕", "觜", "参", "井", "鬼", "柳", "星", "张", "翼", "轸",
@@ -1858,8 +1919,8 @@ def asc_ra_mode_snapshot_line(mode: Any, chart: Any = None) -> str:
     """ascRaMode.js ascRaModeSnapshotLine：快照里写明用的哪一档（经典档但本盘没有旧值时照实写「回落」）。行文逐字。"""
     if normalize_asc_ra_mode(mode) == ASC_RA_MODE_CLASSIC:
         fallback = bool(chart) and not chart_has_east_point(chart)
-        return f"上升取法：经典(东点黄经,旧版口径){';本盘未带东点黄经,实际按真赤经' if fallback else ''}"
-    return "上升取法：改进(上升点真赤经,与行星、宫头同一坐标)"
+        return f"上升取法：经典(东点黄经，旧版口径){';本盘未带东点黄经,实际按真赤经' if fallback else ''}"
+    return "上升取法：改进(上升点真赤经，与行星、宫头同一坐标)"
 
 
 def suzhan_asc_ra_mode_of(fields: Any) -> str:

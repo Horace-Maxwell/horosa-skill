@@ -78,7 +78,7 @@ _CLASSICAL_CHOICES: dict[str, dict[Any, tuple[str, ...]]] = {
                        "relSpeed": ("日速<3%均速",)},
     "solarReturnVariant": {"precise": ("精确回归（缺省）",), "hellenistic": ("希腊式(月定上升)",)},
     "returnLatitudeMode": {"ecliptic": ("黄道度（缺省）",), "withLatitude": ("计入黄纬(Umar al-Tabari 法)",)},
-    "houseCuspAdvance": {5: ("5°（缺省）",), 3: ("3°",), 1: ("1°",), 0: ("0°",)},
+    "houseCuspAdvance": {0: ("0°（缺省）", "0°（纯宫界）", "纯宫界"), 1: ("1°",), 3: ("3°",), 5: ("5°", "5°（传统）")},
     "vulcanCalc": {"off": ("关（缺省）",), "weston": ("轨道根数法",), "baker": ("水星系推算",)},
 }
 

@@ -710,7 +710,7 @@ def test_xiaoliuren_time_cast_derives_nums_from_nongli(tmp_path) -> None:
     r = service.run_tool("xiaoliuren", {"date": "2026-05-20", "time": "12:30:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "school": "dao", "askEvent": "问事"}, save_result=False)
     assert r.ok is True, r.error
     assert len(r.data["xiaoliuren"]["nums"]) == 3
-    assert "起卦时间:2026-05-20" in r.data["snapshot_text"]
+    assert "起卦时间：2026-05-20" in r.data["snapshot_text"]
 
 
 def test_feigong_local_tool_runs_headless_engine(tmp_path) -> None:
@@ -742,7 +742,7 @@ def test_feigong_time_cast_derives_ganzhi_from_nongli(tmp_path) -> None:
     r = service.run_tool("feigong", {"date": "2026-05-20", "time": "12:30:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "mingAge": 35, "askEvent": "问出行"}, save_result=False)
     assert r.ok is True, r.error
     assert r.data["feigong"]["qiZhi"]
-    assert "起卦时间:2026-05-20" in r.data["snapshot_text"]
+    assert "起卦时间：2026-05-20" in r.data["snapshot_text"]
 
 
 def test_xiaochengtu_local_tool_runs_headless_engine(tmp_path) -> None:
@@ -1409,7 +1409,7 @@ def test_yearsystem129_runs_via_chart_service(tmp_path) -> None:
     snapshot = result.data["snapshot_text"]
     assert "[129年系统表格]" in snapshot
     assert "合 129 年）。起始星=日、" in snapshot
-    assert "| 日(19.00年,起 1998-02-20) | 日 | 1998-02-20 | 2.44 |" in snapshot
+    assert "| 日(19.00年，起 1998-02-20) | 日 | 1998-02-20 | 2.44 |" in snapshot
     _assert_clean_export(result)
 
 

@@ -15,7 +15,6 @@ from horosa_skill.civil_calendar import (
     _parse_date_parts,
 )
 from horosa_skill.engine.astroextra_snapshots import (
-    EPHEMERIS_ROW_CAP,
     DEFAULT_MINOR_VARIANT,
     MINOR_VARIANT_LABEL,
     PROG_SNAPSHOT_VARIANTS,
@@ -46,7 +45,7 @@ from horosa_skill.service._common import (
     _require_option,
     _to_slash_date,
 )
-from horosa_skill.service._context import _degrade, in_parallel
+from horosa_skill.service._context import _degrade
 from horosa_skill.service.text.astro_core import _sign_degree
 from horosa_skill.service.text.predictive import (
     _ARC_SOURCES,
@@ -62,6 +61,7 @@ from horosa_skill.service.text.predictive import (
     _build_persiandirected_snapshot_text,
     _build_planetaryages_snapshot_text,
     _build_planetaryarc_snapshot_text,
+    _decennial_current_period_line,
     _planetaryarc_default_datetime,
     _today_for_chart,
     _wall_clock_for_chart,
@@ -641,68 +641,6 @@ class PredictiveRunners:
             )
         return _format_signed_date(*ymd)
 
-    def _exact_retrograde_ingresses(self, natal_payload: dict[str, Any], response: dict[str, Any]) -> dict[str, Any]:
-        """逆行退回上一座的入座时刻校正（上游 calc_ingresses 至今的缺陷，最新主线 82233ce2 同）。
-
-        上游求根的目标恒取新星座的 0° 边界；逆行是从 30° 那头进来的，根不在区间里，二分退到采样格点——时刻恒为当日的取样钟点
-        （如 00:00:00、宝瓶 29.21°），最多晚一天、可能差一个日期。这里不自己求根：让同一端点算「这颗星与它自己那一刻的位置成
-        (30° − 位置) 度」的精确时刻（行运相位的求根顺逆都对），窗口只取前后一天。取不到 → 原值照留并写进警告。"""
-        rows = response.get("ingresses")
-        if not isinstance(rows, list):
-            return response
-        late = [(at, row) for at, row in enumerate(rows) if isinstance(row, dict) and isinstance(row.get("lon"), (int, float))
-                and isinstance(row.get("date"), str) and 15.0 < row["lon"] % 30.0 < 29.999]
-        if not late:
-            return response
-
-        def _exact(row: dict[str, Any]) -> dict[str, Any] | None:
-            gap = 30.0 - row["lon"] % 30.0
-            day = _civil_jdn(*_parse_date_parts(row["date"]))
-            answer = self._call_remote("/astroextra/ephemeris", {
-                **self._astroextra_chart_params({**natal_payload, "date": row["date"], "time": row.get("time") or "00:00:00"}),
-                "zodiacal": 0, "startDate": _civil_date_str_of_jdn(day - 2), "endDate": _civil_date_str_of_jdn(day),
-                "includeTransits": True, "planets": [row["body"]], "natalPoints": [row["body"]], "aspects": [round(gap, 7)],
-            })
-            for hit in (answer.get("transitAspects") if isinstance(answer, dict) else None) or []:
-                off = (float(hit.get("lon") or 0.0) - (row["lon"] + gap) + 180.0) % 360.0 - 180.0
-                if hit.get("transitBody") == row["body"] and (hit.get("speed") or 0) < 0 and abs(off) < 0.001:
-                    return hit
-            return None
-
-        try:
-            exact = in_parallel([lambda row=row: _exact(row) for _at, row in late])
-        except Exception as exc:  # noqa: BLE001 — 校正失败不该丢掉整份星历
-            _degrade("ephemeris retrograde ingress refinement failed: %s", exc, note=self._RETRO_INGRESS_NOTE)
-            return response
-        fixed = list(rows)
-        for (at, row), hit in zip(late, exact, strict=True):
-            if hit is None:
-                _degrade("ephemeris retrograde ingress not refined: %s %s", row.get("body"), row.get("datetime"), note=self._RETRO_INGRESS_NOTE)
-                continue
-            fixed[at] = {**row, **{key: hit[key] for key in ("jd", "datetime", "date", "time", "lon", "speed") if key in hit}}
-        fixed.sort(key=lambda row: row.get("jd") or 0)
-        return {**response, "ingresses": fixed}
-
-    _RETRO_INGRESS_NOTE = bilingual(
-        "星历里有逆行退回上一座的入座，时刻只准到当天（最多晚一天），没能校正到分秒。",
-        "The ephemeris lists a retrograde re-entry into the previous sign whose time is only accurate to the day (up to one day late); it could not be refined.",
-    )
-
-    @staticmethod
-    def _ephemeris_cut_notes(response: dict[str, Any]) -> list[str]:
-        """正文每张表最多 60 行（上游 cap）：超出的说清列到哪一天为止，不让人以为后面没有事件。"""
-        notes = []
-        for key, zh, en in (("ingresses", "入座", "ingresses"), ("transitAspects", "行运触发本命", "transits to the natal chart")):
-            items = response.get(key)
-            if isinstance(items, list) and len(items) > EPHEMERIS_ROW_CAP:
-                last = (items[EPHEMERIS_ROW_CAP - 1] or {}).get("datetime")
-                notes.append(bilingual(
-                    f"星历的「{zh}」表只列到 {last}（前 {EPHEMERIS_ROW_CAP} 条，区间内还有），之后的没有列出。要看全：缩短区间，或用 planets / transitPlanets 去掉月亮等快星。",
-                    f"The ephemeris table of {en} stops at {last} (first {EPHEMERIS_ROW_CAP} rows; the window has more). Shorten the window, or drop the Moon "
-                    "and other fast bodies with planets / transitPlanets.",
-                ))
-        return notes
-
     @staticmethod
     def _ephemeris_planets(payload: dict[str, Any], field: str) -> list[str]:
         """planets / transitPlanets：列表或逗号分隔串 → 后端星名（按固定次序、去重）；没给 → []；认不出报错。"""
@@ -776,7 +714,6 @@ class PredictiveRunners:
             limits = ((transits.get("params") or {}).get("limits") or {}) if isinstance(transits.get("params"), dict) else {}
             merged = {**(params.get("limits") or {}), **{key: value for key, value in limits.items() if key.startswith("transit")}}
             response = {**response, "transitAspects": transits.get("transitAspects"), "params": {**params, "limits": merged}}
-        response = self._exact_retrograde_ingresses(natal_payload, response)
         snapshot_text = build_ephemeris_snapshot_text(
             natal,
             response,
@@ -797,7 +734,6 @@ class PredictiveRunners:
             )
         # data 只带 builder 实际消费的事件表（每日位置/升落现象是页面专属 tab，不进上游 AI 导出；整份 ~0.4 MB）。
         return {
-            "_warnings": self._ephemeris_cut_notes(response),
             "window": {
                 "startDate": start_date,
                 "endDate": end_date,
@@ -1004,6 +940,7 @@ class PredictiveRunners:
             "datetime": payload.get("datetime") or payload.get("targetDate") or _planetaryarc_default_datetime(zone=payload.get("zone")),
             "asporb": payload.get("asporb", 1),
             "arcSource": arc_source,
+            "nodeRetrograde": payload.get("nodeRetrograde") in (True, 1, "1"),
         }
         response = self._call_remote("/predict/planetaryarc", remote_payload)
         # 后端随回的 natalChart 只有 {hsys,houses,objects,isDiurnal}：无 params/星期/黄道，也无本命 lots——
@@ -1017,7 +954,7 @@ class PredictiveRunners:
             response = {**response, "natalChart": self._call_remote("/chart", natal_payload)}
         except HorosaSkillError as exc:
             _degrade("planetaryarc natal chart fetch failed: %s", exc)
-        snapshot_text = _build_planetaryarc_snapshot_text(response, payload)
+        snapshot_text = _build_planetaryarc_snapshot_text(response, remote_payload)
         return {
             "chart": response.get("chart"),
             "target": {"datetime": remote_payload["datetime"], "arcSource": arc_source},
@@ -1248,9 +1185,14 @@ class PredictiveRunners:
             return f"第{_ptext.js_str(row.get('which'))}回 {row.get('date')}"
 
         dates_txt = "，".join(dates_cell(row) for row in rows)
-        times_txt = "，".join(
-            f"第{_ptext.js_str(row.get('which'))}回 {'-' if row.get('found') is False else (row.get('time') or '-')}" for row in rows
-        )
+        def times_cell(row: dict[str, Any]) -> str:
+            """v3.18.0：时刻与日期一一对应，一回经过几次就写几个。"""
+            passes = [pp for pp in passes_of(row) if isinstance(pp, dict)]
+            if row.get("found") is False:
+                return "-"
+            return "/".join(pp.get("time") or "-" for pp in passes) if len(passes) > 1 else (row.get("time") or "-")
+
+        times_txt = "，".join(f"第{_ptext.js_str(row.get('which'))}回 {times_cell(row)}" for row in rows)
         natal_lon = resp.get("natalLon")
         natal_lon_txt = f"；本命黄经 {_ptext.js_to_fixed(natal_lon, 1)}°" if natal_lon is not None else ""
         node = f"（{node_txt}）" if node_txt else ""
@@ -1479,6 +1421,7 @@ class PredictiveRunners:
             "settings": settings,
             "aiState": ai_state,
             "snapshot_text": snapshot_text,
+            "_moment_lines": [line for line in (_decennial_current_period_line(timeline.get("list")),) if line],
         }
         result["export_snapshot"] = self._augment_export_payload(technique="decennials", snapshot_text=snapshot_text)
         return result

@@ -314,20 +314,24 @@ def _gua_code_lines(gua_code: Any, changed_code: Any) -> list[dict[str, Any]]:
 _COIN_VALUES = {6: (0, True, "老阴（动）"), 7: (1, False, "少阳"), 8: (0, False, "少阴"), 9: (1, True, "老阳（动）")}
 _SIXYAO_EXPECTED = (
     ("lines：六爻（自下而上）每爻 value 0 阴 / 1 阳（动爻 change=true），或铜钱值 6 老阴动 / 7 少阳 / 8 少阴 / 9 老阳动；"
-     "或 gua_code：六位 0/1（初→上，1 阳）或卦名（火天大有 / 大有 / 乾）；都不给 = 软件真随机起卦（castMethod=time 则以时起卦）"),
+     "或 gua_code：六位 0/1（初→上，1 阳）或卦名（火天大有 / 大有 / 乾）；都不给 = 软件真随机起卦（castMethod=time 则以时起卦，报数等起法给 castMethod + castInput）"),
     ("lines: six lines bottom to top, value 0 yin / 1 yang (moving: change=true) or coin values 6 old yin (moving) / 7 young yang / "
-     "8 young yin / 9 old yang (moving); or gua_code: six 0/1 digits (bottom to top, 1 = yang) or a hexagram name; give neither to cast by time"),
+     "8 young yin / 9 old yang (moving); or gua_code: six 0/1 digits (bottom to top, 1 = yang) or a hexagram name; give neither for a true-random cast (castMethod=time casts by the moment; number casts take castMethod + castInput)"),
 )
 
 
-def _sixyao_issue(field: str, got: Any, zh: str, en: str) -> Any:
+# castInput 里可给可不给的键（例子之外）
+_SIXYAO_CAST_OPTIONAL = {"zizhan": frozenset({"strokes", "tones", "shu"}), "fangwei": frozenset({"hourNum"}), "weiren": frozenset({"qu"}), "ziji": frozenset({"qu"})}
+
+
+def _sixyao_issue(field: str, got: Any, zh: str, en: str, *, example: Any = "111101", ask_user: bool = False) -> Any:
     from horosa_skill.input_normalization import field_issues_error
 
     # lines 的问题沿用旧码 tool.sixyao_invalid_lines；gua_code / changed_code / numbers 用 tool.sixyao_invalid_cast。
     code = "tool.sixyao_invalid_lines" if field.startswith("lines") else "tool.sixyao_invalid_cast"
     return field_issues_error(tool_name="sixyao", issues=[{
         "field": field, "code": code, "got": got if isinstance(got, (str, int, float, bool, type(None))) else repr(got),
-        "expected": bilingual(*_SIXYAO_EXPECTED), "example": "111101", "ask_user": False, "message": bilingual(zh, en),
+        "expected": bilingual(*_SIXYAO_EXPECTED), "example": example, "ask_user": ask_user, "message": bilingual(zh, en),
     }])
 
 
@@ -337,11 +341,24 @@ def resolve_sixyao_cast(payload: dict[str, Any]) -> dict[str, Any]:
     都不给（无 lines / gua_code）时按 castMethod 起：yarrow 大衍蓍草（缺省，同上游 castRandomCase 代摇缺省）/ coins 三钱 —— 系统随机源真随机；
     time = 以时起卦（buildTimeGua，同刻同卦）。
 
-    lines 与 gua_code 同时给 → 以 lines 为准（旧口径），两者不一致时报错；`numbers`（报数起卦）引擎没有这条路 → 报错。"""
-    if payload.get("numbers") not in (None, "", []):
-        raise _sixyao_issue("numbers", payload.get("numbers"),
-                            "六爻引擎没有报数起卦：请改用 lines（六爻）或 gua_code（六位码 / 卦名），都不给就由软件真随机起卦（castMethod=time 则按时间起卦）。",
-                            "The six-line engine has no number casting: use lines or gua_code instead; give neither for a true-random cast (castMethod=time casts by the moment).")
+    lines 与 gua_code 同时给 → 以 lines 为准（旧口径），两者不一致时报错。
+    报数等十八法（v3.18.0）：castMethod + castInput；`numbers` 是报数的简写（一两个 = baoshu，三个 = mi；掷骰等配 castMethod 用）。"""
+    from horosa_skill.cn_vocab import SIXYAO_CAST_INPUTS
+
+    numbers = payload.get("numbers")
+    if numbers not in (None, "", []):
+        nums = numbers if isinstance(numbers, list) else [numbers]
+        for name in ("lines", "gua_code", "castInput"):
+            if payload.get(name) not in (None, "", [], {}):
+                raise _sixyao_issue("numbers", numbers, f"numbers（报数）和 {name} 都给了，只能用一种起卦法。",
+                                    f"Both numbers and {name} were given; use one way of casting.")
+        if not all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in nums) or not 1 <= len(nums) <= 3:
+            raise _sixyao_issue("numbers", numbers, "numbers 要一到三个正整数：一两个 = 报数，三个 = 上卦、下卦、动爻。",
+                                "numbers takes one to three positive integers: one or two = reported numbers, three = upper, lower and moving line.")
+        method = payload.get("castMethod") or ("mi" if len(nums) == 3 else "baoshu")
+        if "nums" not in SIXYAO_CAST_INPUTS.get(method, ("", {}))[1]:
+            raise _sixyao_issue("castMethod", method, f"numbers 用不到 castMethod={method} 上。", f"numbers does not apply to castMethod={method}.")
+        return {"method": method, "lines": [], "castInput": {"nums": nums}, "notes": []}
     raw_lines = payload.get("lines")
     notes: list[str] = []
     if raw_lines not in (None, [], ""):
@@ -383,16 +400,29 @@ def resolve_sixyao_cast(payload: dict[str, Any]) -> dict[str, Any]:
         if isinstance(code, str) and len(code.strip()) == 6 and set(code.strip()) <= {"0", "1"} and code.strip() != _derive_gua_code(lines):
             raise _sixyao_issue("gua_code", code, f"gua_code={code} 与 lines 排出的卦 {_derive_gua_code(lines)} 不一致。",
                                 f"gua_code={code} disagrees with the hexagram the lines give ({_derive_gua_code(lines)}).")
-        return {"method": "manual", "lines": lines, "notes": notes}
+        method = payload.get("castMethod")
+        # 六爻怎么来的（随卦记进 [梅花体用]「起法」）：摇卦 / 蓍草得来的照记；按 6 / 7 / 8 / 9 给的 = 逐爻四态；其余 = 直接选卦
+        return {"method": "manual", "lines": lines, "label": method if method in ("yarrow", "coins") else ("four" if coin_used else None), "notes": notes}
     code = payload.get("gua_code")
     changed = payload.get("changed_code")
     if code in (None, ""):
         if changed not in (None, ""):
             raise _sixyao_issue("changed_code", changed, "只给了变卦 changed_code、没给本卦 gua_code。", "changed_code was given without gua_code.")
         method = payload.get("castMethod") or "yarrow"
-        if method not in ("yarrow", "coins", "time"):
-            raise _sixyao_issue("castMethod", method, "castMethod 只认 yarrow（大衍蓍草，缺省）/ coins（三钱）/ time（以时起卦）。",
-                                "castMethod must be yarrow (default) / coins / time.")
+        cast_input = payload.get("castInput")
+        if method in SIXYAO_CAST_INPUTS:
+            label, example = SIXYAO_CAST_INPUTS[method]
+            if not isinstance(cast_input, dict) or not cast_input:
+                raise _sixyao_issue("castInput", cast_input, f"castMethod={method}（{label}）要在 castInput 里给用户报出的内容，如 {example}。",
+                                    f"castMethod={method} needs castInput with what the user reported, e.g. {example}.", example=example, ask_user=True)
+            unknown = sorted(set(cast_input) - set(example) - _SIXYAO_CAST_OPTIONAL.get(method, frozenset()))
+            if unknown:
+                raise _sixyao_issue("castInput", ", ".join(unknown), f"castMethod={method} 不认 castInput 的 {'、'.join(unknown)}；形如 {example}。",
+                                    f"castMethod={method} does not take castInput {', '.join(unknown)}; shape: {example}.", example=example)
+            return {"method": method, "lines": [], "castInput": cast_input, "notes": notes}
+        if cast_input not in (None, {}):
+            raise _sixyao_issue("castInput", ", ".join(map(str, cast_input)), f"castMethod={method} 不用填 castInput；报数、字占等要写明 castMethod。",
+                                f"castMethod={method} takes no castInput; name the method (baoshu, zizhan …).")
         return {"method": method, "lines": [], "notes": notes}
     text = f"{code}".strip().replace(" ", "")
     changed_text = f"{changed}".strip().replace(" ", "") if changed not in (None, "") else ""
@@ -700,7 +730,7 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
     """上游 JieQiChartsMain.js:880-933 buildJieQiSnapshotText（整年快照）。
 
     [节气盘参数] → [二十四节气]（全年交节时刻+四柱；种子行由 `_attach_jieqi_year_extras` 取自 Java /jieqi/year）
-    → 未拉取分至盘的说明行 → 逐节气 [X星盘]（buildAstroSnapshotContent 全口径无头整盘，Q-446/T-409）/ [X宿盘] /
+    → 逐节气 [X星盘]（buildAstroSnapshotContent 全口径无头整盘，Q-446/T-409）/ [X宿盘] /
     [X3D盘]（与 [X星盘] 同一盘数据的三维视图 → 一行指引，不整盘重复）。
     """
     charts = response.get("charts") if isinstance(response, dict) else {}
@@ -710,21 +740,19 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
         f"年份：{payload.get('year', '—')}",
         f"时区：{payload.get('zone', '—')}",
         f"经纬度：{payload.get('lon', '—')} {payload.get('lat', '—')}",
-        "说明：以下包含二分二至（春分、夏至、秋分、冬至）的星盘与宿盘专用导出。",
     ]
+    if got := [title for title in jieqis if charts.get(title)]:
+        meta_lines.append(f"说明：以下包含{'、'.join(got)}的星盘与宿盘。")
     sections: list[tuple[str, list[str]]] = [("节气盘参数", meta_lines)]
     rows24 = _build_jieqi24_table_lines(response.get("_jieqi24Seed") if isinstance(response, dict) else None)
     if rows24:
         sections.append(("二十四节气", rows24))
     if wuyun := (response.get("_wuyun") if isinstance(response, dict) else None):
         sections.append(("五运六气", wuyun.split("\n")[1:]))
-    # [Q-224/T-180] 分至盘未拉到时明示未纳入（上游句式逐字；行落在当时的末段——有 [二十四节气] 则随它，否则随参数段）。
-    missing = [title for title in jieqis if not charts.get(title)]
-    if payload.get("seedOnly"):
-        # 只要节气表（问「立春是几点」）：没起盘就别写「以下包含二分二至的星盘」「打开对应页签」。
-        meta_lines[-1] = "说明：这次只列二十四节气的交节时刻与四柱，没有起节气盘（要盘请传 jieqis，如 [\"春分\"]）。"
-    elif missing:
-        sections[-1][1].append(f"说明：{'、'.join(missing)}的星盘 / 宿盘尚未拉取（打开对应页签后再导出即纳入）。")
+    if payload.get("seedOnly"):   # 只要节气表（问「立春是几点」）
+        meta_lines.append("说明：这次只列二十四节气的交节时刻与四柱，没有起节气盘（要盘请传 jieqis，如 [\"春分\"]）。")
+    elif missing := [title for title in jieqis if not charts.get(title)]:
+        _degrade("jieqi_year charts missing: %s", missing, note=f"{'、'.join(missing)}的星盘没有取到，正文只写取到的。")
     rendered: list[tuple[str, str]] = [(title, _join_lines(lines)) for title, lines in sections]
     inert: set[str] = set()
     for title in jieqis:

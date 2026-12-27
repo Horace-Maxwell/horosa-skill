@@ -11,7 +11,7 @@ import { runElectionTool } from '../src/tools/election.js';
 import { runProgExtra } from '../src/tools/progextra.js';
 import { runAstroExtra } from '../src/tools/astroextra.js';
 import { runLiureng, normalizeChart } from '../src/tools/liureng.js';
-import { buildLiuRengReferenceContext } from '../src/vendor/liureng/liurengRefContext.js';
+import { buildLiuRengReferenceContext } from '../src/vendor/liureng/main/referenceMatch.js';
 import { matchBiFa } from '../src/vendor/liureng/LRBiFaDoc.js';
 import { ZiLiuQin } from '../src/vendor/liureng/LRConst.js';
 import { runGuolaoMoira } from '../src/tools/guolaoMoira.js';
@@ -1201,7 +1201,7 @@ try {
 //   #62 伏吟末传子卯互刑：丁卯/己卯/辛卯 三日伏吟，末传 卯 → 午。
 // 全域 8640 课（60 日干支 × 12 月将 × 12 时）穷举差分显示：改动仅落在这两桶内，桶外为 0。
 try {
-  const { buildLiuRengLayout, buildKeData } = await import('../src/vendor/liureng/liurengRefContext.js');
+  const { buildLiuRengLayout, buildKeData } = await import('../src/vendor/liureng/LiuRengMain.js');
   const ChuangChart = (await import('../src/vendor/liureng/ChuangChart.js')).default;
   const baseObj = normalizeChart(liurengFix);
   const cast = (dayGanZi, yue, timeZhi) => {

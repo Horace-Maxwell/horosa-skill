@@ -158,14 +158,14 @@ def test_eclipse_path_is_requested_and_summarised_by_the_upstream_builder(tmp_pa
     body = _map(env.data["snapshot_text"])
     eclipse = _block(body, "◆ 日食路径:")
     # 桩回的是夹具里 2017-08-21 日全食的真实响应：公布值食甚 18:25 UT、出生地（−05:00）钟面 13:25。
-    assert eclipse[1].startswith("出生前最近一次日食:全食,食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 ")
-    lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W,食分 [\d.]+,食甚处食带宽约 (\d+) km", eclipse[2]).groups()
+    assert eclipse[1].startswith("出生前最近一次日食:全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 ")
+    lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W，食分 [\d.]+，食甚处食带宽约 (\d+) km", eclipse[2]).groups()
     assert abs(float(lat) - 36.97) <= 0.05 and abs(float(lon) - 87.67) <= 0.05 and 105 < int(width) < 125
     assert eclipse[3].startswith("中心线:")
     # 气候带改进档：ε = 后端 meta.obliquity；第 3 带（最长昼 14 时）按公式重算。
     eps = env.data["acg"]["meta"]["obliquity"]
     climes = _block(body, "◆ 七气候带")
-    assert climes[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进:出生时刻的值):"
+    assert climes[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进：出生时刻的值):"
     bands = climes[1].split(";")
     assert len(bands) == 7 and bands[2].endswith(f" {_latitude(14, eps):.2f}°N") and bands[0].endswith(f" {_latitude(13, eps):.2f}°N")
     # 结果里留原始日食数据与图层口径（报告盘图读同一份）。
@@ -180,7 +180,7 @@ def test_ptolemy_obliquity_and_parallels(tmp_path) -> None:
     env = _service(tmp_path, AcgClient()).run_tool("acg", {**BIRTH, "climes": "纬圈", "climesObliquity": "经典"}, save_result=False)
     assert env.ok, env.error
     block = _block(_map(env.data["snapshot_text"]), "◆ 托勒密纬圈")
-    assert block[0] == "◆ 托勒密纬圈(黄赤交角 23.8556°,经典:托勒密值):"
+    assert block[0] == "◆ 托勒密纬圈(黄赤交角 23.8556°,经典：托勒密值):"
     rows = block[1].split(";")
     # 《至大论》卷二的纬圈：12¼–18 时每 ¼ 时 24 条、18½–20 时 4 条、21–24 时 4 条，赤道以北共 32 条；24 时 = 极圈 90° − ε。
     assert len(rows) == 32 and rows[0] == f"最长昼 12¼ 时 {_latitude(12.25, PTOLEMY):.2f}°N" and rows[-1] == f"最长昼 24 时 {90 - PTOLEMY:.2f}°N"
@@ -228,8 +228,8 @@ def _live(tmp_path, payload: dict):
 def test_live_2017_total_eclipse_matches_the_published_greatest_point(tmp_path) -> None:
     env, body = _live(tmp_path, {**BIRTH, "eclipse": "prenatal"})
     block = _block(body, "◆ 日食路径:")
-    assert block[1].startswith("出生前最近一次日食:全食,食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 0.")
-    lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W,食分 1\.0\d+,食甚处食带宽约 (\d+) km", block[2]).groups()
+    assert block[1].startswith("出生前最近一次日食:全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 0.")
+    lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W，食分 1\.0\d+，食甚处食带宽约 (\d+) km", block[2]).groups()
     assert abs(float(lat) - 36.97) <= 0.05 and abs(float(lon) - 87.67) <= 0.05  # 36°58′N 87°40′W
     assert 105 < int(width) < 125  # 食甚处食带宽约 115 km
     # 中心线自北太平洋起、止于大西洋（西经 → 西经，北纬）；俄勒冈海岸段约 44.8°N（上游同一断言，取轨迹点核对）。
@@ -250,7 +250,7 @@ def test_live_eclipse_modes_and_filters_pick_the_documented_eclipses(tmp_path) -
     _env, body = _live(tmp_path, {**born, "eclipse": "prenatal"})
     partial = _block(body, "◆ 日食路径:")
     assert partial[1].startswith("出生前最近一次日食:偏食,") and partial[3].startswith("最大食分点轨迹:")
-    assert partial[4] == "偏食没有中心线,地图上画的是每一刻食分最大的地点连成的线。" and "食带宽" not in partial[2]
+    assert partial[4] == "偏食没有中心线，地图上画的是每一刻食分最大的地点连成的线。" and "食带宽" not in partial[2]
     env, body = _live(tmp_path, {**born, "eclipse": "prenatal", "eclipseFilter": "central"})
     central = _block(body, "◆ 日食路径:")
     assert central[1].startswith("出生前最近一次中心日食:") and "/ 1974/06/20 " in central[1] and central != partial
@@ -269,12 +269,12 @@ def test_live_climes_follow_the_obliquity_setting(tmp_path) -> None:
     eps = env.data["acg"]["meta"]["obliquity"]
     assert 23.42 < eps < 23.45  # 2017 年真黄赤交角约 23.435°
     date = _block(body, "◆ 七气候带")
-    assert date[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进:出生时刻的值):"
+    assert date[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进：出生时刻的值):"
     hours = [13, 13.5, 14, 14.5, 15, 15.5, 16]  # 七气候带中线的最长昼
     assert [b.rsplit(" ", 1)[1] for b in date[1].split(";")] == [f"{_latitude(h, eps):.2f}°N" for h in hours]
     _env, body = _live(tmp_path, {**BIRTH, "climes": "klimata", "climesObliquity": "ptolemy"})
     classic = _block(body, "◆ 七气候带")
-    assert classic[0] == "◆ 七气候带(黄赤交角 23.8556°,经典:托勒密值):" and classic[1] != date[1]
+    assert classic[0] == "◆ 七气候带(黄赤交角 23.8556°,经典：托勒密值):" and classic[1] != date[1]
     _env, body = _live(tmp_path, {**BIRTH, "climes": "parallels", "climesObliquity": "ptolemy"})
     rows = _block(body, "◆ 托勒密纬圈")[1].split(";")
     assert len(rows) == 32 and rows[-1] == "最长昼 24 时 66.14°N"

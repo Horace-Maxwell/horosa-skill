@@ -123,8 +123,8 @@ def test_transformchart_novien_end_to_end(tmp_path: Path) -> None:
     # 与上游金标的 286.653960 / 286.528199 相符（本命黄经取倒置盘金标 − 180°）。
     lines = sections["变换盘"].splitlines()
     assert lines[0].startswith("变换:九分盘。黄经 × 9 − 90°;") and lines[1] == "口径:改进"
-    assert "太阳:本命黄经 321.85° → 286.65°" in lines and "月亮:本命黄经 321.84° → 286.53°" in lines
-    assert "这张盘的黄经是换算出来的量,赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。" in lines
+    assert "太阳：本命黄经 321.85° → 286.65°" in lines and "月亮：本命黄经 321.84° → 286.53°" in lines
+    assert "这张盘的黄经是换算出来的量，赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。" in lines
     # 结构化数据
     data = result.data
     assert data["transform"]["kind"] == "novien" and data["transform"]["label"] == "九分盘" and data["transform"]["options_used"] == ["variant"]
@@ -151,7 +151,7 @@ def test_transformchart_node_houses_text_uses_the_true_cusps(tmp_path: Path) -> 
     cusps = _sections(result.data["snapshot_text"])["宫位宫头"].splitlines()
     assert any(line.startswith("| 第一宫 | 6˚射手24分") for line in cusps), cusps
     assert any(line.startswith("| 第二宫 | 6˚天蝎24分") for line in cusps), cusps
-    assert "地平上下和得时失时取出生时的值,不随变换改。" in _sections(result.data["snapshot_text"])["变换盘"].splitlines()
+    assert "地平上下和得时失时取出生时的值，不随变换改。" in _sections(result.data["snapshot_text"])["变换盘"].splitlines()
     assert _export(result)["missing_selected_sections"] == [] and _export(result)["unknown_detected_sections"] == []
 
 
@@ -310,7 +310,7 @@ def test_zodiacsystems_end_to_end(tmp_path: Path) -> None:
     export = _export(result)
     assert export["missing_selected_sections"] == [] and export["unknown_detected_sections"] == []
     lines = text.splitlines()
-    assert lines[:2] == ["[黄道制]", "黄道版本:十三星座 · 甲本(黄经不变,只换分段)"]
+    assert lines[:2] == ["[黄道制]", "黄道版本：十三星座 · 甲本(黄经不变，只换分段)"]
     assert "太阳:回归黄经 321.85° · 摩羯 22.54° · 星座 摩羯 · 银河黄道 金牛 25.36°" in lines
     data = result.data
     assert data["version"] == "z13a" and data["versionLabel"] == "十三星座 · 甲本"
@@ -328,7 +328,7 @@ def test_zodiac_version_changes_the_request_and_the_text(tmp_path: Path) -> None
         texts[version] = result.data["snapshot_text"]
         assert len(result.data["wheel"]) == {"z13a": 13, "z14": 14, "z12a": 12}[version]
     assert [payload["zodiacVersion"] for payload in client.sent(ZODIAC)] == ["z13a", "z14", "z12a"]
-    assert "黄道版本:十四星座 · 等分(黄经不变,只换分段)" in texts["z14"] and "太阳:回归黄经 321.85° · 水瓶 24.85° ·" in texts["z12a"]
+    assert "黄道版本：十四星座 · 等分(黄经不变，只换分段)" in texts["z14"] and "太阳:回归黄经 321.85° · 水瓶 24.85° ·" in texts["z12a"]
     assert len(set(texts.values())) == 3
 
 

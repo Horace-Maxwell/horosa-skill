@@ -19,6 +19,14 @@ from horosa_skill.service._common import _GANZHI_BRANCHES, _only_payload_keys
 from horosa_skill.service._context import _degrade
 
 
+def _cast_at(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """起卦时刻（各卜类快照的「起卦时间 / 农历 / 四柱」三行由 core-js shared/castTime.js 按它写，同上游 castTimeOpts）。没给日期 → 不写。"""
+    if not payload.get("date"):
+        return None
+    keys = ("date", "time", "zone", "lon", "lat", "timeAlg", "after23NewDay", "lateZiHourUseNextDay")
+    return {key: payload[key] for key in keys if payload.get(key) is not None}
+
+
 def _day_boundary_switches(payload: dict[str, Any], keys: tuple[str, ...] = ("after23NewDay", "lateZiHourUseNextDay")) -> dict[str, int]:
     """日界(after23NewDay)/晚子时时柱(lateZiHourUseNextDay)开关：仅显式给定时发送。
 

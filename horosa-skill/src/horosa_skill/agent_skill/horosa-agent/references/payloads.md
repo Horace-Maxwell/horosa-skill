@@ -72,7 +72,7 @@ Every enumerated setting (宫制 `hsys`, 黄道 `zodiacal`, 古典口径 keys, �
 values, case variants, Chinese names (`Placidus`, `整宫制`, `真交点`, `托勒密`) and true/false where it means
 something are read (noted in `warnings`); anything else is refused with `tool.invalid_option` and the full list
 in `details.accepted` (some engines say `details.allowed` / `options`). Pick from that list or ask the user —
-never drop the setting silently. 西占 `hsys` indices: `1` = Alcabitus (星阙 default), `0` = Whole Sign,
+never drop the setting silently. 西占 `hsys` indices: `1` = Alcabitius (星阙 default), `0` = Whole Sign,
 `3` = Placidus; `options_keys.hsys` has all 25. 印度盘 uses its own house table.
 
 ## Casting inputs (manual casts)

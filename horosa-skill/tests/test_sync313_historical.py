@@ -247,15 +247,16 @@ def _upstream_planetary_ages() -> list[Any]:
 
 
 def _upstream_zr() -> list[Any]:
-    decls = _upstream_decls("components/astro/AstroZR.js", ["zrPeriodStartMs", "zrLocateCurrent", "zrFmtDayUTC"])
+    """utils/zodiacalReleasingPeriods.js（v3.18.0 起页面与快照共用的那一份）：含此刻的那段 + 它的结束日。"""
+    decls = _upstream_decls("utils/zodiacalReleasingPeriods.js", ["DAY_MS", "zrStartMs", "zrEndText", "zrCurrentIndex"])
     src = (
         f"import {{ civilWallMsOfStr, civilDateStrOfMs }} from '{_vurl('src/vendor/bazi/dateStrSafe.js')}';\n"
-        f"{decls}\nexport {{ zrLocateCurrent }};\n"
+        f"{decls}\nexport {{ zrCurrentIndex, zrEndText }};\n"
     )
     body = (
         f"const ds = await import('{_vurl('src/vendor/bazi/dateStrSafe.js')}');"
-        " return JSON.parse(argv[0]).map((c) => { const r = m.zrLocateCurrent(c.items, ds.civilWallMsOfStr(c.now));"
-        " return r ? [r.item.sign, r.startText, r.endText] : null; });"
+        " return JSON.parse(argv[0]).map((c) => { const i = m.zrCurrentIndex(c.items, ds.civilWallMsOfStr(c.now));"
+        " return i < 0 ? null : [c.items[i].sign, c.items[i].date, m.zrEndText(c.items, i, '')]; });"
     )
     return _run_module(src, body, json.dumps(ZR_CASES))
 
@@ -441,15 +442,15 @@ def test_planetary_ages_current_age_matches_upstream(gold: dict[str, Any]) -> No
 # ── ZR 当前期 / 产前朔望起盘 / DateTime 日期形 ────────────────────────────────────────────────────
 
 def test_zr_current_period_matches_upstream(gold: dict[str, Any]) -> None:
-    """zrLocateCurrent：期起 civilWallMsOfStr、末期讫日 civilDateStrOfMs（公元前 / 儒略历标签，小数天）。
-    负向对照（实跑）：zrPeriodStartMs 换回 strptime('%Y-%m-%d') 版 → 公元前期起认不出、儒略历期讫标签错 → 红。"""
-    from horosa_skill.service.text.pd_zr import _zr_period_bounds
+    """zrCurrentIndex / zrEndText：期起 civilWallMsOfStr、末期讫日 civilDateStrOfMs（公元前 / 儒略历标签，小数天）。
+    负向对照（实跑）：_zr_period_start_ms 换回 strptime('%Y-%m-%d') 版 → 公元前期起认不出、儒略历期讫标签错 → 红。"""
+    from horosa_skill.service.text.pd_zr import _zr_current_index, _zr_end_text
 
     got = []
     for case in ZR_CASES:
         now_ms = cc._civil_wall_ms_of_moment(case["now"])
-        r = _zr_period_bounds(case["items"], now_ms)
-        got.append([r["item"].get("sign"), r["startText"], r["endText"]] if r else None)
+        i = _zr_current_index(case["items"], now_ms)
+        got.append([case["items"][i].get("sign"), case["items"][i]["date"], _zr_end_text(case["items"], i, "")] if i >= 0 else None)
     assert got == gold["zr"]
 
 

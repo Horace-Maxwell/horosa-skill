@@ -59,7 +59,7 @@ CORE_DOC: dict[str, str] = {
     "lat": "31n13 / 31.22",
     "lon": "121e28 / 121.47",
     "ad": "-1=公元前",
-    "hsys": "宫制索引（1=Alcabitus，3=Placidus）",
+    "hsys": "宫制索引（1=Alcabitius，3=Placidus）",
     "zodiacal": "0=回归（默认） 1=恒星",
     "siderealAyanamsa": "恒星黄道岁差制（zodiacal=1 时）",
     "name": "当事人姓名（透传盘头）",
@@ -91,7 +91,7 @@ def _enum_for(field: str, tool_name: str) -> dict[str, Any]:
         table = INDIA_HOUSE_SYSTEM_LABELS if family == "india" else {int(k): v for k, v in _astro_house_table().items()}
         short = {"整宫制": "整宫", "Vehlow Equal": "Vehlow", "Polich Page": "PolichPage", "天顶为10宫中点等宫制": "MC10宫等宫"}
         legend = " ".join(f"{k}={short.get(table[k], table[k])}" for k in sorted(table))
-        # 取值与宫制名都在 legend 里（「0=整宫 1=Alcabitus …」），不再另列 enum：同一组数在 57 个工具上重复一遍要 2.1 KB。校验层照旧按表收。
+        # 取值与宫制名都在 legend 里（「0=整宫 1=Alcabitius …」），不再另列 enum：同一组数在 57 个工具上重复一遍要 2.1 KB。校验层照旧按表收。
         return {"description": legend}
     if field == "zodiacal":
         return {"enum": [0, 1]}

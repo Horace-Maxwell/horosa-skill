@@ -4,11 +4,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from horosa_skill.astro_rulers import POLAR_MC_NOTE, derived_whole_sign_label_of, polar_mc_of
-from horosa_skill.astro_sidereal import nakshatra_lord_cn, sidereal_ayanamsa_label
+from horosa_skill.astro_sidereal import nakshatra_lord_cn
 from horosa_skill.engine import astro_snapshot as _astro_snap
 from horosa_skill.service._common import _msg, _split_degree
-from horosa_skill.time_basis import build_time_basis_line
 
 ASTRO_TEXT_MAP: dict[str, str] = {
     "Aries": "牡羊",
@@ -40,8 +38,8 @@ ASTRO_TEXT_MAP: dict[str, str] = {
     "Pars Fortuna": "福点",
     "Chiron": "凯龙",
     "Syzygy": "月亮朔望点",
-    "Intp_Apog": "月亮平均远地点",
-    "Intp_Perg": "月亮平均近地点",
+    "Intp_Apog": "月亮插值远地点",
+    "Intp_Perg": "月亮插值近地点",
     "Pholus": "人龙星",
     "Ceres": "谷神星",
     "Pallas": "智神星",
@@ -98,7 +96,7 @@ ASTRO_TEXT_MAP: dict[str, str] = {
     "Hayyiz": "得时得地",
     "DemiHayyiz": "得时不得地",
     "InWrongPos": "失时",
-    "Cazimi": "日熔",
+    "Cazimi": "日核",
     "Combust": "灼伤",
     "Sunbeams": "日光蔽匿",
     "House1": "第一宫",
@@ -137,8 +135,8 @@ ASTRO_SHORT_TEXT_MAP: dict[str, str] = {
     "Pars Fortuna": "福点",
     "Chiron": "凯龙",
     "Syzygy": "月亮朔望点",
-    "Intp_Apog": "月亮平均远地点",
-    "Intp_Perg": "月亮平均近地点",
+    "Intp_Apog": "月亮插值远地点",
+    "Intp_Perg": "月亮插值近地点",
     "Pholus": "人龙星",
     "Ceres": "谷神星",
     "Pallas": "智神星",
@@ -183,13 +181,10 @@ ASTRO_LOT_ORDER: list[str] = [
     "Pars Death", "Pars Travel", "Pars Horsemanship", "Pars Life", "Pars Radix",
 ]
 
-ASTRO_POINT_ORDER: list[str] = [
-    *ASTRO_OBJECT_ORDER, "Asc", "Desc", "MC", "IC", *ASTRO_LOT_ORDER, "MoonSun", "SaturnMars", "JupiterVenus",
-]
 
 ASTRO_HOUSE_SYSTEM_TEXT: dict[str, str] = {
     "0": "整宫制",
-    "1": "Alcabitus",
+    "1": "Alcabitius",
     "2": "Regiomontanus",
     "3": "Placidus",
     "4": "Koch",
@@ -263,15 +258,6 @@ def _get_objects_map(chart_wrap: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return mapping
 
 
-def _get_stars_map(chart_wrap: dict[str, Any]) -> dict[str, list[Any]]:
-    mapping: dict[str, list[Any]] = {}
-    chart = chart_wrap.get("chart", {}) if isinstance(chart_wrap, dict) else {}
-    for item in chart.get("stars", []) or []:
-        if isinstance(item, dict) and item.get("id"):
-            mapping[item["id"]] = item.get("stars", []) or []
-    return mapping
-
-
 def _format_planet_house_info(obj: dict[str, Any] | None) -> str:
     if not isinstance(obj, dict):
         return ""
@@ -340,16 +326,6 @@ def _lon_to_sign_degree(lon: Any) -> str:
     return _format_sign_degree(sign, value - sign_index * 30)
 
 
-def _as_name_list(values: list[Any], *, short: bool = False) -> str:
-    return " , ".join(_astro_msg(value, short=short) for value in values if _msg(value))
-
-
-def _dignity_text(values: list[Any] | None) -> str:
-    if not values:
-        return "游走"
-    return "，".join(_astro_msg(value) for value in values if _msg(value))
-
-
 def _format_speed(obj: dict[str, Any] | None) -> str:
     if not isinstance(obj, dict):
         return ""
@@ -374,128 +350,17 @@ def _format_speed(obj: dict[str, Any] | None) -> str:
     return text
 
 
-def _ruleship_text(values: list[Any] | None) -> str:
-    if not values:
-        return ""
-    return "+".join(_astro_msg(value) for value in values if _msg(value))
-
-
-def _aspect_text(value: Any) -> str:
-    try:
-        number = int(float(value))
-    except (TypeError, ValueError):
-        return _msg(value)
-    return f"{number}˚"
-
-
-def _format_star_lines(stars: list[Any] | None) -> list[str]:
-    lines: list[str] = []
-    for item in stars or []:
-        if not isinstance(item, (list, tuple)) or len(item) < 3:
-            continue
-        sign = item[1]
-        signlon = item[2]
-        star_name = item[4] if len(item) > 4 else item[0]
-        degree, minute = _split_degree(signlon)
-        lines.append(f"{_astro_msg(star_name)}：{abs(degree)}˚{_astro_msg(sign)}{abs(minute)}分")
-    return lines
-
-
 def _build_base_info_lines(chart_wrap: dict[str, Any], fields: dict[str, Any], *, with_time_basis: bool = False) -> list[str]:
-    chart = chart_wrap.get("chart", {}) if isinstance(chart_wrap, dict) else {}
-    params = chart_wrap.get("params", {}) if isinstance(chart_wrap, dict) else {}
-    lines: list[str] = []
-    lon = fields.get("lon") or params.get("lon") or ""
-    lat = fields.get("lat") or params.get("lat") or ""
-    zone = params.get("zone", fields.get("zone"))
-    if lon or lat:
-        lines.append(f"经度：{lon}， 纬度：{lat}")
-    birth = params.get("birth")
-    if birth:
-        dayofweek = _msg(chart.get("dayofweek"))
-        lines.append(f"{birth}{(' ' + dayofweek) if dayofweek else ''}")
-    if zone is not None:
-        lines.append(f"时区：{zone} ，{'日生盘' if chart.get('isDiurnal') else '夜生盘'}")
-    nongli = chart.get("nongli", {})
-    if isinstance(nongli, dict) and nongli.get("birth"):
-        lines.append(f"真太阳时：{nongli['birth']}")
-    # 跨技法时间基准自声明（上游 astroAiSnapshot.js:442-445，v3.11）：星盘按输入钟面时刻与时区换算世界时起盘，
-    # 只在整盘快照的 [起盘信息] 出（buildAstroSnapshotContent 传 withTimeBasis；[信息] 段复用本函数但不带）。
-    if with_time_basis:
-        lines.append(
-            build_time_basis_line(
-                time_alg=1,
-                late_zi_hour_use_next_day=fields.get("lateZiHourUseNextDay"),
-                after23_new_day=fields.get("after23NewDay"),
-            )
-        )
-    zodiacal = chart.get("zodiacal") or ASTRO_HOUSE_SYSTEM_TEXT.get(str(fields.get("zodiacal")), fields.get("zodiacal"))
-    # [Q-148/T-55]（上游 astroAiSnapshot.js:461-463）：派生盘（十三分/十二分/调波/龙盘）宫位被后端强制为
-    # 「变换后上升整宫」、每宫打 houses[].hsysDerived='wholeFromAsc' —— 请求里的分宫制不是这张盘实际用的，
-    # 标注必须说真话（数值不动）。非派生盘沿用本仓既有口径（后端回显优先）。
-    hsys = (
-        derived_whole_sign_label_of(chart)
-        or chart.get("hsys")
-        or ASTRO_HOUSE_SYSTEM_TEXT.get(str(fields.get("hsys")), fields.get("hsys"))
-    )
-    zodiacal_text = _astro_msg(zodiacal)
-    hsys_text = _astro_msg(hsys)
-    if zodiacal_text or hsys_text:
-        lines.append(f"{zodiacal_text}，{hsys_text}")
-    # v3.13.0 astroAiSnapshot.js buildBaseInfoLines：极区天顶标记（houses[].polarMc）→ 说明行。
-    if polar_mc_of(chart):
-        lines.append(POLAR_MC_NOTE)
-    # 恒星黄道 (星阙 v2.6.4)：sidereal 盘附岁差(ayanāṃśa)名，区分 Lahiri/Raman/Fagan 等不同制。
-    # chart.zodiacal 是已本地化的字符串("恒星黄道")，故以后端解析后的字段为准（西洋盘=siderealAyanamsa，
-    # 印占盘=siderealModeKey + 数值 ayanamsaValue）；旧后端缺字段时，回退「请求为恒星黄道→请求 ayan/缺省 lahiri」。
-    ayan_key = chart.get("siderealAyanamsa") or chart.get("siderealModeKey")
-    if not ayan_key and str(fields.get("zodiacal")) in {"1", "True", "true"}:
-        ayan_key = fields.get("siderealAyanamsa") or fields.get("indiaAyanamsa") or "lahiri"
-    if not ayan_key and (fields.get("indiaHsys") is not None or fields.get("indiaAyanamsa") is not None):
-        ayan_key = fields.get("indiaAyanamsa") or "lahiri"  # 印占盘恒为恒星黄道
-    if ayan_key:
-        ayan_value = chart.get("ayanamsaValue")
-        if ayan_value not in (None, ""):
-            lines.append(f"恒星黄道岁差：{sidereal_ayanamsa_label(ayan_key)}（{ayan_value}）")
-        else:
-            lines.append(f"恒星黄道岁差：{sidereal_ayanamsa_label(ayan_key)}")
-    lines.append(PLANET_HOUSE_INFO_NOTE)
-    if chart.get("dayerStar"):
-        lines.append(f"日主星：{_astro_msg(chart['dayerStar'], short=True)}")
-    if chart.get("timerStar"):
-        lines.append(f"时主星：{_astro_msg(chart['timerStar'], short=True)}")
-    return lines
+    return _astro_snap.build_base_info_lines(chart_wrap, fields, with_time_basis=with_time_basis)
 
 
+# 以下各段与整盘快照是同一份（上游 utils/astroAiSnapshot.js 的同名函数，移植在 engine/astro_snapshot.py）。
 def _build_house_cusp_lines(chart_wrap: dict[str, Any]) -> list[str]:
-    chart = chart_wrap.get("chart", {}) if isinstance(chart_wrap, dict) else {}
-    lines: list[str] = []
-    for house in chart.get("houses", []) or []:
-        if not isinstance(house, dict) or house.get("lon") is None:
-            continue
-        lines.append(f"{_astro_msg(house.get('id'))} 宫头：{_lon_to_sign_degree(house.get('lon'))}")
-    return lines
+    return _astro_snap.build_house_cusp_lines(chart_wrap)
 
 
 def _build_star_and_lot_position_lines(chart_wrap: dict[str, Any]) -> list[str]:
-    object_map = _get_objects_map(chart_wrap)
-    lines: list[str] = []
-
-    def push_one(object_id: str) -> None:
-        obj = object_map.get(object_id)
-        if not isinstance(obj, dict) or obj.get("sign") is None or obj.get("signlon") is None:
-            return
-        lines.append(
-            f"{_astro_msg_with_house(object_id, chart_wrap, short=True)}："
-            f"{_format_sign_degree(obj.get('sign'), obj.get('signlon'))}"
-            f"{_format_retrograde_text(obj)}"
-        )
-
-    for object_id in ASTRO_OBJECT_ORDER:
-        push_one(object_id)
-    for object_id in ASTRO_LOT_ORDER:
-        push_one(object_id)
-    return lines
+    return _astro_snap.build_star_and_lot_position_lines(chart_wrap)
 
 
 def _as_chart_wrap(value: Any, *, fallback_lots: Any = None, fallback_aspects: Any = None) -> dict[str, Any]:
@@ -586,308 +451,24 @@ def _keep_mutual_line(item: dict[str, Any] | None, *, only_ruler_exalt: bool = F
     return _has_ruler_or_exalt(item["planetA"].get("rulerShip")) and _has_ruler_or_exalt(item["planetB"].get("rulerShip"))
 
 
-def _reception_reject_mark(item: dict[str, Any] | None) -> str:
-    # FIX-15（镜像 astroAiSnapshot.isReject）：supplier 在 beneficiary 所在座为 exile/fall = 凶接纳=拒绝。
-    dig = item.get("supplierRulerShip") if isinstance(item, dict) else None
-    if not dig:
-        return ""
-    arr = dig if isinstance(dig, list) else [dig]
-    return "（拒绝）" if any(d in ("exile", "fall") for d in arr) else ""
-
-
 def _build_info_section(chart_wrap: dict[str, Any], fields: dict[str, Any]) -> list[str]:
-    chart = chart_wrap.get("chart", {}) if isinstance(chart_wrap, dict) else {}
-    chart_data = chart_wrap if isinstance(chart_wrap, dict) else {}
-    lines = _build_base_info_lines(chart_wrap, fields)
-
-    anti = chart.get("antiscias", {}) if isinstance(chart, dict) else {}
-    anti_lines: list[str] = []
-    for item in anti.get("antiscia", []) or []:
-        if isinstance(item, (list, tuple)) and len(item) >= 3:
-            anti_lines.append(f"{_astro_msg(item[0], short=True)} 与 {_astro_msg(item[1], short=True)} 成映点 误差{_round3(item[2])}")
-    for item in anti.get("cantiscia", []) or []:
-        if isinstance(item, (list, tuple)) and len(item) >= 3:
-            anti_lines.append(f"{_astro_msg(item[0], short=True)} 与 {_astro_msg(item[1], short=True)} 成反映点 误差{_round3(item[2])}")
-    if anti_lines:
-        lines.append("映点/反映点")
-        lines.extend(anti_lines)
-
-    only_rul_exalt = _only_ruler_exalt_reception(fields)
-    receptions = chart_data.get("receptions", {}) if isinstance(chart_data, dict) else {}
-    normal_receptions = [
-        item for item in receptions.get("normal", []) or [] if _keep_reception_line(item, only_ruler_exalt=only_rul_exalt)
-    ]
-    abnormal_receptions = [
-        item for item in receptions.get("abnormal", []) or []
-        if _keep_reception_line(item, abnormal=True, only_ruler_exalt=only_rul_exalt)
-    ]
-    if normal_receptions or abnormal_receptions:
-        lines.append("接纳")
-        lines.append("正接纳：")
-        for item in normal_receptions:
-            lines.append(
-                f"{_astro_msg_with_house(item.get('beneficiary'), chart_wrap, short=True)} 被 "
-                f"{_astro_msg_with_house(item.get('supplier'), chart_wrap, short=True)} 接纳 "
-                f"({_ruleship_text(item.get('supplierRulerShip'))}){_reception_reject_mark(item)}"
-            )
-        lines.append("邪接纳：")
-        for item in abnormal_receptions:
-            lines.append(
-                f"{_astro_msg_with_house(item.get('beneficiary'), chart_wrap, short=True)} "
-                f"({_ruleship_text(item.get('beneficiaryDignity'))}) 被 "
-                f"{_astro_msg_with_house(item.get('supplier'), chart_wrap, short=True)} 接纳 "
-                f"({_ruleship_text(item.get('supplierRulerShip'))}){_reception_reject_mark(item)}"
-            )
-
-    mutuals = chart_data.get("mutuals", {}) if isinstance(chart_data, dict) else {}
-    normal_mutuals = [item for item in mutuals.get("normal", []) or [] if _keep_mutual_line(item, only_ruler_exalt=only_rul_exalt)]
-    abnormal_mutuals = [item for item in mutuals.get("abnormal", []) or [] if _keep_mutual_line(item, only_ruler_exalt=only_rul_exalt)]
-    if normal_mutuals or abnormal_mutuals:
-        lines.append("互容")
-        lines.append("正互容：")
-        for item in normal_mutuals:
-            if not isinstance(item, dict):
-                continue
-            a = item.get("planetA", {})
-            b = item.get("planetB", {})
-            lines.append(
-                f"{_astro_msg_with_house(a.get('id'), chart_wrap, short=True)} "
-                f"({_ruleship_text(a.get('rulerShip'))}) 与 "
-                f"{_astro_msg_with_house(b.get('id'), chart_wrap, short=True)} "
-                f"({_ruleship_text(b.get('rulerShip'))}) 互容"
-            )
-        lines.append("邪互容：")
-        for item in abnormal_mutuals:
-            if not isinstance(item, dict):
-                continue
-            a = item.get("planetA", {})
-            b = item.get("planetB", {})
-            lines.append(
-                f"{_astro_msg_with_house(a.get('id'), chart_wrap, short=True)} "
-                f"({_ruleship_text(a.get('rulerShip'))}) 与 "
-                f"{_astro_msg_with_house(b.get('id'), chart_wrap, short=True)} "
-                f"({_ruleship_text(b.get('rulerShip'))}) 互容"
-            )
-
-    surround = chart_data.get("surround", {}) if isinstance(chart_data, dict) else {}
-    attack_lines: list[str] = []
-    for key, planet in (surround.get("attacks", {}) or {}).items():
-        if not isinstance(planet, dict):
-            continue
-        candidates: list[list[dict[str, Any]]] = []
-        for candidate_key in ("MinDelta", "MarsSaturn", "SunMoon", "VenusJupiter"):
-            candidate = planet.get(candidate_key)
-            if isinstance(candidate, list) and len(candidate) == 2:
-                candidates.append(candidate)
-        for pair in candidates:
-            attack_lines.append(
-                f"{_astro_msg_with_house(key, chart_wrap, short=True)} 被 "
-                f"{_astro_msg_with_house(pair[0].get('id'), chart_wrap, short=True)} "
-                f"(通过{_aspect_text(pair[0].get('aspect'))}相位) 与 "
-                f"{_astro_msg_with_house(pair[1].get('id'), chart_wrap, short=True)} "
-                f"(通过{_aspect_text(pair[1].get('aspect'))}相位) 围攻"
-            )
-    if attack_lines:
-        lines.append("光线围攻")
-        lines.extend(attack_lines)
-
-    house_lines: list[str] = []
-    for key, pair in (surround.get("houses", {}) or {}).items():
-        if isinstance(pair, list) and len(pair) == 2:
-            house_lines.append(
-                f"{_astro_msg_with_house(pair[0].get('id'), chart_wrap, short=True)} 与 "
-                f"{_astro_msg_with_house(pair[1].get('id'), chart_wrap, short=True)} 夹 {_astro_msg(key)}"
-            )
-    if house_lines:
-        lines.append("夹宫")
-        lines.extend(house_lines)
-
-    planet_lines: list[str] = []
-    for key, pair in (surround.get("planets", {}) or {}).items():
-        if key == "BySunMoon" and isinstance(pair, dict) and pair.get("id"):
-            planet_lines.append(f"{_astro_msg_with_house('Moon', chart_wrap, short=True)} 与 {_astro_msg_with_house('Sun', chart_wrap, short=True)} 夹 {_astro_msg_with_house(pair['id'], chart_wrap, short=True)}")
-            continue
-        if isinstance(pair, dict) and isinstance(pair.get("SunMoon"), list) and len(pair["SunMoon"]) == 2:
-            sun_moon = pair["SunMoon"]
-            planet_lines.append(
-                f"{_astro_msg_with_house(sun_moon[0].get('id'), chart_wrap, short=True)} 与 "
-                f"{_astro_msg_with_house(sun_moon[1].get('id'), chart_wrap, short=True)} 夹 "
-                f"{_astro_msg_with_house(key, chart_wrap, short=True)}"
-            )
-            continue
-        if isinstance(pair, list) and len(pair) == 2:
-            planet_lines.append(
-                f"{_astro_msg_with_house(pair[0].get('id'), chart_wrap, short=True)} 与 "
-                f"{_astro_msg_with_house(pair[1].get('id'), chart_wrap, short=True)} 夹 "
-                f"{_astro_msg_with_house(key, chart_wrap, short=True)}"
-            )
-    if planet_lines:
-        lines.append("夹星")
-        lines.extend(planet_lines)
-
-    decl_parallel = chart_data.get("declParallel", {}) if isinstance(chart_data, dict) else {}
-    parallel_lines: list[str] = []
-    for index, ids in enumerate(decl_parallel.get("parallel", []) or [], start=1):
-        if isinstance(ids, list) and ids:
-            parallel_lines.append(f"平行星体{index}：{_as_name_list(ids, short=True)}")
-    for object_id, ids in (decl_parallel.get("contraParallel", {}) or {}).items():
-        if isinstance(ids, list) and ids:
-            parallel_lines.append(f"相对 {_astro_msg(object_id, short=True)} 星体：{_as_name_list(ids, short=True)}")
-    if parallel_lines:
-        lines.append("纬照")
-        lines.extend(parallel_lines)
-    return lines
+    return _astro_snap.build_info_section(chart_wrap, fields, only_ruler_exalt=_only_ruler_exalt_reception(fields))
 
 
 def _build_aspect_section(chart_wrap: dict[str, Any]) -> list[str]:
-    aspects = chart_wrap.get("aspects", {}) if isinstance(chart_wrap, dict) else {}
-    normal = aspects.get("normalAsp") if isinstance(aspects, dict) else None
-    immediate = aspects.get("immediateAsp") if isinstance(aspects, dict) else None
-    sign_asp = aspects.get("signAsp") if isinstance(aspects, dict) else None
-    # Some chart types (e.g. india_chart) return these as empty lists instead of dicts; coerce any
-    # non-dict to {} so the per-object `.get()` lookups below don't raise `'list' object has no attribute 'get'`.
-    normal = normal if isinstance(normal, dict) else {}
-    immediate = immediate if isinstance(immediate, dict) else {}
-    sign_asp = sign_asp if isinstance(sign_asp, dict) else {}
-    lines = ["标准相位"]
-    for object_id in ASTRO_POINT_ORDER:
-        one = normal.get(object_id)
-        if not isinstance(one, dict):
-            continue
-        lines.append(_astro_msg_with_house(object_id, chart_wrap, short=True))
-        # [Q-254/T-227]（上游 astroAiSnapshot.js:719-722）：正合（|orbDir|<0.3，不分入离）相态写「正合」，
-        # 不再与 Separative 同折为「离相」。四态序 入相/正合/离相/None 与上游同。
-        for key, state in (("Applicative", "入相"), ("Exact", "正合"), ("Separative", "离相"), ("None", "")):
-            for asp in one.get(key, []) or []:
-                if not isinstance(asp, dict):
-                    continue
-                suffix = f" {state}" if state else ""
-                lines.append(
-                    f"{_aspect_text(asp.get('asp'))} {_astro_msg_with_house(asp.get('id'), chart_wrap, short=True)}{suffix} 误差{_round3(asp.get('orb'))}".strip()
-                )
-    lines.append("立即相位")
-    for object_id in ASTRO_OBJECT_ORDER:
-        one = immediate.get(object_id)
-        if not isinstance(one, list) or len(one) < 2:
-            continue
-        lines.append(
-            f"{_astro_msg_with_house(object_id, chart_wrap, short=True)} "
-            f"{_aspect_text(one[0].get('asp'))} {_astro_msg_with_house(one[0].get('id'), chart_wrap, short=True)} 离相 误差{_round3(one[0].get('orb'))}；"
-            f"{_aspect_text(one[1].get('asp'))} {_astro_msg_with_house(one[1].get('id'), chart_wrap, short=True)} 入相 误差{_round3(one[1].get('orb'))}"
-        )
-    lines.append("星座相位")
-    for object_id in ASTRO_OBJECT_ORDER:
-        one = sign_asp.get(object_id)
-        if not isinstance(one, list) or not one:
-            continue
-        lines.append(f"主体：{_astro_msg_with_house(object_id, chart_wrap, short=True)}")
-        for asp in one:
-            if isinstance(asp, dict):
-                lines.append(f"与 {_astro_msg_with_house(asp.get('id'), chart_wrap, short=True)} 成 {_aspect_text(asp.get('asp'))} 相位")
-    return lines
+    return _astro_snap.build_aspect_section(chart_wrap)
 
 
 def _build_planet_section(chart_wrap: dict[str, Any]) -> list[str]:
-    object_map = _get_objects_map(chart_wrap)
-    stars_map = _get_stars_map(chart_wrap)
-    orient_occident = chart_wrap.get("chart", {}).get("orientOccident", {}) if isinstance(chart_wrap, dict) else {}
-    lines: list[str] = []
-    for object_id in ASTRO_OBJECT_ORDER:
-        obj = object_map.get(object_id)
-        if not isinstance(obj, dict):
-            continue
-        lines.append(_astro_msg_with_house(object_id, chart_wrap, short=True))
-        lines.append(f"落座：{_format_sign_degree(obj.get('sign'), obj.get('signlon'))}{_format_retrograde_text(obj)}")
-        if obj.get("house"):
-            lines.append(f"落宫：{_astro_msg(obj.get('house'))}")
-        if isinstance(obj.get("antisciaPoint"), dict):
-            lines.append(f"映点：{_format_sign_degree(obj['antisciaPoint'].get('sign'), obj['antisciaPoint'].get('signlon'))}")
-        if isinstance(obj.get("cantisciaPoint"), dict):
-            lines.append(f"反映点：{_format_sign_degree(obj['cantisciaPoint'].get('sign'), obj['cantisciaPoint'].get('signlon'))}")
-        if obj.get("meanSpeed") is not None:
-            lines.append(f"平均速度：{_round3(obj.get('meanSpeed'))}")
-        if obj.get("lonspeed") is not None:
-            lines.append(f"当前速度：{_format_speed(obj)}")
-        dignity = _dignity_text(obj.get("selfDignity"))
-        extras = []
-        if _msg(obj.get("hayyiz")) and _msg(obj.get("hayyiz")) != "None":
-            extras.append(_astro_msg(obj.get("hayyiz")))
-        if obj.get("isVOC"):
-            extras.append("空亡")
-        if dignity != "游走" or extras:
-            lines.append(f"禀赋：{dignity}{('，' + '，'.join(extras)) if extras else ''}")
-        if obj.get("score") is not None:
-            lines.append(f"分值：{obj.get('score')}")
-        for key, label in (
-            ("altitudeTrue", "真地平纬度"),
-            ("altitudeAppa", "视地平纬度"),
-            ("azimuth", "地坪经度"),
-            ("lon", "黄经"),
-            ("lat", "黄纬"),
-            ("ra", "赤经"),
-            ("decl", "赤纬"),
-        ):
-            if obj.get(key) is not None:
-                lines.append(f"{label}：{_round3(obj.get(key))}˚")
-        if obj.get("moonPhase") is not None:
-            lines.append(f"月限：{_astro_msg(obj.get('moonPhase'))}")
-        if obj.get("sunPos") is not None:
-            lines.append(f"太阳关系：{_astro_msg(obj.get('sunPos'))}")
-        if obj.get("ruleHouses"):
-            lines.append(f"入垣宫：{_as_name_list(obj.get('ruleHouses'))}")
-        if obj.get("exaltHouse"):
-            lines.append(f"擢升宫：{_astro_msg(obj.get('exaltHouse'))}")
-        if obj.get("governSign"):
-            govern = _astro_msg(obj.get("governSign"))
-            govern_planets = obj.get("governPlanets") or []
-            if govern_planets:
-                govern += f" , {_as_name_list(govern_planets, short=True)}"
-            lines.append(f"宰制星座：{govern}")
-        occ = orient_occident.get(object_id) if isinstance(orient_occident, dict) else None
-        if isinstance(occ, dict):
-            oriental = [item.get("id") for item in occ.get("oriental", []) or [] if isinstance(item, dict)]
-            occidental = [item.get("id") for item in occ.get("occidental", []) or [] if isinstance(item, dict)]
-            if oriental:
-                lines.append(f"东出星：{_as_name_list(oriental, short=True)}")
-            if occidental:
-                lines.append(f"西入星：{_as_name_list(occidental, short=True)}")
-        stars = stars_map.get(object_id) or []
-        if stars:
-            lines.append("汇合恒星：")
-            lines.extend(_format_star_lines(stars))
-    return lines
+    return _astro_snap.build_planet_section(chart_wrap)
 
 
 def _build_lots_section(chart_wrap: dict[str, Any]) -> list[str]:
-    object_map = _get_objects_map(chart_wrap)
-    stars_map = _get_stars_map(chart_wrap)
-    lines: list[str] = []
-    for object_id in ASTRO_LOT_ORDER:
-        obj = object_map.get(object_id)
-        if not isinstance(obj, dict):
-            continue
-        lines.append(_astro_msg_with_house(object_id, chart_wrap, short=False))
-        lines.append(f"落座：{_format_sign_degree(obj.get('sign'), obj.get('signlon'))}{_format_retrograde_text(obj)}")
-        if obj.get("house"):
-            lines.append(f"落宫：{_astro_msg(obj.get('house'))}")
-        stars = stars_map.get(object_id) or []
-        if stars:
-            lines.append("汇合恒星：")
-            lines.extend(_format_star_lines(stars))
-    return lines
+    return _astro_snap.build_lots_section(chart_wrap)
 
 
 def _build_possibility_section(chart_wrap: dict[str, Any]) -> list[str]:
-    predict = chart_wrap.get("predict", {}) if isinstance(chart_wrap, dict) else {}
-    planet_sign = predict.get("PlanetSign", {}) if isinstance(predict, dict) else {}
-    if not isinstance(planet_sign, dict):  # some chart types return this empty as a list, not a dict
-        planet_sign = {}
-    lines: list[str] = []
-    for key, items in planet_sign.items():
-        lines.append(_astro_msg(key, short=True))
-        for text in items or []:
-            lines.append(_msg(text))
-    return lines
+    return _astro_snap.build_possibility_lines(chart_wrap)
 
 
 def _sign_degree(lon: Any) -> str:

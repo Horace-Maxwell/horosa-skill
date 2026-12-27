@@ -187,7 +187,7 @@ def test_live_ziqpu_clock_matches_the_reference_hour_angles(tmp_path) -> None:
     """上游 REFERENCE_HA（1950-01-01 0h UT，47°36′N 122°20′W）：α Lac 时角 0.43°（刚过中天）、λ And 343.96°（下一颗）。
     0.43° → 0 UŠ、0.43 × 4 = 1.7 分 → 「0h02m」；360 − 343.96 = 16.04° → 16 UŠ、64.2 分 → 「1h04m」。"""
     _paths, ziqpu, goal, _ph = _live_sky(tmp_path, {"date": "1950-01-01", "time": "00:00:00", "zone": "+00:00", "lat": "47n36", "lon": "122w20"})
-    assert ziqpu.startswith("ziqpu 星钟:最近过中天 膝(α Lac)已过 0 bēru 0 UŠ(0h02m);下一颗 踵(λ And)还有 0 bēru 16 UŠ(1h04m),约 1950-01-01 01:0")
+    assert ziqpu.startswith("ziqpu 星钟:最近过中天 膝(α Lac)已过 0 bēru 0 UŠ(0h02m)；下一颗 踵(λ And)还有 0 bēru 16 UŠ(1h04m)，约 1950-01-01 01:0")
     assert "水 −46 年(1904-01-01)" in goal  # 上游 test_goal_year_rows
 
 

@@ -613,7 +613,7 @@ def _build_germany_snapshot_text(
             ("宫位宫头", "\n".join(house_lines).strip() or "无"),
             ("行星", "\n".join(planet_lines).strip() or "无"),
             ("中点", "\n".join(midpoint_lines).strip() or "暂无中点数据"),
-            ("TNP星体", "(TNP 显示已关:八颗超海王星不进盘面与读数,与 90° 盘同)" if hide_tnp else ("\n".join(tnp_lines).strip() or "暂无 TNP 数据")),
+            ("TNP星体", "(TNP 显示已关：八颗超海王星不进盘面与读数，与 90° 盘同)" if hide_tnp else ("\n".join(tnp_lines).strip() or "暂无 TNP 数据")),
             ("中点相位", "\n".join(aspect_lines).strip() or "暂无中点相位数据"),
             ("90°中点盘", "\n".join(dial_factor_lines).strip() or "暂无可折叠因子"),
             ("行星图", "\n".join(picture_lines).strip() or (f"暂无含{_planet_label(focus)}的行星图" if focus else "暂无行星图")),
@@ -910,12 +910,12 @@ def _relative_antiscia_lines(items: Any, type_label: str) -> list[str]:
 
 
 def _relative_score_lines(items: Any) -> list[str]:
-    """AstroRelative.js:212-225 pushScoreAsps（顺畅连接 / 张力连接）：前 12 条；空 → []。"""
-    arr = (items if isinstance(items, list) else [])[:12]
+    """AstroRelative.js:212-225 pushScoreAsps（顺畅连接 / 张力连接）：全部列出，先 B 后 A；空 → []。"""
+    arr = items if isinstance(items, list) else []
     if not arr:
         return []
     return ["| 星A | 星B | 相位 | 权重 | 误差 |", "| --- | --- | --- | --- | --- |", *(
-        f"| {_rel_msg(_rel_get(it, 'a'))} | {_rel_msg(_rel_get(it, 'b'))} | {_rel_aspect_text(_rel_get(it, 'aspect'))} | "
+        f"| {_rel_msg(_rel_get(it, 'b'))} | {_rel_msg(_rel_get(it, 'a'))} | {_rel_aspect_text(_rel_get(it, 'aspect'))} | "
         f"{_rel_round3(_rel_get(it, 'impact'))} | {_rel_round3(_rel_get(it, 'orb'))} |"
         for it in arr
     )]
@@ -934,7 +934,7 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
       （fields = {hsys}，[Q-441/T-404]）；
     - 组合盘/时空中点盘：[合成图盘]/[时空中点·合成图盘] = 响应盘的无头整盘（fields = {hsys}）；
     - 影响盘/马克斯盘：[影响图盘-星盘A/B]（马克斯前缀）= inner/outer 的无头整盘（fields = null）；
-    - 关系量化：契合分数 + 顺畅/张力连接前 12 条（GFM 表）。
+    - 关系量化：契合分数 + 顺畅/张力连接（GFM 表）。
     上游不出的段（别的页签的段、空列表）一律不产；这些段在 registry 双登记为条件段。
     """
     lines: list[str] = ["[关系起盘信息]"]
@@ -981,7 +981,7 @@ def _build_relative_snapshot_text(payload: dict[str, Any], response: dict[str, A
     )
     if actual_hsys is not None:
         actual_text = HOUSE_SYSTEM_LABELS.get(_js_template_str(actual_hsys)) or _js_template_str(actual_hsys)
-        lines.append(f"宫制：所选 {hsys_text},本盘实际 {actual_text}")
+        lines.append(f"宫制：所选 {hsys_text}，本盘实际 {actual_text}")
     else:
         lines.append(f"宫制：{hsys_text}")
     lines.append(f"黄道：{zodiacal_text}")

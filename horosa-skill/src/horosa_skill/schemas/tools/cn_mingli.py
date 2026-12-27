@@ -446,7 +446,7 @@ class ZhufangInput(FlexibleModel):
     gpsLat: float | None = None
     gpsLon: float | None = None
     ad: int | None = 1
-    hsys: int | None = Field(default=1, description="宫制（缺省 1 Alcabitus；3 = Placidus）：只作用于灵名字母")
+    hsys: int | None = Field(default=1, description="宫制（缺省 1 Alcabitius；3 = Placidus）：只作用于灵名字母")
     # 口径 = 上游页面设置 ZHUFANG_PAGE_SETTINGS（挂载齿轮同名三键）。不进广告层（预算），键表见 guidance。
     mayanCorrelation: int | None = _unadvertised()            # 玛雅历关联常数：584283（GMT，缺省）| 584285 | 584286
     hdTrueNode: bool | int | str | None = _unadvertised()     # 人类图交点：true 真交点（缺省）| false 平交点

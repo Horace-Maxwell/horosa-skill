@@ -52,9 +52,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CORE_JS = ROOT / "horosa-core-js"
 FIX = json.loads(gzip.decompress((ROOT / "tests" / "fixtures" / "sync314_cn_a_live.json.gz").read_bytes()))
 
-IMPROVED_LINE = "上升取法：改进(上升点真赤经,与行星、宫头同一坐标)"
-CLASSIC_LINE = "上升取法：经典(东点黄经,旧版口径)"
-CLASSIC_FALLBACK_LINE = "上升取法：经典(东点黄经,旧版口径);本盘未带东点黄经,实际按真赤经"
+IMPROVED_LINE = "上升取法：改进(上升点真赤经，与行星、宫头同一坐标)"
+CLASSIC_LINE = "上升取法：经典(东点黄经，旧版口径)"
+CLASSIC_FALLBACK_LINE = "上升取法：经典(东点黄经，旧版口径)；本盘未带东点黄经，实际按真赤经"
 
 # 上游常量（逐值，独立于 vendored JS）：AstroConst.LIST_SIGNS 序的 SZConst.SignZi 地支 / SZSigns 星次 / AstroMsgCN 星座名。
 _SIGNS = (

@@ -269,6 +269,9 @@ class EnrichMixin:
             }
         if not any(key in enriched for key in ("natalChart", "birthChart", "baseChart")):
             natal_payload = {**payload, "predictive": 0}
+            # 上游取本命盘恒带 strongRecption，缺省 0；不带则后端按严格算，[本命盘配置]「信息」里的接纳 / 互融会少几条。
+            if natal_payload.get("strongRecption") is None:
+                natal_payload["strongRecption"] = 0
             natal_payload.pop("datetime", None)
             natal_payload.pop("dirZone", None)
             natal_payload.pop("dirLat", None)
@@ -1118,7 +1121,7 @@ class EnrichMixin:
             # 上游 v3.16.0 search_rizi 不给当事人时的 assumptions 原句
             from horosa_skill.input_fields import add_input_note
 
-            add_input_note("没有结合当事人八字;要看对某个人合不合,给 persons",
+            add_input_note("没有结合当事人八字；要看对某个人合不合，给 persons",
                            "No person's bazi was used; give rizi.persons to score the dates for someone.")
         if text:
             enriched = dict(response_data)

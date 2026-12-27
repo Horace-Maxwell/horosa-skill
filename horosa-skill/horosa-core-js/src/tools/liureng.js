@@ -6,7 +6,7 @@
 // v3.11.x 同步（sanshi chunk F5）之前，本文件自带一份手写起课核（SanChuanBuilder）+ 手写快照 builder：
 // 行格式停在老版（上游早已 GFM 表化）、[十二长生]/[大格]/[小局]/[参考]/[概览] 恒为占位，
 // 起课法 26 法 / 换将 / 分昼夜 / 涉害取舍 / 阴阳系 / 十二长生五行 / 贵人 3·4 统统无入口；
-// 断卦层 refCtx 还走另一份手抄的 liurengRefContext（三参 buildSanChuanData，不认涉害口径）——
+// 断卦层 refCtx 曾走另一份手抄的参考上下文（三参 buildSanChuanData，不认涉害口径；v3.18.0 同步时已删）——
 // 同一张课两套三传。现在一律交给上游：口径参数只在这里做**词表校验**（锚到上游自带的
 // LIURENG_PAGE_SETTINGS / QI_METHODS，不手抄），认不出的值报结构化错误而不静默回落缺省。
 import * as LRConst from '../vendor/liureng/LRConst.js';

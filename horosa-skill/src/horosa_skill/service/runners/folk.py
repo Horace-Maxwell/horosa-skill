@@ -7,7 +7,7 @@ from horosa_skill.cn_vocab import CN_VOCABULARIES
 from horosa_skill.errors import ToolValidationError, bilingual, tool_code
 from horosa_skill.input_normalization import field_issues_error
 from horosa_skill.service._context import _degrade, require_js_snapshot
-from horosa_skill.service.options_cn import _ken_datetime_parts
+from horosa_skill.service.options_cn import _cast_at, _ken_datetime_parts
 from horosa_skill.true_random import cast_record, normalized_entropy_seed
 
 
@@ -35,7 +35,7 @@ class FolkRunners:
         if payload.get("date") and payload.get("time"):
             parts = _ken_datetime_parts(payload)
             js_payload["when"] = {key: parts[key] for key in ("year", "month", "day", "hour", "minute")}
-            js_payload["timeLines"] = self._lingqi_time_lines(payload, parts)
+            js_payload["castAt"] = _cast_at(payload)
         elif js_payload.get("seedMode") == "time_seed":
             raise _issue("lingqian", "date", None, "按占时求签（seedMode=time_seed）要给求签的日期与时间。", "seedMode=time_seed needs the date and time of the draw.",
                          family="missing_inputs", ask_user=True)

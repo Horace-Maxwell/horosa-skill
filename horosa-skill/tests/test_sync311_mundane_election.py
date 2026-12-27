@@ -254,7 +254,7 @@ def test_mundane_ingress_cards_come_from_the_vendored_builder_with_python_fetche
     # [盘型格局] 相位格局行（:387-395）：patData = /astroextra/analysis 的 patterns，世运义取上游 PATTERN_MUNDANE。
     pattern = _section(text, "盘型格局")
     assert "相位格局：" in pattern
-    assert "- 大三角：三方和谐自足之局——某领域顺遂自洽,但易自满停滞、缺推动力。" in pattern
+    assert "- 大三角：三方和谐自足之局——某领域顺遂自洽，但易自满停滞、缺推动力。" in pattern
     assert "- T 三角（顶点 土星）：顶点星(apex)为张力出口——该星所主议题成为冲突焦点与行动驱力。" in pattern
     # 相位格局请求体照 AstroExtraCommon.chartParams：入宫盘时刻/地点 + tradition=false·predictive=false。
     (analysis,) = client.requests("/astroextra/analysis")
