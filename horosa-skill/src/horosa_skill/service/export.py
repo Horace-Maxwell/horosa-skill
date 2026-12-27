@@ -134,18 +134,12 @@ def _auto_snapshot_text_for_tool(tool_name: str, input_normalized: dict[str, Any
         return _build_india_snapshot_text(input_normalized, response_data)
     if tool_name in _CHART_FAMILY_SNAPSHOT_TOOLS and tool_name != "harmonic" and _is_astro_chart_payload(response_data):
         return _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
-    # 调波盘：上游 v50 的 `harmonic` 键要求整套本命盘段 + 调波专属段。盘面本就在响应里（已在
-    # `_run_harmonic_tool` 摊平到顶层），所以走通用盘面渲染器，再把 [调波位置]/[同频合相] 接在后面。
-    # 这两段由 `_build_harmonic_snapshot_text` 出，它自带的 [起盘信息] 与通用器重复，故只取尾两段。
+    # 调波盘：盘面已在 `_run_harmonic_tool` 摊平到顶层，走通用盘面渲染器（[调波盘] 由 _derivedSelf 带出）。
+    # 后端只回了调波数据、没回盘面时退回「起盘信息 + 调波盘」。
     if tool_name == "harmonic":
-        extra = _build_harmonic_snapshot_text(input_normalized, response_data)
-        # 后端只回了调波数据、没回盘面时（老响应形状 / 降级），退回「起盘信息 + 调波两段」的旧行为，
-        # 而不是整个不出快照。
         if not _is_astro_chart_payload(response_data):
-            return extra
-        base = _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
-        tail = [block for block in extra.split("\n[") if block.startswith(("调波位置]", "同频合相]"))]
-        return "\n".join([base] + [f"[{block.rstrip()}" for block in tail]) if tail else base
+            return _build_harmonic_snapshot_text(input_normalized, response_data)
+        return _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
     if tool_name in {"solarreturn", "lunarreturn", "solararc", "givenyear", "profection"}:
         return _build_predictive_snapshot_text(tool_name, input_normalized, response_data)
     if tool_name == "pd":

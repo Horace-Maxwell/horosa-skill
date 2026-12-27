@@ -639,31 +639,6 @@ def test_persian_target_datetime_keeps_bc_sign() -> None:
     assert sent[0]["datetime"] == "-0450/03/21 12:00:00"
 
 
-@requires_node
-def test_germany_rectify_birth_reads_bc_and_julian(monkeypatch: pytest.MonkeyPatch) -> None:
-    """AstroMidpoint.buildRectifySection（v3.12.0）：出生时刻经 momentOfCivilDateTimeStr；事件日期仍 moment(ev.date)。
-    弧 = (事件 − 出生) 年 × Naibod，期望值由 vendored civilMoment + moment 在 TZ=UTC 下算（不手算）。
-    负向对照（实跑）：出生时刻换回 _parse_local_moment(strptime，外推格里历轴) → 1500 例弧差 10 天、公元前段缺席 → 红。"""
-    from horosa_skill.service.text.western import _SOLAR_ARC_RATE, _germany_rectify_lines
-
-    births = [("1500-02-20", "12:00:00"), ("0800-07-01", "06:30:00")]
-    events = [{"date": "1582-10-20", "label": "e1", "type": "career"}]
-    rate = _SOLAR_ARC_RATE["naibod"]
-    expected = _node(
-        "vendor/utils/civilMoment.js",
-        f"const moment = (await import('{_vurl(_MOMENT)}')).default;"
-        " return JSON.parse(argv[0]).map(([d, t]) => { const b = m.momentOfCivilDateTimeStr(`${d} ${t}`); const w = moment(JSON.parse(argv[1]));"
-        " return ((w.valueOf() - b.valueOf()) / (86400000 * 365.2422) * Number(argv[2])).toFixed(2); });",
-        json.dumps(births), json.dumps(events[0]["date"]), str(rate), env={"TZ": "UTC"},
-    )
-    for (d, t), arc in zip(births, expected):
-        lines = _germany_rectify_lines({"date": d, "time": t, "orb": 1}, events, [{"id": "MC", "lon": 10.0}, {"id": "Asc", "lon": 100.0}])
-        row = next(line for line in lines if line.startswith("| e1 |"))
-        assert row.split(" | ")[3] == arc, (d, row)
-    # 公元前出生：此前 strptime 失败 → 整段缺席；现出段（事件在公元后，弧照算）。
-    assert _germany_rectify_lines({"date": "-0100-01-01", "time": "00:00:00"}, events, [{"id": "MC", "lon": 1.0}])
-
-
 def test_pdchart_default_datetime_is_civil_next_day() -> None:
     """defaultPdChartDateTime 无主限行时 = 出生次日（DateTime.addDate(1)：儒略 1500-02-28 的次日是 02-29；公元前照算）。
     负向对照（实跑）：换回 strptime + timedelta → 1500 例得 03-01、公元前例 ValueError → 红。"""

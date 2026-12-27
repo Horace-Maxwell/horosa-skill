@@ -1187,23 +1187,6 @@ def test_germany_uranian_snapshot_has_full_sections(tmp_path) -> None:
     assert "Cupido" in text or "Hades" in text  # TNP 渲染
 
 
-def test_uranian_dial_math_matches_upstream() -> None:
-    # 移植自 星阙 utils/uranianDial.js 的纯函数校验。
-    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures
-
-    assert abs(_dial_antiscion(15.0) - 165.0) < 1e-9  # 15°白羊 回照 → 165
-    assert abs(_dial_mid(10.0, 20.0) - 15.0) < 1e-9
-    assert abs(_dial_mid(350.0, 10.0) - 0.0) < 1e-9  # 跨 0° 近中点 = 0，非 180
-    pts = [
-        {"id": "Sun", "lon": 0.0},
-        {"id": "Moon", "lon": 90.0},
-        {"id": "Asc", "lon": 0.0},
-        {"id": "MC", "lon": 90.0},
-    ]
-    pics = _dial_planetary_pictures(pts, 90.0, 1.0)
-    assert pics, "Sun+Moon−Asc=MC 应命中一张行星图"
-
-
 def test_guolao_limit_table_matches_upstream_algorithm() -> None:
     # 七政四余·大限：移植自 星阙 GuoLaoMoiraWheel.buildGuolaoLimitTable（JS Math.round half-up）。
     from horosa_skill.service import _guolao_limit_table

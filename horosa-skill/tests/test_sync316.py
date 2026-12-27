@@ -21,7 +21,6 @@ from horosa_skill.service.runners.horary_election import HoraryElectionRunners
 from horosa_skill.service.runners.sanshi import _stamp_lesson_zone
 from horosa_skill.service.text.divination import _build_geomancy_snapshot_text
 from horosa_skill.service.text.pd_zr import _zr_is_loosing_node
-from horosa_skill.service.text.western import _dial_spiegel
 from horosa_skill.testing_payloads import build_sample_payloads
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -238,15 +237,6 @@ def test_liureng_auto_gan_writes_the_ten_stem_label(tmp_path) -> None:
 
 
 # ── 量化盘：15° 固定星座镜轴 ──────────────────────────────────────────────────────────────────────
-
-
-def test_spiegel_fixed15_axes_follow_the_dial_base() -> None:
-    """上游 spiegelContacts(extendedAxes)：k − λ（k ∈ 90 / 270）；盘基整除 90° 不另列，整除 180° 只取 90。负向对照：旧版无 extended。"""
-    pts = [{"id": "Sun", "lon": 10.0}, {"id": "Moon", "lon": 80.0}]
-    assert not any(p.get("axis") for p in _dial_spiegel(pts, 90.0, 1.0, extended=True))
-    on360 = [p for p in _dial_spiegel(pts, 360.0, 1.0, extended=True) if p.get("axis") == "fixed15"]
-    assert on360 and on360[0]["sep"] < 1e-9
-    assert not any(p.get("axis") for p in _dial_spiegel(pts, 360.0, 1.0))
 
 
 # ── 铁板神数框架推演：双胞胎分 / 过房 ─────────────────────────────────────────────────────────────

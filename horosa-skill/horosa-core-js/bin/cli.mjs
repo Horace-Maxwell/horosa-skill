@@ -61,7 +61,7 @@ async function main() {
       const raw = await readStdin();
       const parsed = raw.trim() ? JSON.parse(raw) : {};
       const bundle = createRequire(import.meta.url)(bundlePath);
-      const body = `${JSON.stringify({ ok: true, texts: bundle.listTexts(), results: bundle.runTexts(parsed.calls || []) })}\n`;
+      const body = `${JSON.stringify({ ok: true, texts: bundle.listTexts(), results: await bundle.runTexts(parsed.calls || []) })}\n`;
       await new Promise((resolve) => process.stdout.write(body, resolve));
       process.exit(0);   // 同 render-charts：app 代码加载时留着轮询 setTimeout，写完即退
     } catch (error) {

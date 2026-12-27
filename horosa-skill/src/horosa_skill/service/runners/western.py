@@ -8,9 +8,7 @@ from horosa_skill.astro_rulers import (
     DRACONIC_HOUSE_MODE_DEFAULT,
     DRACONIC_HOUSE_MODES,
 )
-from horosa_skill.astro_rulers import js_template_str as _js_template_str
 from horosa_skill.civil_calendar import (
-    _ad_of_date,
     _parse_date_parts,
     _round_hour_to_minute,
 )
@@ -35,13 +33,11 @@ from horosa_skill.service.text.chart_family import (
 from horosa_skill.service.text.predictive import _build_india_rectify_snapshot_text
 from horosa_skill.service.text.western import (
     _angle_text,
-    _build_germany_snapshot_text,
     _chart_angles,
     _derived_cn,
     _derived_conjunction_lines,
     _derived_position_lines,
-    _DIAL_TNP as _GERMANY_TNP_IDS,
-    _dial_points,
+    _harmonic_section_lines,
     _reloc_display_degree,
     _with_natal_planet_sign,
 )
@@ -431,18 +427,48 @@ class WesternRunners:
             "export_snapshot": self._augment_export_payload(technique="acg", snapshot_text=snapshot_text),
         }
 
+    # 量化盘挂载齿轮（techniqueMountSettings GERMANY_FIELDS）：payload 键 → 上游显示口径键；其余同名。
+    _GERMANY_DISP_KEYS = {
+        "school": "school", "orb": "orb", "personalOrb": "orbPersonal", "strictFactors": "strictFactors", "declination": "showDeclination",
+        "frames": "showHouseFrames", "mpCoord": "mpCoord", "transitAt": "transitAt", "showDiffList": "showDiffList",
+        "diffTargetAge": "diffTargetAge", "saKey": "saKey", "dialBase": "dialBase", "ephemStart": "ephemStart", "ephemEnd": "ephemEnd",
+        "showTnp": "showTnp", "showEastPoint": "showEastPoint", "showVertex": "showVertex", "focusFactor": "focusFactor",
+        "formula": "formula", "progressedAt": "progressedAt", "showComposite": "showComposite", "showDavison": "showDavison",
+        "rectifyEvents": "rectifyEvents",
+    }
+
     def _run_germany_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        # rectifyEvents 只喂 [校时预览]（前端纯函数 rectificationHits），不下发后端。
-        rectify_events = payload.get("rectifyEvents")
-        chart_payload = {**{key: value for key, value in payload.items() if key != "rectifyEvents"}, "predictive": 0}
-        # 上游 v3.16.0 germanyMidpointRequestParams：东点 / 宿命点的黄经随六宫框回包带回——任一开着就要框数据（六宫框段照旧随 frames 显示）
-        if any(payload.get(key) in (True, 1, "1", "true") for key in ("showEastPoint", "showVertex")):
-            chart_payload["frames"] = True
+        """量化盘：盘与中点由后端算，正文整份由上游无头函数出（AstroMidpoint.buildGermanySnapshotForFields，同 AI 挂载）。
+
+        v3.17 及以前正文是 Python 手抄的一份，上游把段体改成表格、星名改成中文后两边整份对不上——不再手抄，见 LESSONS。
+        """
+        disp = {target: payload[key] for key, target in self._GERMANY_DISP_KEYS.items() if payload.get(key) not in (None, "", [])}
+        # 叠盘对象：partner（v3.18.0 [叠盘接触]）；旧键 davison = 第二人 + 开戴维森盘。上游从命盘库按 id 取人，这里把人直接交过去。
+        partner = payload.get("davison") if isinstance(payload.get("davison"), dict) else payload.get("partner")
+        people: list[dict[str, Any]] = []
+        if isinstance(partner, dict):
+            if isinstance(payload.get("davison"), dict):
+                disp["showDavison"] = True
+            date, time = f"{partner.get('date') or ''}".replace("/", "-"), f"{partner.get('time') or '12:00:00'}"
+            people = [{"hsys": payload.get("hsys"), "zodiacal": payload.get("zodiacal"), "siderealAyanamsa": payload.get("siderealAyanamsa"),
+                       **partner, "cid": "partner", "birth": f"{date} {time}"}]
+            disp["synastryPeople"] = ["lib:partner"]
+        chart_payload = {k: v for k, v in payload.items() if k not in self._GERMANY_DISP_KEYS and k not in ("davison", "partner")}
+        chart_payload["predictive"] = 0
         chart_response = self._call_remote("/chart", chart_payload)
-        germany_result = self._call_remote("/germany/midpoint", chart_payload)
-        snapshot_text = _build_germany_snapshot_text({**chart_payload, "frames": payload.get("frames")}, chart_response, germany_result,
-                                                     rectify_events=rectify_events)
-        snapshot_text = self._germany_upstream_tail(payload, chart_payload, chart_response, germany_result, snapshot_text)
+        asked: dict[str, Any] = {}
+
+        def fetch(path: str, body: dict[str, Any]) -> Any:
+            response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"})
+            if path == "/germany/midpoint" and "natal" not in asked:
+                asked["natal"] = response
+            return response
+
+        snapshot_text = self.js_client.run_hosted_app_text(
+            "germany_snapshot", {"params": chart_payload, "disp": disp, "people": people}, fetch,
+            answers=[{"path": "/chart", "result": chart_response}],
+        )
+        germany_result = asked.get("natal") or {}
         result = {
             "chart": chart_response.get("chart"),
             "midpoints": germany_result.get("midpoints", germany_result if isinstance(germany_result, list) else []),
@@ -452,129 +478,6 @@ class WesternRunners:
         }
         result["export_snapshot"] = self._augment_export_payload(technique="germany", snapshot_text=snapshot_text)
         return result
-
-    # 汉堡要素的门（上游 buildHamburgLines 的 showHamburg）里 skill 接得上的那几键：流派非 classic / 差值表 / 严格因子集 / 戴维森第二人。
-    # 门内正文全由上游函数出；门外不起 node（缺省调用零开销，正文与上游缺省同样没有这几段）。
-    _GERMANY_TIME_KEYS = ("transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd")
-    # 上游 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride）：东点 / 宿命点入点集、聚焦因子、15° 固定星座镜轴、次限推运推至时刻。
-    _GERMANY_V316_KEYS = ("showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt")
-
-    def _germany_upstream_tail(
-        self, payload: dict[str, Any], chart_payload: dict[str, Any], chart_response: dict[str, Any], germany_result: Any, text: str,
-    ) -> str:
-        """量化盘正文的上游尾段（v3.15.0 AstroMidpoint.buildGermanySnapshotText 末 + buildGermanySnapshotForFields 时间层）：
-
-        - [汉堡学派要素]（+ 组合盘 / [戴维森盘] / [虚星参考]）= 上游 buildHamburgLines：只在流派非 classic 或开了汉堡开关时出
-          （上游缺省 classic 全关 → 不出；skill 旧版无条件附 [虚星参考]，是漏看了这道门）；
-        - [行运接触] = uranianTransitContactText：给了 transitAt 才出，行运盘同地点在该时刻起 + 中点服务取 TNP；
-        - [图形星历] = graphicEphemerisText：给了 ephemStart / ephemEnd 才出，/astroextra/ephemeris 逐日黄经。
-        三段都经报告盘图 bundle 的 app-text 通道跑上游原函数；bundle / 后端不可用 → 该段不出 + warnings（上游同：取不到就不出）。
-        """
-        disp: dict[str, Any] = {k: payload[k] for k in ("school", "orb", "strictFactors", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)
-                                if payload.get(k) not in (None, "")}
-        if payload.get("personalOrb") not in (None, ""):
-            disp["orbPersonal"] = payload["personalOrb"]
-        if payload.get("showTnp") is not None:
-            disp["showTnp"] = bool(payload.get("showTnp"))
-        if isinstance(payload.get("davison"), dict):
-            disp["showDavison"] = True
-        tnp = germany_result.get("tnp") if isinstance(germany_result, dict) else None
-        # 上游 v3.16.0 buildHamburgLines 的门只认与本段内容有关的介入：流派 / 差值表 / 已选合盘叠加对象（skill = davison 第二人）/
-        # 严格因子集 / 东点 / 宿命点。
-        hamburg_gate = disp.get("school", "classic") != "classic" or bool(disp.get("showDiffList")) or bool(disp.get("strictFactors")) \
-            or bool(disp.get("showDavison")) or bool(disp.get("showEastPoint")) or bool(disp.get("showVertex"))
-        want_transit = bool(disp.get("transitAt"))
-        want_gephem = bool(disp.get("ephemStart")) and bool(disp.get("ephemEnd"))
-        want_prog = bool(disp.get("progressedAt"))
-        if not (hamburg_gate or want_transit or want_gephem or want_prog):
-            return text
-        dial_points = _dial_points((chart_response.get("chart") or {}).get("objects"), tnp)
-        first = [
-            {"name": "germany_hamburg", "args": {"disp": disp, "dialPoints": dial_points, "result": germany_result}},
-            {"name": "germany_points", "args": {"chart": chart_response, "tnp": tnp, "natal": True, "disp": disp,
-                                                "houseFrames": germany_result.get("houseFrames") if isinstance(germany_result, dict) else None}},
-            {"name": "germany_gephem_plan", "args": {"disp": disp}},
-        ]
-        runs = self.js_client.run_app_texts(first)
-        if not isinstance(runs, list):
-            _degrade("germany upstream tail: app-charts bundle unavailable",
-                     note="量化盘的 [汉堡学派要素] / [行运接触] / [图形星历] 本次未产出（上游正文代码不可用）；其余段照常。")
-            return text
-        hamburg, natal_points, plan = (r.get("value") if r.get("ok") else None for r in runs)
-        if hamburg_gate and f"{hamburg or ''}".strip():
-            text = f"{text}\n{f'{hamburg}'.strip()}"
-        second: list[dict[str, Any]] = []
-        if want_transit and isinstance(natal_points, list):
-            at = f"{disp['transitAt']}".strip()
-            date_part, _, time_part = at.replace("T", " ").partition(" ")
-            time_text = (time_part or "12:00")[:8]
-            time_text = f"{time_text}:00" if len(time_text) == 5 else time_text
-            transit_payload = {k: v for k, v in chart_payload.items() if k not in ("davison", *self._GERMANY_TIME_KEYS)}
-            transit_payload.update(date=date_part, time=time_text, ad=_ad_of_date(date_part))
-            try:
-                t_chart = self._call_remote("/chart", transit_payload)
-                t_mid = self._call_remote("/germany/midpoint", transit_payload)
-                second.append({"name": "germany_points", "args": {"chart": t_chart, "tnp": (t_mid or {}).get("tnp") if isinstance(t_mid, dict) else None, "disp": disp}})
-            except Exception as exc:  # noqa: BLE001 — 上游：行运盘取不到 → 不出时间层
-                _degrade("germany transit chart failed: %s", exc, note=f"[行运接触] 本次未产出（{at} 的行运盘取不到）。")
-        if want_gephem and isinstance(plan, dict):
-            rg = plan.get("range") or {}
-            body = {k: chart_payload.get(k) for k in ("date", "time", "zone", "lat", "lon", "gpsLat", "gpsLon", "hsys", "zodiacal", "siderealAyanamsa")}
-            body.update(startDate=_to_slash_date(rg.get("start")), endDate=_to_slash_date(rg.get("end")),
-                        startTime="00:00:00", endTime="00:00:00", planets=plan.get("planets"), includeTransits=False)
-            try:
-                eph = self._call_remote("/astroextra/ephemeris", {k: v for k, v in body.items() if v is not None})
-                rows = eph.get("dailyPositions") if isinstance(eph, dict) else None
-                if isinstance(rows, list) and rows:
-                    second.append({"name": "germany_gephem", "args": {"rows": rows, "planets": plan.get("planets"), "chart": chart_response,
-                                                                      "base": plan.get("base"), "range": rg}})
-            except Exception as exc:  # noqa: BLE001 — 上游：星历取不到 → 不出该段
-                _degrade("germany graphic ephemeris failed: %s", exc, note="[图形星历] 本次未产出（逐日星历取不到）。")
-        if want_prog and isinstance(natal_points, list):
-            # 上游 v3.16.0 uranianProgressedSection：/astroextra/progressions 的 secondary（一天 = 一年），推运因子落本命单点 / 中点轴
-            at = f"{disp['progressedAt']}".strip()
-            date_part, _, time_part = at.replace("T", " ").partition(" ")
-            time_text = (time_part or "12:00")[:8]
-            time_text = f"{time_text}:00" if len(time_text) == 5 else time_text
-            prog_payload = {k: v for k, v in chart_payload.items() if k not in ("davison", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)}
-            prog_payload.update(targetDate=date_part.replace("/", "-"), targetTime=time_text, orb=1.5)
-            try:
-                res = self._call_remote("/astroextra/progressions", prog_payload)
-                methods = res.get("methods") if isinstance(res, dict) else None
-                sec = next((m for m in methods or [] if isinstance(m, dict) and m.get("method") == "secondary"), None)
-                positions = [{"id": x.get("id"), "lon": float(x.get("lon"))} for x in (sec or {}).get("positions") or []
-                             if isinstance(x, dict) and isinstance(x.get("lon"), (int, float))]
-                if positions:
-                    pdate = (sec or {}).get("progressedDate")
-                    second.append({"name": "germany_progressed", "args": {
-                        "disp": disp, "natalPts": natal_points,
-                        "progPts": [p for p in positions if not (disp.get("showTnp") is False and p["id"] in _GERMANY_TNP_IDS)],
-                        "progressedDate": f"{pdate.get('date')}" if isinstance(pdate, dict) and pdate.get("date") else "",
-                    }})
-            except Exception as exc:  # noqa: BLE001 — 上游：推运取不到 → 不出该段
-                _degrade("germany progressions failed: %s", exc, note=f"[次限推运接触] 本次未产出（{at} 的次限推运取不到）。")
-        if not second:
-            return text
-        runs2 = self.js_client.run_app_texts(second)
-        if not isinstance(runs2, list):
-            _degrade("germany time layer: app-charts bundle unavailable", note="量化盘时间层本次未产出（上游正文代码不可用）。")
-            return text
-        tail: list[str] = []
-        for call, run in zip(second, runs2):
-            if not run.get("ok"):
-                continue
-            if call["name"] == "germany_points":
-                t3 = self.js_client.run_app_texts([{"name": "germany_transit", "args": {"disp": disp, "natalPts": natal_points, "transitPts": run.get("value")}}])
-                if isinstance(t3, list) and t3 and t3[0].get("ok"):
-                    tail.append(f"{t3[0].get('value')}".strip())
-            else:
-                tail.append(f"{run.get('value')}".strip())
-        # 上游顺序：正文 → [行运接触] → [图形星历] → [次限推运接触]
-        tail.sort(key=lambda s: 0 if s.startswith("[行运接触]") else (2 if s.startswith("[次限推运接触]") else 1))
-        for block in tail:
-            if block:
-                text = f"{text}\n{block}"
-        return text
 
     def _run_harmonic_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         # 调波盘: a backend chart-extra computation on the Python chart service (/astroextra/harmonic).
@@ -594,9 +497,7 @@ class WesternRunners:
         # 一整批段只出「本次本地计算结果未返回…」占位存根。摊平到顶层，通用构建器才认得。
         chart_wrap = response.get("chart") if isinstance(response.get("chart"), dict) else {}
         # [调波盘] 专属段（v3.9.2）：H 数/位置表/同频，镜像 AstroHarmonicLab.js:65-73。
-        lines = [f"调波数：H{_js_template_str(response.get('harmonic') or harmonic_num)}"]
-        lines.extend(_derived_position_lines(response.get("positions"), "调波"))
-        lines.extend(_derived_conjunction_lines(response.get("conjunctions")))
+        lines = _harmonic_section_lines(response.get("harmonic") or harmonic_num, response)
         return {
             **chart_wrap,
             "harmonic": response.get("harmonic", harmonic_num),

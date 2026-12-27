@@ -245,6 +245,43 @@ class HorosaJsEngineClient:
             return None
         return [result if isinstance(result, dict) else {"ok": False, "error": "malformed"} for result in results]
 
+    def run_hosted_app_text(
+        self, name: str, args: dict[str, Any], fetch: Any, *, answers: list[dict[str, Any]] | None = None, rounds: int = 4,
+    ) -> str:
+        """One of the app's own async text builders, run headlessly (adapters/texts.js `hosted`): the builder's backend requests are
+        answered from `answers` ([{path, body?, result}], no body = the first request to that path); the ones nobody answered come back
+        as `needs`, are fetched with `fetch(path, body)` and the builder runs again. A request that fails stays failed for the builder,
+        which then leaves that section out — exactly what the app does.
+
+        Raises ToolTransportError when the text cannot be produced at all (no bundle / node / a crash in the builder).
+        """
+        known = list(answers or [])
+        detail: Any = "no bundle"
+        for _ in range(rounds):
+            runs = self.run_app_texts([{"name": name, "args": {**args, "answers": known}}])
+            run = runs[0] if runs else {}
+            value = run.get("value")
+            if not run.get("ok") or not isinstance(value, dict):
+                detail = run.get("error") or detail
+                break
+            needs = value.get("needs") or []
+            if not needs:
+                return f"{value.get('text') or ''}".strip()
+            for need in needs:
+                try:
+                    known.append({**need, "result": fetch(need["path"], need["body"])})
+                except Exception as exc:  # noqa: BLE001 — 上游同：这次请求当失败，正文少那一段
+                    known.append({**need, "error": f"{type(exc).__name__}: {exc}"})
+            detail = f"still asking after {rounds} rounds: {[n['path'] for n in needs]}"
+        raise ToolTransportError(
+            bilingual(
+                "星阙原版正文代码没能运行（报告盘图包 dist/app-charts.cjs 或 Node 不可用）：跑 horosa-skill doctor。",
+                "星阙's own text builder could not run (dist/app-charts.cjs or Node is unavailable): run `horosa-skill doctor`.",
+            ),
+            code="js_engine.app_text_failed",
+            details={"text": name, "error": detail},
+        )
+
     def node_choice(self) -> node_runtime.NodeChoice:
         """这次调用会用哪个 Node（含来源、版本、问题）。doctor 读的也是它。"""
         return node_runtime.resolve_node(self.settings, self._installed_manifest())

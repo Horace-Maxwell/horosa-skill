@@ -435,23 +435,29 @@ class AstrodataInput(FlexibleModel):
 
 class GermanyInput(BirthInput):
     predictive: bool | None = False
-    # 汉堡中点盘口径（上游挂载齿轮 techniqueMountSettings.js:1213-1238 → AstroMidpoint.js:301-307 下发 /germany/midpoint；
-    # 后端 webgermanysrv.midpoint 读这些键）。
+    # 量化盘口径（上游挂载齿轮 GERMANY_FIELDS → 显示口径 disp → AstroMidpoint.buildGermanySnapshotForFields；正文整份由那个函数出）。
     # 照常声明（校验 + MCP 扁平面收顶层键），不进 tools/list 广告层（预算）；说明见 agent_guidance options_keys。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset(
         {"school", "orb", "personalOrb", "strictFactors", "frames", "declination", "davison", "mpCoord",
          "transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd",
-         "showTnp", "showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt"}
+         "showTnp", "showEastPoint", "showVertex", "focusFactor", "formula", "progressedAt",
+         "partner", "showComposite", "showDavison"}
     )
     school: Literal["classic", "pure", "uranian", "cosmo"] | None = Field(
         default=None, description="汉堡流派：classic 原始汉堡（缺省）| pure 纯净派 | uranian 美国对称 | cosmo 宇宙生物学（不用虚星，缺省容许度 1.5°）。"
     )
-    orb: float | None = Field(default=None, gt=0, le=10, description="中点容许度（°；缺省 1，cosmo 缺省 1.5）。")
-    personalOrb: float | None = Field(default=None, gt=0, le=10, description="个人点（Basic Five）容许度（°）；缺省不分叉。")
+    orb: float | None = Field(default=None, gt=0, le=10, description="中点容许度（°；缺省 1，选了流派用该派的值：pure 0.5 / cosmo 1.5）。")
+    personalOrb: float | None = Field(default=None, gt=0, le=10, description="个人点容许度（°；缺省 1，选了流派用该派的值：uranian 1.5 / cosmo 5）。")
     strictFactors: bool | None = Field(default=None, description="严格汉堡因子集：true 剔黑月/紫气（缺省 false）。")
-    frames: bool | None = Field(default=None, description="六宫框（[六宫框落宫] 段）：缺省 true。")
+    frames: bool | None = Field(default=None, description="六宫框（[六宫框落宫] 段）：缺省 true（pure / cosmo 两派缺省 false）。")
     declination: bool | None = Field(default=None, description="赤纬平行/反平行接触：缺省 true。")
-    davison: dict[str, Any] | None = Field(default=None, description="戴维森盘第二人 {date,time,zone,lat,lon[,ad]}：产 [戴维森盘] 段。")
+    # 星阙 v3.18.0 [叠盘接触]：对方因子落本命单点 / 中点轴；组合盘 / 戴维森盘是同一个叠盘对象的两个开关。
+    partner: dict[str, Any] | None = Field(
+        default=None, description="叠盘对象 {date,time,zone,lat,lon[,name]}：产 [叠盘接触]（对方因子落本命单点 / 中点轴）。"
+    )
+    showComposite: bool | None = Field(default=None, description="给了 partner 时另出 [组合盘]（两盘逐因子近中点）；缺省 false。")
+    showDavison: bool | None = Field(default=None, description="给了 partner 时另出 [戴维森盘]（时空中点真实起盘）；缺省 false。")
+    davison: dict[str, Any] | None = Field(default=None, description="旧键：= partner + showDavison:true。")
     # v3.13.0 挂载齿轮 GERMANY_FIELDS.mpCoord（techniqueMountSettings.js）→ germanyMidpointRequestParams 只在 ra/decl 时下发
     # /germany/midpoint（后端 germany/coord_midpoint.py 另算 coordMidpoints）→ 快照 [中点坐标] 段。lon/缺省 = 不成段。
     mpCoord: Literal["lon", "ra", "decl"] | None = Field(
@@ -461,16 +467,18 @@ class GermanyInput(BirthInput):
     transitAt: str | None = Field(default=None, description="行运时刻 YYYY-MM-DD[ HH:MM[:SS]]：产 [行运接触]（行运因子落本命单点 / 中点轴）。")
     showDiffList: bool | None = Field(default=None, description="差值表（太阳弧到期）：true 进 [汉堡学派要素]。")
     diffTargetAge: float | None = Field(default=None, ge=0, le=120, description="差值表目标年龄（岁；缺省 30）：命中的行标 ★到期 并排前。")
-    saKey: Literal["naibod", "oneDeg", "cardan"] | None = Field(default=None, description="太阳弧换算：naibod 均日弧（缺省）| oneDeg 1°/年 | cardan 59′12″/年。")
-    dialBase: float | None = Field(default=None, description="盘基：90（缺省）| 45 | 22.5 | 11.25（差值表 / 行运接触；图形星历只认 90 / 45 / 22.5）。")
+    saKey: Literal["naibod", "true", "oneDeg", "cardan"] | None = Field(
+        default=None, description="太阳弧换算：naibod 均日弧（缺省）| true 真太阳弧（推运太阳 − 本命太阳）| oneDeg 1°/年 | cardan 59′12″/年。"
+    )
+    dialBase: float | None = Field(default=None, description="盘基：90（缺省）| 45 | 22.5 | 11.25（行星图 / 映点 / 公式求解 / 时间层各段；图形星历只认 90 / 45 / 22.5）。")
     ephemStart: str | None = Field(default=None, description="图形星历起 YYYY-MM-DD：与 ephemEnd 都给才产 [图形星历]（相隔 ≤366 天，超出截到起点后 366 天）。")
     ephemEnd: str | None = Field(default=None, description="图形星历止 YYYY-MM-DD。")
     # 星阙 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride / buildGermanySnapshotText）：缺省 = 逐字同旧。
     showTnp: bool | None = Field(default=None, description="TNP（八颗汉堡虚星）进不进盘面与读数：缺省 true；false = 中点 / 中点相位 / 折叠盘 / 行星图都剔虚星（白羊点照留）。")
     showEastPoint: bool | None = Field(default=None, description="东点（赤道上升）入点集：true 进折叠盘 / 行星图 / 映点 / 中点列表与汉堡要素（缺省 false）。")
     showVertex: bool | None = Field(default=None, description="宿命点入点集：true 同上（缺省 false）。")
-    focusFactor: str | None = Field(default=None, description="行星图聚焦因子 id（如 Sun / MC / Kronos）：只列含它的行星图。")
-    extendedAxes: bool | None = Field(default=None, description="映点加 15° 固定星座镜轴（盘基不整除 90° 时才与基本轴有别）。")
+    formula: str | None = Field(default=None, max_length=120, description="敏感点公式（如 日+月−火）：产 [公式求解]；空 = 不求解。")
+    focusFactor: str | None = Field(default=None, description="聚焦因子 id（如 Sun / MC / Kronos）：公式命中与行星图只列含它的项。")
     progressedAt: str | None = Field(default=None, description="次限推运推至时刻 YYYY-MM-DD[ HH:MM[:SS]]：产 [次限推运接触]（一天 = 一年；推运因子落本命单点 / 中点轴）。")
 
     @field_validator("transitAt", "ephemStart", "ephemEnd", "progressedAt", mode="before")
@@ -486,6 +494,19 @@ class GermanyInput(BirthInput):
             raise ValueError(f"{info.field_name} 要 YYYY-MM-DD{'[ HH:MM[:SS]]' if info.field_name == 'transitAt' else ''}，收到 {value!r} / "
                              f"{info.field_name} must be a date{' (optionally with time)' if info.field_name == 'transitAt' else ''}.")
         return text
+
+    @field_validator("saKey", mode="before")
+    @classmethod
+    def _germany_sa_key(cls, value: Any) -> Any:
+        return "true" if value is True else value   # JSON 里写成布尔 true 也是「真太阳弧」
+
+    @field_validator("partner", "davison")
+    @classmethod
+    def _germany_partner(cls, value: Any, info: Any) -> Any:
+        missing = [k for k in ("date", "time", "lat", "lon") if value is not None and value.get(k) in (None, "")]
+        if missing:
+            raise ValueError(f"{info.field_name} 缺 {' / '.join(missing)} / {info.field_name} needs {', '.join(missing)}.")
+        return value
 
     @field_validator("dialBase", mode="before")
     @classmethod

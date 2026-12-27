@@ -47,8 +47,6 @@ from horosa_skill.service import (
     _dice_chart_aspect_lines,
     _dice_chart_object_lines,
     _fixed_star_orb_params,
-    _germany_house_frames_lines,
-    _germany_rectify_lines,
 )
 from horosa_skill.testing_payloads import build_sample_payloads
 from horosa_skill.time_basis import build_time_basis_line, time_basis_label
@@ -576,40 +574,6 @@ _GERMANY_PTS = [{"id": "Sun", "lon": 10.0}, {"id": "Moon", "lon": 100.0}, {"id":
 
 def _equal_cusps(first: float) -> list[float]:
     return [((first + i * 30) % 360 + 360) % 360 for i in range(12)]
-
-
-def test_house_frames_table_per_upstream_jest() -> None:
-    """germanyHamburgSnapshot.test.js「六宫框全框×全点表」：placements 缺则按 cusps 定宫；无 frames → 空。"""
-    result = {"houseFrames": {"frames": {
-        "meridian": {"cusps": _equal_cusps(0), "placements": {"Sun": 1, "Moon": 4, "MC": 10, "Asc": 1}},
-        "sun": {"cusps": _equal_cusps(280)},
-        "earth": {"cusps": _equal_cusps(180), "placements": {"Sun": 7}},
-    }}}
-    lines = _germany_house_frames_lines(result, _GERMANY_PTS)
-    assert lines[0].startswith("（子午局=东点 1 宫头·天顶 10 宫头赤道分宫")
-    assert lines[1] == "| 点 | 子午局 | 太阳局 | 地球局 |"
-    assert "| 日 | 1 | 4 | 7 |" in lines
-    assert "| 月 | 4 | 7 | 10 |" in lines
-    assert _germany_house_frames_lines({}, _GERMANY_PTS) == []
-
-
-def test_rectify_preview_per_upstream_jest() -> None:
-    """germanyHamburgSnapshot.test.js「校时预览」：出生 1990-01-01，事件 2000-01-01 ≈ 10 年 → Naibod 弧 ≈ 9.85°；
-    MC 270+9.85 vs 木星 280 → 90°盘角距 0.15 命中；末行命中合计。无事件不产段。"""
-    birth = {"date": "1990/01/01", "time": "12:00:00"}
-    assert _germany_rectify_lines(birth, [], _GERMANY_PTS) == []
-    points = [*_GERMANY_PTS, {"id": "Jupiter", "lon": 280.0}]
-    lines = _germany_rectify_lines(birth, [{"label": "升职", "date": "2000-01-01", "type": "career"}], points)
-    # v3.13.0 buildRectifySection：太阳弧缺省标签 Naibod → 均日弧（盘基 dialBaseDegText(90) = '90°'）。
-    assert lines[0] == "（已录事件推进 MC/Asc 看是否触动本命因子，只预览不改盘；盘基 90°·容许 1°·太阳弧 均日弧；1°MC≈4 分钟出生时间）"
-    assert lines[1] == "| 事件 | 类型 | 日期 | 弧° | 命中(轴→本命因子·角距) |"
-    row = next(line for line in lines if line.startswith("| 升职 |"))
-    assert re.match(r"^\| 升职 \| 事业 \| 2000-01-01 \| 9\.8\d \| .*MC→木·0\.1\d°", row), row
-    # 值级：(3651.5 天 / 365.2422) × 0.9856473 = 9.85397…° → '9.85'；七个等距命中（MC/Asc × 日/月/木 + …）按角距升序
-    assert "| 9.85 |" in row
-    assert re.fullmatch(r"命中合计：\d+", lines[-1])
-    unnamed = _germany_rectify_lines(birth, [{"date": "not-a-date"}], points)
-    assert "| 事件1 | 其他 | — | — | 无命中 |" in unnamed and unnamed[-1] == "命中合计：0"
 
 
 class _GermanyCaptureClient(_CaptureClient):

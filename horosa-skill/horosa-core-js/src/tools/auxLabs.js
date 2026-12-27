@@ -25,9 +25,16 @@ import { validateSettingValue } from '../vendor/utils/pageSettingsStore.js';
  * 设置的值域取上游页面设置表（TRANSFORM_PAGE_SETTINGS / ZODIAC_PAGE_SETTINGS 的 schema），不在这里另抄一份。
  *
  * payload: { technique: 'transformchart' | 'zodiacsystems', result: <后端响应>,
+ *            fields: 黄道制的出生行 { date, time, zone, lon, lat }，
  *            settings: 变换盘 { kind, planet, shift, house, variant }（页面键，缺省已由调用方补齐）| 黄道制 { version } }
  * return : { title, lines, ... }；设置值不在上游候选里 → { invalid: [{ key, value, allowed }] }（不落缺省）。
  */
+
+// 出生行：上游从起盘 fields 取（{ value }，日期 / 时刻是带 format 的时间对象）；这里拿到的就是要写出去的那两串字。
+const text = (value) => ({ value: { format: () => `${value ?? ''}` } });
+const birthFields = (f) => (f && f.date && f.time
+  ? { date: text(`${f.date}`.replace(/\//g, '-')), time: text(f.time), zone: { value: f.zone }, lon: { value: f.lon }, lat: { value: f.lat } }
+  : null);
 
 const planetName = (id) => (AstroText.AstroMsgCN && AstroText.AstroMsgCN[id]) || id;
 
@@ -86,7 +93,7 @@ function runZodiac(source) {
     return { invalid };
   }
   const result = source.result && typeof source.result === 'object' ? source.result : null;
-  const section = splitSection(zodiacSnapshotLines(result, planetName));
+  const section = splitSection(zodiacSnapshotLines(result, planetName, birthFields(source.fields)));
   return {
     title: section.title,
     lines: section.lines,

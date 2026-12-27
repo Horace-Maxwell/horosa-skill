@@ -203,7 +203,10 @@ class AuxLabRunners:
                 details={"tool": "zodiacsystems", "requested": version, "answered": response.get("version")},
             )
         try:
-            js = self.js_client.run("aux_labs", {"technique": "zodiacsystems", "result": response, "settings": {"version": version}})
+            js = self.js_client.run("aux_labs", {
+                "technique": "zodiacsystems", "result": response, "settings": {"version": version},
+                "fields": {key: payload.get(key) for key in ("date", "time", "zone", "lon", "lat")},
+            })
         except ToolTransportError:
             raise   # 引擎超时 / 缺失不是入参问题
         except Exception as exc:

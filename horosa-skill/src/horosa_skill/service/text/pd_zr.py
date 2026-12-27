@@ -22,7 +22,6 @@ from horosa_skill.service.text.astro_core import (
     _append_planet_house_info,
     _build_aspect_section,
     _build_star_and_lot_position_lines,
-    _chart_position_table_lines,
     _normalize_ai_planet_label,
     _top_level_chart_wrap,
 )
@@ -832,7 +831,7 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
     [主限法盘设置] 7 行（v3.13.0 AstroPrimaryDirectionChart.js:361-370 / aiAnalysisContext/primaryDirection.js:172-184）：
     时间选择 / 弧算法（主限法表用，带几何口径）/ 盘面宫制（外圈宫头）/ 度数换算 / 向运方向 / 日期年长 / 当前Arc「X度Y分」
     （Arc 取推导盘回的 arc [Q-171/T-112]）。旧「推运方法」行撤掉：外圈按主限弧在赤经上整体推进，与弧算法无关，宫头只看
-    盘面宫制（上游挂载同改用 pdFrame 不用 pdMethod）。skill 自有 [本命盘星与虚点]/[主限法盘星体表格]/[主限法盘相位] 保留（registry 注记）。
+    盘面宫制（上游挂载同改用 pdFrame 不用 pdMethod）。skill 自有的只有 [主限法盘相位]。
     """
     natal_wrap = _natal_chart_wrap(response)
     params = _pd_effective_params(response, payload)
@@ -844,7 +843,6 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
         [
             ("出生时间", f"出生时间：{params.get('birth') or '无'}"),
             ("星盘信息", _join_lines(_pdchart_chart_info_lines(natal_wrap, params))),
-            ("本命盘星与虚点", _join_lines(_build_star_and_lot_position_lines(natal_wrap)) or "无"),
             (
                 "主限法盘设置",
                 _join_lines(
@@ -860,11 +858,9 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
                 ),
             ),
             # 上游这两段是「本命盘配置(内圈)」与「主限法盘配置(外圈/时段盘)」，各含 星与虚点 + 宫位宫头
-            # 两个子块（AstroPrimaryDirectionChart.js:351-366）。本仓原有的 主限法盘星体表格 / 主限法盘相位
-            # 是 skill-extra，保留在后面。
+            # 两个子块（AstroPrimaryDirectionChart.js:351-366）。主限法盘相位 是 skill 自有的，排在后面。
             ("本命盘配置", _join_lines(_natal_config_lines(natal_wrap)) or "无"),
             ("主限法盘配置", _join_lines(_directed_config_lines(pd_wrap)) or "无"),
-            ("主限法盘星体表格", _join_lines(_chart_position_table_lines(pd_wrap)) or "无"),
             ("主限法盘相位", _join_lines(_build_aspect_section(pd_wrap)) or "无"),
             (
                 "主限法盘说明",

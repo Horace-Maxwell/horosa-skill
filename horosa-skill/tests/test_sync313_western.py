@@ -42,13 +42,7 @@ from horosa_skill.engine.js_client import HorosaJsEngineClient
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.service import HorosaSkillService, _build_astro_snapshot_text, _build_natal_extra_sections
 from horosa_skill.service.text import astro_core
-from horosa_skill.service.text.western import (
-    _build_relative_snapshot_text,
-    _dial_points,
-    _germany_coord_midpoint_lines,
-    _germany_declination_lines,
-    _germany_rectify_lines,
-)
+from horosa_skill.service.text.western import _build_relative_snapshot_text
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "sync313_western_live.json").read_text(encoding="utf-8"))
 _UPSTREAM_SRC = Path(os.environ.get("HOROSA_SOURCE_ROOT") or "/nonexistent") / "Horosa-Web" / "astrostudyui" / "src"
@@ -235,16 +229,6 @@ def test_relative_header_without_note_or_unified_flag_is_unchanged() -> None:
 
 
 # ─────────────────────────── 5. 校时预览 ───────────────────────────
-def test_rectify_section_matches_upstream_labels() -> None:
-    """buildRectifySection（v3.13.0）：太阳弧缺省标签 Naibod → 均日弧；盘基 dialBaseDegText(90) = '90°'。
-    旧代码：「太阳弧 Naibod」→ 与上游首行不等（红）。"""
-    fx = FIXTURE["germany_default"]
-    points = _dial_points(fx["objects"], fx["tnp"])
-    lines = _germany_rectify_lines(fx["payload"], fx["payload"]["rectifyEvents"], points)
-    assert "\n".join(["[校时预览]", *lines]) == fx["upstream_rect"]
-    assert "太阳弧 均日弧；" in lines[0]
-
-
 # ─────────────────────────── 6. 六星点 ───────────────────────────
 def test_hermetic_lots_calibre_label_is_six_star_points() -> None:
     """CLS_CALIBRE_LABELS.hermeticLotsReversal：'七星点' → '六星点'（后端只按昼夜反转六个点，福点另由开关定）。"""
@@ -258,28 +242,6 @@ def test_hermetic_lots_calibre_label_tracks_upstream() -> None:
 
 
 # ─────────────────────────── 7. 汉堡学派：[赤纬接触] / [中点坐标] ───────────────────────────
-def test_declination_section_matches_upstream() -> None:
-    """buildDeclinationSection（aiExport v59，缺省开、不受汉堡门控）：live 中点响应的 declination 全表与上游逐字节相同；
-    declination:false → 不产段；后端给空对象 → 段在、「暂无」行（JS `{}` 为真）。旧代码：无此段。"""
-    fx = FIXTURE["germany_default"]
-    assert "\n".join(["[赤纬接触]", *_germany_declination_lines(fx["payload"], fx["germany_result"])]) == fx["upstream_decl"]
-    assert _germany_declination_lines({**fx["payload"], "declination": False}, fx["germany_result"]) == []
-    assert _germany_declination_lines({}, {}) == []
-    assert _germany_declination_lines({}, {"declination": {}})[-1] == "容许度内暂无平行 / 反平行"
-
-
-@pytest.mark.parametrize("case", ["germany_ra", "germany_decl"])
-def test_coord_midpoint_section_matches_upstream(case: str) -> None:
-    """buildCoordMidpointSection（aiExport v60）：mpCoord=ra|decl 且后端 coordMidpoints.coord 同值 → [中点坐标]（前 80 条），
-    与上游逐字节相同；lon / 缺省 / coord 不符 → 不产段。旧代码：无此段、schema 无 mpCoord（MCP 扁平面静默丢）。"""
-    fx = FIXTURE[case]
-    assert "\n".join(["[中点坐标]", *_germany_coord_midpoint_lines(fx["payload"], fx["germany_result"])]) == fx["upstream_coord"]
-    for coord in ("lon", None):
-        assert _germany_coord_midpoint_lines({**fx["payload"], "mpCoord": coord}, fx["germany_result"]) == []
-    other = "decl" if fx["payload"]["mpCoord"] == "ra" else "ra"
-    assert _germany_coord_midpoint_lines({**fx["payload"], "mpCoord": other}, fx["germany_result"]) == []
-
-
 class _GermanyClient(FakeClient):
     def __init__(self, germany_result: dict) -> None:
         super().__init__()

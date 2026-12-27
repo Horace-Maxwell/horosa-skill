@@ -267,7 +267,8 @@ class EnrichMixin:
                 **payload,
                 "birth": f"{payload.get('date', '—')} {payload.get('time', '—')}",
             }
-        if not any(key in enriched for key in ("natalChart", "birthChart", "baseChart")):
+        # 太阳弧后端自带的 natalChart 里阿拉伯点已被推过，也没有昼夜；上游的 [本命盘配置] 一律用本命 /chart。
+        if tool_name == "solararc" or not any(key in enriched for key in ("natalChart", "birthChart", "baseChart")):
             natal_payload = {**payload, "predictive": 0}
             # 上游取本命盘恒带 strongRecption，缺省 0；不带则后端按严格算，[本命盘配置]「信息」里的接纳 / 互融会少几条。
             if natal_payload.get("strongRecption") is None:
