@@ -213,6 +213,7 @@ FENGSHUI_FLOOR_PLAN_SECTIONS = frozenset({"风水·纳气盘", "风水·八卦�
 
 
 _OFF = ("0", "false", "False")
+_JINHAN_SECTION = "日家占方（古籍金函系）"   # 奇门 paiPanType=6：上游 buildDunJiaSnapshotText 在 pan.isJinhan 时提前返回
 # 神数设置关掉 / 换掉的段（上游：该段直接不出）：{技法: [(设置键, 哪些值, 受影响的段（None = 这次缺的全算）, 理由)]}。
 _SECTIONS_OFF_BY_SETTING: dict[str, list[tuple[str, tuple[str, ...], tuple[str, ...] | None, str]]] = {
     "tieban": [("method", ("suanpan",), None, "算盘定部法（method=suanpan）不排这一段")],
@@ -242,6 +243,7 @@ def _sections_not_requested(
     - 时主轮转：月亮日一法（`tlMethod=moondays`）没有 [当前时段] / [后续]。
     - 这个工具按设计永不产出的段（exports.registry.SECTIONS_NOT_PRODUCED_BY_DESIGN，逐段带理由）——只在确实缺席时归入。
     - 神数设置关掉 / 换掉的段（_SECTIONS_OFF_BY_SETTING）。
+    - 奇门的日家占方（金函）：出了它就没有别的段。
     - 默认关段缺席时（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS）。"""
     from horosa_skill.exports.registry import AI_EXPORT_DEFAULT_OFF_SECTIONS, SECTIONS_NOT_PRODUCED_BY_DESIGN
 
@@ -276,6 +278,8 @@ def _sections_not_requested(
     for key, values, titles, reason in _SECTIONS_OFF_BY_SETTING.get(technique, []):
         if f"{options.get(key, input_normalized.get(key))}" in values:
             out.update({title: reason for title in titles or preset_sections if title in preset_sections and title not in produced})
+    if _JINHAN_SECTION in produced:
+        out.update({title: "日家占方（古籍金函系）是独立体系，只出它自己这一段" for title in preset_sections if title not in produced})
     for title, reason in SECTIONS_NOT_PRODUCED_BY_DESIGN.get(tool_name or "", {}).items():
         if title in preset_sections and title not in produced:
             out[title] = reason

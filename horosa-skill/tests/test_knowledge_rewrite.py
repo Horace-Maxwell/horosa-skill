@@ -136,3 +136,12 @@ def test_a_zero_result_says_the_corpus_is_chinese_and_suggests_terms() -> None:
         assert word in chinese and word in english
     typo = store.search_knowledge({"query": "財多身弱"})
     assert typo["total_matched"] == 0 and "身弱" in typo["suggestions"] and "中文写的" not in typo["no_match"]
+
+
+def test_a_compound_with_no_similar_name_suggests_the_words_inside_it() -> None:
+    """「财多身弱」整句没有相近的条目名：给出它里面语料在讲的「身弱」，按建议再搜就有结果；完全不沾边的词不硬凑。
+
+    负向对照：去掉 corpus_suggestions 里按片段找的那一段，第一条断言红（suggestions 是空的）。"""
+    suggestions = store.search_knowledge({"query": "財多身弱"})["suggestions"]
+    assert suggestions == ["身弱"] and store.search_knowledge({"query": suggestions[0]})["total_matched"] > 1
+    assert store.search_knowledge({"query": "葡萄牙语"})["suggestions"] == []

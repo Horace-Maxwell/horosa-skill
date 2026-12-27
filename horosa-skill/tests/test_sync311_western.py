@@ -372,7 +372,7 @@ def test_babylon_era_and_ephemeris_source_reach_the_snapshot(tmp_path: Path) -> 
     service = _service(tmp_path, RecordingClient())
     base = service.run_tool("babylon", BABYLON_BIRTH, save_result=False)
     text = base.data["snapshot_text"]
-    assert "纪元:塞琉古纪元 S.E.2301 年" in _section(text, "起盘信息")
+    assert "纪元：塞琉古纪元 S.E.2301 年" in _section(text, "起盘信息")
     assert "◆ 木星（System A）" in _section(text, "数理星历")
     alt = service.run_tool("babylon", {**BABYLON_BIRTH, "era": "arsacid", "ephemerisSource": "systemB"}, save_result=False)
     alt_text = alt.data["snapshot_text"]

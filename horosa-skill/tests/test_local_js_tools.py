@@ -1134,8 +1134,8 @@ def test_chart_sidereal_ayanamsa_and_nakshatra(tmp_path) -> None:
     raman = service.run_tool("chart", {**base, "zodiacal": 1, "siderealAyanamsa": "raman"}, save_result=False)
     assert raman.ok is True, raman.error
     rsnap = raman.data["snapshot_text"]
-    # [起盘信息] 黄道行按上游 zodiacalDisplayText（astroAiSnapshot.js）「恒星黄道·<岁差名>，<宫制>」；宫制按请求 hsys=1（Alcabitus）。
-    assert "恒星黄道·Raman，Alcabitus" in rsnap  # 真实岁差，非硬编码 Lahiri
+    # [起盘信息] 黄道行按上游 zodiacalDisplayText（astroAiSnapshot.js）「恒星黄道·<岁差名>，<宫制>」；宫制按请求 hsys=1（Alcabitius）。
+    assert "恒星黄道·Raman，Alcabitius" in rsnap  # 真实岁差，非硬编码 Lahiri
     assert "[月宿]" in rsnap and "宿主" in rsnap
     rexp = raman.data["export_snapshot"]
     assert rexp["unknown_detected_sections"] == []  # 月宿 已登记，不算 unknown
@@ -1146,13 +1146,13 @@ def test_chart_sidereal_ayanamsa_and_nakshatra(tmp_path) -> None:
     # 上一断言已证 Raman 真标注、非硬编码）；不再有 skill 旧自拟的「恒星黄道岁差：Lahiri」行。
     lahiri = service.run_tool("chart", {**base, "zodiacal": 1}, save_result=False)
     assert lahiri.ok is True, lahiri.error
-    assert "恒星黄道，Alcabitus" in lahiri.data["snapshot_text"] and "恒星黄道·" not in lahiri.data["snapshot_text"]
+    assert "恒星黄道，Alcabitius" in lahiri.data["snapshot_text"] and "恒星黄道·" not in lahiri.data["snapshot_text"]
 
     # 回归黄道 → 无岁差行、无月宿段
     trop = service.run_tool("chart", {**base}, save_result=False)
     assert trop.ok is True, trop.error
     tsnap = trop.data["snapshot_text"]
-    assert "回归黄道，Alcabitus" in tsnap and "恒星黄道" not in tsnap
+    assert "回归黄道，Alcabitius" in tsnap and "恒星黄道" not in tsnap
     assert "[月宿]" not in tsnap
     assert "月宿" not in (trop.data["export_snapshot"].get("section_titles_detected") or [])
 

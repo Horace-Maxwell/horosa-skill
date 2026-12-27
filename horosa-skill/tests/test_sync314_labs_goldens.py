@@ -173,7 +173,7 @@ def test_transform_section_lines_carry_the_upstream_golden_longitudes(key: str) 
     out = transform_outputs()[key]
     lines = out["lines"]
     assert out["title"] == "变换盘"
-    assert lines[0].startswith(f"变换:{V.TRANSFORM_KIND_LABELS[kind]}。")
+    assert lines[0].startswith(f"变换：{V.TRANSFORM_KIND_LABELS[kind]}。")
     table = golden()["transform_full_B"]
     # 星不动的盘（地理盘只挪四轴与宫头）给出十星的本命黄经——与本例无关的另一条金标。
     natal = dict(table["geodeticLong/improved"]["positions"])
@@ -191,13 +191,13 @@ def test_transform_section_lines_carry_the_upstream_golden_longitudes(key: str) 
     # 用到的选项才写（上游 transformSnapshotLines 按 transformKindDef(kind).options）。
     options = V.TRANSFORM_KIND_OPTIONS[kind]
     text = "\n".join(lines)
-    assert ("基准星:月亮" in lines) is ("planet" in options)
-    assert ("宫位:不动" in lines) is ("shift" in options)
+    assert ("基准星：月亮" in lines) is ("planet" in options)
+    assert ("宫位：不动" in lines) is ("shift" in options)
     assert ("对应本命第 4 宫头" in lines) is ("house" in options)
     if "variant" in options:
-        assert ("口径:改进" if variant == "improved" else "口径：经典(四轴留在本命；现代宫主表白羊主冥王、天蝎主火星)") in lines
+        assert ("口径：改进" if variant == "improved" else "口径：经典(四轴留在本命；现代宫主表白羊主冥王、天蝎主火星)") in lines
     else:
-        assert "口径:" not in text
+        assert "口径：" not in text
     assert out["request_fields"] == live()["transform_requests"][key]
 
 
@@ -206,7 +206,7 @@ def test_moment_kinds_write_the_upstream_golden_moment() -> None:
     assert table["persona/improved"]["moment"] == "1976-02-11 02:38:17" and table["epoch/improved"]["moment"] == "1974-05-10 01:39:26"
     for kind in ("persona", "epoch"):
         lines = transform_outputs()[f"{kind}/improved"]["lines"]
-        assert f"起盘时刻:{table[f'{kind}/improved']['moment']}" in lines
+        assert f"起盘时刻：{table[f'{kind}/improved']['moment']}" in lines
         # 另起时刻的盘没有「坐标口径」两句（那是把本命盘换算出来的盘才有的说明）。
         assert not any("本来的位置" in line or "得时失时" in line for line in lines)
     assert not any(line.startswith("起盘时刻") for line in transform_outputs()["inverted/improved"]["lines"])

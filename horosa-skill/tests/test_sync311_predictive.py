@@ -203,7 +203,7 @@ def test_persiandirected_options_drive_main_table_and_near_hits() -> None:
     )
     body = _section(text, "波斯向运（Persian Directed）")
     assert body.splitlines()[0] == (
-        "黄经象征向运(Prophected 30°/年)：所有行星/点按此速率逆向(Converse)推进,本命宫头不动；下表为向运星触及本命的应期。"
+        "黄经象征向运(Prophected 30°/年)：所有行星/点按此速率逆向(Converse)推进，本命宫头不动；下表为向运星触及本命的应期。"
     )
     main_rows = [ln for ln in body.split("◆")[0].splitlines() if ln.startswith("| ") and "---" not in ln and "年龄" not in ln]
     assert len(main_rows) == 480  # max(200, maxYears×4)

@@ -16,7 +16,7 @@ const [ui, entry, inputFile] = process.argv.slice(2);
 const src = path.join(fs.realpathSync(ui), 'src');
 const require = createRequire(path.join(ui, 'package.json'));
 const esbuild = require('esbuild');
-const REAL = /^(moment|lunar-javascript|astronomy-engine|tz-lookup|d3(-[a-z-]+)?|internmap|delaunator|robust-predicates)(\/|$)/;
+const REAL = /^(node-forge|moment|lunar-javascript|astronomy-engine|tz-lookup|d3(-[a-z-]+)?|internmap|delaunator|robust-predicates)(\/|$)/;
 
 // esbuild 把 CJS 模块包成「以它的原型为原型的新对象」，所以空壳的原型也要是它自己，具名导入才取得到东西。
 const PROXY = 'const h={get:(t,k)=>k==="__esModule"?true:(k==="default"?p:(k===Symbol.toPrimitive?()=>"":(k==="then"?undefined:p))),apply:()=>p,construct:()=>p,getPrototypeOf:()=>p};const p=new Proxy(function(){},h);module.exports=p;';

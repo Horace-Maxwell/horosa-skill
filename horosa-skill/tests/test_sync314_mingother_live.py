@@ -74,7 +74,7 @@ def test_dongya_live_reads_the_natal_planets_and_follows_gender_house_system_and
     assert _section(male, "藏占")[0].startswith("2026 年 53 岁(男命):流年八卦 坎")
     diff = [(a, b) for a, b in zip(text.split("\n"), male.split("\n"), strict=True) if a != b]
     assert len(diff) == 1 and diff[0][0].startswith("2026 年 53 岁")
-    # 宫制：上海 1998-02-20 20:48 的太阳在整宫制（0）落 6 宫、Alcabitus（1，缺省）落 5 宫 → 宫卦按十二辟卦序
+    # 宫制：上海 1998-02-20 20:48 的太阳在整宫制（0）落 6 宫、Alcabitius（1，缺省）落 5 宫 → 宫卦按十二辟卦序
     # （1 宫泰、2 大壮、3 夬、4 乾、5 姤、6 遁 …）从「33 遁」变「44 姤」；六段本机算的不变。
     shanghai = {**CONFIRMED, "date": "1998-02-20", "time": "20:48:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": 1, "flowYear": 2026}
     whole = _ok(service, "dongya", {**shanghai, "hsys": 0})

@@ -30,7 +30,6 @@ from horosa_skill.service.text.divination import (
     _GEOMANCY_PROFILES,
     _GEOMANCY_QUESTION_HOUSE,
     _GEOMANCY_QUESTION_TYPES,
-    _build_geomancy_snapshot_text,
     _geomancy_time_seed,
 )
 from horosa_skill.service.text.western import _build_otherbu_snapshot_text
@@ -513,6 +512,7 @@ class CnDivinationRunners:
             "seed": str(seed),
             "question": payload.get("question") or "",
             "deck": payload.get("deck") or "rws",
+            "castAt": _cast_at(payload),
         }
         if physical:
             js_payload["cards"] = cards
@@ -763,7 +763,11 @@ class CnDivinationRunners:
         known = set(_GEOMANCY_OPTION_KEYS) | {"castNumbers"} | ({"seed"} if cast_numbers is not None else set())
         geo_ignored = sorted(k for k in options if k not in known)
         response = self._call_remote("/geomancy/reading", request)
-        snapshot_text = _build_geomancy_snapshot_text(response if isinstance(response, dict) else {})
+        # 正文由上游自己的函数出（geomancy/main/snapshot.js）。此前是 Python 手抄的一份，法庭三角 / 有效性判断 / 盾面得地 /
+        # 元素与寻源 / 成败与福灵点五段从来没抄进来，登记表又把它们记成「可缺」，一直没人发现（v3.18.0 同步时逐段对照才看见）。
+        snapshot_text = self.js_client.run_app_text("geomancy_snapshot", {"result": response})
+        if snapshot_text and not snapshot_text.startswith("["):
+            snapshot_text = f"[起卦信息]\n{snapshot_text}"   # 上游把开头几行放在段外，导出时才归到这一段
         result: dict[str, Any] = {
             "reading": response.get("reading") if isinstance(response, dict) else None,
             "figures": response.get("figures") if isinstance(response, dict) else None,

@@ -196,7 +196,7 @@ export function buildGuolaoInfoSections(payload) {
   const display = src.display || {};
   const info = buildGuolaoInfoFactsForSnapshot(params, result, src.transitParams || {}, display, fields, src.moiraRules || null, errors);
   const limitSection = buildGuolaoLimitSection(chart, fields, params, display.minorLimitType || '', display.tongxianBase || 'tong10',
-    { limitYearBoundary: display.limitYearBoundary, limitChildBase: display.limitChildBase });
+    { limitYearBoundary: display.limitYearBoundary, limitChildBase: display.limitChildBase, birthMonthSeq: info && info.birthMonthSeq });
   // 上游三段各自带 `|| '无'` 兜底（builder 内部 try/catch 降级「无」）；整桥失败才进 errors（Python 回退旧行式 + 告警）。
   let tables = null;
   try {

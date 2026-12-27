@@ -83,7 +83,7 @@ def test_decennial_snapshot_names_planets_like_upstream(start_mode: str, calenda
     text = _build_decennials_snapshot_text(response, {"startMode": start_mode, "calendarType": calendar}, {"aiMode": "l1_all"})
     assert start_line in text
     assert "实际起运：太阳" in text and "[基于太阳起运]" in text
-    assert "AI输出模式：输出所有L1（年主星+时间）" in text and "宫制：Alcabitus" in text
+    assert "AI输出模式：输出所有L1（年主星+时间）" in text and "宫制：Alcabitius" in text
     assert "L1-1：木星-2028-04-06 - 2038-11-10" in text
     assert ("（名义：" in text) == (calendar == "calendar_360")
     assert "真太阳时" not in text and "Sun" not in text and "Jupiter" not in text

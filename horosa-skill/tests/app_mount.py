@@ -1,10 +1,10 @@
 """同一张盘两边的正文：星阙自己的「AI 挂载」（node 里跑上游的出稿代码，tests/upstream_entries/mount.js）与 skill 的导出正文。
 
 `test_upstream_mount_parity.py` 用它做常设对照；本文件自己能当命令跑——**设置项逐个拨**：上游「每技法设置」的每一项各拨一两个
-非缺省值（藏着的项连同能让它出来的那一项一起拨），两边逐段比：
+非缺省值（--every = 枚举的每个值；藏着的项连同能让它出来的那一项一起拨），两边逐段比：
 
     HOROSA_SOURCE_ROOT=<装了 node_modules 的上游检出> HOROSA_CHART_SERVER_ROOT=http://127.0.0.1:8877 \\
-    HOROSA_SERVER_ROOT=http://127.0.0.1:9977 .venv/bin/python tests/app_mount.py [技法键 …] [--hidden] [--out 结果.json]
+    HOROSA_SERVER_ROOT=http://127.0.0.1:9977 .venv/bin/python tests/app_mount.py [技法键 …] [--every] [--hidden] [--out 结果.json]
 
 缺省口径对得上，不等于开关是活的：流派只改了显示名、参数名对不上被静默吞掉、辅助请求没带上容许度——都只在拨开关时才看得见。
 全套约一千项、二十来分钟，不进日常门禁；同步上游后跑一遍（docs/OPERATIONS.md 的 re-vendor 清单）。
@@ -51,6 +51,7 @@ CHARTS: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
         "persiandirected", "planetaryarc", "jaynesprog", "decennials", "suzhan", "germany", "babylon", "canping", "zhengchuan", "heluo",
         "dongya", "zhufang", "yizhangjing", "xianqin", "cetian", "qizhengkin", "shaozi", "tieban", "fendjing", "beiji",
         "nanji", "chunzi")},
+    "relocation": ("relocation", {}, {}),   # 挂载缺省拿出生地当迁移地；skill 没有缺省（缺了先问），our_text 把出生地写进去
     "astrochart": ("chart", {}, {}), "hellenastro": ("chart13", {}, {}), "dwadasamsa": ("chart12", {}, {}),
     "bazi": ("bazi_birth", {}, {}), "ziwei": ("ziwei_birth", {}, {}), "indiachart": ("india_chart", {}, {}),
     "guolao": ("guolao_chart", {}, {}), "huangji": ("wangji", {}, {}), "zodialrelease": ("zr", {}, {}),
@@ -63,15 +64,25 @@ CASES: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {
     "liureng": ("liureng_gods", {}, {}), "sixyao": ("sixyao", {"castMethod": "time"}, {}), "xiaochengtu": ("xiaochengtu", {"qiguaFa": "time"}, {}),
     # 事盘记录没存宫制 / 古典开关时挂载补 Alcabitius / 0；页面缺省是整宫制 / 1，skill 跟页面 → 记录里写成页面那一组再比。
     "election": ("election", {}, {"hsys": 0, "tradition": 1}), "jieqi": ("jieqi_year", {}, {"hsys": 0}),
+    "feigong": ("feigong", {}, {}),
 }
+_ASKED = "这件事能不能成"
+_FOUR = {"taiyin": "巽", "taiyang": "坤", "shaoyang": "震", "shaoyin": "兑"}
+# 随机起课的几门：两边写死同一课（种子 / 棋数 / 签号 / 选卦 / 姓名）。技法键 → (skill 入参, 上游事盘里存的那一份)
+CASTS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
+    "taixuan": ({"options": {"seed": 7}}, {"seed": 7}), "jingjue": ({"options": {"seed": 7}}, {"seed": 7}),
+    "lingqi": ({"counts": [2, 3, 1], "question": _ASKED}, {"counts": [2, 3, 1], "options": {"question": _ASKED}}),
+    "lingqian": ({"set": "guandi", "no": 12, "question": _ASKED}, {"set": "guandi", "no": 12, "options": {"question": _ASKED, "manualPick": True}}),
+    "geomancy": ({"seed": "12345", "question": _ASKED}, {"options": {"seed": 12345, "seedMode": "manual", "question": _ASKED, "questionType": "custom"}}),
+    "tarot": ({"seed": "12345", "question": _ASKED, "spread": "three"},
+              {"options": {"seed": "12345", "question": _ASKED, "deckId": "rws", "spreadType": "three"}}),
+    "tongshefa": (_FOUR, {"selection": _FOUR}), "xingming": ({"name": "王小明"}, {"name": "王小明"}),
+}
+CASES |= {key: (key, ours, {}) for key, (ours, _) in CASTS.items()}
 NOT_COMPARED = {
-    "relocation": "挂载用出生地当迁移地，skill 要求给迁移地（缺了先问）",
     "jinkou": "挂载走本地算法，页面与 skill 走 ken 后端",
     "sanshiunited": "skill 用页面的【】正文（sanshi/main/snapshot.js 逐字 vendored），挂载是另一种拼法",
     "mundane": "缺省宫制页面与挂载不同，且 skill 多出页签里的盘（新月图、地区盘 …）",
-    "feigong": "挂载不读记录里的性别，流年一律按男顺；skill 读",
-    "taixuan": "没存起筮记录就现起一课，两边不是同一课", "jingjue": "同上", "lingqi": "同上", "lingqian": "同上",
-    "geomancy": "同上", "tarot": "同上", "tongshefa": "同上", "xingming": "要姓名才有正文",
 }
 # 只有 Java `/chart` 聚合才给的内容；skill 的本命盘直接问 Python 星盘服务。
 ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点(?= \|)")}
@@ -154,6 +165,13 @@ def _record(sample: str, extra: dict[str, Any]) -> dict[str, Any]:
     birth = SAMPLES[sample]
     return {**{k: v for k, v in birth.items() if k not in ("date", "time")}, "birth": f"{birth['date']} {birth['time']}", **extra}
 
+
+def _gender_in_case(key: str, gender: int) -> dict[str, Any]:
+    """这几门的性别存在事盘自己那一份里，不看记录。"""
+    word = "male" if gender else "female"
+    return {"feigong": {"options": {"mingGender": word}}, "xingming": {"gender": word}}.get(key, {})
+
+
 def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -> dict[str, Any]:
     """{ 名字: (技法键, 上游设置) } → { 名字: 星阙正文 }。一次出齐：打包上游源码比出稿慢得多。"""
     moment = _record(sample, {"sourceModule": ""})
@@ -161,7 +179,7 @@ def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -
     for name, (key, options) in jobs.items():
         case = key in CASES
         record = {**moment, "divTime": moment["birth"], **CASES[key][2]} if case else _record(sample, CHARTS[key][2])
-        built[name] = {"key": key, "record": record, **({"payload": {}} if case else {}), **({"options": options} if options else {})}
+        built[name] = {"key": key, "record": record, **({"payload": {**(CASTS[key][1] if key in CASTS else {}), **_gender_in_case(key, moment["gender"])}} if case else {}), **({"options": options} if options else {})}
     relay = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Relay)
     threading.Thread(target=relay.serve_forever, daemon=True).start()
     texts: dict[str, Any] = {}
@@ -172,7 +190,8 @@ def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -
     finally:
         relay.shutdown()
         relay.server_close()
-    return texts
+    # 天文地占开头几行上游写在段外，导出时才归到 [起卦信息]
+    return {name: f"[起卦信息]\n{text}" if built[name]["key"] == "geomancy" and isinstance(text, str) and text[:1] != "[" else text for name, text in texts.items()}
 
 
 # 上游设置名 → skill 入参名（同名的不列）。点号 = 嵌套对象里的键。
@@ -187,7 +206,7 @@ NAMES: dict[tuple[str, str], str] = {
     ("guolao", "lifeMode"): "guolaoLifeMode", ("guolao", "bodyMode"): "guolaoBodyMode", ("guolao", "nodeMode"): "guolaoNodeMode",
     ("guolao", "su28Mode"): "doubingSu28", ("guolao", "trueSolarTime"): "guolaoTrueSolarTime", ("guolao", "nodeType"): "guolaoNodeType",
     ("guolao", "lilithType"): "guolaoLilithType", ("guolao", "guolaoTransitDate"): "moiraTransitDate", ("guolao", "guolaoTransitTime"): "moiraTransitTime",
-    ("liureng", "guireng"): "options.guirengType",
+    ("liureng", "guireng"): "options.guirengType", ("huangji", "direction"): "xinyiDirection",
     **{("xianqin", theirs): f"options.{ours}" for theirs, ours in {
         "yanqinSchool": "school", "yanqinWoBi": "woBi", "yanqinXunOffset": "xunOffset", "yanqinMonthVerse": "monthVerse",
         "yanqinHuoYao": "huoYaoVariant", "yanqinSansuo": "sansuo", "yanqinQinWuxing": "qinWuxing"}.items()},
@@ -224,8 +243,8 @@ def put(payload: dict[str, Any], path: str, value: Any) -> None:
     here[last] = value
 
 
-def values(field: dict[str, Any]) -> list[Any]:
-    """这一项试哪几个非缺省值：开关反过来；枚举取头尾两个；数字加一。文本 / 日期类没有通用的合法值，不试。"""
+def values(field: dict[str, Any], every: bool = False) -> list[Any]:
+    """这一项试哪几个非缺省值：开关反过来；枚举取头尾两个（every = 全部）；数字加一。文本 / 日期类没有通用的合法值，不试。"""
     options, default = field.get("options"), field.get("default")
     if field["type"] == "switch":
         return [not default if isinstance(default, bool) else (0 if default else 1)]
@@ -233,7 +252,7 @@ def values(field: dict[str, Any]) -> list[Any]:
         others = [o.get("value") for o in options if o.get("value") not in (default, "", None)]
         if field["type"] == "multiselect":
             return [others[:2]] if others else []
-        return others[:2] if len(others) < 8 else [others[0], others[-1]]
+        return others if every else others[:2] if len(others) < 8 else [others[0], others[-1]]
     if field["type"] == "number":
         try:
             base = float(default)
@@ -244,13 +263,13 @@ def values(field: dict[str, Any]) -> list[Any]:
     return []
 
 
-def cases(schema: dict[str, Any], hidden_only: bool = False) -> dict[str, dict[str, Any]]:
+def cases(schema: dict[str, Any], hidden_only: bool = False, every: bool = False) -> dict[str, dict[str, Any]]:
     """{ 名字: 上游设置 }。藏着的项连同能让它出来的那一项一起给，两边才真的都读到它。"""
     out: dict[str, dict[str, Any]] = {}
     for field in schema.get("fields") or []:
         if ("needs" in field and field["needs"] is None) or (hidden_only and "needs" not in field):
             continue
-        for value in values(field):
+        for value in values(field, every):
             out[f"{field['name']}={json.dumps(value, ensure_ascii=False)}"] = {**(field.get("needs") or {}), field["name"]: value}
     return out
 
@@ -258,7 +277,9 @@ def cases(schema: dict[str, Any], hidden_only: bool = False) -> dict[str, dict[s
 def our_text(home: Path, sample: str, key: str, options: dict[str, Any] | None = None) -> str:
     """skill 对同一张盘、同一组设置（写成 skill 的参数名）的导出正文；没出盘就把错误抛出来。"""
     tool, extra = (CASES.get(key) or CHARTS[key])[:2]
-    payload = {**SAMPLES[sample], **extra, **({"year": SAMPLES[sample]["date"][:4]} if key == "jieqi" else {}), "agent_confirmed_settings": True}
+    birth = SAMPLES[sample]
+    own = {"jieqi": {"year": birth["date"][:4]}, "relocation": {"relocLat": birth["lat"], "relocLon": birth["lon"]}}.get(key, {})
+    payload = {**birth, **extra, **own, "agent_confirmed_settings": True}
     declared = TOOL_DEFINITIONS[tool].input_model.model_fields
     for name, value in (options or {}).items():
         put(payload, our_path(key, name, declared), value)
@@ -275,7 +296,7 @@ def main(argv: list[str]) -> int:
     named = [a for a in argv if a in schema]
     found: dict[str, dict[str, Any]] = {}
     for key in named or [k for k in schema if (k in CHARTS or k in CASES) and k not in NOT_COMPARED]:
-        started, todo = time.time(), cases(schema[key], hidden_only="--hidden" in argv)
+        started, todo = time.time(), cases(schema[key], hidden_only="--hidden" in argv, every="--every" in argv)
         if not todo:
             continue
         texts = app_texts("day-male", {"": (key, None), **{name: (key, options) for name, options in todo.items()}})

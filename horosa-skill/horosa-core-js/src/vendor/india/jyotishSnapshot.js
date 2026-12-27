@@ -35,7 +35,7 @@ import { civilYmdOfLocalDate } from '../utils/civilCalendar.js';
 // v3.14.0：Yoga 判定表 / 印占补充表两段的行 builder（上游 IndiaChart.js:18 同一 import；穿界时刻的取数在 Python、排版在 tools/indiaJyotish.js）
 import { buildExtraTableLines, buildYogaTableLines } from '../utils/indiaExtraTables.js';
 // 上游 v3.16.0 dashaLines.js：「当下」细分与 Chara 座主（逐字搬自 indiaChart/dashaLines.js）
-import { buildDashaSubPeriods, deriveDashaSequence, dashaContainsNow, DASHA_LEVEL_LABELS } from './dasha.js';
+import { buildDashaSubPeriods, deriveDashaSequence, dashaContainsNow, dashaMoment, DASHA_LEVEL_LABELS } from './dasha.js';
 import { formatJyotishDateTime, formatDurationFine } from './jyotishData.js';
 import { JYOTISH_PLANET_CN } from './optionState.js';
 
@@ -991,8 +991,11 @@ export const DASHA_ANTAR_ROW_MAX = 160;
 function buildDashaFineLines(mahadashas, system){
 	const list = Array.isArray(mahadashas) ? mahadashas : [];
 	const seqCtx = deriveDashaSequence(list);
-	const maha = list.find((m)=>m && m.active);
-	if(!maha){ return []; }
+	const raw = list.find((m)=>m && m.active);
+	if(!raw){ return []; }
+	// 🔴 skill 修正：上游把后端原样的大运（起讫是日期串）交给细分函数；自带小运的体系直接用后端小运，不带小运的（Tāra）
+	// 就在 `item.start.clone()` 上抛错，整份印占正文变空（v3.18.0 仍在）。这里先换成时刻，与页面大运树 buildVimshottariDasha 同一写法。
+	const maha = { ...raw, start: dashaMoment(raw.startIso, raw.start), end: dashaMoment(raw.endIso, raw.end) };
 	const pickNow = (items)=>(items || []).find((x)=>x && (x.active || dashaContainsNow(x))) || null;
 	const antars = buildDashaSubPeriods(maha, system, seqCtx);
 	const antar = pickNow(antars);

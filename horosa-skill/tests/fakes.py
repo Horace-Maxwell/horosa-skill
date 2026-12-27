@@ -1232,6 +1232,10 @@ class FakeJsClient(HorosaJsEngineClient):
                     "日辰纳音：大林木(木)\n应期·用神值日(得信/应事)：酉[时/日]"
                 ),
                 "占类断语": "历史占例：汉高祖欲拜韩信为将卜得,知有王佐之才也\n断语·总断门第一·孙膑：孙膑总断歌",
+                # 上游 v3.18.0：六爻盘也按梅花体用断一遍，三段恒出
+                "梅花体用": "当前盘式：六爻\n体卦：乾金，在下，卯月不旺不衰",
+                "梅花断语": "结论：前后都顺",
+                "梅花应期": "全卦之数 18：兑2 + 乾1",
             }
             assert set(bodies) == set(_PRESETS["sixyao"]), "sixyao preset drifted: refresh this fake from the vendored builder"
             blocks = [f"[{title}]\n{body}" if body else f"[{title}]" for title, body in bodies.items()]

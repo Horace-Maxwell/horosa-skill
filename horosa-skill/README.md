@@ -244,7 +244,7 @@ uv run horosa-skill tool list
 ### 直接运行单个方法
 
 ```bash
-echo '{"date":"1990-01-01","time":"12:00","zone":"8","lat":"31n14","lon":"121e28","defaults_accepted":true,"clarification_notes":"用户接受星阙默认（Alcabitus 宫制、回归黄道）。"}' \
+echo '{"date":"1990-01-01","time":"12:00","zone":"8","lat":"31n14","lon":"121e28","defaults_accepted":true,"clarification_notes":"用户接受星阙默认（Alcabitius 宫制、回归黄道）。"}' \
   | uv run horosa-skill tool run chart --stdin
 ```
 

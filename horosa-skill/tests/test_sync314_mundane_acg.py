@@ -158,7 +158,7 @@ def test_eclipse_path_is_requested_and_summarised_by_the_upstream_builder(tmp_pa
     body = _map(env.data["snapshot_text"])
     eclipse = _block(body, "◆ 日食路径:")
     # 桩回的是夹具里 2017-08-21 日全食的真实响应：公布值食甚 18:25 UT、出生地（−05:00）钟面 13:25。
-    assert eclipse[1].startswith("出生前最近一次日食:全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 ")
+    assert eclipse[1].startswith("出生前最近一次日食：全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT)，出生前 ")
     lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W，食分 [\d.]+，食甚处食带宽约 (\d+) km", eclipse[2]).groups()
     assert abs(float(lat) - 36.97) <= 0.05 and abs(float(lon) - 87.67) <= 0.05 and 105 < int(width) < 125
     assert eclipse[3].startswith("中心线:")
@@ -198,7 +198,7 @@ def test_eclipse_not_returned_or_mismatched_is_reported(tmp_path) -> None:
     env = _service(tmp_path, AcgClient(eclipse=wrong)).run_tool("acg", {**BIRTH, "eclipse": "postnatal", "eclipseFilter": "central"}, save_result=False)
     assert env.ok, env.error
     assert [w for w in env.warnings if "请求 postnatal/central" in w and "prenatal/any" in w], env.warnings
-    assert _block(_map(env.data["snapshot_text"]), "◆ 日食路径")[1].startswith("出生前最近一次日食:")
+    assert _block(_map(env.data["snapshot_text"]), "◆ 日食路径")[1].startswith("出生前最近一次日食：")
 
 
 def test_orphan_layer_options_are_reported(tmp_path) -> None:
@@ -228,7 +228,7 @@ def _live(tmp_path, payload: dict):
 def test_live_2017_total_eclipse_matches_the_published_greatest_point(tmp_path) -> None:
     env, body = _live(tmp_path, {**BIRTH, "eclipse": "prenatal"})
     block = _block(body, "◆ 日食路径:")
-    assert block[1].startswith("出生前最近一次日食:全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 0.")
+    assert block[1].startswith("出生前最近一次日食：全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT)，出生前 0.")
     lat, lon, width = re.search(r"食甚地点 ([\d.]+)°N ([\d.]+)°W，食分 1\.0\d+，食甚处食带宽约 (\d+) km", block[2]).groups()
     assert abs(float(lat) - 36.97) <= 0.05 and abs(float(lon) - 87.67) <= 0.05  # 36°58′N 87°40′W
     assert 105 < int(width) < 125  # 食甚处食带宽约 115 km

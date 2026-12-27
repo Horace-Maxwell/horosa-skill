@@ -230,7 +230,7 @@ def test_dongya_offline_chain_is_clean_and_every_knob_changes_its_section(tmp_pa
     # 流年缺省 = 冻结时钟的今年（上游「留空 = 今年」）；如实标「不是用户给的」。
     assert data["settings"] == {"fenyeVersion": "common", "ichingMerge": "horizon", "flowYear": 2026, "flowYearGiven": False}
     assert base.data["now_ms"] == int(NOW_UTC.timestamp() * 1000)
-    assert _section(text, "藏历")[0] == "出生藏历:1974 年 12 月 30 日，月曜日"
+    assert _section(text, "藏历")[0] == "出生藏历:1974 年 12 月 30 日,月曜日"
     assert _section(text, "藏占")[0].startswith("2026 年 53 岁(女命):流年八卦 离(Li,南,火)")
     assert _section(text, "洛书流年")[0].startswith("2026 年(51 岁):中宫 7,当年数 9")
     # 易卦星盘读的是 /chart 回来的七政（桩盘的日 14.55° 第 8 宫 …）：七行 + 规则行 + 推运行。
@@ -301,7 +301,7 @@ def test_dongya_without_the_natal_chart_degrades_visibly_and_a_starting_runtime_
     assert len(result.warnings) == 1 and "[易卦星盘]" in result.warnings[0] and "transport.http_error" in result.warnings[0]
     assert result.data["compute_sources"] == {"arts": "dongya", "natal_chart": "unavailable"}
     assert result.data["dongya"]["hasChart"] is False and result.data["chart"] is None
-    assert _section(result.data["snapshot_text"], "藏历")[0] == "出生藏历:1974 年 12 月 30 日，月曜日"
+    assert _section(result.data["snapshot_text"], "藏历")[0] == "出生藏历:1974 年 12 月 30 日,月曜日"
 
     starting = _service(tmp_path / "s", _FailingClient(CHART, "runtime.starting")).run_tool("dongya", DONGYA, save_result=False)
     assert not starting.ok and starting.error.code == "runtime.starting"
@@ -379,7 +379,7 @@ def test_zhufang_offline_chain_sends_the_upstream_request_and_every_knob_changes
     bodies = [body for endpoint, body in client.calls if endpoint == "/astroextra/zhufang"]
     assert bodies[0] == ZHUFANG_LIVE["default"]["request"] == base.data["request"]
     assert _section(text, "玛雅历")[0].startswith("长历 12.18.1.10.11(关联常数 584283)；卓尔金 7 Chuwen 猴")
-    assert _section(text, "十三月亮历")[0].startswith("Kin 168:水晶调性 12 · 黄星星")
+    assert _section(text, "十三月亮历")[0].startswith("Kin 168：水晶调性 12 · 黄星星")
     assert _section(text, "人类图")[0] == "类型 投射者 · 内在权威 直觉(脾) · 人生角色 4/6(机会主义者 / 角色模范) · 二分人"
     assert _section(text, "灵名字母")[1] == "十一宫度数主星 土星(巨蟹 12.82°)→ מ Mem"
     assert base.data["zhufang"]["settings"] == {"mayanCorrelation": 584283, "hdTrueNode": True, "spiritQuadrant": 1}
@@ -496,7 +496,7 @@ def test_every_sub_art_routes_to_its_tool_and_only_to_it(query: str, tool: str) 
 @pytest.mark.parametrize("query, tools", [
     ("六爻起一卦看工作", ["sixyao"]), ("易卦占卜一下", ["sixyao"]), ("i ching reading", ["sixyao"]),
     ("这个月的月历", ["calendar_month"]), ("万年历", ["calendar_month"]),
-    ("今天黄历宜忌，九星值日是什么", ["huangli"]), ("奇门遁甲看八门九星", ["qimen"]),
+    ("今天黄历宜忌,九星值日是什么", ["huangli"]), ("奇门遁甲看八门九星", ["qimen"]),
     ("易卦星盘和六爻一起看", ["sixyao", "dongya"]), ("河洛理数", ["heluo"]), ("八字流年", ["bazi_birth"]),
 ])
 def test_neighbouring_words_keep_their_own_tools(query: str, tools: list[str]) -> None:

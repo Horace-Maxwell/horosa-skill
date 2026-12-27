@@ -183,10 +183,12 @@ def test_a_question_wrapper_is_evidence_enough_for_half_coverage() -> None:
 
 
 def test_a_thin_result_is_topped_up_with_the_pieces() -> None:
-    """整串碰巧在一本手册里连着出现过一次：原命中留在前面，再补上切开后的结果。"""
-    result = search_knowledge({"query": "紫微流派"})
-    assert (result["matches"][0]["domain"], result["matches"][0]["key"]) == ("sanshi", "ziwei") and "紫微 流派" == result["expanded_query"]
-    assert any((m["domain"], m["key"]) == ("ziwei", "schools") for m in result["matches"])
+    """整串只在一两章里连着出现过：原命中留在前面，再补上切开后的结果。一处都没连着出现的，讲这件事的那一章排第一。"""
+    result = search_knowledge({"query": "梅花应期"})
+    assert (result["matches"][0]["domain"], result["matches"][0]["key"]) == ("guazhan", "case") and "梅花 应期" == result["expanded_query"]
+    assert ("guazhan", "switch") in [(m["domain"], m["key"]) for m in result["matches"]]
+    split = search_knowledge({"query": "紫微流派"})
+    assert (split["matches"][0]["domain"], split["matches"][0]["key"]) == ("ziwei", "schools") and "紫微 流派" == split["expanded_query"]
 
 
 def test_a_named_domain_outranks_passing_mentions_elsewhere() -> None:

@@ -91,7 +91,7 @@ def test_enums_are_locked_to_their_tables(full_tools) -> None:
     # 宫制与公元前的取值写在说明里、不另列 enum（同一组数在几十个工具上重复一遍）：说明必须列全校验层收的每一个
     listed = lambda prop: sorted(int(code) for code in re.findall(r"(-?\d+)=", prop["description"]))
     assert "enum" not in hsys and listed(hsys) == sorted(int(k) for k in ASTRO_HOUSE_SYSTEM_TEXT)
-    assert "3=Placidus" in hsys["description"] and "1=Alcabitus" in hsys["description"]
+    assert "3=Placidus" in hsys["description"] and "1=Alcabitius" in hsys["description"]
     india = full_tools["horosa_astro_india_chart"]["inputSchema"]["properties"]["hsys"]
     assert listed(india) == sorted(INDIA_HOUSE_SYSTEM_LABELS)
     props = full_tools["horosa_astro_chart"]["inputSchema"]["properties"]

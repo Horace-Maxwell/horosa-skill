@@ -242,8 +242,8 @@ def test_xiaochengtu_pikoujing_flips_the_pi_reading(tmp_path) -> None:
     base = {"qiguaFa": "manual", "up": "乾", "lo": "兑", "dongYaos": [3], "yongGong": 1, "askEvent": "求财"}
     zheng = _run(service, "xiaochengtu", base).data["snapshot_text"]
     yiwen = _run(service, "xiaochengtu", {**base, "piKoujing": "yiwen"}).data["snapshot_text"]
-    assert _lines(zheng, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:害)", "闢卦细判口径：正传(得配害·失配利)"]
-    assert _lines(yiwen, "闢") == ["本卦天泽履:闢(凶·离心;上升下降;得配为情:利)", "闢卦细判口径：异文(得配利·失配害)"]
+    assert _lines(zheng, "闢") == ["本卦天泽履：闢(凶·离心；上升下降；得配为情：害)", "闢卦细判口径：正传(得配害·失配利)"]
+    assert _lines(yiwen, "闢") == ["本卦天泽履：闢(凶·离心；上升下降；得配为情：利)", "闢卦细判口径：异文(得配利·失配害)"]
 
 
 @requires_upstream
@@ -345,10 +345,10 @@ def test_local_zeri_snapshot_carries_explain_trees_by_default(tmp_path) -> None:
     payload = _zeri("ziweizeri")  # 木三局一周 16 行命中：够验 N=3 与上限夹紧
     default = _run(service, "ziweizeri", payload)
     text = default.data["snapshot_text"]
-    assert default.data["hit_count"] > 10 and text.count("   判读:") == 3
+    assert default.data["hit_count"] > 10 and text.count("   判读：") == 3
     assert "· 设定 五行局·五行局:3 → 实际 木三局 ✓" in text  # 设定配对到 UI 叶（kind:'leaf'），实际来自同源求值
     none = _run(service, "ziweizeri", {**payload, "zeriSnapshotExplainRows": 0}).data["snapshot_text"]
-    assert "判读:" not in none
+    assert "判读：" not in none
     capped = _run(service, "ziweizeri", {**payload, "zeriSnapshotMaxRows": 1}).data["snapshot_text"]
     listed = [line for line in capped.split("[命中时段]")[1].splitlines() if re.match(r"^\d+\. ", line)]
     assert len(listed) == 10  # maxRows 下限 10（normalizeZeriSnapshotMaxRows）
@@ -362,7 +362,7 @@ def test_qimenzeri_snapshot_carries_explain_trees(tmp_path) -> None:
     service._run_qimen_tool = lambda payload: (captured.append(dict(payload)) or {"snapshot_text": "", "pan": {}})  # type: ignore[method-assign]
     env = _run(service, "qimenzeri", _zeri("qimenzeri", options={"timeAlg": 1}))
     service._run_qimen_tool = original  # type: ignore[method-assign]
-    assert env.data["snapshot_text"].count("   判读:") == min(3, env.data["hit_count"]) > 0
+    assert env.data["snapshot_text"].count("   判读：") == min(3, env.data["hit_count"]) > 0
     assert "· 设定 吉格·青龙回首 → 实际 青龙回首@" in env.data["snapshot_text"]  # 裸叶 {type,params} 也配到设定文本
     # 展示盘跟随扫描口径：options.timeAlg 回填顶层（_run_qimen_tool 读顶层起局三开关）。
     assert captured[-1]["timeAlg"] == 1 and captured[-1]["options"]["timeAlg"] == 1

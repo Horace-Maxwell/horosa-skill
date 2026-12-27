@@ -7,10 +7,12 @@
 //   babylon_snapshot  — babylonAiSnapshot.buildBabylonSnapshotForFields(fields, opts): the whole 巴比伦 text (chart, full moon / new moon /
 //                       eclipses, NA / KUR, sky tables: up to five requests), plus the jdn / opts its board is drawn with
 //   chart_detail_full — chartDetailTablesText.buildChartDetailFullTables(result, tables, settings) → ■ 全表·… blocks
+//   geomancy_snapshot — geomancy/main/snapshot.js buildGeomancySnapshotText(result): the whole 天文地占 text for a /geomancy/reading answer
 //   sky_state         — utils/aiTools/tools/skyAt.js skyStateText(state, opts) → ■ 观测 / ■ 日月行星 / 恒星 / 亮星（/planetarium/state 的结果；opts.stars 指名查星）
 //   sky_center / sky_find / sky_meta — 同文件 centerStateText / findResultText / SKY_CENTERS·SKY_FIND_KINDS（上游 v3.16.0 两种新模式）
 import { buildGermanySnapshotForFields } from '@horosa-app/components/germany/AstroMidpoint.js';
 import { presetForSchool } from '@horosa-app/components/germany/UranianSchools.js';
+import { buildGeomancySnapshotText } from '@horosa-app/components/geomancy/main/snapshot.js';
 import { buildBabylonSnapshotForFields, babylonBirthJdn } from '@horosa-app/utils/babylonAiSnapshot.js';
 import { BABYLON_PARAM_SPEC, SCHEME_ORDER, judgeOpts, schemeOf } from '@horosa-app/divination/babylon/babylonSchools.js';
 import DateTime from '@horosa-app/components/comp/DateTime.js';
@@ -90,6 +92,7 @@ export const TEXTS = {
     const fields = fieldsOf(a.params);
     return hosted(a, host, async () => ({ text: await buildBabylonSnapshotForFields(fields, opts), board: { jdn: babylonBirthJdn(fields), opts: opts || {} } }));
   },
+  geomancy_snapshot: (a) => ({ text: buildGeomancySnapshotText(a.result) }),
   chart_detail_full: (a) => buildChartDetailFullTables(a.result || null, a.tables || [], a.settings || {}),
   chart_detail_table_keys: () => CHART_DETAIL_TABLE_KEYS.slice(),
   // 天文馆取数（上游 v3.15.0 AI 工具 sky_at 的回包正文）：Python 取 /planetarium/state（与工具 run() 同一请求体），这里只排版。

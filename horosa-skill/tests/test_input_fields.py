@@ -504,7 +504,7 @@ def test_hecan_tools_accept_a_comma_string_and_chinese_names() -> None:
 
     from horosa_skill.schemas.tools.facades import HecanInput
 
-    assert HecanInput.model_validate({"query": "q", "tools": "八字、紫微斗数,horosa_cn_qimen"}).tools == ["bazi_birth", "ziwei_birth", "qimen"]
+    assert HecanInput.model_validate({"query": "q", "tools": "八字、紫微斗数，horosa_cn_qimen"}).tools == ["bazi_birth", "ziwei_birth", "qimen"]
     with pytest.raises(ValidationError) as caught:
         HecanInput.model_validate({"query": "q", "tools": ["bazi_brth"]})
     assert "bazi_birth" in str(caught.value)

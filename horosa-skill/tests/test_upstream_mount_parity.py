@@ -52,8 +52,10 @@ OPTIONS: list[tuple[str, dict[str, Any]]] = [
     ("horary", {"hsys": 24}), ("horary", {"zodiacal": 1}),                      # 点名宫制要写明「流派说明里的宫制不适用」
     ("astrochart", {"fixedStarOrb": 2}), ("astrochart", {"orbScale": 2}),       # 页面参数名被静默吞掉；古典格局另起的请求没带容许度倍率
     ("taiyi", {"timeBasis": "trueSolar"}), ("shenyishu", {"seasonSource": "manual"}),
+    ("guolao", {"guolaoMinorLimitType": "dongwei"}),                            # 出命宫岁数漏加生月那一项
+    ("guolao", {"su28Mode": 4}), ("suzhan", {"doubingSu28": 4, "houseStartMode": 1}),   # 恒星制宿界由 Java 层重算
     ("tieban", {"method": "suanpan"}), ("cetian", {"method": "kentang"}),       # 关掉的段不算「结果不完整」
-    ("qimen", {"school": "飞盘"}), ("sixyao", {"multiDong": "top"}),
+    ("qimen", {"school": "飞盘"}), ("qimen", {"paiPanType": 6}), ("sixyao", {"multiDong": "top"}),
 ]
 
 

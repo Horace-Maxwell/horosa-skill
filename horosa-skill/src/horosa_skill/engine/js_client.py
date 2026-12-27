@@ -247,6 +247,13 @@ class HorosaJsEngineClient:
             raise self._app_text_error(name, run.get("error") or "the builder returned no text")
         return {**value, "text": f"{value.get('text') or ''}".strip()}
 
+    def run_app_text(self, name: str, args: dict[str, Any]) -> str:
+        """One text the app's own code builds from data already fetched (no backend requests). Raises like `run_hosted_app_text`."""
+        def refuse(path: str, body: dict[str, Any]) -> Any:
+            raise RuntimeError(f"{name} may not make requests: {path}")
+
+        return f"{self.run_hosted_app_text(name, args, refuse)['text']}"
+
     @staticmethod
     def _app_text_error(what: str, detail: Any) -> ToolTransportError:
         return ToolTransportError(

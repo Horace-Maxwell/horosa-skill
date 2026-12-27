@@ -1919,7 +1919,7 @@ def asc_ra_mode_snapshot_line(mode: Any, chart: Any = None) -> str:
     """ascRaMode.js ascRaModeSnapshotLine：快照里写明用的哪一档（经典档但本盘没有旧值时照实写「回落」）。行文逐字。"""
     if normalize_asc_ra_mode(mode) == ASC_RA_MODE_CLASSIC:
         fallback = bool(chart) and not chart_has_east_point(chart)
-        return f"上升取法：经典(东点黄经，旧版口径){';本盘未带东点黄经,实际按真赤经' if fallback else ''}"
+        return f"上升取法：经典(东点黄经，旧版口径){'；本盘未带东点黄经，实际按真赤经' if fallback else ''}"
     return "上升取法：改进(上升点真赤经，与行星、宫头同一坐标)"
 
 

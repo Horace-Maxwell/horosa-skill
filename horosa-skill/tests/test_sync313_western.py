@@ -171,7 +171,7 @@ def test_relative_composite_house_note_matches_upstream() -> None:
     skill = _split(_build_relative_snapshot_text(fx["payload"], fx["result"]))
     upstream = _split(fx["upstream_text"])
     assert skill["关系起盘信息"] == upstream["关系起盘信息"]
-    assert "宫制：所选 福点整宫制,本盘实际 整宫制" in skill["关系起盘信息"].splitlines()
+    assert "宫制：所选 福点整宫制，本盘实际 整宫制" in skill["关系起盘信息"].splitlines()
     body, up_body = skill["合成图盘"].splitlines(), upstream["合成图盘"].splitlines()
     assert body[0] == up_body[0] == f"宫制说明：{fx['result']['compositeHouseNote']}"
     assert "回归黄道，整宫(组合上升)" in body
@@ -195,7 +195,7 @@ def test_relative_composite_polar_fallback_uses_the_echoed_house_system() -> Non
     skill = _split(_build_relative_snapshot_text(fx["payload"], fx["result"]))
     upstream = _split(fx["upstream_text"])
     assert skill["关系起盘信息"] == upstream["关系起盘信息"]
-    assert "宫制：所选 Placidus,本盘实际 Porphyry" in skill["关系起盘信息"].splitlines()
+    assert "宫制：所选 Placidus，本盘实际 Porphyry" in skill["关系起盘信息"].splitlines()
     body, up_body = skill["合成图盘"].splitlines(), upstream["合成图盘"].splitlines()
     assert body[0] == up_body[0] == f"宫制说明：{fx['result']['compositeHouseNote']}"
     start = body.index("· 起盘信息")

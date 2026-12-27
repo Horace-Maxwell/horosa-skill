@@ -294,7 +294,7 @@ def test_transit_section_default_selection_and_request_shape(tmp_path) -> None:
     lines = _section(text, "穿界时刻").split("\n")
     rows = recorded["response"]["rows"]
     total = recorded["response"]["total"]
-    assert lines[0] == f"起始 2028/04/06，范围 90 天,星 七星，事件 入星座;共 {total} 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)"
+    assert lines[0] == f"起始 2028/04/06，范围 90 天，星 七星，事件 入星座；共 {total} 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)"
     assert lines[1] == "| 时刻 | 星 | 进入 | 座主 |"
     assert lines[3:] == [_expected_transit_row(row) for row in rows]
     assert total == len(rows) and total > 30   # 月亮 90 天过 39–40 座，另有日 / 水 / 金 / 火入座
@@ -305,8 +305,8 @@ def test_transit_section_default_selection_and_request_shape(tmp_path) -> None:
     ("given", "recorded_key", "head"),
     [
         ({"indiaTransitPlanet": "Moon", "indiaTransitKind": "pada", "indiaTransitDays": 30}, "moon_pada_30", "范围 30 天，星 月亮，事件 入足"),
-        ({"indiaTransitPlanet": "水星", "indiaTransitKind": "入星宿", "indiaTransitDays": "180"}, "mercury_nakshatra_180", "范围 180 天,星 水星，事件 入星宿"),
-        ({"indiaTransitPlanet": "Sun", "indiaTransitKind": "kakshya", "indiaTransitDays": 30}, "sun_kakshya_30", "范围 30 天，星 太阳,事件 入 Kakshya"),
+        ({"indiaTransitPlanet": "水星", "indiaTransitKind": "入星宿", "indiaTransitDays": "180"}, "mercury_nakshatra_180", "范围 180 天，星 水星，事件 入星宿"),
+        ({"indiaTransitPlanet": "Sun", "indiaTransitKind": "kakshya", "indiaTransitDays": 30}, "sun_kakshya_30", "范围 30 天，星 太阳，事件 入 Kakshya"),
     ],
 )
 def test_transit_selection_changes_the_request_and_the_table(tmp_path, given, recorded_key, head) -> None:
@@ -321,7 +321,7 @@ def test_transit_selection_changes_the_request_and_the_table(tmp_path, given, re
         assert body[key] == recorded["request"][key]
     lines = _section(env.data["snapshot_text"], "穿界时刻").split("\n")
     rows = recorded["response"]["rows"]
-    assert lines[0] == f"起始 2028/04/06,{head};共 {recorded['response']['total']} 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)"
+    assert lines[0] == f"起始 2028/04/06，{head}；共 {recorded['response']['total']} 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)"
     assert lines[3:] == [_expected_transit_row(row) for row in rows[:200]]
     assert lines != _section(_india(tmp_path)[0].data["snapshot_text"], "穿界时刻").split("\n")
 
@@ -333,7 +333,7 @@ def test_transit_table_with_no_events_says_so(tmp_path) -> None:
     env, _ = _india(tmp_path, {"indiaTransitPlanet": "Saturn", "indiaTransitDays": 30})
     lines = _section(env.data["snapshot_text"], "穿界时刻").split("\n")
     assert lines == [
-        "起始 2028/04/06，范围 30 天，星 土星，事件 入星座;共 0 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)",
+        "起始 2028/04/06，范围 30 天，星 土星，事件 入星座；共 0 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)",
         "这段时间里没有所选的穿界事件",
     ]
 
@@ -452,7 +452,7 @@ def _expected_koota_lines(result: dict[str, Any], side: str) -> list[str]:
     bride = (SIGNS[g["brideSign"]], g["brideNakshatra"]) if side == "inner" else (SIGNS[g["groomSign"]], g["groomNakshatra"])
     return [
         f"合计 {_js_num(result['total'])} / 36(另一套传统表 {_js_num(result['classicTotal'])})，岁差 Lahiri / Chitrapaksha",
-        f"男方:{'星盘 A' if side == 'inner' else '星盘 B'}，月亮 {groom[0]} 第 {groom[1]} 宿；女方：月亮 {bride[0]} 第 {bride[1]} 宿",
+        f"男方：{'星盘 A' if side == 'inner' else '星盘 B'}，月亮 {groom[0]} 第 {groom[1]} 宿；女方：月亮 {bride[0]} 第 {bride[1]} 宿",
         "| 项 | 满分 | 通行表 | 传统表 |",
         "| --- | --- | --- | --- |",
     ]
@@ -656,11 +656,11 @@ def test_live_india_chart_reproduces_the_upstream_golden(tmp_path) -> None:
     assert extra[at + 3:at + 10] == [f"| {PLANET_CN[p]} | {_signed(v)} |" for p, v in UPSTREAM_GOLDEN_BEIJING["dirahClassicSum"].items()]
     assert "| 三合点(Trisphuta) | 处女 19.56° |" in extra
     default = _section(text, "穿界时刻").split("\n")
-    assert default[0].startswith("起始 2028/04/06，范围 90 天,星 七星，事件 入星座;共 ")
+    assert default[0].startswith("起始 2028/04/06，范围 90 天，星 七星，事件 入星座；共 ")
     moon = service.run_tool("india_chart", {**payload, "indiaTransitPlanet": "Moon", "indiaTransitKind": "pada", "indiaTransitDays": 30},
                             save_result=False)
     moon_lines = _section(moon.data["snapshot_text"], "穿界时刻").split("\n")
-    assert moon_lines[0].startswith("起始 2028/04/06，范围 30 天，星 月亮，事件 入足;共 ") and moon_lines != default
+    assert moon_lines[0].startswith("起始 2028/04/06，范围 30 天，星 月亮，事件 入足；共 ") and moon_lines != default
     assert all(" | 月 | 第 " in line for line in moon_lines[3:])
     exp = env.data["export_snapshot"]
     assert exp["unknown_detected_sections"] == [] and exp["missing_selected_sections"] == []

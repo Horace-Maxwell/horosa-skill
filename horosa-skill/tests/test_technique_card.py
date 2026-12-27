@@ -274,7 +274,7 @@ def test_the_technique_report_speaks_words_not_codes(tmp_path) -> None:
     )
     report = build_technique_report(cards=[{**card, "moment": "起盘时刻 2028-04-06 09:33（时区 +08:00）"}], scope="run", scope_id="r")
     text = render_technique_report_markdown(report)
-    for words in ("古典口径：否", "预测数据：是", "黄道制：回归黄道", "分宫制：Alcabitus"):
+    for words in ("古典口径：否", "预测数据：是", "黄道制：回归黄道", "分宫制：Alcabitius"):
         assert words in text, words
     assert "=False" not in text and "=0" not in text
     # 引擎回报的岁差是空串时，卡上写缺省岁差及其适用条件（v0.49 前「空值不列」= 岁差在哪里都没写）。

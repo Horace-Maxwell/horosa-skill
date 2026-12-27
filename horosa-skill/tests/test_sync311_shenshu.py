@@ -319,7 +319,7 @@ def test_tieban_framework_reads_upstream_keys_and_defaults_ke_to_one(tmp_path) -
     20:47 → 戌时八刻，这里期望初刻即红。"""
     service, _, _ = _service(tmp_path, _tieban_client(), real_js=True)
     text = _run(service, "tieban", {**BASE, "time": "20:47:00", "gender": 1}).data["snapshot_text"]
-    assert "九十六局:戌时初刻＝全日第81刻" in text and "流派:南派" in text and "刻制:清制·八刻" in text
+    assert "九十六局：戌时初刻＝全日第81刻" in text and "流派：南派" in text and "刻制：清制·八刻" in text
     assert "\n\n[框架·流派刻制]" in text, "上游 `${text}\\n\\n${suffix}`：框架段前空一行"
     text = _run(service, "tieban", {**BASE, "time": "20:47:00", "gender": 1,
                                     "options": {"tiebanKe": 5, "tiebanSchool": "north", "tiebanKeSystem": "dou12"}}).data["snapshot_text"]

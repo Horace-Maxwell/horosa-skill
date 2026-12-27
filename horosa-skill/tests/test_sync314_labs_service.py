@@ -122,7 +122,7 @@ def test_transformchart_novien_end_to_end(tmp_path: Path) -> None:
     # [变换盘]：九分盘 = 黄经 × 9 − 90°（手算：太阳 321.850440 × 9 − 90 ≡ 286.653960；月亮 321.836467 × 9 − 90 ≡ 286.528203），
     # 与上游金标的 286.653960 / 286.528199 相符（本命黄经取倒置盘金标 − 180°）。
     lines = sections["变换盘"].splitlines()
-    assert lines[0].startswith("变换:九分盘。黄经 × 9 − 90°;") and lines[1] == "口径:改进"
+    assert lines[0].startswith("变换：九分盘。黄经 × 9 − 90°；") and lines[1] == "口径:改进"
     assert "太阳：本命黄经 321.85° → 286.65°" in lines and "月亮：本命黄经 321.84° → 286.53°" in lines
     assert "这张盘的黄经是换算出来的量，赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。" in lines
     # 结构化数据

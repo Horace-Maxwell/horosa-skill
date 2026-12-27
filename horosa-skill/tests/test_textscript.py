@@ -198,7 +198,7 @@ def test_character_rules_cover_upstream_except_documented_deviations() -> None:
     for key, value in up["ZHI_CONTEXT"].items():
         assert set(zhi[key]) == set(value) and type(zhi[key]) is type(value), key
     assert set(doc["place_label"]["keep"]) == set(up["PLACE_KEEP"])
-    assert up["PLACE_LABEL_RE"] == "^出生地[:：]" and set(doc["place_label"]["prefixes"]) == {"出生地:", "出生地："}
+    assert up["PLACE_LABEL_RE"] == "^出生地[:：]" and set(doc["place_label"]["prefixes"]) == {"出生地:", "出生地:"}
 
 
 @needs_upstream

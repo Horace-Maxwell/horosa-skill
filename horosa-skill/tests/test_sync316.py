@@ -251,7 +251,7 @@ def test_tieban_framework_writes_twin_and_adoption_lines(tmp_path) -> None:
     plain = js.run("tieban_framework", base)["text"]
     marked = js.run("tieban_framework", {**base, "tiebanTwinFen": "zhong", "tiebanGuofang": 1})["text"]
     assert "双胞胎" not in plain and "过房" not in plain
-    assert "双胞胎:中分(条文按这一分查)" in marked and "过房 / 养子：是(六亲条文按过房对条)" in marked
+    assert "双胞胎：中分(条文按这一分查)" in marked and "过房 / 养子：是(六亲条文按过房对条)" in marked
 
 
 # ── 七政 [天星择日双轮]（用户 2026-12-03 定：这次就做）────────────────────────────────────────────────────
@@ -273,7 +273,7 @@ def test_guolao_election_wheel_section_follows_the_gear(tmp_path) -> None:
     assert text.rstrip().endswith(section.rstrip()), "双轮段缀在七政正文最后"
     lines = section.split("\n")
     assert lines[1] == "择时时刻:2028-04-06 10:00:00"
-    assert lines[2] == "动盘：地平动盘 · 子正：正北 · 二十四山：地盘 · 日出立命" and lines[3] == "座山:0.0° 子山"
+    assert lines[2] == "动盘：地平动盘 · 子正：正北 · 二十四山：地盘 · 日出立命" and lines[3] == "座山：0.0° 子山"
     assert lines[4] == "| 星 | 黄道静盘 | 动盘 | 态 |" and any(ln.startswith("| 日 | ") and "山" in ln for ln in lines[6:])
     tuned = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": "1", "guolaoEleZiZheng": "magnetic", "guolaoElePlate": "tian",
                                           "guolaoEleZuoShan": 135, "guolaoEleLifeMode": "noon"}, save_result=False)

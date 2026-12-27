@@ -3,7 +3,7 @@
 // 发请求交给 proxy（调用方起的本机转发，背后是测试实例）；payload 给了就走事盘那条路。
 import { regenerateChartTechniqueSnapshot } from 'app/utils/aiAnalysisContext/regenChart.js';
 import { regenerateAstroChartSnapshot } from 'app/utils/aiAnalysisContext/techniqueContext.js?expose=regenerateAstroChartSnapshot';
-import { regenerateCaseTechniqueSnapshot } from 'app/utils/aiAnalysisContext/regenCase.js';
+import { generateCaseTechniqueSnapshot, regenerateCaseTechniqueSnapshot } from 'app/utils/aiAnalysisContext/regenCase.js';
 import { withGuolaoStoredOverrides } from 'app/components/guolao/GuoLaoChartStyle.js';
 import { getTechniqueSettingsSchema, localStorageOverrideMap, mergeOptionsIntoPayload, mergeOptionsIntoRecord } from 'app/utils/techniqueMountSettings.js';
 import { buildDerivedLabHeadless, DERIVED_LAB_HEADLESS_KEYS } from 'app/utils/aiAnalysisContext/derivedLabsHeadless.js';
@@ -30,8 +30,9 @@ export default async function run({ jobs, proxy, trace }) {
       const { kind } = getTechniqueSettingsSchema(key) || {};
       const record = options && !stored ? mergeOptionsIntoRecord(plain, key, options) : plain;
       const payload = options && stored ? mergeOptionsIntoPayload(stored, key, options) : stored;
-      const text = () => {
-        if (payload) { return regenerateCaseTechniqueSnapshot(record, key, payload); }
+      const text = async () => {
+        // 统摄法只有「存档里有盘」那一支
+        if (payload) { return (await regenerateCaseTechniqueSnapshot(record, key, payload)) || generateCaseTechniqueSnapshot(record, key, payload); }
         if (key === 'astrochart') { return regenerateAstroChartSnapshot(record); }
         return DERIVED_LAB_HEADLESS_KEYS.includes(key) ? buildDerivedLabHeadless(record, key) : regenerateChartTechniqueSnapshot(record, key);
       };

@@ -58,7 +58,7 @@ CLASSIC_FALLBACK_LINE = "上升取法：经典(东点黄经，旧版口径)；�
 
 # 上游常量（逐值，独立于 vendored JS）：AstroConst.LIST_SIGNS 序的 SZConst.SignZi 地支 / SZSigns 星次 / AstroMsgCN 星座名。
 _SIGNS = (
-    ("戌", "降娄", "白羊"), ("酉", "大梁", "金牛"), ("申", "实沉", "双子"), ("未", "鹑首", "巨蟹"), ("午", "鹑火", "狮子"), ("巳", "鹑尾", "处女"),
+    ("戌", "降娄", "白羊"), ("酉", "大梁", "金牛"), ("申", "实沈", "双子"), ("未", "鹑首", "巨蟹"), ("午", "鹑火", "狮子"), ("巳", "鹑尾", "处女"),
     ("辰", "寿星", "天秤"), ("卯", "大火", "天蝎"), ("寅", "析木", "射手"), ("丑", "星纪", "摩羯"), ("子", "玄枵", "水瓶"), ("亥", "娵訾", "双鱼"),
 )
 
@@ -115,6 +115,12 @@ def _deg_min(value: float) -> tuple[int, int]:
     d = value + 360 if value < 0 else value
     whole = math.floor(d % 30)
     return whole, math.floor(((d % 30) - whole) * 60)
+
+
+def _mansion_deg_min(value: float) -> tuple[int, int]:
+    """宿内度：不折 30°（宿宽可过 30°；上游 v3.18.0 起按整数写，经典档上升点落在归宿起点之前就写成 356˚ —— 照上游，已上报）。"""
+    whole = math.floor(value)
+    return whole, math.floor((value - whole) * 60)
 
 
 def _house_label(sign_idx: int, life_idx: int) -> str:
@@ -337,7 +343,7 @@ def _suzhan_expected_rows(chart: dict, used_ra: float) -> tuple[str, str]:
     asc = _asc_of(chart)
     life_idx = math.floor(used_ra / 30)
     ref = next(s for s in chart["fixedStarSu28"] if s["name"] == asc["su28"])
-    d, m = _deg_min((used_ra - ref["ra"]) % 360)
+    d, m = _mansion_deg_min((used_ra - ref["ra"]) % 360)
     return _house_label(life_idx, life_idx), f"上升 {d}˚{asc['su28']}{m}分"
 
 
@@ -359,7 +365,7 @@ def test_suzhan_asc_start_follows_the_chosen_ascendant(tmp_path, mode: str) -> N
     rows = _section(text, "宿盘宫位与二十八宿星曜").split("\n")
     assert any(row.startswith(f"| {life_row} |") for row in rows), life_row   # 同座可有两个宫头（Alcabitius），行可重
     assert not any("第1宫" in row and not row.startswith(f"| {life_row} |") for row in rows)
-    assert life_row == ("未—鹑首—巨蟹座—第1宫" if mode == "improved" else "申—实沉—双子座—第1宫")
+    assert life_row == ("未—鹑首—巨蟹座—第1宫" if mode == "improved" else "申—实沈—双子座—第1宫")
     assert sum(1 for row in rows if asc_item in row) == 1, asc_item
     assert all(("第1宫" if mode == "improved" else "第2宫") in row for row in rows if "巨蟹座" in row)
     assert env.data["ascRaMode"] == mode and list(env.warnings or []) == []
@@ -396,7 +402,7 @@ def test_guolao_equatorial_classic_moves_the_ascendant_and_the_limits(tmp_path) 
         at = next(i for i, row in enumerate(info) if row.startswith("宿度制："))
         assert info[at + 1] == line and info[at + 2].startswith("命主取法：")
         life_idx = math.floor(asc["lon"] / 30)   # 宫序按命度黄经座（两档同）
-        d, m = _deg_min((used - ref["ra"]) % 360)
+        d, m = _mansion_deg_min((used - ref["ra"]) % 360)
         rows = _section(env.data["snapshot_text"], "七政四余宫位与二十八宿星曜").split("\n")
         hit = [row for row in rows if f"上升 {d}˚{asc['su28']}{m}分" in row]
         assert len(hit) == 1 and hit[0].startswith(f"| {_house_label(life_idx, life_idx)} |"), (hit, used)
@@ -533,7 +539,7 @@ def test_live_suzhan_and_guolao_two_tiers(tmp_path, mode: str) -> None:
         rows = _section(text, title).split("\n")
         assert any(row.startswith(f"| {_house_label(life_idx, life_idx)} |") for row in rows), (tool, life_idx)
         ref = next(s for s in env.data["chart"]["fixedStarSu28"] if s["name"] == asc["su28"])
-        d, m = _deg_min((used - ref["ra"]) % 360)
+        d, m = _mansion_deg_min((used - ref["ra"]) % 360)
         assert sum(1 for row in rows if f"上升 {d}˚{asc['su28']}{m}分" in row) == 1, (tool, mode, d, m)
         assert env.data["ascRaMode"] == mode and list(env.warnings or []) == [], (tool, env.warnings)
         exp = env.data["export_snapshot"]

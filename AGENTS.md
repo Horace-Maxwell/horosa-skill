@@ -1444,7 +1444,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   CLI/tool_run/dispatch 不丢——服务读、文档写、样例带而 schema 没声明的键，MCP 用户会静默拿到另一张盘
   （PR #17 性别、神数五支性别/地点、`showPdBounds`……共 63 例）。守卫 `tests/test_mcp_flat_surface_keys.py`
   （样例载荷原始键 ⊆ 广告签名）；反向由 `verify_schema_knob_wiring` 管。枚举参数的描述与表锁步
-  （`test_house_system_docs.py`：hsys 1=Alcabitus、3=Placidus）。
+  （`test_house_system_docs.py`：hsys 1=Alcabitius、3=Placidus）。
   ② `__signature__`（校验层）永远声明全模型字段——瘦它 = 静默丢键；
   `tools/list` 的瘦身只在注册后重写 `Tool.parameters`（`surfaces/mcp_schema.py`：域核心 + 推运目标 + 工具自有
   字段 + 闸门三键 + `request`）。硬预算全量 ≤256 KB / 精简 ≤30 KB（`verify_mcp_list_budget.py` 棘轮只降不升）；

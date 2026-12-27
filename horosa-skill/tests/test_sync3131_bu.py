@@ -131,7 +131,7 @@ def test_yanqin_canchou_is_a_legacy_alias_of_jiangxi_and_setoption_rematches() -
     )
     assert len(got["diff"]) == 1
     left, right = got["diff"][0]
-    assert left.startswith("参筹秘书(＝江西派);") and right.startswith("江西派(翻禽倒将)；")
+    assert left.startswith("参筹秘书(＝江西派);") and right.startswith("江西派(翻禽倒将);")
     assert left.split(";", 1)[1] == right.split(";", 1)[1]
     assert got["same"] == "jiangxi"
     assert got["off"]["school"] == "custom" and got["off"]["schoolBase"] == "jiangxi"

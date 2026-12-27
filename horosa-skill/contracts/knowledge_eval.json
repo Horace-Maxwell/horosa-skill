@@ -1,5 +1,5 @@
 {
- "_comment": "知识检索评测集。dev 可以看逐条失败、可以用来调。heldout 在改检索之前写好、写的时候没看过任何检索结果，只许用来报数，不许按它调；看过就挪走，换一批新的。seen_2026_11_06 是第一批 heldout（0.474 / 0.526 → 0.821 / 0.923），未命中清单看过之后改作 dev 用。want：[domain, key] / [domain, null]（该域任意条）/ [domain, \"@分类\"]。 relevance_2026_11_11（深审 K-2）：每条带 top（1 = 必须排第一，3 = 前三），在改排序之前写好、按语料里哪一条专讲这个词选的；改排序时看过它的结果，所以它是调参用的 dev 型集合，heldout 仍不许看。 2026-11-13（上游 v3.14.0，手册改成一技法一章）：手册条目的键从页签名 / 方法名换成上游的章节键（「四化与运限」→ luck，Jinkou → jinkou），want 里的键按「旧键 = 新章名」「旧键不分大小写 = 新键」机械换写，没看任何检索结果；24 个指向已不存在的旧条目的（星运手册 6 条拆成 33 章、辅盘 / 量化盘 / 数算 / 黄历重排，策天飞星挪到 mingother）按那段内容现在所在的章改指，逐条对照写在那次提交的说明里。 sync314_2026_11_13：上游 v3.14.0 新内容的用例（时主轮转十二法、变换盘、黄道制、东亚 / 诸方各子术、盘面细节各表、世运周期表、印占新表，以及这次才收进来的七政四余手册），中文术语 + 语料里的拉丁写法 + 繁体；写的时候没跑过，第一遍的结果与之后看着失败做的修正都记在提交说明里，所以它是 dev 型集合。",
+ "_comment": "知识检索评测集。dev 可以看逐条失败、可以用来调。heldout 在改检索之前写好、写的时候没看过任何检索结果，只许用来报数，不许按它调；看过就挪走，换一批新的。seen_2026_11_06 是第一批 heldout（0.474 / 0.526 → 0.821 / 0.923），未命中清单看过之后改作 dev 用。want：[domain, key] / [domain, null]（该域任意条）/ [domain, \"@分类\"]。 relevance_2026_11_11（深审 K-2）：每条带 top（1 = 必须排第一，3 = 前三），在改排序之前写好、按语料里哪一条专讲这个词选的；改排序时看过它的结果，所以它是调参用的 dev 型集合，heldout 仍不许看。 2026-11-13（上游 v3.14.0，手册改成一技法一章）：手册条目的键从页签名 / 方法名换成上游的章节键（「四化与运限」→ luck，Jinkou → jinkou），want 里的键按「旧键 = 新章名」「旧键不分大小写 = 新键」机械换写，没看任何检索结果；24 个指向已不存在的旧条目的（星运手册 6 条拆成 33 章、辅盘 / 量化盘 / 数算 / 黄历重排，策天飞星挪到 mingother）按那段内容现在所在的章改指，逐条对照写在那次提交的说明里。 sync314_2026_11_13：上游 v3.14.0 新内容的用例（时主轮转十二法、变换盘、黄道制、东亚 / 诸方各子术、盘面细节各表、世运周期表、印占新表，以及这次才收进来的七政四余手册），中文术语 + 语料里的拉丁写法 + 繁体；写的时候没跑过，第一遍的结果与之后看着失败做的修正都记在提交说明里，所以它是 dev 型集合。 2026-12-27（上游 v3.18.0，全部手册重写，章名改成口语短句、部分章拆开）：want 里已不存在的键按「旧章那一节现在在哪一章」机械换写（对照两版小节标题，没看任何检索结果）：astro_manual/terms → classicalopts，india/ayan → setup，india/schools → switches，india/tabs → timing，liureng_manual/schools → options，sanshi/qimen → schools，ziwei/overlay → luck，bazi_pithy 的「寒暖调侯」上游改正为「寒暖调候」；「马克斯盘」一节搬到 relative/timespace，「牌阵」一节独立成 tarot/spreads，「牌义四轨 / 双轨读法」搬到 tarot/card；「日食路径」搬到 auxchart/acglayers，盘面细节三十张表独立成 astro_manual/details，Sphuṭa 表搬到 india/nadi，燃烧一节搬到 astro_manual/sunmoon。",
  "sets": {
   "dev": [
    {
@@ -836,7 +836,7 @@
     "want": [
      [
       "india",
-      "ayan"
+      "setup"
      ],
      [
       "astro_manual",
@@ -850,7 +850,7 @@
     "want": [
      [
       "astro_manual",
-      "terms"
+      "classicalopts"
      ]
     ]
    },
@@ -874,7 +874,7 @@
     "want": [
      [
       "relative",
-      "marksscore"
+      "timespace"
      ]
     ]
    },
@@ -1030,7 +1030,7 @@
     "want": [
      [
       "tarot",
-      "decks"
+      "spreads"
      ]
     ]
    },
@@ -1307,6 +1307,10 @@
      [
       "tarot",
       "settings"
+     ],
+     [
+      "tarot",
+      "card"
      ]
     ]
    },
@@ -1432,7 +1436,7 @@
      ],
      [
       "ziwei",
-      "overlay"
+      "luck"
      ]
     ]
    },
@@ -1644,7 +1648,7 @@
     "want": [
      [
       "bazi_pithy",
-      "@寒暖调侯"
+      "@寒暖调候"
      ]
     ]
    },
@@ -2072,11 +2076,11 @@
      ],
      [
       "liureng_manual",
-      "schools"
+      "options"
      ],
      [
       "india",
-      "schools"
+      "switches"
      ]
     ]
    },
@@ -2279,7 +2283,7 @@
      ],
      [
       "sanshi",
-      "qimen"
+      "schools"
      ]
     ],
     "top": 3
@@ -2298,7 +2302,7 @@
      ],
      [
       "sanshi",
-      "qimen"
+      "schools"
      ]
     ],
     "top": 3
@@ -2343,7 +2347,7 @@
     "want": [
      [
       "tarot",
-      "decks"
+      "spreads"
      ]
     ],
     "top": 1
@@ -2433,7 +2437,7 @@
     "want": [
      [
       "india",
-      "ayan"
+      "setup"
      ]
     ],
     "top": 1
@@ -2635,7 +2639,7 @@
     "want": [
      [
       "astro_manual",
-      "terms"
+      "classicalopts"
      ],
      [
       "auxchart",
@@ -2650,7 +2654,7 @@
     "want": [
      [
       "astro_manual",
-      "classicalopts"
+      "sunmoon"
      ],
      [
       "auxchart",
@@ -2923,7 +2927,7 @@
     "want": [
      [
       "india",
-      "ayan"
+      "setup"
      ]
     ],
     "top": 1
@@ -3335,7 +3339,7 @@
     "want": [
      [
       "auxchart",
-      "locastro"
+      "acglayers"
      ]
     ]
    },
@@ -3523,7 +3527,7 @@
     "want": [
      [
       "astro_manual",
-      "rightpanel"
+      "details"
      ]
     ]
    },
@@ -3533,7 +3537,7 @@
     "want": [
      [
       "astro_manual",
-      "rightpanel"
+      "details"
      ]
     ]
    },
@@ -3543,7 +3547,7 @@
     "want": [
      [
       "astro_manual",
-      "rightpanel"
+      "details"
      ]
     ]
    },
@@ -3553,7 +3557,7 @@
     "want": [
      [
       "astro_manual",
-      "rightpanel"
+      "details"
      ]
     ]
    },
@@ -3563,7 +3567,7 @@
     "want": [
      [
       "india",
-      "tabs"
+      "timing"
      ],
      [
       "zeri",
@@ -3627,7 +3631,7 @@
     "want": [
      [
       "india",
-      "tabs"
+      "nadi"
      ]
     ]
    },

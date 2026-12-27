@@ -82,7 +82,7 @@ def test_western_filter_drops_house_info_that_rides_inside_kept_sections() -> No
     「◆ 上升旬详情」整块、德国派「主体：Asc」块（只删标题会把相位行挂到上一个主体下）、起盘信息里的日夜盘与宫制。
     负向对照（实跑过）：_filter_body 换回逐行删四轴词 → 本测试红在宫位标记 / 孤儿相位行。"""
     snapshot = "\n".join([
-        "[起盘信息]", "1990-05-03 12:00:00 周四", "时区：+08:00 ，日生盘", "回归黄道，Alcabitus",
+        "[起盘信息]", "1990-05-03 12:00:00 周四", "时区：+08:00 ，日生盘", "回归黄道，Alcabitius",
         "说明：行星名后括号中的 nR 为宫主宫位标记；逆行会明确写为“逆行”。", "日主星：木", "时主星：土", "命主星：日 落第十宫（金牛）",
         "[行星]", "◆ 位置与速度", "| 星曜 | 落座 | 落宫 | 当前速度 |", "| --- | --- | --- | --- |",
         "| 日 (10th; 1R) | 12˚金牛28分 | 第十宫 | 0.97度 |", "| 灵点 (9th; -) | 3˚金牛26分 | 第九宫 | — |",
@@ -94,7 +94,7 @@ def test_western_filter_drops_house_info_that_rides_inside_kept_sections() -> No
     text, _omitted, _dropped = birth_time.filter_snapshot("chart", snapshot)
     assert "(10th" not in text and "第十宫" not in text and "第三宫" not in text and "| 1宫 |" not in text
     assert "灵点" not in text and "福点" not in text and "某星" not in text and "第14旬" not in text and "护符" not in text
-    assert "日生盘" not in text and "Alcabitus" not in text and "时主星" not in text and "命主星" not in text and "宫主宫位标记" not in text
+    assert "日生盘" not in text and "Alcabitius" not in text and "时主星" not in text and "命主星" not in text and "宫主宫位标记" not in text
     assert "| 日 | 12˚金牛28分 | — | 0.97度 |" in text and "日三分（须白天出生）" in text and "| 7 |" not in text
     assert "天大將軍一" in text and "羽林军二六" in text and "日：第5旬" in text and "1853 年" in text and "木：木 → 月" in text
     assert "回归黄道（无宫位）" in text and "12:00（出生时刻未知，按正午起）" in text and "日主星：木" in text

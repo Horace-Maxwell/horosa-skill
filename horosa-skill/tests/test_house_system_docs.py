@@ -1,7 +1,7 @@
 """v0.36.0 A7 — the advertised `hsys` description must follow the upstream house-system index table.
 
 `BirthInput.hsys` used to say "1=Placidus"; the vendored table (perchart / ASTRO_HOUSE_SYSTEM_TEXT) has
-1 = Alcabitus and 3 = Placidus. An agent that read the description and passed 1 for Placidus got a
+1 = Alcabitius and 3 = Placidus. An agent that read the description and passed 1 for Placidus got a
 different chart with no warning. Lockstep the prose to the table so it cannot drift again.
 """
 from __future__ import annotations
