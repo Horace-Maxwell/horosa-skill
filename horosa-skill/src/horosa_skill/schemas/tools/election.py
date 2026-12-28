@@ -127,6 +127,7 @@ class ZeriScanInput(BirthInput):
     # [Q-452/Q-453] 快照「命中清单」两旋钮（上游 zeriSnapshotPrefs：60 行·10–500；判读树 3 行·0–20）。
     zeriSnapshotMaxRows: int | None = Field(default=None, description="清单行数10-500(缺省60)")
     zeriSnapshotExplainRows: int | None = Field(default=None, description="判读树行数0-20(缺省3)")
+    explainAt: str | None = _unadvertised()   # 对这一刻逐条判读（[单时判读] 段）；说明在 guidance
 
 
 class HuangliZeriInput(ZeriScanInput):
@@ -247,6 +248,7 @@ class QimenZeriInput(QimenInput):
     maxHits: int | None = Field(default=None, description="命中区间数上限，缺省 1000")
     zeriSnapshotMaxRows: int | None = Field(default=None, description="清单行数10-500(缺省60)")
     zeriSnapshotExplainRows: int | None = Field(default=None, description="判读树行数0-20(缺省3)")
+    explainAt: str | None = _unadvertised()   # 同择日其余各家
 
 
 class TianxingInput(BirthInput):
@@ -272,7 +274,6 @@ class TianxingInput(BirthInput):
             "叶节点 {type:'<条件类键>', params:{…}}。32 个条件类键见本工具的 agent_guidance。"
         ),
     )
-    precision: str | None = Field(default=None, description="扫描精度，缺省 minute")
     explainAt: str | None = Field(
         default=None,
         description=(

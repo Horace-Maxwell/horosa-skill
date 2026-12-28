@@ -500,7 +500,6 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "hsys", "question": "宫制是否沿用默认？", "options": ["默认", "指定宫制"]},
         ],
         safe_defaults=[
-            {"field": "precision", "value": "minute", "meaning": "扫描到分钟"},
             {"field": "lotReversal/lotFortuneVariant/hermeticLotsReversal", "value": "1/standard/1",
              "meaning": "希腊点口径与主排盘同式（上游缺省：福点昼夜反转、标准福点式、六星点反转）；顶层或 options 传入即进扫描与 [选中时刻星盘]"},
             {"field": "userAyanT0/userAyanDeg", "value": None,

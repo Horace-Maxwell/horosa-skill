@@ -1610,7 +1610,6 @@
     "endDate": "string",
     "endTime": "string",
     "conditions": "object",
-    "precision": "string",
     "explainAt": "string",
     "options": "object",
     "zeriSnapshotMaxRows": "integer",

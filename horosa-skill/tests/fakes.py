@@ -1009,38 +1009,14 @@ class FakeJsClient(HorosaJsEngineClient):
         return real_app_text_client().run_hosted_app_text(name, args, fetch)
 
     def run(self, tool_name: str, payload: dict[str, object]) -> dict:
+        if tool_name in ("zeri_segments", "zeri_moment"):   # 分段 / 拼接 / 逐条判读：纯计算，跑真代码
+            return real_app_text_client().run(tool_name, payload)
         if tool_name == "tianxing":
             action = str(payload.get("action") or "snapshot")
             if action == "compile":
                 return {"data": {"ok": True, "compiled": {"type": "all", "conditions": [
                     {"type": "in_sign", "params": {"planet": "Sun", "signs": [0]}},
                 ]}}}
-            if action == "split":
-                # 跨月切成两段 —— 真正走到「按月切分 + 缝合」两条路径，单段会把它们双双绕过。
-                # ⚠ 必须从**真实 cfg** 派生：写死日期会让「换个窗口」的用例静默拿到旧窗口。
-                cfg = payload.get("cfg") or {}
-                s, e = str(cfg.get("startDate") or ""), str(cfg.get("endDate") or "")
-                mid = f"{s[:7]}-28" if len(s) >= 7 else s
-                return {"data": {"ok": True, "segments": [
-                    {"startDate": s, "startTime": cfg.get("startTime", "00:00"), "endDate": mid, "endTime": "00:00:00"},
-                    {"startDate": mid, "startTime": "00:00:00", "endDate": e, "endTime": cfg.get("endTime", "23:59")},
-                ]}}
-            if action == "stitch":
-                merged = [row for group in (payload.get("lists") or []) for row in group]
-                return {"data": {"ok": True, "intervals": merged}}
-            if action == "explain_section":
-                # canned 但形状照真渲染器（tianxing.js explain_section）；真语汇由 npm selfcheck 金标守。
-                explain = payload.get("explain")
-                if not isinstance(explain, dict):
-                    return {
-                        "data": {"ok": False, "error": {"code": "missing_explain_tree", "message": "缺少判读树（explain）。"}},
-                        "snapshot_text": "",
-                    }
-                return {"data": {"ok": True}, "snapshot_text": (
-                    f"[单时判读]\n判读时刻：{payload.get('t')}\n且(全部满足) ✗\n"
-                    "  设定 金 在 处女座\n  实际 金 158°51′ 处女 ✓\n"
-                    "  设定 金 三合 月\n  实际 金-月 差 8.2°(限 6°) ✗"
-                )}
             results = ((payload.get("ctx") or {}).get("results")) or []
             rows = "\n".join(
                 f"{i + 1}. {r.get('start')} ~ {r.get('end')}" for i, r in enumerate(results)
@@ -1110,7 +1086,8 @@ class FakeJsClient(HorosaJsEngineClient):
                                   if "taiyiAccum" in (payload.get("options") or {}) else {}),
                     }} if technique == "sanshizeri" else {}),
                 }}
-            sections = _PRESETS.get(technique, [])[-3:] or ["择时搜索配置", "择时条件", "命中时段"]
+            # [单时判读] 不归这个动作（zeri_moment 跑真代码），不替它出
+            sections = [s for s in _PRESETS.get(technique, []) if s != "单时判读"][-3:] or ["择时搜索配置", "择时条件", "命中时段"]
             results = payload.get("results") or []
             rows = "\n".join(
                 f"{i + 1}. {r.get('start')} ~ {r.get('end')}" for i, r in enumerate(results)

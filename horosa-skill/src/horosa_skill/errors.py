@@ -1191,6 +1191,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
 # ---------------------------------------------------------------------------------------------
 TOOL_CODE_FAMILIES: dict[str, dict[str, _Any]] = {
     "bad_window": {"kind": "input", "next_action": "fix_window_dates"},
+    "bad_explain_at": {"kind": "input"},
     "inverted_window": {
         "kind": "input",
         "prompt_to_user": bilingual(
@@ -1240,9 +1241,10 @@ TOOL_CODE_FAMILIES: dict[str, dict[str, _Any]] = {
     "base_chart_failed": {"kind": "retry_or_doctor"},
     "snapshot_failed": {"kind": "retry_or_doctor"},
     "scan_failed": {"kind": "retry_or_doctor"},
-    "split_failed": {"kind": "retry_or_doctor"},
-    "stitch_failed": {"kind": "retry_or_doctor"},
-    "explain_section_failed": {"kind": "retry_or_doctor"},
+    "plan_failed": {"kind": "retry_or_doctor"},
+    "finish_failed": {"kind": "retry_or_doctor"},
+    "explain_failed": {"kind": "retry_or_doctor"},
+    "probes_failed": {"kind": "retry_or_doctor"},
     "star_dignity_build_failed": {"kind": "retry_or_doctor"},
     "sihua_build_failed": {"kind": "retry_or_doctor"},
     "period_build_failed": {"kind": "retry_or_doctor"},

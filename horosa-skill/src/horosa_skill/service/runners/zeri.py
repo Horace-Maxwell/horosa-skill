@@ -60,25 +60,69 @@ class ZeriRunners:
         end_date = str(payload.get("endDate") or start_date)
         return start_date, str(payload.get("startTime") or "00:00"), end_date, str(payload.get("endTime") or "23:59")
 
-    def _tianxing_js(self, request: dict[str, Any], *, stage: str) -> dict[str, Any]:
-        """跑 tianxing 的 JS 侧动作并**检查 data.ok**。
+    def _zeri_js(self, tool: str, label: str, runner: str, request: dict[str, Any], *, stage: str, window: dict[str, Any] | None = None) -> dict[str, Any]:
+        """跑一个 JS 侧动作并**检查 data.ok**。
 
-        🔴 tianxing.js 在 buildTianxingSnapshot 抛异常时返回 {data:{ok:false,…}, snapshot_text:''}。
-        旧实现只读 snapshot_text → 拿到 None → _augment_export_payload 回落
-        `format_source: "generated_template"`，产出一份拿 payload YAML 填出来的**伪造四段导出**，
-        而 SKILL.md 要求 agent 只依据 export_snapshot.export_text 解读。stitch 那侧的 `or []`
-        同理会把失败变成「零命中」——一个看起来完全合理的空结果。
+        🔴 JS 侧失败返回 {data:{ok:false,…}, snapshot_text:''}：只读 snapshot_text 会拿到 None，
+        `_augment_export_payload` 回落成一份拿入参填出来的**伪造导出**；对区间则把失败变成「零命中」——看起来完全合理的空结果。
         """
-        result = self.js_client.run("tianxing", request)
+        result = self.js_client.run(runner, request)
         data = result.get("data") or {}
         if not data.get("ok"):
             error = data.get("error") or {}
+            input_error = window and zeri_engine_input_error(tool, label, error.get("code"), error.get("message"), window=window, details=error.get("details"))
+            if input_error:
+                raise input_error
             raise ToolTransportError(
-                f"天星择日 JS 层 {stage} 失败：{error.get('message') or '未知错误'}",
-                code=engine_tool_code("tianxing", error.get("code"), f"{stage}_failed"),
+                f"{label} JS 层 {stage} 失败：{error.get('message') or '未知错误'}",
+                code=engine_tool_code(tool, error.get("code"), f"{stage}_failed"),
                 details={"stage": stage, "error": error},
             )
         return {**data, "snapshot_text": result.get("snapshot_text")}
+
+    def _zeri_backend_scan(self, tool: str, label: str, endpoint: str, cfg: dict[str, Any], base: dict[str, Any]) -> dict[str, Any]:
+        """后端扫描三家（天星 / 七政 / 印度）：分几段、每段发什么、怎么拼，跑上游 scanOrchestrator（JS `zeri_segments`）；请求由这里发。
+
+        后端单次最多 93 天，上游按自然月分段。命中满上限就停手（上游同），已扫到的照拼、标 truncated。
+        """
+        plan = self._zeri_js(tool, label, "zeri_segments", {"action": "plan", "technique": tool, "cfg": cfg}, stage="plan", window=cfg)
+        segments, answers, hits = plan["segments"], [], 0
+        for index, segment in enumerate(segments):
+            _progress_tick(index, len(segments), f"{label}：扫描第 {index + 1}/{len(segments)} 段")
+            raw = self._call_remote(endpoint, {**base, **segment})
+            data = self._require_electionscan_ok(raw, endpoint=endpoint, tool=tool, label=label, window=cfg)
+            answers.append({key: data.get(key) for key in ("intervals", "truncated", "stats")})
+            hits += len(data.get("intervals") or [])
+            if hits >= plan["max_hits"]:
+                break
+        _progress_tick(len(segments), len(segments), f"{label}：缝合区间")
+        return self._zeri_js(tool, label, "zeri_segments",
+                             {"action": "finish", "technique": tool, "cfg": cfg, "answers": answers}, stage="finish")
+
+    def _zeri_moment(self, tool: str, label: str, request: dict[str, Any]) -> tuple[dict[str, Any], str]:
+        """`explainAt` 那一刻对着条件树逐条看：({t, tree}, [单时判读] 段)。本地引擎七家直算，后端三家见 `_zeri_backend_moment`。"""
+        js = self._zeri_js(tool, label, "zeri_moment", {"technique": tool, **request}, stage="explain", window={"explainAt": request["t"]})
+        return {"t": js.get("t") or request["t"], "tree": js["tree"]}, js["snapshot_text"]
+
+    def _zeri_backend_moment(self, tool: str, label: str, endpoint: str, payload: dict[str, Any], base: dict[str, Any],
+                             ui_tree: Any) -> tuple[dict[str, Any], str]:
+        """后端三家的 [单时判读]：/explain 判合不合；有几类条件它不说「这一刻到底是什么」，照上游 zeriProbes 逐值再问一次。"""
+        t = _explain_at_text(payload.get("explainAt"))
+
+        def ask(conditions: Any) -> dict[str, Any]:
+            raw = self._call_remote(endpoint, {**base, "conditions": conditions, "t": t})
+            return self._require_electionscan_ok(raw, endpoint=endpoint, tool=tool, label=label, window={"explainAt": payload.get("explainAt")})
+
+        read = ask(base["conditions"])
+        probes = self._zeri_js(tool, label, "zeri_moment", {"technique": tool, "action": "probes", "sent": base["conditions"]}, stage="probes")
+        probed = None
+        if probes.get("conditions"):
+            try:
+                probed = ask(probes["conditions"]).get("tree")
+            except HorosaSkillError as exc:   # 补问不成不影响判读（上游同）：那几格「实际」空着，但要说一声
+                _degrade("%s 单时判读补问失败：%s", label, exc)
+        return self._zeri_moment(tool, label, {"action": "remote", "t": read.get("t") or t, "tree": ui_tree,
+                                               "sent": base["conditions"], "explain": read.get("tree"), "probed": probed})
 
     def _run_tianxing_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         start_date, start_time, end_date, end_time = self._tianxing_window(payload)
@@ -124,12 +168,6 @@ class ZeriRunners:
         _require_sane_window(start_date, end_date, max_span=max_span, tool="tianxing")
 
         cfg = {"startDate": start_date, "startTime": start_time, "endDate": end_date, "endTime": end_time}
-        # The backend hard-caps ONE request at 93 days (election_scan.py MAX_SPAN_DAYS); upstream works
-        # around it by month-splitting in the UI. §5「请求型 builder 一律归 Python」→ the loop lives here,
-        # but the split/stitch arithmetic stays the vendored one so boundaries match 星阙 byte-for-byte.
-        segments = self._tianxing_js(
-            {"action": "split", "cfg": cfg}, stage="split"
-        ).get("segments") or [cfg]
         base = {
             "zone": _electionscan_zone(payload.get("zone")),
             # 搜索窗的纪元随窗口日期本身（前导负号 = 公元前，后端 parse_civil_date 认）；`ad` 是命主日期的纪元（入口已折进
@@ -145,12 +183,8 @@ class ZeriRunners:
             # 恒星黄道口径：ScanContext 会读它，缺失就回落 Lahiri —— 而 [起盘信息] 段照样把用户给的值
             # 印出来，等于输出主动声称了一个没被使用的设置。
             "siderealAyanamsa": payload.get("siderealAyanamsa"),
-            # schema 声明了 precision，之前全代码没人消费它（后端 election_scan.py:1994 恒取默认
-            # 'minute'）。文档化了却什么都不做的旋钮比没有更糟——接上。
-            "precision": payload.get("precision"),
             "conditions": compiled,
-            # protocol salt: invalidates cached rows predating the pick/pickEnd fields (scanOrchestrator.js)
-            "_v": 2,
+            "precision": "second",   # 起止精确到秒（上游 buildScanBase）
         }
         # 古典口径既可走 `options` 字典，也可走 BirthInput 继承来的**顶层**同名字段（schema 里逐个带
         # 描述，agent 照着传是完全正确的用法）。此前只读 options → 顶层写法被静默丢弃、搜索结果不同
@@ -158,20 +192,8 @@ class ZeriRunners:
         base.update(_electionscan_options(payload))
         base.update(_electionscan_options(payload.get("options")))
 
-        lists: list[list[dict[str, Any]]] = []
-        truncated = False
-        eval_points = 0
-        total_segments = len(segments)
-        for index, segment in enumerate(segments, start=1):
-            _progress_tick(index - 1, total_segments, f"天星择时：扫描第 {index}/{total_segments} 段")
-            raw = self._call_remote("/electionscan/scan", {**base, **segment})
-            data = self._require_electionscan_ok(raw, endpoint="/electionscan/scan", tool="tianxing", label="天星择日", window=cfg)
-            lists.append(list(data.get("intervals") or []))
-            truncated = truncated or bool(data.get("truncated"))
-            eval_points += int(((data.get("stats") or {}).get("evalPoints")) or 0)
-        _progress_tick(total_segments, total_segments, "天星择时：缝合区间")
-        stitched = self._tianxing_js({"action": "stitch", "lists": lists}, stage="stitch")
-        intervals = stitched.get("intervals") or []
+        scan = self._zeri_backend_scan("tianxing", "天星择日", "/electionscan/scan", cfg, base)
+        intervals, truncated, stats = scan["intervals"], scan["truncated"], scan["stats"]
 
         fields = {
             "date": {"value": payload.get("date") or start_date},
@@ -208,8 +230,8 @@ class ZeriRunners:
         # [Q-453] 命中清单前 N 行附判读树：判读是服务端的，上游宿主扫描后预取（prefetchSnapshotExplains），
         # builder 经 ctx.explainAt 按行序读缓存。函数过不了 JSON 边界 → 预取结果按行序交 JS，由 JS 装 explainAt。
         explains = self._zeri_prefetch_explains("/electionscan/explain", base, intervals, payload, "天星择日")
-        js_result = self._tianxing_js(
-            {"action": "snapshot", "chart": payload.get("chart"), "fields": fields, "ctx": ctx,
+        js_result = self._zeri_js(
+            "tianxing", "天星择日", "tianxing", {"action": "snapshot", "chart": payload.get("chart"), "fields": fields, "ctx": ctx,
              "explains": explains, **_zeri_snapshot_row_opts(payload)},
             stage="snapshot",
         )
@@ -223,45 +245,22 @@ class ZeriRunners:
             moment_section = self._tianxing_selected_moment_section(payload, intervals[0])
             if moment_section:
                 snapshot_text = f"{snapshot_text}\n\n{moment_section}"
-        # [单时判读]：explainAt 时刻的逐叶判读，与扫描求值器绝对同源（/electionscan/explain
-        # pass 复用微域自证）。条件段：未给 explainAt 不产段，零回归。
-        explain_tree: dict[str, Any] | None = None
-        explained_at: str | None = None
+        # [单时判读]：explainAt 时刻的逐叶判读，与扫描求值器绝对同源。条件段：未给 explainAt 不产段。
+        explain, moment_text = None, ""
         if payload.get("explainAt"):
-            explained_at, explain_tree, explain_section = self._tianxing_explain(payload, base, conditions)
-            if snapshot_text and explain_section:
-                snapshot_text = f"{snapshot_text}\n\n{explain_section}"
-        result_payload = {
+            explain, moment_text = self._zeri_backend_moment("tianxing", "天星择日", "/electionscan/explain", payload, base, conditions)
+            if snapshot_text and moment_text:
+                snapshot_text = f"{snapshot_text}\n\n{moment_text}"
+        return {
             "intervals": intervals,
             "hit_count": len(intervals),
             "truncated": truncated,
-            "stats": {"evalPoints": eval_points, "segments": len(segments)},
+            "stats": stats,
             "compiled_conditions": compiled,
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="tianxing", snapshot_text=snapshot_text),
+            **({"explain": explain} if explain else {}),
         }
-        if explain_tree is not None:
-            result_payload["explain"] = {"t": explained_at, "tree": explain_tree}
-        return result_payload
-
-    def _tianxing_explain(
-        self, payload: dict[str, Any], base: dict[str, Any], ui_tree: Any
-    ) -> tuple[str, dict[str, Any] | None, str]:
-        """/electionscan/explain 往返 + [单时判读] 段文本（JS 侧同源语汇渲染）。
-
-        t 归一照上游 explainInterval（TianxingElectionMain.js:346）：'-'→'/'，缺秒补 ':00'。
-        """
-        t_raw = _explain_at_text(payload.get("explainAt"))
-        raw = self._call_remote("/electionscan/explain", {**base, "t": t_raw})
-        data = self._require_electionscan_ok(raw, endpoint="/electionscan/explain", tool="tianxing", label="天星择日",
-                                             window={"explainAt": payload.get("explainAt")})
-        tree = data.get("tree") if isinstance(data, dict) else None
-        js = self._tianxing_js(
-            {"action": "explain_section", "t": data.get("t") or t_raw, "tree": ui_tree, "explain": tree},
-            stage="explain_section",
-        )
-        section = js.get("snapshot_text")
-        return t_raw, (tree if isinstance(tree, dict) else None), (section if isinstance(section, str) else "")
 
     def _qizhengelection_snapshot(self, kind: str, fields: dict[str, Any], data: dict[str, Any], options: dict[str, Any]) -> str:
         result = self.js_client.run(
@@ -560,9 +559,11 @@ class ZeriRunners:
         extra_data = extra.get("data") if isinstance(extra.get("data"), dict) else {}
         if extra_data.get("explain_error"):
             _degrade("qimenzeri 命中行判读树不可得：%s", extra_data.get("explain_error"))
-        base_text = qimen.get("snapshot_text")
-        extra_text = extra.get("snapshot_text")
-        snapshot_text = "\n\n".join(part.strip() for part in (base_text, extra_text) if isinstance(part, str) and part.strip()) or None
+        explain, moment_text = None, ""
+        if payload.get("explainAt"):
+            explain, moment_text = self._zeri_moment("qimenzeri", "奇门择日", {"t": payload["explainAt"], "tree": conditions, "geo": geo, "options": options})
+        parts = (qimen.get("snapshot_text"), extra.get("snapshot_text"), moment_text)
+        snapshot_text = "\n\n".join(part.strip() for part in parts if isinstance(part, str) and part.strip()) or None
         return {
             "pan": qimen.get("pan"),
             "pan_moment": pan_moment,
@@ -582,6 +583,7 @@ class ZeriRunners:
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="qimenzeri", snapshot_text=snapshot_text),
             "prerequisites": qimen.get("prerequisites"),
+            **({"explain": explain} if explain else {}),
         }
 
     # ── 择日十技法（上游 v3.10.0）：六个本地扫描成员 ──────────────────────────────────
@@ -909,10 +911,14 @@ class ZeriRunners:
         extra_data = extra.get("data") if isinstance(extra.get("data"), dict) else {}
         if extra_data.get("explain_error"):
             _degrade("%s 命中行判读树不可得：%s", tool_name, extra_data.get("explain_error"))
+        explain, moment_text = None, ""
+        if payload.get("explainAt"):
+            explain, moment_text = self._zeri_moment(tool_name, label, {
+                "t": payload["explainAt"], "tree": conditions, "geo": geo, "options": options, "natal": natal})
         base_text = base.get("snapshot_text") if isinstance(base, dict) else None
         extra_text = extra.get("snapshot_text")
         snapshot_text = "\n\n".join(
-            part.strip() for part in (base_text, extra_text) if isinstance(part, str) and part.strip()
+            part.strip() for part in (base_text, extra_text, moment_text) if isinstance(part, str) and part.strip()
         ) or None
         return {
             "pan_moment": pan_moment,
@@ -924,6 +930,7 @@ class ZeriRunners:
             "stats": scan_data.get("stats"),
             "compiled_conditions": scan_data.get("compiled_tree"),
             "limits": scan_data.get("limits"),
+            **({"explain": explain} if explain else {}),
             # 算权如实披露：展示盘按基底技法的原算源，区间搜索是本地 vendored 引擎
             # （上游对每个成员都有跨引擎一致性金标与压力网看守，见 v3.10.0 发行说明）。
             "compute_sources": {"scan": f"local_{tool_name}_engine", "pan": spec["base_tool"]},
@@ -1122,6 +1129,7 @@ class ZeriRunners:
             "zone": _electionscan_zone(payload.get("zone")),
             "ad": 1,  # 窗口日期自带纪元（见 tianxing 同处说明）；命主的 ad 不读窗口
             "conditions": compiled,
+            "precision": "second",
         }
         for key in ("lat", "lon", "gpsLat", "gpsLon", "pos", "hsys", "zodiacal", "siderealAyanamsa",
                     "height", "natal"):
@@ -1135,21 +1143,8 @@ class ZeriRunners:
         scan_opts = self._zeri_backend_scan_options(tool_name, payload)
         base_request.update(scan_opts)
 
-        # 按月分段：后端单请求 93 天硬顶，上游在 UI 里分段绕开。§5「请求型 builder 归 Python」→
-        # 循环写在这里；分段/缝合的算术仍走 vendored 那份，边界才与星阙逐字一致。
-        segments = self._tianxing_js({"action": "split", "cfg": cfg}, stage="split").get("segments") or [cfg]
-        lists: list[list[dict[str, Any]]] = []
-        truncated = False
-        total_segments = len(segments)
-        for index, segment in enumerate(segments, start=1):
-            _progress_tick(index - 1, total_segments, f"{label}：扫描第 {index}/{total_segments} 段")
-            raw = self._call_remote(spec["scan"], {**base_request, **segment})
-            data = self._require_electionscan_ok(raw, endpoint=spec["scan"], tool=tool_name, label=label, window=cfg)
-            lists.append(list(data.get("intervals") or []))
-            truncated = truncated or bool(data.get("truncated"))
-        _progress_tick(total_segments, total_segments, f"{label}：缝合区间")
-        stitched = self._tianxing_js({"action": "stitch", "lists": lists}, stage="stitch")
-        intervals = stitched.get("intervals") or []
+        scan = self._zeri_backend_scan(tool_name, label, spec["scan"], cfg, base_request)
+        intervals, truncated = scan["intervals"], scan["truncated"]
 
         # [Q-453] 命中清单前 N 行附判读树：服务端判读，上游宿主扫描后预取（QizhengZeriMain.js:327-340 /
         # IndiaZeriMain.js:295-308），builder 经 explainAt 按行序读缓存。
@@ -1183,28 +1178,21 @@ class ZeriRunners:
         else:
             pan_moment = intervals[0].get("pick") if intervals else f"{start_date} {start_time}"
 
-        # [单时判读]：与 tianxing 同款能力 —— 后端 explain 端点复用**同一个求值器**，
-        # 所以逐叶 pass 与扫描结果绝对同源。未给 explainAt 不产，零回归。
-        explain_payload = None
+        explain, moment_text = None, ""
         if payload.get("explainAt"):
-            t_raw = _explain_at_text(payload.get("explainAt"))
-            raw = self._call_remote(spec["explain"], {**base_request, "t": t_raw})
-            data = self._require_electionscan_ok(raw, endpoint=spec["explain"], tool=tool_name, label=label,
-                                                 window={"explainAt": payload.get("explainAt")})
-            if isinstance(data, dict) and data.get("tree") is not None:
-                explain_payload = {"t": data.get("t") or t_raw, "tree": data.get("tree")}
+            explain, moment_text = self._zeri_backend_moment(tool_name, label, spec["explain"], payload, base_request, conditions)
 
         snapshot_text = "\n\n".join(
-            part.strip() for part in (base_text, extra_text) if isinstance(part, str) and part.strip()
+            part.strip() for part in (base_text, extra_text, moment_text) if isinstance(part, str) and part.strip()
         ) or None
         return {
             "pan_moment": pan_moment,
             "base": base or None,
-            **({"explain": explain_payload} if explain_payload else {}),
+            **({"explain": explain} if explain else {}),
             "intervals": intervals,
             "hit_count": len(intervals),
             "truncated": truncated,
-            "segments": len(segments),
+            "stats": scan["stats"],
             "compiled_conditions": compiled,
             # 算权如实披露：判定与区间搜索都在后端 astropy（swisseph 直连），不是本地重算。
             "compute_sources": {"scan": f"astropy{spec['scan']}", "pan": spec["base_tool"] or "none"},

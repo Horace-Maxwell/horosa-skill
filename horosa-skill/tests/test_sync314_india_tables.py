@@ -569,7 +569,7 @@ def test_presets_carry_the_new_sections_in_upstream_order() -> None:
     at = india.index("副星 Upagraha")
     assert india[at + 1:at + 4] == ["Yoga 判定表", "印占补充表", "穿界时刻"]
     assert AI_EXPORT_PRESET_SECTIONS["relative"][0] == "八重合"
-    assert AI_EXPORT_PRESET_SECTIONS["indiazeri"] == [*india, "择时搜索配置", "择时条件", "命中时段"]
+    assert AI_EXPORT_PRESET_SECTIONS["indiazeri"] == [*india, "择时搜索配置", "择时条件", "命中时段", "单时判读"]
     assert {"Yoga 判定表", "印占补充表", "穿界时刻"} <= set(AI_EXPORT_OPTIONAL_SECTIONS["indiachart"])
     assert "八重合" in AI_EXPORT_OPTIONAL_SECTIONS["relative"]
     # AGENTS §5.3 第 5 条：派生键只继承段表、不继承 optional 集，会把基底的条件段升格成必出段。

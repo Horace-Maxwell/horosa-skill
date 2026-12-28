@@ -50,7 +50,7 @@ def _tree(tmp_path: Path, source: str, test_text: str = "") -> tuple[Path, Path]
     ("tool.tianxing_span_too_large", "input"),
     ("tool.taiyizeri_bad_window", "input"),
     ("tool.sanshiunited_snapshot_failed", "retry_or_doctor"),
-    ("tool.tianxing_stitch_failed", "retry_or_doctor"),
+    ("tool.tianxing_finish_failed", "retry_or_doctor"),
     ("tool.indiazeri_bad_nodetype", "input"),
 ])
 def test_per_technique_codes_classify_through_their_family(code: str, kind: str) -> None:
@@ -69,7 +69,7 @@ def test_tool_code_refuses_an_unregistered_family_and_engine_codes_fall_back() -
     with pytest.raises(KeyError):
         tool_code("qimenzeri", "inverted_windwo")
     assert engine_tool_code("tianxing", "invalid_conditions", "scan_failed") == "tool.tianxing_invalid_conditions"
-    assert engine_tool_code("tianxing", None, "split_failed") == "tool.tianxing_split_failed"
+    assert engine_tool_code("tianxing", None, "plan_failed") == "tool.tianxing_plan_failed"
     assert engine_tool_code("tianxing", "something_new", "scan_failed") == "tool.tianxing_engine_failed"
     assert all(TOOL_CODE_FAMILIES[f]["kind"] in errors.RECOVERY_KINDS for f in TOOL_CODE_FAMILIES)
 

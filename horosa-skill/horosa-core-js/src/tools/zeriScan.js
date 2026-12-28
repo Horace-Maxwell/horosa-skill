@@ -312,41 +312,4 @@ export async function runZeriScan(payload) {
   }
 }
 
-export async function runZeriExplain(payload) {
-  const input = payload && typeof payload === 'object' ? payload : {};
-  const technique = `${input.technique || ''}`;
-  const spec = ZERI_TECHNIQUES[technique];
-  if (!spec) {
-    return fail(technique, 'explain', 'unknown_technique', `未知择日技法 ${technique || '(空)'}。`);
-  }
-  const tree = input.tree && typeof input.tree === 'object' ? input.tree : null;
-  if (!tree) {
-    return fail(technique, 'explain', 'missing_conditions', '未提供择日条件树（conditions）。');
-  }
-  let compiled = null;
-  try {
-    compiled = spec.compile(tree);
-  } catch (error) {
-    return fail(technique, 'explain', 'invalid_conditions', `${(error && error.message) || error}`);
-  }
-  try {
-    const t = input.t;
-    if (!Number.isFinite(Number(t))) {
-      return fail(technique, 'explain', 'missing_moment', 'explain 需要毫秒时刻 t。');
-    }
-    const args = spec.hourly
-      ? { geoParams: input.geo || {}, options: input.options || {}, tree: compiled, t: Number(t) }
-      : { tree: compiled, t: Number(t) };
-    const explain = spec.explainAt(args);
-    return {
-      tool: 'zeri_scan', technique, action: 'explain',
-      data: { ok: !!explain, explain: explain || null },
-      snapshot_text: '',
-    };
-  } catch (error) {
-    return fail(technique, 'explain', `${(error && error.code) || 'explain_failed'}`,
-      `${(error && error.message) || error}`);
-  }
-}
-
 export default runZeriScan;

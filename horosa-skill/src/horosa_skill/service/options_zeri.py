@@ -109,6 +109,12 @@ def zeri_engine_input_error(
             window=window, next_action="tell_user_unsupported",
             extra={"accepted": {"min_year": 1, "max_year": 9999}, "engine_code": code or None, "engine_message": text},
         )
+    if "explainAt" in window and code in ("invalid_time", "no_pan", "no_day"):
+        return window_field_error(
+            tool, tool_code(tool, "bad_explain_at"), f"{label}的 explainAt：{text}", f"{label}: explainAt cannot be read ({code}): {text}",
+            window=window, fields=("explainAt",), expected=bilingual("YYYY-MM-DD HH:mm[:ss]（黄历择吉只要日期）", "YYYY-MM-DD HH:mm[:ss] (date only for huanglizeri)"),
+            example="2028-04-01 09:30", extra={"engine_code": code, "engine_message": text},
+        )
     if code in ("invalid_date", "invalid_range", "invalid_time"):
         return window_field_error(
             tool, tool_code(tool, "bad_window"), f"{label}的搜索窗读不通：{text}", f"{label}: the search window is not usable: {text}",

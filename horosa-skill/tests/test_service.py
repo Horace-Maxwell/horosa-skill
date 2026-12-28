@@ -2675,11 +2675,14 @@ def test_tianxing_splits_by_month_and_stitches(tmp_path) -> None:
         return original(endpoint, payload)
 
     service.client.call = spy  # type: ignore[method-assign]
-    result = service.run_tool("tianxing", build_sample_payloads()["tianxing"], save_result=False)
+    result = service.run_tool("tianxing", {**build_sample_payloads()["tianxing"], "endDate": "2028-05-20"}, save_result=False)
     assert result.ok is True, result.error
-    assert len(calls) == 2, "跨月窗口必须切成多段请求"
+    # 上游 scanOrchestrator：按自然月切，段界收在月首 0 点；「到 23:59」= 到这一天完（次日 0 点）；起止精确到秒（v3.18.0）
+    assert [(c["startDate"], c["startTime"], c["endDate"], c["endTime"], c["precision"]) for c in calls] == [
+        ("2028/04/01", "00:00:00", "2028/05/01", "00:00:00", "second"), ("2028/05/01", "00:00:00", "2028/05/21", "00:00:00", "second")]
     assert result.data["stats"]["segments"] == 2
-    assert result.data["hit_count"] == len(result.data["intervals"]) == 2
+    # 桩两段回同一行：重叶的合并成一行（真后端的跨月区间就是这样拼起来的）
+    assert result.data["hit_count"] == len(result.data["intervals"]) == 1
 
 
 def test_tianxing_fails_loudly_on_electionscan_error_envelope(tmp_path) -> None:
@@ -3017,14 +3020,14 @@ def test_qizhengelection_fails_loudly_on_error_envelope(tmp_path) -> None:
 
 
 def test_qimenzeri_carries_qimen_sections_plus_three(tmp_path) -> None:
-    """21 段 = 奇门 18 + 择日 3（v13：奇门侧多了条件段 日家占方）；八宫克应 是 default-off，
+    """22 段 = 奇门 18 + 择日 3 + 单时判读（v13：奇门侧多了条件段 日家占方）；八宫克应 是 default-off，
     既不该被检出也不该记为缺段。段表仍由 qimen 的 preset spread 派生 —— 单一真值源不变。"""
     service = _zeri_service(tmp_path)
     result = service.run_tool("qimenzeri", build_sample_payloads()["qimenzeri"], save_result=False)
     assert result.ok is True, result.error
     export = result.data["export_snapshot"]
     assert export["technique"]["key"] == "qimenzeri"
-    assert len(export["technique"]["preset_sections"]) == 21
+    assert len(export["technique"]["preset_sections"]) == 22
     assert "日家占方（古籍金函系）" in export["technique"]["preset_sections"]
     for title in ("择日搜索配置", "择日条件", "命中时辰"):
         assert title in export["section_titles_detected"], title
@@ -3189,7 +3192,7 @@ def test_tianxing_forwards_top_level_classical_options(tmp_path) -> None:
     service.client.call = spy  # type: ignore[method-assign]
     # termsVariant 用规范值（v0.50.0 起古典口径键过词表：旧的 "ptolemy" 不是任何一档，现在会被拒，见 test_western_vocab）。
     payload = {**build_sample_payloads()["tianxing"], "combustOrb": 15, "termsVariant": 1,
-               "siderealAyanamsa": "fagan_bradley", "precision": "minute"}
+               "siderealAyanamsa": "fagan_bradley"}
     assert service.run_tool("tianxing", payload, save_result=False).ok is True
     assert sent, "没有发出扫描请求"
     first = sent[0]
@@ -3197,7 +3200,6 @@ def test_tianxing_forwards_top_level_classical_options(tmp_path) -> None:
     assert first["termsVariant"] == 1, "顶层 termsVariant 被丢了"
     # 快照会把 siderealAyanamsa 印出来，所以它必须真的进请求，否则输出在声称一个没用上的设置
     assert first["siderealAyanamsa"] == "fagan_bradley", "siderealAyanamsa 没进请求，但快照会印它"
-    assert first["precision"] == "minute", "precision 是个文档化了却没接线的死旋钮"
 
 
 def test_tianxing_options_dict_wins_over_top_level(tmp_path) -> None:
@@ -3258,14 +3260,14 @@ def test_tianxing_stitch_failure_is_not_reported_as_zero_hits(tmp_path) -> None:
 
     class StitchBroken(FakeJsClient):
         def run(self, tool_name: str, payload: dict) -> dict:
-            if tool_name == "tianxing" and str(payload.get("action")) == "stitch":
-                return {"data": {"ok": False, "error": {"code": "stitch_failed", "message": "boom"}}}
+            if tool_name == "zeri_segments" and str(payload.get("action")) == "finish":
+                return {"data": {"ok": False, "error": {"code": "finish_failed", "message": "boom"}}}
             return super().run(tool_name, payload)
 
     service.js_client = StitchBroken()
     result = service.run_tool("tianxing", build_sample_payloads()["tianxing"], save_result=False)
     assert result.ok is False, "缝合失败会变成一个看起来完全合理的「零命中」"
-    assert result.error.code == "tool.tianxing_stitch_failed"
+    assert result.error.code == "tool.tianxing_finish_failed"
 
 
 def test_tianxing_rejects_unparseable_inverted_and_oversized_windows(tmp_path) -> None:

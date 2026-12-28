@@ -1063,6 +1063,19 @@
       "mode": "verbatim",
       "deviations": []
     },
+    "divination/zeri/scanOrchestrator.js": {
+      "upstream": "divination/zeri/scanOrchestrator.js",
+      "mode": "verbatim",
+      "why": "天星 / 七政 / 印度择日的扫描编排：按月分段、结束时刻换成半开终点、起止精确到秒、段界拼接、顶到范围两头的标记、行时长。v3.17.0 以前 skill 在 Python 里另写了一套（发 minute 精度），上游改到秒之后就跟不上了。",
+      "deviations": [
+        {
+          "kind": "import_redirect",
+          "specifier": "../../services/electionScan.js",
+          "to": "../../../shared/electionScanFetch.js",
+          "why": "上游这一行直接发请求；这里由 Python 发，JS 只算分段与拼接（shared/electionScanFetch.js 是可换的取数口）。"
+        }
+      ]
+    },
     "dongya/eastAsiaArts.js": {
       "upstream": "utils/eastAsiaArts.js",
       "mode": "verbatim",
@@ -3934,6 +3947,12 @@
       "mode": "verbatim",
       "deviations": [],
       "why": "上游 v3.18.0 天星择日「这一刻是……」的读法，天星择日快照用。"
+    },
+    "zeri/zeriProbes.js": {
+      "upstream": "components/zeri/zeriProbes.js",
+      "mode": "verbatim",
+      "why": "单时判读：后端有几类条件只答合不合、不说这一刻到底是什么，照上游逐值各问一次。",
+      "deviations": []
     },
     "zhengchuan/data/zhengchuanLiuqinTables.json": {
       "upstream": "utils/data/zhengchuanLiuqinTables.json",

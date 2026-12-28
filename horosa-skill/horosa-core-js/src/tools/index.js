@@ -42,6 +42,8 @@ const TOOL_RUNNERS = {
   // 七政/印度两个后端扫描成员共用另一个（只做 compile 校验 + 排版）。
   zeri_scan: lazy('./zeriScan.js', 'runZeriScan'),
   zeri_scan_remote: lazy('./zeriScan.js', 'runZeriScanRemote'),
+  zeri_segments: lazy('./zeriSegments.js', 'runZeriSegments'),   // 后端扫描三家的分段与拼接（上游 scanOrchestrator.js）
+  zeri_moment: lazy('./zeriMoment.js', 'runZeriMoment'),         // [单时判读]：十个择日技法同一写法
   tianxing: lazy('./tianxing.js', 'runTianxing'),
   qizhengelection: lazy('./qizhengElection.js', 'runQizhengElection'),
   india_jyotish: lazy('./indiaJyotish.js', 'runIndiaJyotish'),

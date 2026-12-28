@@ -501,6 +501,8 @@ FREE_TEXT_GATE_FIELDS: frozenset[str] = frozenset({
 ZERI_SNAPSHOT_SAFE_DEFAULTS: list[dict[str, Any]] = [
     {"field": "zeriSnapshotMaxRows", "value": 60, "meaning": "快照命中清单最多列 60 行（可调 10–500；上游全局缺省）"},
     {"field": "zeriSnapshotExplainRows", "value": 3, "meaning": "清单前 3 行各附一棵判读树（设定 vs 实际 ✓✗，与扫描同源；可调 0–20，0=不附；上游全局缺省）"},
+    {"field": "explainAt", "value": None, "meaning": "给 'YYYY-MM-DD HH:mm' 就对那一刻逐条判读，多出 [单时判读] 段（每条「设定 → 实际 ✓✗」）："
+                                                    "用户问「某天某时为什么不行 / 行不行」时用；黄历择吉只要日期"},
 ]
 
 # ── 三式口径（sanshi chunk，上游 v3.11）──────────────────────────────────────────────────────

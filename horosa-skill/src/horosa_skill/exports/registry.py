@@ -537,14 +537,14 @@ AI_EXPORT_PRESET_SECTIONS = {
 # 奇门择日 = 奇门 17 段全量 + 择日三段（单一真值源：qimen 段表改动自动跟随，与上游 aiExport.js:735 同构）。
 # 🔒 三个追加段头与 vendor/divination/zeri/qimenZeriSnapshot.js 逐字成对（四同步铁律）。
 AI_EXPORT_PRESET_SECTIONS["qimenzeri"] = [
-    *AI_EXPORT_PRESET_SECTIONS["qimen"], "择日搜索配置", "择日条件", "命中时辰",
+    *AI_EXPORT_PRESET_SECTIONS["qimen"], "择日搜索配置", "择日条件", "命中时辰", "单时判读",
 ]
 
 # 择日十技法（上游 v3.10.0，aiExport.js:832-847）：每个 <x>zeri = 基底技法段表 + 择时三段。
 # 同样是**单一真值源**——基底段表一改自动跟随。🔒 三个追加段头与各自的 <x>ZeriSnapshot.js builder
 # 逐字成对（四同步铁律）；黄历那支是日粒度，故段头是「择吉…/命中日段」而非「择时…/命中时段」。
 AI_EXPORT_PRESET_SECTIONS["huanglizeri"] = [
-    *AI_EXPORT_PRESET_SECTIONS["huangli"], "择吉搜索配置", "择吉条件", "命中日段",
+    *AI_EXPORT_PRESET_SECTIONS["huangli"], "择吉搜索配置", "择吉条件", "命中日段", "单时判读",
 ]
 # 派生键 → 基底键。段表与 optional 集**都**从基底继承（见 AI_EXPORT_OPTIONAL_SECTIONS 之后的循环）。
 ZERI_DERIVED_KEYS = (
@@ -560,7 +560,7 @@ ZERI_DERIVED_KEYS = (
 )
 for _zeri_key, _base_key in ZERI_DERIVED_KEYS:
     AI_EXPORT_PRESET_SECTIONS[_zeri_key] = [
-        *AI_EXPORT_PRESET_SECTIONS[_base_key], "择时搜索配置", "择时条件", "命中时段",
+        *AI_EXPORT_PRESET_SECTIONS[_base_key], "择时搜索配置", "择时条件", "命中时段", "单时判读",
     ]
 
 AI_EXPORT_FORBIDDEN_SECTIONS = {
@@ -713,7 +713,7 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 日家占方（古籍金函系）是**独立体系**：vendored DunJiaCalc.js 在 pan.isJinhan 时提前返回、
     # 快照只含该段；常规盘完全不出 → preset + optional 双登记（§5 条件段双登记）。
     "qimen": ["日家占方（古籍金函系）"],
-    "qimenzeri": ["日家占方（古籍金函系）"],
+    "qimenzeri": ["日家占方（古籍金函系）", "单时判读"],
     "liureng": ["毕法（已命中）", "占断向导", "年月神煞", "课体结构", "三传旺衰", "空亡真假", "旬空落点", "陷空", "遁干特殊", "年命上神", "七政"],
     # 紫微 P2 (星阙 v2.6.x)：命中格局随 jar 返回的 patterns；本盘未命中所收录格局时为空 → 可选段。
     # [运限概览]（上游 v3.11.0 #80）上游是无条件段，但 skill 侧它由 core-js ziweiSnapshotLayers 从盘面大限派生：
@@ -852,12 +852,14 @@ AI_EXPORT_OPTIONAL_SECTIONS["huanglizeri"] = list(dict.fromkeys([
     *AI_EXPORT_OPTIONAL_SECTIONS.get("huanglizeri", []),
     *AI_EXPORT_OPTIONAL_SECTIONS.get("huangli", []),
     *AI_EXPORT_DEFAULT_OFF_SECTIONS.get("huangli", []),
+    "单时判读",   # 十个择日技法 + 天星：仅显式给 explainAt 时产
 ]))
 for _zeri_key, _base_key in ZERI_DERIVED_KEYS:
     AI_EXPORT_OPTIONAL_SECTIONS[_zeri_key] = list(dict.fromkeys([
         *AI_EXPORT_OPTIONAL_SECTIONS.get(_zeri_key, []),
         *AI_EXPORT_OPTIONAL_SECTIONS.get(_base_key, []),
         *_ZERI_MOMENT_CHART_DEAD.get(_zeri_key, []),
+        "单时判读",
     ]))
 
 
