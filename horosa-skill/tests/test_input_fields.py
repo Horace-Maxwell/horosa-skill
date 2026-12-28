@@ -437,7 +437,6 @@ def test_sixyao_coin_values_are_read_with_moving_lines() -> None:
         {"lines": [{"value": 9, "change": False}, *[{"value": 1}] * 5]},
         {"gua_code": "1111010"},
         {"gua_code": "1234"},
-        {"numbers": [3, 5]},
         {"changed_code": "111111"},
         {"lines": [{"value": 1}] * 6, "gua_code": "000000"},
     ],

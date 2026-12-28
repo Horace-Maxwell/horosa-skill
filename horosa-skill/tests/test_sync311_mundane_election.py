@@ -301,7 +301,7 @@ def test_mundane_solar_eclipse_card_uses_the_eclipse_eclipsedetail_finds(tmp_pat
     assert env.ok, env.error
     text = env.data["snapshot_text"]
     card = _section(text, "日食图判读")
-    assert card[0] == "时刻 2025-03-19 12:00:00 · annular"
+    assert card[0] == "时刻 2025-03-19 12:00:00 · 环食"
     assert "时长：约 3.88 小时 → 影响约 3.9 年（食时长定则）" in card
     detail = [p for p in client.requests("/astroextra/eclipsedetail") if p.get("date") == "2025-03-19"]
     assert detail and detail[-1]["time"] == "12:00:00" and detail[-1]["eclipseKind"] == "solar"

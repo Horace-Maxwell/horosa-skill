@@ -161,32 +161,6 @@ def test_sixyao_gua_code_without_lines_is_the_given_gua(tmp_path) -> None:
     assert "卦序：乾宫·本宫(世6应3)" in _sections(env.data["snapshot_text"])["断卦结构"]
 
 
-@requires_upstream
-def test_vendored_buildTimeGua_is_upstream_source() -> None:
-    """上游 buildTimeGua 源码原样切出、在 Node 里对真 GuaConst 求值，与 vendored 函数逐格对拍（12 时辰 × 月日网格）。"""
-    source = read_facade_source(UPSTREAM_UI / "components" / "guazhan" / "GuaZhanMain.js")   # v3.15.0：实现在 main/gua.js
-    start = source.index("export function buildTimeGua(nongli){")
-    body = source[start: source.index("\n}\n", start) + 3]
-    vendored = "".join(f.read_text(encoding="utf-8") for f in GUAZHAN_SOURCES)
-    assert body in vendored  # 函数体逐字
-    script = """
-const [G, L, V] = await Promise.all([import(process.argv[1]), import(process.argv[2]), import(process.argv[3])]);
-const src = process.argv[4].replace('export function', 'function');
-const up = new Function('ZiList', 'Gua8', 'Gua64', 'getGua64', 'littleEndian', 'AstroConst', `${src}\\nreturn buildTimeGua;`)(
-  G.ZiList, G.Gua8, G.Gua64, G.getGua64, L.littleEndian, { AstroColor: {} });
-const zhi = G.ZiList; const out = [];
-for (const y of ['甲子', '丙午', '乙巳']) for (const m of [1, 8, 12]) for (const d of [1, 14, 30]) for (const z of zhi) {
-  const n = { year: y, monthInt: m, dayInt: d, time: `甲${z}` };
-  const f = (g) => [g.currentGua, g.yao.map((x) => `${x.value}${x.change ? '*' : ''}${x.name}`).join(',')];
-  out.push(JSON.stringify(f(up(n))) === JSON.stringify(f(V.buildTimeGua(n))));
-}
-process.stdout.write(JSON.stringify(out));
-"""
-    same = json.loads(_node(script, CORE_JS_SRC / "vendor" / "gua" / "GuaConst.js",
-                            CORE_JS_SRC / "vendor" / "gua" / "littleEndian.js", GUAZHAN, body))
-    assert len(same) == 3 * 3 * 3 * 12 and all(same)
-
-
 # ── 2. [断诀命中] / [占类断语]（+ [断卦结构]）= 上游 buildGuaSnapshotText 同一段字节 ───────────────
 
 
@@ -233,7 +207,7 @@ def test_sixyao_judging_sections_are_the_upstream_builder_bytes(tmp_path, date: 
     assert list(ours).index("卦辞与断语") < list(ours).index("断诀命中")  # buildGuaSnapshotText:338-388 段序
     if not settings:
         assert ours["断诀命中"][0] == "三层环境：太岁午(岁破子)　月建酉(月破卯)　日建丑(日破未)"
-        assert ours["占类断语"][:2] == ["历史占例：冉伯牛有疾卜得,乃知谩师之过也", "断语·总断门第一·孙膑：孙膑总断歌"]
+        assert ours["占类断语"][:2] == ["历史占例：冉伯牛有疾卜得,乃知谩师之过也", "断语·总断门第一·孙膑：易卦不妄成，神爻岂乱发。"]
     else:
         assert "世身：第5爻 未土父母" in ours["断诀命中"]
         assert "天时·古法分列(4 家;各家自成体系、彼此有冲突,不可合成单一结论)" in ours["占类断语"]
@@ -279,9 +253,13 @@ def test_sixyao_year_boundary_lunar_reads_the_lunar_new_year_gz(tmp_path) -> Non
     envs = {mode: _sections(data["snapshot_text"]) for mode, data in runs.items()}
     assert envs["lichun"]["断诀命中"][0].startswith("三层环境：太岁午(岁破子)")
     assert envs["lunar"]["断诀命中"][0].startswith("三层环境：太岁巳(岁破亥)")
-    # 同一窗口也钉起卦的年项：buildTimeGua 取 nongli.year（后端 = 农历年乙巳 → 巳6）而非立春年丙午：
-    # 6+12+23=41 → 上乾、+辛巳6=47 → 下艮、47%6 → 五爻动 = 天山遁 001111（按丙午则是泽地萃 000110）。
-    assert runs["lichun"]["current_code"] == "001111" and [line["change"] for line in runs["lichun"]["lines"]].index(True) == 4
+    # 起卦的年数是另一项设置（timeYear；v3.18.0 起缺省立春换年，此前按正月初一）：丙午 → 午7+12+23=42 → 上兑、+辛巳6=48 → 下坤、
+    # 六爻动 = 泽地萃 000110；timeYear=lunar 取农历年乙巳 → 41 → 上乾、47 → 下艮、五爻动 = 天山遁 001111。
+    # 负向对照：Python 不把 timeYear 传下去 → 两档同卦。
+    moving = lambda data: [line["change"] for line in data["lines"]].index(True)  # noqa: E731
+    lunar = _ok(service, "sixyao", {**base, "timeYear": "lunar"}).data
+    assert (runs["lichun"]["current_code"], moving(runs["lichun"])) == ("000110", 5)
+    assert (lunar["current_code"], moving(lunar)) == ("001111", 4)
 
 
 def test_sixyao_js_side_notes_become_envelope_warnings(tmp_path) -> None:

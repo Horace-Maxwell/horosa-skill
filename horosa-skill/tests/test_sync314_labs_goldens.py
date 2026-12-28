@@ -342,7 +342,7 @@ def test_constellation_galactic_and_thirteen_house_lines_match_the_upstream_back
     sun = next(line for line in lines if line.startswith("太阳:回归黄经"))
     assert "· 星座 摩羯 · 银河黄道 " in sun and "(黄道外)" not in sun
     # 银心回归黄经：J2000 约 266.84°（上游 test_galactic_center_is_near_the_known_longitude）+ 1975 年的岁差 ≈ −0.349°。
-    center = float(re.fullmatch(r"银心回归黄经 ([\d.]+)°", lines[1]).group(1))
+    center = float(next(m for m in (re.fullmatch(r"银心回归黄经 ([\d.]+)°", line) for line in lines) if m).group(1))
     assert center == pytest.approx(266.84 + _precession(_JD), abs=0.06)
     galactic = re.search(r"银河黄道 (\S+) ([\d.]+)°", sun)
     natal_sun = dict(golden()["transform_full_B"]["geodeticLong/improved"]["positions"])["Sun"]
@@ -351,7 +351,7 @@ def test_constellation_galactic_and_thirteen_house_lines_match_the_upstream_back
     assert galactic.group(1) == twelve[int(span // 30)] and float(galactic.group(2)) == pytest.approx(span % 30.0, abs=0.011)
     # test_thirteen_houses_in_payload / test_thirteen_houses_follow_thirteen_sign_lengths：
     houses = next(line for line in lines if line.startswith("十三宫(上升起按十三星座各座长度排宫)："))
-    got = {name: (int(house), float(folded)) for name, house, folded in re.findall(r"([^、:]+?) (\d+) 宫\(宫内折 30° 为 ([\d.]+)°\)", houses.split(":", 1)[1])}
+    got = {name: (int(house), float(folded)) for name, house, folded in re.findall(r"([^、：]+?) (\d+) 宫\(宫内折 30° 为 ([\d.]+)°\)", houses.split("：", 1)[1])}
     assert [got[_NAME[p]][0] for p in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter")] == [5, 5, 5, 6, 4, 6]
     assert got["太阳"][1] == pytest.approx(22.848, abs=0.051) and got["火星"][1] == pytest.approx(15.744, abs=0.051)
     assert got["上升"] == (1, 0.0)

@@ -376,7 +376,7 @@ def test_babylon_era_and_ephemeris_source_reach_the_snapshot(tmp_path: Path) -> 
     assert "◆ 木星（System A）" in _section(text, "数理星历")
     alt = service.run_tool("babylon", {**BABYLON_BIRTH, "era": "arsacid", "ephemerisSource": "systemB"}, save_result=False)
     alt_text = alt.data["snapshot_text"]
-    assert "纪元:安息纪元 2237 年" in _section(alt_text, "起盘信息")
+    assert "纪元：安息纪元 2237 年" in _section(alt_text, "起盘信息")
     assert "◆ 木星（System B）" in _section(alt_text, "数理星历")
     assert "木星按 System B 锯齿函数" in _section(alt_text, "数理星历")
     bad = service.run_tool("babylon", {**BABYLON_BIRTH, "era": "julian"}, save_result=False)
@@ -479,7 +479,7 @@ def test_india_school_header_names_the_requested_varga(tmp_path: Path) -> None:
 
 
 def test_india_school_presets_mirror_the_vendored_table() -> None:
-    """Python 侧只镜像 INDIA_SCHOOL_DEFAULTS 的 ayanamsa/hsys 两列（取盘前要用、JS 在取盘后才跑）；镜像必须与
+    """Python 侧只镜像 INDIA_SCHOOL_DEFAULTS 的 ayanamsa / hsys / dashaFocus 三列（取盘前要用、JS 在取盘后才跑；dashaFocus 不是大运体系的记 None，同上游 indiaSchoolPresetDraft）；镜像必须与
     vendored india/indiaConst.js（curated，upstream_sha256 看守 AstroConst.js）逐值一致 —— 上游改表这里先红。"""
     import subprocess
 
@@ -487,8 +487,8 @@ def test_india_school_presets_mirror_the_vendored_table() -> None:
 
     core = Path(__file__).resolve().parents[1] / "horosa-core-js"
     script = (
-        "import('./src/vendor/india/indiaConst.js').then((m)=>{const o={};"
-        "Object.keys(m.INDIA_SCHOOL_DEFAULTS).forEach((k)=>{o[k]=[m.INDIA_SCHOOL_DEFAULTS[k].ayanamsa,m.INDIA_SCHOOL_DEFAULTS[k].hsys];});"
+        "import('./src/vendor/india/indiaConst.js').then((m)=>{const o={},known=new Set(m.INDIA_DASHA_SYSTEM_OPTIONS.map((d)=>d.value));"
+        "Object.keys(m.INDIA_SCHOOL_DEFAULTS).forEach((k)=>{o[k]=[m.INDIA_SCHOOL_DEFAULTS[k].ayanamsa,m.INDIA_SCHOOL_DEFAULTS[k].hsys,known.has(m.INDIA_SCHOOL_DEFAULTS[k].dashaFocus)?m.INDIA_SCHOOL_DEFAULTS[k].dashaFocus:null];});"
         "console.log(JSON.stringify(o));});"
     )
     out = subprocess.run(["node", "-e", script], cwd=core, capture_output=True, text=True, encoding="utf-8", check=True).stdout
@@ -685,7 +685,9 @@ def test_only_ruler_exalt_reception_also_filters_apriori_links(tmp_path: Path) -
     o = _section(only.data["snapshot_text"], "古典").splitlines()
     assert "先验权力：月互容木(8·1)·夜生·八杀朝天大贵" in p
     assert not any(line.startswith("先验权力") for line in o)
-    assert [line for line in p if line not in o] == ["先验权力：月互容木(8·1)·夜生·八杀朝天大贵"]
+    # 其余只差「有情无情」：它数的也是滤后的互容 / 接纳（v3.18.0 起格局速览的前六法逐条出名）。
+    gone = [line for line in p if line not in o]
+    assert [line.split("：", 1)[0] for line in gone] == ["先验权力", "有情无情", "未见"]
 
 
 def test_egypt_school_axes_reach_the_egypt_section(tmp_path: Path) -> None:

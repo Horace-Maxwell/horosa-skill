@@ -304,8 +304,8 @@ only when the user says to erase; `keep_reports:true` keeps the report files. Re
 `horosa_knowledge_search {query, domain?}` searches the bundled manuals and the user's own notes. Whole
 questions work (`"空亡是什么意思？"` → searches 空亡; `expanded_query` shows what was searched); English terms are
 mapped to Chinese ones (`aliases_used`). Each match has `citation` and a `read` object: pass it to
-`horosa_knowledge_read` for the full passage. The bundled manuals (`knowledge_read`（36 域, a `citation` per entry)
-can also be searched with `horosa_knowledge_read {"query": "晚子时"}` (跨 36 域全文检索). Quote the `citation` when you
+`horosa_knowledge_read` for the full passage. The bundled manuals (`knowledge_read`（37 域, a `citation` per entry)
+can also be searched with `horosa_knowledge_read {"query": "晚子时"}` (跨 37 域全文检索). Quote the `citation` when you
 use a passage; say "no source" when you reason without one.
 
 **Classic texts** (古籍原文): `domain: "classics"` searches 186 books in the installed engine (三命通会, 滴天髓, 增删卜易,

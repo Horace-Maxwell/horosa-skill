@@ -206,7 +206,7 @@ def test_python_defaults_equal_the_vendored_tables(tmp_path: Path) -> None:
 
     js = json.loads(run_node_esm(
         "import * as D from './src/vendor/utils/directedFigures.js';"
-        "console.log(JSON.stringify({n: D.NEROMAN_DEFAULTS, b: D.BEZZA_DEFAULTS, j: D.JAY_DEFAULTS, m: D.MICHON_DEFAULTS, keys: D.DIRECTED_FIGURE_KEYS,"
+        "console.log(JSON.stringify({n: D.NEROMAN_DEFAULTS, b: D.BEZZA_DEFAULTS, j: D.JAY_DEFAULTS, m: D.MICHON_DEFAULTS, keys: Object.keys(D.DIRECTED_FIGURES),"
         " endpoints: Object.fromEntries(Object.entries(D.DIRECTED_FIGURES).map(([k, v]) => [k, v.endpoint]))}))",
         cwd=CORE_JS, timeout=60,
     ))

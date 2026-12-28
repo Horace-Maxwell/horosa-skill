@@ -17,7 +17,7 @@
 """
 from __future__ import annotations
 
-from skips import upstream_source  # 上游拆文件后读「门面 + 子模块」全集（v3.15.0）
+from skips import needs_upstream_run, run_upstream, upstream_source  # 上游拆文件后读「门面 + 子模块」全集（v3.15.0）
 import copy
 import json
 import os
@@ -73,6 +73,28 @@ def _settings(tmp_path: Path) -> Settings:
     )
 
 
+def _upstream_jobs() -> dict[str, dict]:
+    """整段正文的四条金标 → 交给 tests/upstream_entries/astro.js 的活（录好的回包 + 上游函数）。"""
+    def record(one: dict) -> dict:
+        return {"record": {"name": one["name"], "birth": f"{one['date']} {one['time']}", "lon": one["lon"], "lat": one["lat"]}}
+
+    jobs: dict[str, dict] = {name: {"kind": "content", "chart": FIXTURE[name]["chart"], "fields": FIXTURE[name]["fields"]}
+                             for name in ("polar_chart", "node_exalt")}
+    for name in ("rel_composite_24", "rel_composite_polar"):
+        given = FIXTURE[name]["payload"]
+        jobs[name] = {"kind": "relative", "comp": {
+            "currentTab": "Composite", "result": FIXTURE[name]["result"], "params": {"hsys": given["hsys"], "zodiacal": given.get("zodiacal", 0)},
+            "chartA": record(given["inner"]), "chartB": record(given["outer"]),
+        }}
+    return jobs
+
+
+@needs_upstream_run
+def test_the_goldens_are_what_upstream_prints_today() -> None:
+    """上游改了这两个 builder → 红：先看差在哪、移植，再把 `run_upstream` 的结果写回夹具的 upstream_text。"""
+    assert run_upstream("astro", {"jobs": _upstream_jobs()}) == {name: FIXTURE[name]["upstream_text"] for name in _upstream_jobs()}
+
+
 # ─────────────────────────── 1. 反宿命点 ───────────────────────────
 def test_antivertex_label_is_in_every_label_table() -> None:
     """AstroText.js AstroTxtMsg / AstroMsg / AstroMsgCN[ANTIVERTEX] = '反宿命点'（v3.13.0 新增）。主限法世俗盘轴应星行
@@ -103,7 +125,7 @@ def test_polar_chart_snapshot_matches_upstream_builder_byte_for_byte(tmp_path) -
     for title, body in upstream.items():
         assert skill[title] == body, title
     start = skill["起盘信息"].splitlines()
-    assert start[start.index("回归黄道，Regiomontanus") + 1] == POLAR_MC_NOTE
+    assert start[start.index("回归黄道，Regiomontanus") + 2] == POLAR_MC_NOTE   # 中间一行是 v3.18.0 加的「四轴」
 
 
 def test_polar_note_follows_the_backend_flag_in_all_three_header_ports() -> None:

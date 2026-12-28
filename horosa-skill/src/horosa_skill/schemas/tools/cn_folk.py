@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import Field, field_validator
 
 from horosa_skill.cn_vocab import cn_field_validator
-from horosa_skill.schemas.tools.base import FlexibleModel, _unadvertised
+from horosa_skill.schemas.tools.base import FlexibleModel, SeedText, _unadvertised
 
 
 class LingqianInput(FlexibleModel):
@@ -16,7 +16,7 @@ class LingqianInput(FlexibleModel):
     no: int | str | None = Field(default=None, description="已求得的签号：给了只查签文，不再摇签")
     jiao: str | None = Field(default="one", description="掷筊确认：one 一次圣筊（缺省）/ three 连三 / none 不掷")
     category: str | None = Field(default="general", description="问类：通用 / 功名 / 求财 / 婚姻 / 六甲 / 疾病 / 官司 / 出行 / 失物…")
-    seed: str | None = Field(default=None, description="上次回传的 seed：原样重开同一签")
+    seed: SeedText = Field(default=None, description="上次回传的 seed：原样重开同一签")
     # 声明而不广告（tools/list 预算），说明在 guidance
     seedMode: Literal["random", "time_seed"] | None = _unadvertised()   # time_seed 按占时派生（同一分钟同签），要给 date + time
     show: dict[str, bool] | None = _unadvertised()                      # 解签各段的显示开关：shengyi / dongpo / bixian / jieyue / shiyi / zhanyan / fenlei / gushi

@@ -380,7 +380,7 @@ console.log(JSON.stringify({
         "飞限：亥；小限：寅；月限：未；限度：25巳08；至：23巳08",
     ]
     assert "月限" not in res["noTransitLabels"]
-    assert "◆ 行运法实算 · 小限" in res["minor"] and "生月12" in res["month"]
+    assert "◆ 行运法实算 · 小限" in res["minor"] and "到生月（12 月）换今年的小限宫" in res["month"]
     assert "◆ 行运法实算 · 童限（基数古九岁）" in res["tong"] and "本年飞星吊度 ≈" in res["dw"]
     assert len({res["calc"], res["minor"], res["month"], res["tong"], res["dw"]}) == 5
     assert "命曜落宫" not in res["before"]
@@ -408,7 +408,8 @@ console.log(JSON.stringify({ nine: buildGuolaoLimitSection(chart, {}, p, '', 'to
     assert nine[3].startswith("| 第1限 | 命宫 | 1-") and nine[3].endswith("| 约18.3年 |")
     assert ten[3].endswith("| 约19.3年 |")
     assert "1990-" in nine[3]
-    assert "洞微大限（命宫顺行·飞星吊度·起限" in res["dongwei"]
+    # 洞微起限岁数加进生月（1990 年正月生：18 + 1/3）；上游 v3.18.0 改了行式
+    assert "洞微大限（18.33岁出命宫，接着行相貌、福德、官禄……；附飞星吊度）：" in res["dongwei"]
 
 
 def test_guolao_python_fallback_limit_years_use_dash_dates() -> None:

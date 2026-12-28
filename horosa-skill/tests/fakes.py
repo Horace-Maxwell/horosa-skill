@@ -602,33 +602,11 @@ class FakeClient(HorosaApiClient):
                 ],
             }
         if endpoint == "/geomancy/reading":
-            # 天文地占：合成 reading（4母→16图形/十二宫/判官见证/解读技法），供 geomancy 契约 round-trip。
-            def _gfig(nz, pz, ez):
-                return {"nameZh": nz, "nameEn": nz, "planetZh": pz, "elementZh": ez}
-
-            return {
-                "reading": {
-                    "question": payload.get("question") or "",
-                    # 真后端只回程序键 questionType，从不回 questionTypeZh（中文名由快照按上游 questionTypeText 取）
-                    "questionType": payload.get("questionType") or "custom",
-                    "profileId": payload.get("profile") or "european_classical",
-                    "ascendantFigure": _gfig("获得", "太阳", "火"),
-                    "ascendantSignZh": "白羊",
-                    "judge": _gfig("道路", "太阴", "水"),
-                    "reconciler": _gfig("会合", "水星", "风"),
-                    "rightWitness": _gfig("牢狱", "土星", "地"),
-                    "leftWitness": _gfig("获得", "太阳", "火"),
-                    "primaryHouse": 10,
-                    # v3.5.1：解读技法补三方/数量；转宫派生 + 定局落星·甲乙 全集段供契约覆盖。
-                    "technique": {"perfection": "occupation", "aspect": "trine", "points_parity": {"total": 68, "parity": "even", "scope": "shield16"}, "timing": {"speed": "slow", "unit": "月", "quantity": {"label": "少", "total": 68, "min": 60, "max": 76}}, "triplicities": [1, 5]},
-                    "derived": {"turn_to": 7, "derived_querent_house": 7, "derived_quesited_house": 4, "perfection": "conjunction", "figure": _gfig("会合", "水星", "风")},
-                    "planetPlacement": {"Sun": [1, 10], "Moon": [], "Mars": [5]},
-                    "planetPlacementByTwelves": {"Sun": 1, "Moon": 2, "Mars": 5},
-                    "houses": [{"house": 1, "nameZh": "命宫", "roles": ["querent"], "figure": _gfig("获得", "太阳", "火"), "reading": "问者得力"}],
-                    "figures16": [_gfig("获得", "太阳", "火") for _ in range(16)],
-                },
-                "figures": [],
-            }
+            # 真引擎录下的一份回包（此前是手写的，缺「法庭三角」等五段要的字段，正文少五段离线也看不出来）
+            answer = json.loads(gzip.decompress((Path(__file__).parent / "fixtures" / "geomancy_reading_live.json.gz").read_bytes()))
+            answer["reading"] |= {"question": payload.get("question") or "", "questionType": payload.get("questionType") or "custom",
+                                  "profileId": payload.get("profile") or "european_classical", "seed": payload.get("seed")}
+            return answer
         if endpoint == "/location/acg":
             # 占星地图：两星线表 + 一条偕升 + 一处交点，供 acg 契约 round-trip。
             def _acg_planet(mc, ic, zlat, zlon):

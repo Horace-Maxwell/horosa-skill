@@ -96,8 +96,8 @@ def test_sky_tables_are_requested_with_the_six_upstream_keys_and_become_a_sectio
     env = _service(tmp_path, client).run_tool("babylon", {**SEATTLE, "scheme": "systemA", "era": "arsacid"}, save_result=False)
     assert env.ok, env.error
     (req,) = client.requests(ENDPOINT)
-    # 上游 fetchBabylonSkyTables（babylonAiSnapshot.js:398-403）：只发盘面的 date / time / zone / lat / lon / ad，没有派系口径。
-    assert req == {"date": "1975-02-10", "time": "21:15:00", "zone": "-08:00", "lat": "47n36", "lon": "122w20", "ad": 1}
+    # 上游 fetchBabylonSkyTables：只发盘面的 date / time / zone / lat / lon / ad，没有派系口径。
+    assert req == {"date": "1975/02/10", "time": "21:15:00", "zone": "-08:00", "lat": "47n36", "lon": "122w20", "ad": 1}
     body = _sky(env.data["snapshot_text"])
     # 桩回的是夹具里的真实响应；真 builder 的正文与抓夹具时逐字相同。
     assert body == FIX["seattle_1975"]["section"]
@@ -108,7 +108,7 @@ def test_sky_tables_are_requested_with_the_six_upstream_keys_and_become_a_sectio
     assert paths.startswith("七曜所行之道（赤纬 ±17° 内为 Anu 道）：日 −14°14′ Anu 道（中） 距道界 2.77°；")
     assert ziqpu.startswith("ziqpu 星钟：最近过中天 ") and "下一颗 " in ziqpu
     # 目标年：月亮 223 个朔望月，其余各自周期年数（水 46、金 8、火 79 / 47、木 71 / 83、土 59）——同一民用日期往前推。
-    assert [m for m in re.findall(r"(月 −223 月|[水金火木土] −\d+ 年)\((\d{4}-\d\d-\d\d)\)", goal)][1:] == [
+    assert [m for m in re.findall(r"(月 −223 月|[水金火木土] −\d+ 年)（(\d{4}-\d\d-\d\d)）", goal)][1:] == [
         ("水 −46 年", "1929-02-10"), ("金 −8 年", "1967-02-10"), ("火 −79 年", "1896-02-10"), ("火 −47 年", "1928-02-10"),
         ("木 −71 年", "1904-02-10"), ("木 −83 年", "1892-02-10"), ("土 −59 年", "1916-02-10")]
     # 周期现象：上游 test_phenomena_visibility_at_birth / test_phenomena_conjunctions_stations_oppositions 的固定样本。

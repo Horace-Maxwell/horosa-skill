@@ -7,7 +7,7 @@ from typing import Any, Literal
 from pydantic import Field, field_validator
 
 from horosa_skill.cn_vocab import cn_field_validator
-from horosa_skill.schemas.tools.base import BirthInput, FlexibleModel, _AscRaModeKnob, _unadvertised
+from horosa_skill.schemas.tools.base import BirthInput, FlexibleModel, SeedText, _AscRaModeKnob, _unadvertised
 
 
 class LiuRengGodsInput(FlexibleModel):
@@ -349,6 +349,15 @@ class SanShiUnitedInput(FlexibleModel, _AscRaModeKnob):
     # ecliptic 黄道（缺省）| equatorial 赤道（按赤经落支、度数标「（赤经）」）。ascRaMode（_AscRaModeKnob）只在 equatorial 下生效。
     # 两键都声明而不广告（tools/list 预算），说明在 guidance。
     outerCoord: str | None = _unadvertised()
+    # 问测人性别（太乙命法 / 紫微四化）、外圈星盘的宫制与黄道、太乙区三键（上游 SANSHI_TAIYI_RENAME 的页面键名）：runner 一直在读，
+    # 没声明时入口却告诉调用方「没有哪个设置读它们」。守卫 tests/test_read_keys_are_declared.py。
+    gender: int | None = _unadvertised()
+    hsys: int | None = _unadvertised()
+    zodiacal: int | None = _unadvertised()
+    siderealAyanamsa: str | None = _unadvertised()
+    taiyiTimeBasis: str | None = _unadvertised()
+    taiyiYearBound: str | None = _unadvertised()
+    taiyiDayConst: str | None = _unadvertised()
 
     @field_validator("outerCoord", mode="before")
     @classmethod
@@ -431,7 +440,7 @@ class GeomancyInput(BirthInput):
     seedMode: Literal["random", "time_seed", "dice", "coins", "sand", "tablets"] | None = Field(
         default=None, description="起卦方式：random 真随机（缺省，同上游页面）/ dice 掷骰 / coins 抛硬币 / sand 沙痕 / tablets 掷片（四法同一随机源，"
                                    "如实记所用之法）/ time_seed 按起卦时刻派生（同刻同盘）。给了 seed 或报数时不看本项。")
-    seed: str | None = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一盘）。")
+    seed: SeedText = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一盘）。")
     # 问类（后端 _QTYPES 十一类，webgeomancysrv.py:42-46）：custom/life/health/wealth/marriage/career/children/
     # journey/religion/enemy/death；其它值结构化报错。
     questionType: str | None = "custom"
@@ -466,7 +475,7 @@ class TarotInput(BirthInput):
     question: str | None = None
     spread: str | None = None
     deck: str | None = "rws"
-    seed: str | None = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一副牌）。")
+    seed: SeedText = Field(default=None, description="手动种子：整数，或回传的真随机记录 tr1-…（原样重开同一副牌）。")
     seedMode: Literal["random", "birth"] | None = Field(
         default=None, description="抽牌方式：random 真随机（缺省，同上游页面）/ birth 按姓名·出生时刻·地点派生（同人同刻同地同牌）。给了 seed 时不看本项。")
     # 上游 v3.16.0 实体牌（逐张录入）：用户自己抽的牌按牌阵位序报出（牌名如「权杖五 逆位」/ The Emperor，或 {card, reversed}），
@@ -505,7 +514,7 @@ class LingqiInput(BirthInput):
     question: str | None = None
     seedMode: Literal["random", "time_seed"] | None = Field(
         default=None, description="起卦方式：random 真随机（缺省，同上游页面）/ time_seed 按起卦时刻派生（同刻同卦）。给了 seed 或 counts 时不看本项。")
-    seed: str | None = Field(default=None, description="手动种子：整数串，或回传的真随机记录 tr1-…（原样重开同一卦）。")
+    seed: SeedText = Field(default=None, description="手动种子：整数串，或回传的真随机记录 tr1-…（原样重开同一卦）。")
     # 问类：general 通用 / career 仕途 / wealth 求财 / marriage 婚姻 / health 疾病 /
     # travel 行人 / lawsuit 官讼 / home 家宅。只影响[起盘信息]的问类标注。
     category: str | None = "general"

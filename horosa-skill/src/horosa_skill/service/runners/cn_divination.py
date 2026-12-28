@@ -765,8 +765,10 @@ class CnDivinationRunners:
         response = self._call_remote("/geomancy/reading", request)
         # 正文由上游自己的函数出（geomancy/main/snapshot.js）。此前是 Python 手抄的一份，法庭三角 / 有效性判断 / 盾面得地 /
         # 元素与寻源 / 成败与福灵点五段从来没抄进来，登记表又把它们记成「可缺」，一直没人发现（v3.18.0 同步时逐段对照才看见）。
-        snapshot_text = self.js_client.run_app_text("geomancy_snapshot", {"result": response})
-        if snapshot_text and not snapshot_text.startswith("["):
+        reading = response.get("reading") if isinstance(response, dict) else None
+        snapshot_text = require_js_snapshot(   # 没有 reading 时上游函数照样排出一份「问题：—」的空壳，不能当结果
+            "geomancy", self.js_client.run_app_text("geomancy_snapshot", {"result": response}) if reading else "", response)
+        if not snapshot_text.startswith("["):
             snapshot_text = f"[起卦信息]\n{snapshot_text}"   # 上游把开头几行放在段外，导出时才归到这一段
         result: dict[str, Any] = {
             "reading": response.get("reading") if isinstance(response, dict) else None,

@@ -412,6 +412,7 @@
     "question": "string",
     "gender": "string",
     "castMethod": "string",
+    "numbers": "string",
     "timeAlg": "integer",
     "after23NewDay": "integer",
     "lateZiHourUseNextDay": "integer",

@@ -28,8 +28,8 @@ def test_section_lines_keep_their_technical_terms_in_traditional() -> None:
     for wrong in ("黃道製", "幹", "醜", "衝", "佔", "歷", "鬥", "兇", "裏", "迴歸", "週"):
         assert wrong not in joined, wrong
     assert _hant("黄道版本：十三星座 · 甲本(黄经不变，只换分段)") == "黃道版本：十三星座 · 甲本(黃經不變，只換分段)"
-    assert converted["基准星:月亮"] == "基準星:月亮"
-    assert any(text.startswith("變換:赤緯摺疊。") for text in converted.values())
+    assert converted["基准星：月亮"] == "基準星：月亮"
+    assert any(text.startswith("變換：赤緯摺疊。") for text in converted.values())
     assert any(text.startswith("穀神星：本命黃經 ") for text in converted.values())
     assert any(text.startswith("紫氣-木餘：本命黃經 ") for text in converted.values())
     assert _hant("坐标类比") == "座標類比" and _hant("变换盘") == "變換盤" and _hant("黄道制") == "黃道制"

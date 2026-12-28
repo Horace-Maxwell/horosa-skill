@@ -323,7 +323,7 @@ def test_tieban_framework_reads_upstream_keys_and_defaults_ke_to_one(tmp_path) -
     assert "\n\n[框架·流派刻制]" in text, "上游 `${text}\\n\\n${suffix}`：框架段前空一行"
     text = _run(service, "tieban", {**BASE, "time": "20:47:00", "gender": 1,
                                     "options": {"tiebanKe": 5, "tiebanSchool": "north", "tiebanKeSystem": "dou12"}}).data["snapshot_text"]
-    assert "戌时五刻" in text and "流派:北派(洛阳/中州)" in text and "刻制:十二刻·斗宫" in text
+    assert "戌时五刻" in text and "流派：北派(洛阳/中州)" in text and "刻制：十二刻·斗宫" in text
 
 
 # ---------------------------------------------------------------- 塔罗

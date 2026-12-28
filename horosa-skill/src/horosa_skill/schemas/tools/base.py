@@ -1,9 +1,9 @@
 """所有技法输入的地基：FlexibleModel（extra=allow）、出生信息 BirthInput、不进广告层的旋钮标记、本命盘日界开关。"""
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import Annotated, Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from horosa_skill.astro_rulers import (
     HOUSE_SYSTEM_LABELS,
@@ -57,6 +57,13 @@ class FlexibleModel(BaseModel):
         from horosa_skill.input_fields import field_validator_for, parse_zodiacal
 
         return field_validator_for(parse_zodiacal, info.field_name)(value)
+
+
+def _seed_text(value: Any) -> Any:
+    return f"{value}" if isinstance(value, int) and not isinstance(value, bool) else value
+
+
+SeedText = Annotated[str | None, BeforeValidator(_seed_text)]   # 说明写着「整数」，那直接给整数也得收
 
 
 def _unadvertised() -> Any:

@@ -164,7 +164,7 @@ def test_bazi_defaults_follow_upstream_page_genparams(tmp_path) -> None:
     assert "命宫：癸未，干十神:伤，支十神:印（起法：通行版）" in four
     info = _section(text, "起盘信息")
     assert "时间基准：真太阳时(经度+均时差校正)；晚子时归次日：是；23 点换日：是" in info
-    assert "钟表时间：1990-05-15 10:30:00　真太阳时：1990-05-15 10:39:33" in info   # 上游 v3.16.0「直接时间」改「钟表时间」
+    assert "钟表时间：1990-05-15 10:30:00　真太阳时：1990-05-15 10:39:35" in info   # 上游 v3.16.0「直接时间」改「钟表时间」
     assert "起运：出生后7年3个月10天起运" in _section(text, "大运")   # 上游 v3.16.0 起运句去掉「0小时」
     # godKeyPos 缺省「年」（techniqueMountSettings.js:1699）：劫煞/灾煞只按年支午（寅午戌 → 劫煞亥、灾煞子）起，
     # 四柱无亥子 → 不出。旧 Java 缺省「年日」另按日支辰（申子辰 → 劫煞巳、灾煞午）→ 月/时柱巳带劫煞、年柱午带灾煞。
@@ -374,7 +374,7 @@ def test_suzhan_defaults_follow_upstream_page(tmp_path) -> None:
     assert java and java[0]["doubingSu28"] == 0 and java[0]["hsys"] == 1
     text = env.data["snapshot_text"]
     info = _section(text, "起盘信息")
-    assert "宿法：荀爽距星(19年测)" in info and "人事十二宫起盘：八字公式起盘" in info and "外盘：" not in info
+    assert "宿法：荀爽距星(19年测)" in info and "人事十二宫起盘：八字公式起盘" in info and "外盘：星座外盘" in info
     assert "| 戌—降娄—白羊座—第6宫 |" in text
     assert env.data["compute_sources"] == {"chart": "java"}
     client.calls.clear()
@@ -442,14 +442,14 @@ def test_jieqi_year_su28_int_and_sidereal_ayanamsa_recharts(tmp_path) -> None:
     assert env.ok, env.error
     main = next(p for ep, p in client.calls if ep == "/jieqi/year" and p.get("jieqis"))
     assert main["doubingSu28"] == 3
-    rechart = [p for ep, p in client.calls if ep == "/"]
-    # 发往 Python chart 服务（端点 "/"）按 chart 族约定用斜杠日期（test_service 同约定）。
-    assert rechart and rechart[0]["siderealAyanamsa"] == "raman" and rechart[0]["date"] == "2025/03/20"
+    rechart = [p for ep, p in client.calls if ep == "/chart"]
+    assert rechart and rechart[0]["siderealAyanamsa"] == "raman" and rechart[0]["date"].replace("/", "-") == "2025-03-20"
     assert rechart[0]["time"] == "17:01:41" and rechart[0]["doubingSu28"] == 3
     assert JieQiYearInput.model_fields["doubingSu28"].default == 0
     client.calls.clear()
     service.run_tool("jieqi_year", {"year": 2025, **_SH, "jieqis": ["春分"], "zodiacal": 0, "siderealAyanamsa": "raman"}, save_result=False)
-    assert not [ep for ep, _ in client.calls if ep == "/"], "回归黄道下岁差不生效（PerChart 只在恒星黄道读它）→ 不重排"
+    # v3.18.0 起回归黄道也逐节气各起一张（/jieqi/year 自带的盘没有接纳口径与农历四柱）
+    assert {(p["zodiacal"], p["date"].replace("/", "-")) for ep, p in client.calls if ep == "/chart"} == {(0, "2025-03-20")}
 
 
 # ════════════════════════════════════ F17 · 北京时间归并 ════════════════════════════════════

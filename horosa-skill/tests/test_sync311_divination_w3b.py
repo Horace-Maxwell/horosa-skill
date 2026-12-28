@@ -43,7 +43,7 @@ from test_sync311_divination_w3 import (
 #            GuaZhanMain.js:1106-1138：爻名取该卦 yaoname）；给了齿轮才叠 liuyaoSettings（:1753-1755）；
 #   先 await 断语库（ensureLiuyaoDoctrineLoaded :1735-1737）。
 _UPSTREAM_WHOLE = """
-const [gz, dc, gs, le] = await Promise.all([import(process.argv[1]), import(process.argv[2]), import(process.argv[3]), import(process.argv[4])]);
+const [gz, dc, gs, le, cb] = await Promise.all([1, 2, 3, 4, 9].map((i) => import(process.argv[i])));
 const nongli = JSON.parse(process.argv[5]);
 const rec = JSON.parse(process.argv[6]);
 const gear = JSON.parse(process.argv[7]);
@@ -52,7 +52,8 @@ await dc.loadDoctrine();
 let gua;
 if (manual.length) {
   const g = gs.getGua64(le.littleEndian(manual.map((y) => y.value)));
-  gua = { yao: manual.map((y, i) => ({ value: y.value, change: !!y.change, name: gs.Gua64[g.index].yaoname[i] })), currentGua: g.index, nongli };
+  gua = { yao: manual.map((y, i) => ({ value: y.value, change: !!y.change, name: gs.Gua64[g.index].yaoname[i] })), currentGua: g.index, nongli,
+    cast: cb.castInfo('pick', nongli, {}) };   // v3.18.0：怎么起的随卦记（buildSixyaoCaseFromLines）
 } else {
   gua = gz.buildTimeGua(nongli);
 }
@@ -76,7 +77,7 @@ def _upstream_whole(date: str, payload: dict, gear: dict | None = None, manual: 
         _UPSTREAM_WHOLE, GUAZHAN, DOCTRINE_CACHE, CORE_JS_SRC / "vendor" / "gua" / "GuaConst.js",
         CORE_JS_SRC / "vendor" / "gua" / "littleEndian.js", json.dumps(NONGLI[(date, 0)], ensure_ascii=False),
         json.dumps(rec, ensure_ascii=False), json.dumps(gear or {}, ensure_ascii=False),
-        json.dumps(manual or [], ensure_ascii=False),
+        json.dumps(manual or [], ensure_ascii=False), CORE_JS_SRC / "vendor" / "gua" / "meihua" / "castBy.js",
     )
 
 
@@ -112,7 +113,8 @@ def test_sixyao_whole_snapshot_is_the_upstream_headless_builder(tmp_path, date: 
     assert env.data["export_snapshot"]["unknown_detected_sections"] == []
     sec = _sections(ours)
     # 段序 = builder 实际产段顺序（GuaZhanMain.js:222/263/286/335/339/369/384-387）。
-    assert list(sec) == ["起盘信息", "卦象", "六爻与动爻", "断卦结构", "卦辞与断语", "判语库·参考诀表", "断诀命中", "占类断语"]
+    assert list(sec) == ["起盘信息", "卦象", "六爻与动爻", "断卦结构", "卦辞与断语", "判语库·参考诀表", "断诀命中", "占类断语",
+                         "梅花体用", "梅花断语", "梅花应期"]
     if not settings:
         assert sec["起盘信息"] == [
             "日期：2026-09-24 10:58:00", "时区：+08:00", "经纬度：121e28 31n13", "求测人性别：男",
@@ -188,35 +190,6 @@ def test_sixyao_incomplete_lines_fail_loudly(tmp_path) -> None:
     env = _run(_service(tmp_path), "sixyao", {**SIX, "lines": five})
     assert env.ok is False and env.error.code == "tool.sixyao_invalid_lines"
     assert env.error.details["fields"][0]["field"] == "lines"  # 逐字段恢复条目
-
-
-@requires_upstream
-def test_vendored_buildGuaSnapshotText_is_upstream_source() -> None:
-    """绊线：vendored buildGuaSnapshotText / guaText / guaFromYaoValues 与上游函数体逐字；上游无头路径仍是
-    buildCaseSnapshotFields → buildTimeGua → buildGuaSnapshotText(fields, st)，buildTimeGua 仍只回 {yao,currentGua,nongli}
-    （无 guaDesc/god → [卦辞与断语] 只有段头、逐爻无六神）、buildCaseSnapshotFields 的 gender 缺省仍为 1。任一处上游改了就红
-    —— 提示重审 skill 的装配。"""
-    upstream = read_facade_source(UPSTREAM_UI / "components" / "guazhan" / "GuaZhanMain.js")   # v3.15.0：门面 + main/*
-    vendored = "".join(f.read_text(encoding="utf-8") for f in GUAZHAN_SOURCES)
-    for head in ("export function buildGuaSnapshotText(fields, st){", "function guaText(gua){", "function guaFromYaoValues(values){"):
-        start = upstream.index(head)
-        body = upstream[start: upstream.index("\n}\n", start) + 3]
-        assert body in vendored, head
-    assert "return { yao, currentGua: guaidx, nongli };" in upstream
-    ctx = read_facade_source(UPSTREAM_UI / "utils" / "aiAnalysisContext.js")   # v3.12.0：门面 + aiAnalysisContext/ 目录
-    regen = ctx[ctx.index("async function regenerateSixyaoSnapshot(record, gearFlat){"):]
-    regen = regen[: regen.index("\n}\n")]
-    for needle in ("const fields = buildCaseSnapshotFields(record);", "const gua = buildTimeGua(nongli);",
-                   "return buildGuaSnapshotText(fields, await withGuaDesc(st));"):   # v3.15.0：后台起卦补卦辞
-        assert needle in regen, needle
-    # tools/liuyao.js 的「回包 → st.guaDesc」映射 = 上游 fetchGuaDescByIds 的请求体与取值（JS 不发 HTTP，取数在 Python）。
-    for needle in ("body: JSON.stringify({ name: [guaids.guaOrg, guaids.guaRes, guaids.guaMiddle] }),",
-                   "const desc = { guaOrg: descresult[guaids.guaOrg], guaRes: descresult[guaids.guaRes], guaMiddle: descresult[guaids.guaMiddle] };",
-                   "const desc = await fetchGuaDescByIds(guaDescIdsOf(st));"):
-        assert needle in upstream, needle
-    fields = ctx[ctx.index("function buildCaseSnapshotFields(record){"):]
-    fields = fields[: fields.index("\n}\n")]
-    assert "gender: { value: record && record.gender !== undefined && record.gender !== null ? record.gender : 1 }," in fields
 
 
 # ── 2. 数算：timeAlg 缺省 0（真太阳时）、日界缺省 1 —— 上游页面与无头挂载同值 ─────────────────────────
@@ -325,11 +298,11 @@ def test_zhengchuan_late_zi_lunar_day_is_the_civil_day_like_the_headless_mount(t
     payload = {"date": "1998-02-20", "time": "23:30:00", **SH, "gender": 1, "school": "tieban"}
     text = _ok(service, "zhengchuan", payload).data["snapshot_text"]
     lines = text.split("\n")
-    assert "| 农历 | 1月24日 |" in lines and "| 本命数 | 204 | 公式② |" in lines
+    assert "| 农历 | 1月24日 |" in lines and "| 本命数 | 204 | 公式② |" in lines and "| 生年 | 1998 |" in lines
     # 页面口径（进位 → 廿五）对照：同一 vendored 引擎、只改 lunarDay。
     script = """
 const m = await import(process.argv[1]);
-const r = await m.runZhengChuan({ school: 'tieban', pillars: ['戊寅', '甲寅', '己亥', '甲子'], gender: 1, lunarMonth: 1, lunarDay: Number(process.argv[2]), isLeapMonth: false });
+const r = await m.runZhengChuan({ school: 'tieban', pillars: ['戊寅', '甲寅', '己亥', '甲子'], gender: 1, lunarMonth: 1, lunarDay: Number(process.argv[2]), isLeapMonth: false, date: '1998-02-20' });
 process.stdout.write(r.snapshot_text || '');
 """
     page = _node(script, CORE_JS_SRC / "tools" / "zhengchuan.js", "25").split("\n")

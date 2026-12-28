@@ -94,7 +94,7 @@ def test_bazi_lu_ren_gua_scheme_and_fengyou_change_the_text(tmp_path) -> None:
     base = "\n".join(_lines(tmp_path, **day))
     assert "建禄格（月令比·月令禄位）" in base and "年柱 甲辰：本卦 天风姤" in base
     assert "建禄格（月令比·月令本气比肩）" in "\n".join(_lines(tmp_path, **day, luRenGe="benqi"))
-    assert "年柱 甲辰:本卦 雷风恒" in "\n".join(_lines(tmp_path, **day, guaScheme="fangwei"))
+    assert "年柱 甲辰：本卦 雷风恒" in "\n".join(_lines(tmp_path, **day, guaScheme="fangwei"))
     fengyou = "\n".join(_lines(tmp_path, date="2024-02-20", time="12:00:00", minggongMethod="fengyou"))
     assert "起法：星命式（逢酉安身）" in fengyou and "身宫：丁卯" in fengyou
 

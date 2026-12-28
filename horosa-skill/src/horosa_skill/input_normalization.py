@@ -112,6 +112,38 @@ def _month_only_date(payload: Any, model: Any) -> Any:
     return payload
 
 
+def _own_target(payload: Any, model: Any) -> Any:
+    """目标不叫 datetime 的推运（二次推运 targetDate、行星年龄 asOf、星历 startDate、返照时间线 startYear …）：给了 datetime /
+    target_year 一类写法就换到它自己的键上。以前照 `TARGET_ALIASES` 换成 datetime，而这些技法不读它——「按 datetime 读」之后仍按今天算。"""
+    from horosa_skill.engine import time_roles
+
+    tool = _model_tool_name(model)
+    own = time_roles.target_fields(tool) if tool else ()
+    if not isinstance(payload, dict) or not own or own[0] in ("datetime", "guaDate") or not F.is_blank(payload.get(own[0])):
+        return payload
+    fields = getattr(model, "model_fields", None) or {}
+    given = next((key for key in ("datetime", *TARGET_ALIASES, "year") if key != own[0] and not (key == "year" and key in fields)
+                  and not F.is_blank(payload.get(key))), None)
+    if given is None:
+        return payload
+    out = {key: value for key, value in payload.items() if key != given}
+    value: Any = payload[given]
+    if own[0].lower().endswith("year"):
+        found = re.match(r"\s*(-?\d{1,4})(?!\d)", f"{value}")
+        out[own[0]] = int(found.group(1)) if found else value
+    else:
+        try:
+            parsed = F.parse_date(value)
+        except F.FieldIssue:
+            out[own[0]] = value   # 只有年份或写不清：交给下面这个键自己的校验去问
+        else:
+            out[own[0]] = parsed.value
+            if parsed.extra.get("time") and len(own) > 1 and F.is_blank(out.get(own[1])):
+                out[own[1]] = parsed.extra["time"]
+    F.add_input_note(f"参数 `{given}` 按 `{own[0]}` 读。", f"Argument `{given}` was read as `{own[0]}`.")
+    return out
+
+
 def _model_tool_name(model: Any) -> str | None:
     """技法模型 → 注册表键（一个模型只被一个技法用时）；门面模型 / 共享模型 → None。"""
     if model is None:
@@ -141,7 +173,7 @@ def normalize_collecting_issues(
     if not isinstance(payload, dict):
         return _legacy_normalize(payload), issues.items
     fields, required = _model_fields(model)
-    normalized = _normalize_party(payload, path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place)
+    normalized = _normalize_party(_own_target(payload, model), path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place)
     return normalized, issues.items
 
 
@@ -607,7 +639,9 @@ def _apply_place_alias(out: dict[str, Any], *, path: str, fields: frozenset[str]
 
 
 def _apply_aliases(out: dict[str, Any], *, path: str, fields: frozenset[str] | None) -> None:
-    aliases = {**FIELD_ALIASES, **(TARGET_ALIASES if fields is not None and "datetime" in fields else {})}
+    # 目标另有其键的推运由 `_own_target` 换到它自己的键上，不经 datetime 转手
+    to_datetime = fields is not None and "datetime" in fields and not fields & {"targetDate", "asOf", "startDate", "startYear", "timelineStartYear"}
+    aliases = {**FIELD_ALIASES, **(TARGET_ALIASES if to_datetime else {})}
     for alias, canonical in aliases.items():
         if alias not in out or (fields is not None and (alias in fields or canonical not in fields)):
             continue  # 模型自己声明了别名键，或根本没有规范键（改名只会把「没人读」的提示换成另一个名字）

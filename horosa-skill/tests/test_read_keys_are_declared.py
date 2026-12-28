@@ -1,0 +1,69 @@
+"""runner 读的顶层键必须是那个技法声明过的入参（v3.18.0 同步）。
+
+修前两处：三式合一读 gender / hsys / zodiacal / siderealAyanamsa / taiyiTimeBasis / taiyiYearBound / taiyiDayConst，模型没声明，
+入口照样告诉调用方「没有哪个设置读它们」——一句假话，AI 会把有用的设置删掉再调一次；行星年龄读 `targetDate`，而入口早把它改名成
+`datetime`，用户给的日期没有人读，标的仍是今天的年龄带。
+负向对照（实跑过）：去掉 SanShiUnitedInput 的这七个字段 → 第一条红；去掉 `_own_target` → 第二条红。
+"""
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+import horosa_skill.service as service_package
+from horosa_skill.engine import time_roles
+from horosa_skill.engine.registry import TOOL_DEFINITIONS
+from horosa_skill.input_normalization import NON_TECHNIQUE_KEYS, normalize_collecting_issues
+
+BIRTH = {"date": "1990-05-03", "time": "08:00:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28"}
+# (技法, 键) → 为什么 runner 读一个不许外面给的键
+INTERNAL = {
+    ("qimen", "jieqi_year_next"): "择日批量起局时 runner 之间传的下一年节气表",
+    ("tianxing", "chart"): "择日动盘内部回传的星盘",
+}
+
+
+def _read_keys(function: ast.FunctionDef) -> set[str]:
+    payload = next((arg.arg for arg in function.args.args if arg.arg not in ("self", "cls")), None)
+    keys: set[str] = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
+            source, key = node.func.value, node.args[0]
+        elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+            source, key = node.value, node.slice
+        else:
+            continue
+        if isinstance(source, ast.Name) and source.id == payload and isinstance(key, ast.Constant) and isinstance(key.value, str):
+            keys.add(key.value)
+    return keys
+
+
+def test_every_top_level_key_a_runner_reads_is_declared() -> None:
+    runners = {node.name: node for path in Path(service_package.__file__).parent.rglob("*.py")
+               for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))) if isinstance(node, ast.FunctionDef)}
+    checked, problems = 0, []
+    for name, definition in TOOL_DEFINITIONS.items():
+        runner = runners.get(f"_run_{name}_tool")
+        if runner is None:
+            continue
+        checked += 1
+        undeclared = _read_keys(runner) - set(definition.input_model.model_fields) - NON_TECHNIQUE_KEYS
+        problems += [f"{name}.{key}" for key in sorted(undeclared) if not key.startswith("_") and (name, key) not in INTERNAL]
+    assert checked > 60 and problems == []
+
+
+@pytest.mark.parametrize("tool", [name for name, style in time_roles.TARGET_STYLE.items() if style != "guaDate"])
+@pytest.mark.parametrize("key", ["datetime", "target_date"])
+def test_a_target_date_lands_on_the_key_the_technique_reads(tool: str, key: str) -> None:
+    out, issues = normalize_collecting_issues({**BIRTH, key: "2031-03-04 09:10:00"}, model=TOOL_DEFINITIONS[tool].input_model)
+    own = time_roles.target_fields(tool)
+    assert issues == [] and str(out[own[0]]).startswith("2031"), out
+    if own == ("targetDate", "targetTime"):
+        assert out["targetTime"] == "09:10:00"
+
+
+def test_an_explicit_target_wins() -> None:
+    out, _ = normalize_collecting_issues({**BIRTH, "asOf": "2030-01-01", "datetime": "2031-03-04"}, model=TOOL_DEFINITIONS["planetaryages"].input_model)
+    assert out["asOf"] == "2030-01-01"

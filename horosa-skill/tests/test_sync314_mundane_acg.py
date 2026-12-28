@@ -166,7 +166,7 @@ def test_eclipse_path_is_requested_and_summarised_by_the_upstream_builder(tmp_pa
     eps = env.data["acg"]["meta"]["obliquity"]
     climes = _block(body, "◆ 七气候带")
     assert climes[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进：出生时刻的值):"
-    bands = climes[1].split(";")
+    bands = climes[1].split("；")
     assert len(bands) == 7 and bands[2].endswith(f" {_latitude(14, eps):.2f}°N") and bands[0].endswith(f" {_latitude(13, eps):.2f}°N")
     # 结果里留原始日食数据与图层口径（报告盘图读同一份）。
     assert env.data["acg"]["eclipse"]["type"] == "total" and len(env.data["acg"]["eclipse"]["track"]) > 100
@@ -181,7 +181,7 @@ def test_ptolemy_obliquity_and_parallels(tmp_path) -> None:
     assert env.ok, env.error
     block = _block(_map(env.data["snapshot_text"]), "◆ 托勒密纬圈")
     assert block[0] == "◆ 托勒密纬圈(黄赤交角 23.8556°,经典：托勒密值):"
-    rows = block[1].split(";")
+    rows = block[1].split("；")
     # 《至大论》卷二的纬圈：12¼–18 时每 ¼ 时 24 条、18½–20 时 4 条、21–24 时 4 条，赤道以北共 32 条；24 时 = 极圈 90° − ε。
     assert len(rows) == 32 and rows[0] == f"最长昼 12¼ 时 {_latitude(12.25, PTOLEMY):.2f}°N" and rows[-1] == f"最长昼 24 时 {90 - PTOLEMY:.2f}°N"
     assert env.data["acg"]["layers"] == {"climes": "parallels", "climesObliquity": "ptolemy"}

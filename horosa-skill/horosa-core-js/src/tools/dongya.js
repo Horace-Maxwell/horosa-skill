@@ -131,7 +131,7 @@ export function runDongya(payload) {
   if (!model) {
     // 上游 EastAsiaMain.emptyReason 的两句（页面右栏与中栏同一句）。
     return Number(params.ad) < 0
-      ? fail(normalized, 'bc_unsupported', '公元前出生暂不排东亚诸术:干支历只覆盖公元 1 年以后。')
+      ? fail(normalized, 'bc_unsupported', '公元前出生暂不排东亚诸术：干支历只覆盖公元 1 年以后。')
       : fail(normalized, 'out_of_range', '这份出生资料排不出东亚诸术(日期超出干支历范围)。');
   }
   const lines = eastAsiaSnapshotLines(model);

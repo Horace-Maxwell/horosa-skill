@@ -185,7 +185,7 @@ def test_qimen_default_is_upstream_zhirun_cast_on_true_solar_parts(tmp_path) -> 
     """F1：缺省起局法 = 上游 DunJiaMain DEFAULT_OPTIONS.qijuMethod 'zhirun'；timeAlg=0（缺省）时 ken 收
     nongli.birth 的真太阳时分量（上游 resolveCalcDateTime / fetchQimenPan）。
 
-    权威：live /qimen/pan（zhirun, 2026-09-24 11:08 真太阳时）→ 局数「阴遁一局中元」值符天柱值使惊门，时柱甲午。
+    权威：live /qimen/pan（zhirun, 2026-09-24 11:10 真太阳时）→ 局数「阴遁一局中元」值符天柱值使惊门，时柱甲午。
     旧代码：缺省发 chaibu + 钟表时 10:57 → 录制里没有这个请求 → 红（旧盘即「阴遁一局中」却标「定局法：置闰」）。
     """
     service, client = _replay_service(tmp_path)
@@ -193,7 +193,7 @@ def test_qimen_default_is_upstream_zhirun_cast_on_true_solar_parts(tmp_path) -> 
     assert env.ok, env.error
     [ken] = _calls(client, "/qimen/pan")
     assert (ken["qijuMethod"], ken["option"], ken["school"]) == ("zhirun", 2, "转盘")
-    assert (ken["hour"], ken["minute"], ken["second"]) == (11, 8, 58)
+    assert (ken["hour"], ken["minute"], ken["second"]) == (11, 10, 43)
     text = env.data["snapshot_text"]
     pan_type = _section(text, "盘型").splitlines()
     assert "局数：阴遁一局中元" in pan_type and "定局法：置闰" in pan_type
@@ -334,13 +334,13 @@ def _recorded(endpoint: str, payload: dict[str, Any]) -> Any:
 def test_taiyi_true_solar_time_basis_reaches_ken(tmp_path) -> None:
     """F6：timeBasis=trueSolar 时 ken 按 nongli.birth 真太阳时分量起局（上游 fetchTaiyiPan → resolveCalculationDateTime），
     缺省 direct 按钟表时；[起盘信息] 四柱随基准（上游 buildTaiyiBaziLocal：direct→钟表时柱）。
-    权威：live /taiyi/pan —— 10:57 钟表 → 陰遁十八局（理人）主算3客算8；11:08 真太阳 → 陰遁十九局（理天）主算14客算16。
+    权威：live /taiyi/pan —— 10:57 钟表 → 陰遁十八局（理人）主算3客算8；11:10 真太阳 → 陰遁十九局（理天）主算14客算16。
     旧代码：该档既不发也不施加（ken 恒钟表时、请求无 timeBasis）→ 录制里没有 → 红。"""
     service, client = _replay_service(tmp_path)
     solar = _run(service, "taiyi_true_solar")
     assert solar.ok, solar.error
     [ken] = _calls(client, "/taiyi/pan")
-    assert (ken["hour"], ken["minute"], ken["timeBasis"]) == (11, 8, "trueSolar")
+    assert (ken["hour"], ken["minute"], ken["timeBasis"]) == (11, 10, "trueSolar")
     info = _section(solar.data["snapshot_text"], "起盘信息").splitlines()
     assert "时间基准：真太阳时" in info and "干支：年丙午 月丁酉 日辛丑 时甲午" in info
     board = _section(solar.data["snapshot_text"], "太乙盘").splitlines()
@@ -357,7 +357,7 @@ def test_taiyi_true_solar_time_basis_reaches_ken(tmp_path) -> None:
 @requires_node
 def test_taiyi_school_axes_override_the_ken_pan(tmp_path) -> None:
     """F6：太乙流派六轴经 vendored applyTaiyiSchool 施加到 ken 底盘（上游 TaiYiMain.recalc:629 同链）。
-    值：live 底盘 + vendored 覆盖层 —— 三基=金镜、计神=逆 → 主算 3→18、客算 8→26、君臣民基 辰/亥/丑 → 酉/辰/丑。
+    值：live 底盘 + vendored 覆盖层 —— 三基=金镜 → 君臣民基 巳/亥/丑 → 子/卯/卯（v3.18.0 的起宫法）；这一刻三算按古法重数仍是 3 / 8 / 9。
     旧 runTaiyi 从不调 applyTaiyiSchool（只有择日扫描调）→ 两盘逐字相同 → 红（红在值上，不在请求形状上）。"""
     js = HorosaJsEngineClient(_settings(tmp_path))
     nongli = _recorded("/nongli/time", {"date": "2026-09-24", "time": "10:57:00", "timeAlg": 0})
@@ -369,13 +369,11 @@ def test_taiyi_school_axes_override_the_ken_pan(tmp_path) -> None:
     plain_board = _section(plain["snapshot_text"], "太乙盘").splitlines()
     school_board = _section(school["snapshot_text"], "太乙盘").splitlines()
     assert "主算：3 客算：8 定算：9" in plain_board and not any(line.startswith("流派覆盖") for line in plain_board)
-    # 上游 v3.16.1 taiyiSchool：覆盖层连定目（合神加太岁看文昌）与定算一起重算（SECTION_CALS 含 setCal）→ 定算 9→27。
-    assert "主算：18 客算：26 定算：27" in school_board
-    assert "君臣民基：酉/辰/丑" in school_board
-    assert any(line.startswith("流派覆盖：计神=逆、三基起宫=金镜") for line in school_board)
+    assert "君臣民基：巳/亥/丑" in plain_board and "君臣民基：子/卯/卯" in school_board
+    assert "流派覆盖：计神方向：逆行·古法；三基：金镜（三基皆戌）；主客定算按古法重数（其余从盘）" in school_board
     # 旧 schema 描述的平铺写法（options.jishen）照认；认不出的轴值报错而不静默当缺省。
     flat = js.run("taiyi", {**base, "options": {"jishen": "逆"}})
-    assert any(line.startswith("流派覆盖：计神=逆") for line in _section(flat["snapshot_text"], "太乙盘").splitlines())
+    assert any(line.startswith("流派覆盖：计神方向：逆行·古法；主客定算") for line in _section(flat["snapshot_text"], "太乙盘").splitlines())
     bad = js.run("taiyi", {**base, "options": {"school": {"jishen": "nope"}}})
     assert bad["data"]["ok"] is False and bad["data"]["error"]["allowed"] == ["default", "逆", "顺"]
 
@@ -650,7 +648,7 @@ def test_sanshiunited_rejects_what_upstream_locks(tmp_path) -> None:
 @requires_node
 def test_sanshiunited_taiyi_time_basis(tmp_path) -> None:
     """v3.11 三式太乙区 taiyiTimeBasis（SanShiUnitedMain.js:446/2326，缺省 direct、不随盘 timeAlg 串改）。
-    权威：live /taiyi/pan 真太阳时 11:08 → 陰遁十九局（理天）主算14；缺省 → 陰遁十八局（理人）。旧代码 → 红。"""
+    权威：live /taiyi/pan 真太阳时 11:10 → 陰遁十九局（理天）主算14；缺省 → 陰遁十八局（理人）。旧代码 → 红。"""
     service, client = _replay_service(tmp_path)
     env = _run(service, "sanshi_taiyi_true_solar")
     assert env.ok, env.error

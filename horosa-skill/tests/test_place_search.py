@@ -443,8 +443,8 @@ def test_a_stale_runtime_degrades_with_a_clear_code(tmp_path: Path, monkeypatch:
     with pytest.raises(ToolValidationError) as auto:
         service.resolve_place_fields({"date": "1988-07-01", "time": "08:00", "place": "上海"}, tool_name="chart")
     assert auto.value.code == "place.runtime_outdated"
-    # 别的 JS 技法不受牵连：缺 tz-lookup 时 tools/index.js 照样加载。
-    assert client.run("xiaoliuren", {"date": "1988-07-01", "time": "08:00"}) is not None
+    # 别的 JS 技法不受牵连：缺 tz-lookup 时 tools/index.js 照样加载（要写起卦时间行的几门自己用得到 tz-lookup，不算在内）。
+    assert client.run("tongshefa", {}) is not None
 
 
 def test_other_engine_failures_keep_their_own_code(tmp_path: Path) -> None:

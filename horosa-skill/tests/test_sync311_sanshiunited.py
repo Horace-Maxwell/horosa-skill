@@ -228,7 +228,7 @@ def test_sanshiunited_qimen_layer_gets_the_upstream_context(tmp_path) -> None:
     shensha = _block(text, "神煞")
     assert "贵人：寅" in shensha and "幕贵：午" in shensha
     ken = _calls(client, "/qimen/pan")[-1]
-    assert (ken["realSunTime"], ken["after23NewDay"], ken["lateZiHourUseNextDay"]) == ("2026-09-24 11:08:58", 1, 1)
+    assert (ken["realSunTime"], ken["after23NewDay"], ken["lateZiHourUseNextDay"]) == ("2026-09-24 11:10:43", 1, 1)
     chart_req = (_calls(client, "/") or _calls(client, "/chart"))[-1]   # chart 服务把 /chart 挂在根路径
     assert chart_req["hsys"] == 1   # 三式共享主页星盘宫制（newChartSeeds.js:41 出厂 1）
 
@@ -248,7 +248,7 @@ def test_sanshiunited_liureng_time_pillar_follows_the_sanshi_timeAlg(tmp_path) -
     assert _block(clock, "十二盘式")[1] == "月将：辰；占时：巳；位序：前十一"
     info = _block(clock, "起盘信息")
     assert "四柱：丙午年/丁酉月/辛丑日/癸巳时" in info and "时间算法：直接时间" in info
-    assert "真太阳时：2026-09-24 11:08" in info   # resolveDisplaySolarTime：timeAlg=1 另取一份真太阳时农历
+    assert "真太阳时：2026-09-24 11:10" in info   # resolveDisplaySolarTime：timeAlg=1 另取一份真太阳时农历
     assert [c["timeAlg"] for c in _calls(client, "/nongli/time")] == [1, 0]
     assert not _calls(client, "/liureng/gods")   # 不再另起一张六壬盘
     solar = _run(service, "default").data["snapshot_text"]

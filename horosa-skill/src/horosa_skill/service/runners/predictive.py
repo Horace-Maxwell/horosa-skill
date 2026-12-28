@@ -937,7 +937,7 @@ class PredictiveRunners:
         _require_option(arc_source, _ARC_SOURCES, field="arcSource", tool="planetaryarc")
         remote_payload = {
             **payload,
-            "datetime": payload.get("datetime") or payload.get("targetDate") or _planetaryarc_default_datetime(zone=payload.get("zone")),
+            "datetime": payload.get("datetime") or _planetaryarc_default_datetime(zone=payload.get("zone")),
             "asporb": payload.get("asporb", 1),
             "arcSource": arc_source,
             "nodeRetrograde": payload.get("nodeRetrograde") in (True, 1, "1"),
@@ -967,7 +967,7 @@ class PredictiveRunners:
         # 行星年龄 (v2.5.0): Ptolemy seven ages of man — reads the natal chart, marks the current band.
         chart_payload = {**payload, "predictive": 0}
         response = self._call_remote("/chart", chart_payload)
-        as_of = payload.get("asOf") or payload.get("targetDate")
+        as_of = payload.get("asOf")
         moment_lines: list[str] = []
         snapshot_text = _build_planetaryages_snapshot_text(response, as_of, moment_lines=moment_lines)
         return {

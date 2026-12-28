@@ -387,7 +387,7 @@ def test_suzhan_classic_is_inert_and_says_so_under_the_bazi_formula(tmp_path) ->
 @requires_node
 def test_guolao_equatorial_classic_moves_the_ascendant_and_the_limits(tmp_path) -> None:
     """七政赤仪（缺省宿度制 0 荀爽距星）两档：经典档把上升点换成东点黄经 —— [起盘信息] 的档位行、[七政四余宫位与二十八宿星曜]
-    里「上升」的宿内度（= 所取赤经 − 该宿距星赤经，手算）、[大限]（命度 = 上升显示度）都变。宫序不变：七政的「第 N 宫」按命度的
+    里「上升」的座与宿内度（= 所取赤经 − 该宿距星赤经，手算）、[大限]（命度 = 上升显示度）都变。宫序不变：七政的「第 N 宫」按命度的
     **黄经**座起（上游 computeAscSignIndex → lifeDegree(chart, fields, true) 强制黄经），不读上升赤经。其余星曜行逐字同。
     负向：tools/guolaoMoira.js info_sections 直接用 src.chart → 经典档「上升」行与 [大限] 不变。"""
     imp, seen = _replay(tmp_path / "a", "guolao_eq")
@@ -405,7 +405,8 @@ def test_guolao_equatorial_classic_moves_the_ascendant_and_the_limits(tmp_path) 
         d, m = _mansion_deg_min((used - ref["ra"]) % 360)
         rows = _section(env.data["snapshot_text"], "七政四余宫位与二十八宿星曜").split("\n")
         hit = [row for row in rows if f"上升 {d}˚{asc['su28']}{m}分" in row]
-        assert len(hit) == 1 and hit[0].startswith(f"| {_house_label(life_idx, life_idx)} |"), (hit, used)
+        # 上升那一行落在它所取经度的座里（v3.18.0：经典档的东点黄经 79° 在双子 = 命宫前一宫；此前一律写在命宫）
+        assert len(hit) == 1 and hit[0].startswith(f"| {_house_label(math.floor(used / 30), life_idx)} |"), (hit, used)
     assert imp.data["ascRaMode"] == "improved" and cls.data["ascRaMode"] == "classic"
     # [大限] 首限年数 = 命度（上升显示度）在座内的余度折算（两档的上升差 14°、换了座）→ 表必不同
     assert _section(imp.data["snapshot_text"], "大限") != _section(cls.data["snapshot_text"], "大限")

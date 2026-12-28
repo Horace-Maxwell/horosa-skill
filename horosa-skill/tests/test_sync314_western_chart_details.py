@@ -204,7 +204,7 @@ def test_fixture_texts_are_what_the_vendored_builder_prints_for_the_goldens(tmp_
         assert out["tables"] == {"hellenistic": {"label": "希腊化细节", "data": golden["hellenistic"]}}
     sydney = FX["texts"]["sydney"].split("\n")
     assert sydney[0] == "[盘面细节]" and sydney[1] == "口径：迦勒底面 · 改进"
-    assert any(line.startswith("月亮日(Tithi)：") for line in sydney) and any(line.startswith("世俗相位(地平):") for line in sydney)
+    assert any(line.startswith("月亮日(Tithi)：") for line in sydney) and any(line.startswith("世俗相位(地平)：") for line in sydney)
     assert any(line.startswith("中点(世俗位置，前 15 组)：") for line in sydney)
     tokyo = FX["texts"]["tokyo-classic"].split("\n")
     assert tokyo[1] == "口径：元素面 · 经典" and any(line.startswith("中点(赤经，前 15 组)：") for line in tokyo)

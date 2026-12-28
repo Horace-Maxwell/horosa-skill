@@ -178,7 +178,9 @@ def test_liuyao_gear_table_matches_upstream_schema() -> None:
     source = upstream_source(UPSTREAM_UI / "utils" / "techniqueMountSettings.js")
     block = source[source.index("const SIXYAO_FIELDS = ["): source.index("\n];", source.index("const SIXYAO_FIELDS = ["))]
     upstream = dict(re.findall(r"\{ name: '(\w+)', label: '[^']*', type: '(\w+)'", block))
-    assert _node_json("tools/liuyao.js", "m.LIUYAO_GEAR_FIELDS") == upstream
+    # v3.18.0 起同一组齿轮里多两项归梅花（multiDong / tiRule），skill 收进 meihua 那一套
+    meihua = _node_json("vendor/gua/meihua/settings.js", "m.MEIHUA_GEAR_KEYS")
+    assert {**_node_json("tools/liuyao.js", "m.LIUYAO_GEAR_FIELDS"), **dict.fromkeys(meihua, "select")} == upstream
 
 
 # ── F14 一掌经：桌面出厂档缺省 + 新接通的排盘项 ─────────────────────────────────────────────────

@@ -10,7 +10,7 @@ import json
 import shutil
 from pathlib import Path
 import pytest
-from fakes import FakeClient, FakeJsClient
+from fakes import FakeClient, FakeJsClient, real_app_text_client
 
 from horosa_skill.config import Settings
 from horosa_skill.engine.js_client import HorosaJsEngineClient
@@ -19,7 +19,6 @@ from horosa_skill.service import HorosaSkillService
 from horosa_skill.service.options_cn import _qimen_effective_options
 from horosa_skill.service.runners.horary_election import HoraryElectionRunners
 from horosa_skill.service.runners.sanshi import _stamp_lesson_zone
-from horosa_skill.service.text.divination import _build_geomancy_snapshot_text
 from horosa_skill.service.text.pd_zr import _zr_is_loosing_node
 from horosa_skill.testing_payloads import build_sample_payloads
 
@@ -113,12 +112,13 @@ def test_election_scan_section_marks_vetoed_rows() -> None:
 # ── 天文地占：传本注记 ────────────────────────────────────────────────────────────────────────────
 
 
+@requires_node
 def test_geomancy_snapshot_writes_every_upstream_setting_tag() -> None:
     """上游 geomancy/main/snapshot.js GNAME：图形入宫 / 上升来源 / 起卦诸法（v3.16 补「时间起卦」）+ 行星归属·乙 + 另起行星地占盘。
-    负向对照：skill 此前只镜像前六表 → 这几个注记一个都不出。"""
+    skill 手抄正文时只镜像了前六表，这几个注记一个都不出；现在正文就是上游这个函数出的。"""
     reading = {"profileId": "european_classical", "zodiacSystem": "planetary_alt", "readingScope": "L3",
                "settings": {"house_placement": "angular", "asc_source": "judge_figure", "cast_method": "time", "planetary_chart": True}}
-    text = _build_geomancy_snapshot_text({"reading": reading})
+    text = real_app_text_client().run_app_text("geomancy_snapshot", {"result": {"reading": reading}})
     tags = next(ln for ln in text.split("\n") if ln.startswith("传本设置："))
     for tag in ("黄道=行星归属·乙(另一传本对应表)", "入宫=四正入宫(四果宫取合成卦)", "上升=取法官之图",
                 "起卦=时间起卦(起卦时刻定盘)", "另起行星地占盘"):
@@ -272,14 +272,14 @@ def test_guolao_election_wheel_section_follows_the_gear(tmp_path) -> None:
     section = text[text.index("[天星择日双轮]"):]
     assert text.rstrip().endswith(section.rstrip()), "双轮段缀在七政正文最后"
     lines = section.split("\n")
-    assert lines[1] == "择时时刻:2028-04-06 10:00:00"
+    assert lines[1] == "择时时刻：2028/04/06 10:00:00"
     assert lines[2] == "动盘：地平动盘 · 子正：正北 · 二十四山：地盘 · 日出立命" and lines[3] == "座山：0.0° 子山"
     assert lines[4] == "| 星 | 黄道静盘 | 动盘 | 态 |" and any(ln.startswith("| 日 | ") and "山" in ln for ln in lines[6:])
     tuned = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": "1", "guolaoEleZiZheng": "magnetic", "guolaoElePlate": "tian",
                                           "guolaoEleZuoShan": 135, "guolaoEleLifeMode": "noon"}, save_result=False)
     head = tuned.data["snapshot_text"].split("[天星择日双轮]", 1)[1].split("\n")
-    assert head[2].startswith("动盘：地平动盘 · 子正：磁北(磁偏 ") and "二十四山:天盘 · 正午立命" in head[2]
-    assert head[3] == "座山:135.0° 巽山"
+    assert head[2].startswith("动盘：地平动盘 · 子正：磁北(磁偏 ") and "二十四山：天盘 · 正午立命" in head[2]
+    assert head[3] == "座山：135.0° 巽山"
     for key, bad in (("guolaoElePlate", "x"), ("guolaoEleZuoShan", 400), ("guolaoElectionWheel", "maybe"), ("guolaoEleLifeMode", "custom")):
         env = svc.run_tool("guolao_chart", {**base, "guolaoElectionWheel": 1, key: bad}, save_result=False)
         assert not env.ok and env.error.code == "tool.guolao_invalid_setting", (key, env.error)

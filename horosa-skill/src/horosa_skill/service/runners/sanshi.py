@@ -622,8 +622,8 @@ class SanshiRunners:
                 "gpsLat": payload.get("gpsLat"),
                 "gpsLon": payload.get("gpsLon"),
                 "ad": payload.get("ad", 1),
-                "hsys": payload.get("hsys", 1),
-                "zodiacal": payload.get("zodiacal", 0),
+                "hsys": 1 if payload.get("hsys") is None else payload["hsys"],
+                "zodiacal": payload.get("zodiacal") or 0,
                 "siderealAyanamsa": payload.get("siderealAyanamsa"),
                 "tradition": 0,
                 "predictive": 0,
@@ -692,7 +692,7 @@ class SanshiRunners:
             try:
                 zw = self._call_remote(
                     "/ziwei/birth",
-                    {**{k: v for k, v in shared.items() if v is not None}, "gender": payload.get("gender", 1)},
+                    {**{k: v for k, v in shared.items() if v is not None}, "gender": 1 if gender is None else gender},
                 )
                 zw_chart = zw.get("chart") if isinstance(zw, dict) else None
                 if isinstance(zw_chart, dict):

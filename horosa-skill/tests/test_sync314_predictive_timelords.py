@@ -310,7 +310,7 @@ def test_python_tables_equal_the_vendored_tables() -> None:
         "import * as T from './src/vendor/utils/timeLordTables.js';"
         "import * as D from './src/vendor/utils/directedFigures.js';"
         "console.log(JSON.stringify({methods: T.TIMELORD_METHODS, defaults: T.TIMELORD_DEFAULTS, options: T.TIMELORD_OPTIONS,"
-        " fields: T.TIMELORD_METHOD_FIELDS, keys: D.DIRECTED_FIGURE_KEYS, endpoint: D.DIRECTED_FIGURES.timelords.endpoint, polar: T.TIMELORD_POLAR_NOTE}))",
+        " fields: T.TIMELORD_METHOD_FIELDS, keys: Object.keys(D.DIRECTED_FIGURES), endpoint: D.DIRECTED_FIGURES.timelords.endpoint, polar: T.TIMELORD_POLAR_NOTE}))",
         cwd=CORE_JS, timeout=60,
     ))
 
@@ -975,14 +975,14 @@ def test_traditional_script_keeps_diurnal_and_cycle_wording() -> None:
     def hant(text: str) -> str:
         return ts.convert(text, ts.TRADITIONAL)
 
-    assert hant(_scenario("diurnal", "custom")["upstream"]["text"].splitlines()[1]) == "方法：周日象限(移動點從上升起順時針走,依次過 12、11 … 1 宮)"
+    assert hant(_scenario("diurnal", "custom")["upstream"]["text"].splitlines()[1]) == "方法：周日象限(移動點從上升起順時針走，依次過 12、11 … 1 宮)"
     assert hant("速率：72 年一周") == "速率：72 年一周" and hant("速率：28 年一周") == "速率：28 年一周"
     assert "盤面一周按對數時標換成一生" in hant(_scenario("lifetime", "default")["upstream"]["text"])
     from horosa_skill.service.text.predictive import _PREDICTIVE_METHOD_NOTES
 
     assert "事件類(勻速點、發展年齡、周日象限、對數時標、月亮日)" in hant(_PREDICTIVE_METHOD_NOTES["timelords"][0])
     assert hant("极圈内斜升不单调，上升时档不成立，已改按度数") == "極圈內斜升不單調，上升時檔不成立，已改按度數"
-    assert hant("方法：轮主(一年一段，沿所选次序循环)") == "方法：輪主(一年一段,沿所選次序循環)"
+    assert hant("方法：轮主(一年一段，沿所选次序循环)") == "方法：輪主(一年一段，沿所選次序循環)"
     assert hant("方法：轨主(从出生时的行星时主起，一年一段)") == "方法：軌主(從出生時的行星時主起，一年一段)"
     assert hant("冥 248 年一周)，交点与阿拉伯点不向运") == "冥 248 年一周)，交點與阿拉伯點不向運"
     assert hant("下周日见") == "下週日見"   # 星期日仍照词典

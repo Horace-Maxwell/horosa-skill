@@ -23,6 +23,7 @@ SERVICE = Path(__file__).resolve().parents[1] / "src" / "horosa_skill" / "servic
 # (文件, 函数) → 为什么这里读载荷的 ad 是对的。
 ALLOWED: dict[tuple[str, str], str] = {
     ("enrich.py", "_jieqi_term_charts"): "节气年表的交节时刻与 year 同一纪元（ad 管的是 year）",
+    ("enrich.py", "_one"): "同上：逐节气起盘那一层（_jieqi_term_charts 里的内函数）",
     ("runners/mundane.py", "_run_mundane_tool"): "入宫求根种子按 year 取（ad 管的是 year）",
     ("runners/mingli.py", "_bazi_params"): "date 就是载荷的 date（已补负号）",
     ("runners/mingli.py", "_run_ziwei_tool"): "java_payload 的 date 取自同一载荷",

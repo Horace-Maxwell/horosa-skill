@@ -7,8 +7,8 @@ AI_EXPORT_SETTINGS_KEY = "horosa.ai.export.settings.v1"
 # 内容版本：任一技法的段目录变了就 +1。它进每个信封的 settings_used.version / provenance.bundle_version，下游靠它判断
 # 「段目录变了、我的缓存过期了」。上游同名常量是 localStorage 的**迁移闸**（只加新技法键时不动），两个数字不必相等，别「修」成一致。
 # 段序逐字镜像上游 preset：selected_sections 决定导出正文的出段顺序，不是装饰。
-AI_EXPORT_SETTINGS_VERSION = 18
-AI_EXPORT_SECTION_MIGRATION_VERSION = 18
+AI_EXPORT_SETTINGS_VERSION = 19
+AI_EXPORT_SECTION_MIGRATION_VERSION = 19
 # 镜像基线（机读）：本注册表对账所依据的上游 aiExport 版本，必须 == vendored aiExport 的 AI_EXPORT_SETTINGS_VERSION
 # （scripts/verify_export_contract_mirror.py 锁步；有意不同的段走它的 DIVERGENCE 白名单）。它只说「对到了哪一版」，不说「该版的段全有了」：
 # 还差多少看 contracts/export_section_debt.json（只减不增，scripts/verify_export_section_baseline.py）。
@@ -450,8 +450,8 @@ AI_EXPORT_PRESET_SECTIONS = {
     "otherbu": ["起盘信息", "骰子结果", "骰子盘宫位与星体", "天象盘宫位与星体", "骰子盘相位", "天象盘相位"],
     # 天文地占（上游 v3.5.1 地占大改版；builder 段序照 GeomancyMain.buildGeomancySnapshotText）+ 起卦信息
     # (问题/问类/上升图形)，与 skill 惯例一致。判定/入宫/十六图形每盘必出；解读技法随 technique、转宫派生随
-    # turnTo、定局落星随 house_projection、边界声明随 structuralOnly 条件出 → 见 optional。图形释义为上游默认关
-    # doctrine 段，skill 不产出，仅在 preset 保留作 export_parse 识别面（同 fengshui 策略）。
+    # turnTo、定局落星随 house_projection、边界声明随 structuralOnly 条件出 → 见 optional。图形释义为上游默认关的
+    # doctrine 段：正文里有，缺省不进导出，点名才给。
     # v13（上游 v3.9.1「时地真正参与计算」）：+7 段。全部是**条件段**——引擎注释写死
     # 「真实星历落星…只在真用时出键，未选此档者响应字节零变」（geomancy/chart.py:350），
     # 故同时进 AI_EXPORT_OPTIONAL_SECTIONS（§5 条件段双登记：只进 optional 不够，parser 的 unknown
@@ -746,12 +746,12 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     "guice": ["起卦", "卦变", "断法", "时方", "三要十应", "元会运世", "大定起数"],
     # 神数正传条件段：五流派各产 17 段之子集，唯一恒出段=起盘信息，其余 16 段随流派缺席不误报 missing。
     "zhengchuan": ["起数", "本命条文", "流年条文", "五基础数据", "装卦", "断本命", "策数", "死月", "十二宫与六亲宫", "六亲属相", "妻室姓氏", "玄机卦动爻", "八刻分命", "条文秘数查询", "性情项查询", "古籍未载之格", "流年总纲", "死月扫描", "逐年总表"],
-    # 天文地占条件段：解读技法（随后端 technique）/转宫派生（turnTo）/定局落星·甲乙（house_projection=占星法）/
+    # 天文地占条件段：转宫派生（turnTo）/定局落星·甲乙（house_projection=占星法）/
     # 图形释义（上游默认关 doctrine 段，skill 不产，仅识别面）/边界声明（结构对照模式，skill 挡 ifa 故不产）。
-    # 判定/十二宫·图形入宫/十六图形每盘必出、起卦信息恒出，保持严格。
-    # v13（上游 v3.9.1）新增七段全部条件出：真实星历/行星地占盘只在选了该档时出键
-    # （geomancy/chart.py:350「未选此档者响应字节零变」），其余四段随传本对齐补齐的开关出。
-    "geomancy": ["解读技法", "转宫派生", "定局落星·甲", "定局落星·乙", "图形释义", "边界声明", "法庭三角", "有效性判断", "盾面得地", "元素与寻源", "成败与福灵点", "定局落星·真实星历", "行星地占盘", "十六卦目录"],
+    # 真实星历/行星地占盘只在选了该档时出键（geomancy/chart.py:350「未选此档者响应字节零变」）。
+    # 解读技法/法庭三角/有效性判断/盾面得地/元素与寻源/成败与福灵点 八家传本 × 三档范围实跑每盘都出 → 不在此列。
+    # 后五段曾被记成「可缺」，而手抄的正文从来没出过它们：标成可缺就没有任何东西会报缺（v3.18.0 同步）。
+    "geomancy": ["转宫派生", "定局落星·甲", "定局落星·乙", "图形释义", "边界声明", "定局落星·真实星历", "行星地占盘", "十六卦目录"],
     # 一掌经条件段：重犯（有星重现才出）/交互格（日×时有断语才出）/职业适性（月柱星有断语才出）/
     # 流年总论（主星有断语才出）/神煞合参（开关开且有落宫才出）→ 缺失不误报 missing。
     "yizhangjing": ["重犯", "交互格", "职业适性", "流年总论", "神煞合参", "童限", "各柱逢星速断"],
