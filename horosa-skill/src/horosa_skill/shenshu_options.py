@@ -221,6 +221,7 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
     },
     # webqizhengkinsrv.py:481-585。
     "qizhengkin": {
+        "timeAlg": _k("int", "时辰按哪种钟：0 真太阳时（缺省）/ 1 钟表时间；只动四柱、命宫一类，星曜位置不变", lo=0, hi=1),
         "qizhengKinCurrentYear": _k("int", "大运所在年（缺省=今年，skill 显式钉住并记入技法卡）", lo=1, hi=9999, aliases=("currentYear",)),
         "qizhengKinTransitMode": _k("enum", "过运（none/now 此刻/same 出生时刻/custom 指定时刻）", choices=("none", "now", "same", "custom"), aliases=("transitMode",)),
         "qizhengKinTransitDate": _k("date", "过运日期（custom）", aliases=("transitDate",)),

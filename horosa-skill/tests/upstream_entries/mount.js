@@ -28,8 +28,8 @@ export default async function run({ jobs, proxy, trace }) {
   for (const [name, { key, record: plain, payload: stored, options }] of Object.entries(jobs)) {   // 逐条跑：上游用模块级缓存，并发会互相覆盖
     try {
       const { kind } = getTechniqueSettingsSchema(key) || {};
-      const record = options && !stored ? mergeOptionsIntoRecord(plain, key, options) : plain;
-      const payload = options && stored ? mergeOptionsIntoPayload(stored, key, options) : stored;
+      const record = options && (!stored || kind === 'record') ? mergeOptionsIntoRecord(plain, key, options) : plain;
+      const payload = options && stored && kind !== 'record' ? mergeOptionsIntoPayload(stored, key, options) : stored;
       const text = async () => {
         // 统摄法只有「存档里有盘」那一支
         if (payload) { return (await regenerateCaseTechniqueSnapshot(record, key, payload)) || generateCaseTechniqueSnapshot(record, key, payload); }

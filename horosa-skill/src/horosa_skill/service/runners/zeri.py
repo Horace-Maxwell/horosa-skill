@@ -861,7 +861,7 @@ class ZeriRunners:
         pan_moment = intervals[0].get("pick") if intervals else f"{start_date} {start_time}"
         pan_date, _, pan_time = str(pan_moment).partition(" ")
         base_payload = {k: v for k, v in payload.items()
-                        if k not in ("conditions", "options", "natal", "maxHits", "maxSpanDays",
+                        if k not in ("conditions", "options", "natal", "maxHits", "maxSpanDays", "datetime",
                                      "startDate", "startTime", "endDate", "endTime",
                                      "zeriSnapshotMaxRows", "zeriSnapshotExplainRows",
                                      "nongli", "jieqi_year_prev", "jieqi_year_current")}
@@ -1002,7 +1002,7 @@ class ZeriRunners:
         start_date, start_time, _end_date, _end_time = self._tianxing_window(payload)
         pan_date, _, pan_time = str(pan_moment or "").partition(" ")
         base_payload = {k: v for k, v in payload.items()
-                        if k not in ("conditions", "options", "natal", "maxHits", "maxSpanDays",
+                        if k not in ("conditions", "options", "natal", "maxHits", "maxSpanDays", "datetime",
                                      "startDate", "startTime", "endDate", "endTime",
                                      "zeriSnapshotMaxRows", "zeriSnapshotExplainRows",
                                      "su28Mode", "nodeType", "nodeMode", "lilithType", "fuOrb")}

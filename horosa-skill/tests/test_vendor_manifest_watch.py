@@ -149,3 +149,15 @@ def test_every_vendored_js_and_json_file_is_in_the_manifest() -> None:
     }
     assert sorted(on_disk - set(files)) == [], "vendored 文件未登记 contracts/vendor_manifest.json"
     assert sorted(set(files) - on_disk) == [], "manifest 条目在 vendor 树里不存在"
+
+
+def test_only_the_declared_shims_have_no_source() -> None:
+    """自上游抽出却没写 derived_from 的手工件，上游怎么改都不会红。没有源的只许是 skill 自己写的转出口（v3.18.0 同步）。
+    负向对照（实跑过）：删掉 ziwei/zwLuckItems.js 的 derived_from → 红。"""
+    files = json.loads(rv.MANIFEST.read_text(encoding="utf-8"))["files"]
+    unwatched = {name for name, entry in files.items() if entry["mode"] == "bespoke" and not entry.get("derived_from")}
+    assert unwatched == {"guolao/moiraWheelDefs.js", "india/indiaAstroConst.js"}
+    for name in unwatched:
+        code = [line for line in (Path(__file__).resolve().parents[1] / "horosa-core-js" / "src" / "vendor" / name).read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.startswith("//")]
+        assert code and all(line.startswith("export ") and " from './" in line for line in code), (name, code)

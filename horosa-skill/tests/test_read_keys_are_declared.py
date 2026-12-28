@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 import horosa_skill.service as service_package
+from horosa_skill import input_fields as F
 from horosa_skill.engine import time_roles
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.input_normalization import NON_TECHNIQUE_KEYS, normalize_collecting_issues
@@ -92,3 +93,13 @@ def test_a_target_date_lands_on_the_key_the_technique_reads(tool: str, key: str)
 def test_an_explicit_target_wins() -> None:
     out, _ = normalize_collecting_issues({**BIRTH, "asOf": "2030-01-01", "datetime": "2031-03-04"}, model=TOOL_DEFINITIONS["planetaryages"].input_model)
     assert out["asOf"] == "2030-01-01"
+
+
+@pytest.mark.parametrize(("tool", "key", "value"), [("qizhengkin", "timeAlg", 1), ("qizhengkin", "qizhengKinCurrentYear", 2030), ("wuzhao", "mode", "qian")])
+def test_a_shenshu_option_at_the_top_level_is_not_called_unread(tool: str, key: str, value: object) -> None:
+    """神数的细项写在顶层一样生效，提示却说「没有哪个设置读它们」。"""
+    with F.input_notes_scope(fresh=True) as notes:
+        normalize_collecting_issues({**BIRTH, key: value}, model=TOOL_DEFINITIONS[tool].input_model)
+        assert not [note for note in notes if key in note], notes
+        normalize_collecting_issues({**BIRTH, "noSuchKnob": 1}, model=TOOL_DEFINITIONS[tool].input_model)
+        assert [note for note in notes if "noSuchKnob" in note]

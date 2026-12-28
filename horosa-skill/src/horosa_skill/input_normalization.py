@@ -148,6 +148,15 @@ def _own_target(payload: Any, model: Any) -> Any:
     return out
 
 
+def _option_keys(model: Any) -> frozenset[str]:
+    """神数各门的细项（options 里那张表）写在顶层一样生效（resolve_shenshu_options），不是「没人读的键」；几门共用一个模型时取并集，
+    用在别门上的由 resolve_shenshu_options 自己回执。"""
+    from horosa_skill.engine.registry import TOOL_DEFINITIONS
+    from horosa_skill.shenshu_options import SHENSHU_OPTION_KNOBS
+
+    return frozenset(key for tool, knobs in SHENSHU_OPTION_KNOBS.items() if TOOL_DEFINITIONS[tool].input_model is model for key in knobs)
+
+
 def _model_tool_name(model: Any) -> str | None:
     """技法模型 → 注册表键（一个模型只被一个技法用时）；门面模型 / 共享模型 → None。"""
     if model is None:
@@ -177,7 +186,7 @@ def normalize_collecting_issues(
     if not isinstance(payload, dict):
         return _legacy_normalize(payload), issues.items
     fields, required = _model_fields(model)
-    normalized = _normalize_party(_own_target(payload, model), path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place)
+    normalized = _normalize_party(_own_target(payload, model), path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place | _option_keys(model))
     return normalized, issues.items
 
 

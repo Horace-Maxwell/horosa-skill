@@ -12,6 +12,7 @@ from horosa_skill.engine.time_roles import NATAL, NATAL_MOMENT, NATAL_TARGET, ti
 from horosa_skill.errors import ToolValidationError
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.service import HorosaSkillService, birth_time
+from test_local_js_tools import make_service, requires_runtime
 
 BIRTH = {"date": "1990-05-03", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": "女", "defaults_accepted": True}
 requires_node = pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not installed")
@@ -83,7 +84,7 @@ def test_western_filter_drops_house_info_that_rides_inside_kept_sections() -> No
     负向对照（实跑过）：_filter_body 换回逐行删四轴词 → 本测试红在宫位标记 / 孤儿相位行。"""
     snapshot = "\n".join([
         "[起盘信息]", "1990-05-03 12:00:00 周四", "时区：+08:00 ，日生盘", "回归黄道，Alcabitius",
-        "说明：行星名后括号中的 nR 为宫主宫位标记；逆行会明确写为“逆行”。", "日主星：木", "时主星：土", "命主星：日 落第十宫（金牛）",
+        "说明：行星名后括号中的 nR 为宫主宫位标记；逆行会明确写为“逆行”。", "日主星：木", "时主星：土", "命主星：日 落第十宫（金牛）", "四轴：上升 17˚牡羊49分；位于 水 界，天顶 22˚天蝎9分；位于 木 界",
         "[行星]", "◆ 位置与速度", "| 星曜 | 落座 | 落宫 | 当前速度 |", "| --- | --- | --- | --- |",
         "| 日 (10th; 1R) | 12˚金牛28分 | 第十宫 | 0.97度 |", "| 灵点 (9th; -) | 3˚金牛26分 | 第九宫 | — |",
         "◆ 尊贵与主宰", "| 星曜 | 禀赋 | 分值 | 入垣宫 |", "| --- | --- | --- | --- |", "| 金 (8th; 3R10R) | 擢升，日三分 | 7 | 第三宫 |",
@@ -97,8 +98,19 @@ def test_western_filter_drops_house_info_that_rides_inside_kept_sections() -> No
     assert "日生盘" not in text and "Alcabitius" not in text and "时主星" not in text and "命主星" not in text and "宫主宫位标记" not in text
     assert "| 日 | 12˚金牛28分 | — | 0.97度 |" in text and "日三分（须白天出生）" in text and "| 7 |" not in text
     assert "天大將軍一" in text and "羽林军二六" in text and "日：第5旬" in text and "1853 年" in text and "木：木 → 月" in text
-    assert "回归黄道（无宫位）" in text and "12:00（出生时刻未知，按正午起）" in text and "日主星：木" in text
+    assert "回归黄道（无宫位）" in text and "12:00（出生时刻未知，按正午起）" in text and "日主星：木" in text and "四轴" not in text
 
     germany = "\n".join(["[中点相位]", "主体：Asc", "与中点(Hades | Poseidon) 成 0 相位", "", "主体：Sun", "与中点(Sun | Mercury) 成 0 相位"])
     gtext, _o, _d = birth_time.filter_snapshot("germany", germany)
     assert "Hades | Poseidon" not in gtext and "主体：Sun" in gtext and "Sun | Mercury" in gtext
+
+
+@requires_runtime
+@pytest.mark.parametrize("tool", sorted(birth_time.WESTERN_TOOLS | birth_time.GERMANY_TOOLS))
+def test_no_angle_survives_in_the_real_text(tmp_path: Path, tool: str) -> None:
+    """真盘面里一行也不许剩：样本文本跟不上上游加行（v3.18.0 头段多出「四轴：上升 …」，本盘以外的四种盘都漏了正午硬算的上升）。"""
+    env = make_service(tmp_path).run_tool(tool, {**BIRTH, "time": "不详"}, save_result=False, gate="checked")
+    assert env.ok, env.error
+    text = env.data["export_snapshot"]["export_text"]
+    left = [line for line in text.splitlines() if birth_time._ANGLE_WORDS.search(line) and "出生时刻" not in line]
+    assert not left, left[:5]

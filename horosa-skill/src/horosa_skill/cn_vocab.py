@@ -224,7 +224,8 @@ CN_VOCABULARIES: dict[str, dict[str, Vocabulary]] = {
                                  "hakata": ("非洲南部",), "greek": ("希腊",)},
                      labels={"european_classical": "欧洲古典（缺省）", "european_planetary": "欧洲行星", "european_modern": "欧洲现代",
                              "arabic_raml": "阿拉伯 raml", "india_ramal": "印度 ramal", "sikidy": "sikidy", "hakata": "hakata", "greek": "希腊"}),
-        "readingScope": V("readingScope", {"L1": (), "L2": (), "L3": ()}, labels={"L1": "L1", "L2": "L2", "L3": "L3（缺省）"}),
+        "readingScope": V("readingScope", {"L0": ("仅判官",), "L1": ("三图",), "L2": ("盾牌",), "L3": ("十二宫",), "L4": ("占星定局",)},
+                          labels={"L0": "L0 仅判官", "L1": "L1 三图（证、判）", "L2": "L2 盾牌全局", "L3": "L3 十二宫（缺省）", "L4": "L4 占星定局"}),
         "zodiacSystem": V("zodiacSystem", {"classical": ("古典",), "planetary": ("行星",), "planetary_alt": ("行星乙", "行星归属乙")}, labels={"classical": "古典（缺省）", "planetary": "行星", "planetary_alt": "行星归属·乙（另一传本表）"}),
     },
 }

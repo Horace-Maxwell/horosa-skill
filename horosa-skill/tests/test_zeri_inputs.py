@@ -15,12 +15,14 @@ from typing import Any
 
 import pytest
 from node_esm import run_node_esm
+from test_local_js_tools import make_service, requires_runtime
 from test_zeri_conditions import CLI, TEN, _js, _service, requires_node
 
 from horosa_skill import input_fields as F
 from horosa_skill.agent_guidance import build_agent_guidance
 from horosa_skill.service import HorosaSkillService
 from horosa_skill.service.api.option_notes import _QUIET_OPTIONS, _documented_keys, note_unknown_options, note_unread_target
+from horosa_skill.testing_payloads import build_sample_payloads
 from horosa_skill.western_options_doc import ELECTION_PARAMS
 
 CORE = CLI.parents[1]
@@ -181,3 +183,13 @@ def test_an_unread_target_moment_is_said(tool: str, noted: bool) -> None:
         assert notes == []
         note_unread_target(tool, {"date": "1990-05-04", "datetime": "2030-01-01 12:00:00"})
     assert bool(notes) is noted, notes
+
+
+@requires_runtime
+@pytest.mark.parametrize("tool", ["huanglizeri", "bazizeri", "ziweizeri", "liurengzeri", "sanshizeri"])
+def test_a_target_moment_does_not_break_the_selected_chart(tmp_path: Path, tool: str) -> None:
+    """择日工具收得下 datetime 却不读；它以前一路带进选中时刻的展示盘，在那里报「datetime 与 date 不是同一天」，整次扫描白做。"""
+    payload = {**build_sample_payloads()[tool], "datetime": "2030-01-01 10:00:00", "gender": 1, "agent_confirmed_settings": True}
+    env = make_service(tmp_path).run_tool(tool, payload, save_result=False)
+    assert env.ok, env.error
+    assert any("`datetime`" in note and "startDate" in note for note in env.warnings), env.warnings

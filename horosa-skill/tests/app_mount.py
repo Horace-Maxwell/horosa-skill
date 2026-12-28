@@ -216,6 +216,7 @@ NAMES: dict[tuple[str, str], str] = {
     ("guolao", "lifeMode"): "guolaoLifeMode", ("guolao", "bodyMode"): "guolaoBodyMode", ("guolao", "nodeMode"): "guolaoNodeMode",
     ("guolao", "su28Mode"): "doubingSu28", ("guolao", "trueSolarTime"): "guolaoTrueSolarTime", ("guolao", "nodeType"): "guolaoNodeType",
     ("guolao", "lilithType"): "guolaoLilithType", ("guolao", "guolaoTransitDate"): "moiraTransitDate", ("guolao", "guolaoTransitTime"): "moiraTransitTime",
+    ("geomancy", "tradition"): "profile",
     ("liureng", "guireng"): "options.guirengType", ("huangji", "direction"): "xinyiDirection",
     **{("xianqin", theirs): f"options.{ours}" for theirs, ours in {
         "yanqinSchool": "school", "yanqinWoBi": "woBi", "yanqinXunOffset": "xunOffset", "yanqinMonthVerse": "monthVerse",
@@ -269,7 +270,8 @@ TYPED: list[tuple[str, dict[str, Any], dict[str, Any] | None]] = [
 ]
 PREFIXES = ("india", "dongya", "zc", "xingming")   # 上游记录里带技法前缀的键：indiaSchool ↔ school
 NESTED = {"sixyao": "liuyaoSettings"}
-FLAT = {("taiyi", "school_"): "options.school.", ("horary", "hp_"): "options.", ("election", "ep_"): "options."}
+FLAT = {("taiyi", "school_"): "options.school.", ("horary", "hp_"): "options.", ("election", "ep_"): "options.",
+        ("lingqi", "zhu_"): "zhuVisible.", ("lingqian", "show_"): "show."}
 
 
 def our_path(technique: str, name: str, declared: Any) -> str:

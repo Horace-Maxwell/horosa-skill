@@ -70,7 +70,8 @@ uv run python scripts/gen_knowledge_packs.py && uv run python scripts/gen_bazi_p
 #   处理（新手册 → HELPDOC_DOMAINS，新标签 → 教收割器怎么排），别手改包。跑完 `--check` 应为 up to date；知识库计数变了同步 README×2 / SKILL / AGENTS
 node scripts/build_hover_knowledge_bundle.mjs && uv run python scripts/build_knowledge_index.py
 uv run python scripts/gen_mcp_app_notes.py --source-root "$HOROSA_SOURCE_ROOT"      # 交互盘面卡片的释义表（要 horosa-core-js 的 devDependencies；排在悬浮知识之后，它读那份）
-uv run python scripts/gen_zeri_condition_meanings.py                              # 择日条件说明：取自上游条件注册表
+uv run python scripts/gen_zeri_condition_meanings.py                              # 择日条件说明与参数表：取自上游条件注册表 / 各家工作台
+uv run python scripts/gen_meihua_pack.py                                          # 梅花参考表：取自 vendored gua/meihua/data（出处写 provenance 的 pin，--write-state 之后再跑一次）
 uv run python scripts/verify_runtime_scripts.py && uv run python scripts/verify_runtime_scripts.py --self-test   # 上游启动脚本变了，macOS 补丁的锚点可能失效
 uv run python scripts/gen_technique_provenance.py && uv run python scripts/gen_technique_provenance.py --check
 uv run python scripts/audit_upstream_ports.py --scan --from "$PIN" --to <新上游 sha>   # 手抄移植审计：每个 UNREVIEWED 逐条核对，
@@ -81,6 +82,25 @@ uv run python scripts/run_ci_gates.py                                           
 ```
 
 上游新增的**用户可见口径**（新设置 / 新段 / 缺省变化）逐条进 schema / guidance / 技法卡 / CHANGELOG（v3.11.2 的 `southMonth` 是样板）。
+
+### 直接跑上游的代码，逐段对照（v3.18.0 起；re-vendor 之后、发版之前必做）
+
+读 diff 看不出「缺省变了」「参数名对不上被静默吞掉」「拼正文的函数藏在页面组件里」。上游的页面代码能在 node 里无头跑，所以直接比两边的正文：
+
+```bash
+bash horosa-skill/scripts/start_vendored_instance.sh --with-java
+cd horosa-skill; export HOROSA_SOURCE_ROOT=<装了 astrostudyui/node_modules 的上游检出>   # 没装 → 这些用例 skip，等于没比
+export HOROSA_CHART_SERVER_ROOT=http://127.0.0.1:8877 HOROSA_SERVER_ROOT=http://127.0.0.1:9977
+uv run pytest -q tests/test_upstream_mount_parity.py      # 每个技法的正文 vs 星阙「AI 挂载」：两个样本、随机起课写死同一课、文本 / 日期类设置各拨一次
+uv run pytest -q tests/test_upstream_page_parity.py       # 不走挂载的：世俗盘、合盘、骰子、占星地图、择日十家、天象、万年历、日子馆、风水、玄史、行年
+uv run pytest -q tests/test_upstream_options_are_told.py  # 上游每个设置项都在指引或入参说明里提到过
+uv run python tests/app_mount.py --every --out /tmp/sweep.json    # 每个设置项的每个值各拨一次（约千项、二十来分钟，不进日常门禁）
+```
+
+- 对不上时先分清是哪边：页面与挂载不同 → 跟页面；上游自己的 bug → 写进 `notes-local/upstream-reports`，skill 不偏离、也不模仿崩溃；
+  其余一律是 skill 漏跟。容许的差别只写在 `app_mount.py` 的 `EXTRA` / `MISSING` / `ONLY_IN_JAVA` / `NOT_COMPARED` 与各测试文件里，**每条带理由**。
+- 上游的 AI 助手工具（`utils/aiTools/tools/*.js`）是现成的无头入口，页面有的计算多半能从那里直接跑出来：新接一门先去那里找。
+- 样值要能改动正文：`moved` / 「样值没改动星阙正文，这条等于没比」的断言就是防这个。
 
 ## Live 验证 Runbook（发布前必做）
 

@@ -4,7 +4,7 @@
 AstroPrenatalSyzygy.js / astroProgSnapshot.js / astroAiSnapshot.js / AstroExtraCommon.js，Horosa-Public 9b74714b）
 逐字抽出、只替换 request/fetchChart/Date 三个 I/O 口，在**同一份**裁剪后的真实响应（vendored v3.11.1+ chart 服务实抓）
 与冻结时钟上跑出的原样文本。Python 移植（engine/astroextra_snapshots.py）必须与之逐字节相等——
-两个场景一起覆盖：回归/恒星(raman)黄道、北/南半球东/西经、新月/满月取度、行运表截到 60 行 / 不列行运、
+两个场景一起覆盖：回归/恒星(raman)黄道、北/南半球东/西经、新月/满月取度、列 / 不列行运、
 区间与逐日双截断、有/无年龄行、synodic / sidereal 小推运月长。
 """
 from __future__ import annotations
@@ -404,19 +404,6 @@ from test_local_js_tools import make_service, requires_chart, requires_current_r
 # live 比对仍把停滞行单独拿出来：星体、方向、位置逐字节相等，时刻差 ≤ 10 s（取到分钟后跨机器理应逐字相同，窗口留作余量）；
 # 其余全文照旧逐字节比。引擎漂移由那些行把关：退回 Moshier 时约一半月相时刻、四成月亮入座时刻按秒变。
 _STATION_TABLE_TITLE = "留与顺逆转向："
-# v3.13.0 后端（astropy 时间格式化）：取整进位到 24 时的时刻连日期一并进到次日，不再写「D 24:00:00」——上游自家测试注明
-# 「旧实现会写出 '24:00:00'；新实现进位到次日，只这一种差别」。金标是旧后端回包上跑出的，live 比对时把金标里这种写法按同一规则进位。
-_MIDNIGHT_24 = re.compile(r"(-?\d{4,6})-(\d{2})-(\d{2}) 24:00:00")
-
-
-def _carry_24h(text: str) -> str:
-    from datetime import date, timedelta
-
-    def carry(m: re.Match) -> str:
-        nxt = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) + timedelta(days=1)
-        return f"{nxt:%Y-%m-%d} 00:00:00"
-
-    return _MIDNIGHT_24.sub(carry, text)
 _STATION_DIRECTIONS = ("顺行", "逆行")
 _STATION_ROW = "| <station> |"
 _STATION_TIME = re.compile(r"\| (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}):(\d{2})")
@@ -452,26 +439,6 @@ def _assert_same_stations(got: list[tuple[int, str, str, str]], want: list[tuple
     assert all(abs(d) <= _STATION_TIME_SLACK_S for _, d in drift), f"停滞时刻超出噪声窗口（秒）：{drift}"
 
 
-# 逆行退回上一座：上游恒写当日 0 点的采样时刻（最多晚一天，位置离交界还差一截），v0.58.0 起这里校到分秒
-# （predictive._exact_retrograde_ingresses）。金标仍是上游原文，只有这种行按「更正后」比，其余逐字。
-_INGRESS_ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \| (\S+) \| (\S+) \| (\S+) (\d+\.\d+)° \|$")
-
-
-def _lift_corrected_ingresses(got: str, want: str) -> tuple[str, str, int]:
-    """逐行对：金标是「0 点 + 15°–29.98°」的入座行，且我们给的是同星同座、早不过一天、贴着 30° 的时刻 → 两边都换成占位行。"""
-    left, right, fixed = got.split("\n"), want.split("\n"), 0
-    for at, (mine, theirs) in enumerate(zip(left, right)):
-        ours, golden = _INGRESS_ROW.match(mine), _INGRESS_ROW.match(theirs)
-        if mine == theirs or not ours or not golden or not golden.group(1).endswith("00:00:00") or not 15.0 < float(golden.group(5)) < 29.99:
-            continue
-        earlier = datetime.fromisoformat(golden.group(1)) - datetime.fromisoformat(ours.group(1))
-        assert ours.group(2, 3, 4) == golden.group(2, 3, 4) and 0 < earlier.total_seconds() < 86400, (mine, theirs)
-        assert float(ours.group(5)) >= 29.99, mine
-        left[at] = right[at] = "| <corrected ingress> |"
-        fixed += 1
-    return "\n".join(left), "\n".join(right), fixed
-
-
 @requires_current_runtime_contract
 @requires_chart
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -489,11 +456,9 @@ def test_live_chart_service_reproduces_the_upstream_goldens(tmp_path: Path, froz
         _assert_clean(result)
         got, want = result.data["snapshot_text"], sc["golden"][golden_key]
         if tool == "ephemeris":
-            want = _carry_24h(want)  # 24 时进位同 v3.13.0 后端
             (got, got_rows), (want, want_rows) = _lift_station_rows(got), _lift_station_rows(want)
             assert want_rows, "金标里应有停滞行"
             _assert_same_stations(got_rows, want_rows)
-            got, want, _fixed = _lift_corrected_ingresses(got, want)
         assert got == want, tool
 
 

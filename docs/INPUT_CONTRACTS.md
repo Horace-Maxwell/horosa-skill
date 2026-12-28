@@ -62,7 +62,7 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
 | `lat` / `lon` | `31n13`、`31.22`、`北纬31.22`、`31°13′N`、`E121.47` | `40n75`、超出范围、经纬对调（`tool.invalid_coordinate`） |
 | `gender` | 见上表 | 「其他」等（`tool.invalid_gender`）；需要性别的技法没给（`tool.missing_gender` 或闸门里的事实问题） |
 
-**没有「时间不详」模式**：钟点缺失、写「不详」或只给时辰时一律拒绝并请问用户，不会默认成 0 点或正午。设置值（流派 / 口径 / 传本 / 宫制…）认不出时回 `tool.invalid_option`，`details.accepted` 列出可选值，不再静默换成缺省。工具不认识的参数会在 `warnings` 里点名（并提示最接近的参数名）；`timezone` / `tz` / `latitude` / `longitude` / `lng` / `sex` / `house_system` 这类别名照收并说明。
+**不知道钟点**：缺了或只给时辰，一律拒绝并请问用户，不会默认成 0 点或正午。用户确实不知道时传 `time: "不详"`（或 `unknown`）：八字给年月日三柱；`chart`、`chart13`、`hellen_chart`、`draconic`、`harmonic`、`germany` 给不带上升、天顶与宫位的盘；其余技法拒绝并说明还能用什么。设置值（流派 / 口径 / 传本 / 宫制…）认不出时回 `tool.invalid_option`，`details.accepted` 列出可选值，不再静默换成缺省。工具不认识的参数会在 `warnings` 里点名（并提示最接近的参数名）；`timezone` / `tz` / `latitude` / `longitude` / `lng` / `sex` / `house_system` 这类别名照收并说明。
 
 结果随性别而变、缺性别会单独追问的技法（18 种）：`bazi_birth`、`bazi_direct`、`ziwei_birth`、`ziweizeri`、`liureng_runyear`、`canping`、`heluo`、`yizhangjing`、`dongya`（藏占流年八卦男顺女逆）、`zhengchuan`（铁算心易除外）、`shaozi`、`tieban`、`beiji`、`nanji`、`chunzi`、`xianqin`、`cetian`、`qizhengkin`（`agent_guidance/questions.py::GENDER_FACT_TOOLS`）。
 
@@ -120,6 +120,16 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
   "clarification_notes": "用户确认主限方法、时间钥匙和相位列表。"
 }
 ```
+
+## 择日条件（`tianxing` 与九个 `*zeri`）
+
+| 字段 | 写法 |
+| --- | --- |
+| `startDate` / `endDate`（可带 `startTime` / `endTime`） | 搜索窗；`datetime` 是推运的目标时刻，择日不读，给了会说明 |
+| `conditions` | `{"op": "all" / "any" / "xor", "conditions": […]}`（且 / 或 / 恰好一个），组可以嵌套；每个条件是 `{"type": …, "params": {…}}`，条件或组上加 `"negate": true` 取反；`params` 只写与缺省不同的。单写一个条件、或照星阙工作台存下来的树（`joiner` + `children`）也收；整组与条件各写各的连法、说不清时报 `ambiguous_joiner`。类型与参数见 `horosa_agent_guidance(tool_name=…)` 的 `condition_types` |
+| `natal` | 条件要看用事人本命时给 `{"date", "time", "zone", "gender"}`；印度的月宿 / 月座由本工具先起盘换算 |
+| `options` | 工作台口径；认不出的取值报 `tool.<技法>_invalid_option` 并列出可用值，认不出的键在 `warnings` 里说明没有用上 |
+| `explainAt` | 问某一刻合不合：逐条列出过没过 |
 
 ## 卜筮起卦类输入（geomancy / tarot / mundane）
 

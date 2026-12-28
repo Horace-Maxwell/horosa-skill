@@ -54,7 +54,10 @@ def note_unread_target(tool_name: str, payload: dict[str, Any]) -> None:
     if not target or tool_name in _READS_DATETIME or "datetime" in time_roles.target_fields(tool_name):
         return
     own = time_roles.target_fields(tool_name)
+    window = time_roles.time_role(tool_name) == time_roles.WINDOW
+    zh = "搜索时段看 startDate / endDate" if window else f"结果仍按 date / time{f' 与 {own[0]}' if own else ''}"
+    en = "the search window is startDate / endDate" if window else f"the result is for date / time{f' and {own[0]}' if own else ''}"
     F.add_input_note(
-        f"`datetime`（{target}）是推运的目标时刻，本技法不读它，结果仍按 date / time{f' 与 {own[0]}' if own else ''}。",
-        f"`datetime` ({target}) is the target moment of predictive techniques; this one does not read it — the result is for date / time{f' and {own[0]}' if own else ''}.",
+        f"`datetime`（{target}）是推运的目标时刻，本技法不读它，{zh}。",
+        f"`datetime` ({target}) is the target moment of predictive techniques; this one does not read it — {en}.",
     )
