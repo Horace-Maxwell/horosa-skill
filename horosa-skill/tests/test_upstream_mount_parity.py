@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from app_mount import CASES, CHARTS, SAMPLES, app_texts, differences, our_text
+from app_mount import CASES, CHARTS, SAMPLES, TYPED, app_texts, differences, our_text
 from skips import needs_upstream_run
 from test_local_js_tools import requires_runtime
 
@@ -72,4 +72,22 @@ def test_a_changed_setting_matches_the_app(tmp_path: Path, with_options: dict[st
     theirs = with_options[f"{index}"]
     assert isinstance(theirs, str) and theirs.strip(), theirs
     found = differences(key, our_text(tmp_path, "day-male", key, options), theirs)
+    assert not found, "\n".join(found)
+
+
+@pytest.fixture(scope="module")
+def typed() -> dict[str, Any]:
+    keys = {key for key, _, _ in TYPED}
+    return app_texts("day-male", {**{f"{i}": (key, options) for i, (key, options, _) in enumerate(TYPED)}, **{key: (key, None) for key in keys}})
+
+
+@requires_runtime
+@needs_upstream_run
+@pytest.mark.parametrize("index", range(len(TYPED)), ids=[f"{key}-{'-'.join(options)}" for key, options, _ in TYPED])
+def test_a_typed_setting_matches_the_app(tmp_path: Path, typed: dict[str, Any], index: int) -> None:
+    """目标日、返照地、流年流月、手填四柱、行运时刻……：填字 / 填日期的设置。样值必须真的改了星阙正文，否则这条等于没比。"""
+    key, options, ours = TYPED[index]
+    theirs = typed[f"{index}"]
+    assert isinstance(theirs, str) and theirs != typed[key], f"样值没起作用：{options}"
+    found = differences(key, our_text(tmp_path, "day-male", key, options, ours), theirs)
     assert not found, "\n".join(found)

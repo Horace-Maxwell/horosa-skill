@@ -1,6 +1,7 @@
 """TOOL_GUIDANCE：每个技法工具一条指引，以及注入到条目里的 options_keys 文档与记忆 / 报告门面的指引。"""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from horosa_skill.agent_guidance.base import (
@@ -56,6 +57,7 @@ from horosa_skill.auxlab_vocab import (
     ZODIAC_VERSION_DEFAULT,
     ZODIAC_VERSIONS,
 )
+from horosa_skill.cn_vocab import MEIHUA_TOPICS, SIXYAO_CAST_INPUTS
 
 # 大六壬起课法全 26 法（键序 = 上游 LiuRengMain.js:3860 QI_METHODS；tests/test_sync311_sanshi.py 对 vendored 表锚定）。
 LIURENG_CAST_METHODS: tuple[tuple[str, str], ...] = (
@@ -95,6 +97,12 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "shiftZhiFuMode follow/recalc；kongMode/yimaMode day/time 等。"
         "附加层（v3.15.0，缺省关，开了才进快照、不改排盘）：showJiGan 寄干 / showTianQin 天禽落宫（飞盘无）/ tuiYanView off|fan 翻宫|"
         "zhuan 转宫 + tuiYanGong shigan(缺省)|zhifu|zhishi|洛书宫数 / showJianChu 十二建星（日值按逢节重复，同黄历）。"
+        "按盘式才生效的口径：月家（paiPanType 1）yueJiaQiJuType 0 年符头(缺省)/1 年支/2 逐月换局；年家（0）yearJiaJu sanyuan 六十年一局(缺省)/yinian 一年一局；"
+        "日家（2）dayJiaJu yiyuan 六十日一局(缺省)/shitian 十日一局/yitian 一日一局；刻家（4）keJiaFenDun zihou 子后阳·午后阴(缺省)/jieqi 按节气、"
+        "keZiZhengHuanShi 1 子正换时(缺省 0 = 23 点起)；金函（6）jinhanMenPai book 书表(缺省)/shun 全顺；"
+        "飞盘 / 混合：feiXingShun、feiMenShun、feiShenShun 1 = 两遁皆顺飞(缺省 0 阳顺阴逆)，feiMenZhongCan 0 = 八门跳中(缺省 1 九门含中；此时 feiMenZhongShow 1 标「中」字)；"
+        "混合盘四层各自 zhuan 转 / fei 飞：mixTian、mixXing(缺省转)，mixMen、mixShen(缺省飞)。"
+        "标注：chartCategory shi 事盘(缺省)/ming 命盘；fengJu true 已封局；showAllKong 1 列年月日时四空；showAnZhi 暗支(随暗干)。"
         "路由同上游 isQimenLocalRoute：paiPanType∉{3,5}、飞盘/混合、shuzi，或 zhiShiType/zhirunLeapDays/godsPreset/"
         "jiGongMode/anGanMode/kongMarkBoth/shiftZhiFuMode=recalc 任一非缺省 → 本地 calcDunJia（不打 ken，data.route.local=true，"
         "compute_sources.pan=local_route_calcDunJia）；其余由 ken 算盘。"
@@ -117,6 +125,9 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "路由同上游：五键全缺省且两源日柱对齐 → ken(kinjinkou) 盘；任一非缺省 → 本地 buildJinKouData"
         "（compute_sources.jinkou=local_route_buildJinKouData）。timeBasis 两条路由都生效（v3.12.0：/liureng/gods 按它取四柱 / 占时）；"
         "贵神昼夜按真实地平（未给 isDiurnal 时取 /chart）。"
+        "按所问出的段（缺省不出）：topicKey 专题 yunyu 孕育/xuntiangang 寻天罡·失物/jiazhai 家宅/guijian 贵贱/banzhi 瘢痣/dajing 打井/fujiashi 复加时；"
+        "askKey 所问类别 qiucai 财/guantu 官/guansi 官司/xueye 功名/jibing 病/hunyue 婚/huaiyun 孕；timeScope default 常规(缺省)/day 日内/year 一年；"
+        "shiJianKind year 测一年/month 测一月/day 测一日。"
     ) + _QUERENT_KEYS,
     "liureng_gods": _LIURENG_OPTIONS_KEYS + _QUERENT_KEYS,
     "liureng_runyear": _LIURENG_OPTIONS_KEYS + "行年盘：date/time=问测人出生，guaDate/guaTime=起课时刻（课盘按起课时刻起）。",
@@ -694,7 +705,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "sixyao": _policy(
         intent=(
             "六爻/易卦。"
-            "\n判读口径 liuyaoSettings = 上游六爻挂载齿轮 24 键（扁平形；选 school 即按上游 mergeLiuyaoGearSettings "
+            "\n判读口径 liuyaoSettings = 上游六爻挂载齿轮 26 键（扁平形；选 school 即按上游 mergeLiuyaoGearSettings "
             "套该派细项，其余键再叠上；v3.13.0 起任一细项偏离该派预设即回报 school=custom）：school=default 通用·卜筮正宗口径（缺省）/zengshan 增删卜易/yiyin 易隐/"
             "xinpai 邵伟华新派/mangpai 盲派/tianji 断易天机；askType 占测事项(定用神)=self（缺省）、opponent、wealth、"
             "career、marriage_m、marriage_f、illness、parents、children、doctor、sibling、thief、weather_rain、weather_sun、"
@@ -717,7 +728,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         required_context=COMMON_LOCATION_FIELDS + ["question", "lines or gua_code"],
         ask_if_missing=[
             {"field": "question", "question": "这卦要问什么事？"},
-            {"field": "lines/gua_code", "question": "卦怎么来？", "options": ["用户给六爻阴阳动静", "用户给本卦/变卦", "以起卦时刻时间起卦（不给 lines，同星阙 AI 挂载）"]},
+            {"field": "lines/gua_code", "question": "卦怎么来？", "options": ["用户给六爻阴阳动静", "用户给本卦/变卦", "软件替用户真随机起一卦（不给 lines）", "用户报数 / 写字 / 看见听见了什么（castMethod + castInput）", "按此刻的年月日时起（castMethod=time）"]},
             {"field": "liuyaoSettings.askType", "question": "所问归哪一类？（决定用神取用）", "options": ["自身/综合 self", "求财 wealth", "功名/工作 career", "婚姻（男测 marriage_m / 女测 marriage_f）", "疾病 illness", "其他（见 intent 全表）"]},
             {"field": "liuyaoSettings.school", "question": "断卦流派沿用星阙默认吗？", "options": ["通用·卜筮正宗口径（默认）", "增删卜易 zengshan", "易隐 yiyin", "邵伟华新派 xinpai", "盲派 mangpai", "断易天机 tianji"]},
             {"field": "timeAlg", "question": "占时用真太阳时还是直接时间？", "options": ["真太阳时（星阙默认）", "直接时间（钟表时）"]},
@@ -1739,7 +1750,18 @@ REPORT_AND_MEMORY_GUIDANCE: dict[str, dict[str, Any]] = {
 
 # 非神数工具的 options 键说明（键集锚引擎；此处只是给 agent 看的索引，取值裁决在引擎侧）。
 _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
+    "sixyao": {
+        "castMethod + castInput": "不给 lines / gua_code 时怎么起卦。yarrow 大衍蓍草（缺省，真随机）/ coins 三钱（真随机）/ time 年月日时，这三种不用 castInput。"
+                                  "其余照用户说的填 castInput：" + " · ".join(f"{key} {label} {json.dumps(example, ensure_ascii=False)}" for key, (label, example) in SIXYAO_CAST_INPUTS.items()),
+        "timeYear / timeLeap / timeDayRoll": "用到年月日时之数的起法：timeYear lichun 立春换年（缺省）/ lunar 正月初一；timeLeap same 闰月按本月（缺省）/ half 过十五算下月；"
+                                             "timeDayRoll none 23 点后仍算当日（缺省）/ follow 跟随 after23NewDay",
+        "meihua": "梅花易数那一份（正文 [梅花体用] / [梅花断语] / [梅花应期]）：{topic 看成哪一占 " + "/".join(f"{key} {name}" for key, name in MEIHUA_TOPICS.items()) + "，"
+                  "posture zuo 坐/li 站（缺省）/xing 走（应期折算），ying 当时看见听见的（至多 3 条）[{kind 天时/地理/人事/时令/方卦/动物/静物/言语/声音/五色, gua 八卦名, note}]，"
+                  "multiDong 不止一爻动 auto 同在一半一起变、否则按卦数取（缺省）/shu 按卦数取一爻/top 取最上动爻/pick 自选（配 pick 1–6），"
+                  "tiRule jing 动者为用（缺省）/dong 动者为体，ziShi 字占动爻加时辰 true/false}；multiDong / tiRule 也可写在 liuyaoSettings 里",
+    },
     "tarot": {
+        "options.clarifier": "true = 解读后再抽一张澄清牌（缺省不抽）",
         "spread": "牌阵键（引擎 SPREADS）：single/three/three_sit/three_mbs/three_pcs/three_choice/horseshoe/celtic/relation/croix/tree_of_life/zodiac/annual…；须在该牌组 caps.spreads 允许表内",
         "verdictMode": "定局法（YESNO_MODES）：majority/orientation/single/numeric/polarity/weighted_center/anchor/single3",
         "options.meaningSystem": "manual/waite/degrees", "options.reversalMode": "stored/blocked/internal/opposite/reduced/excess/delayed/projection/misuse/negation/breakthrough/re_words/retreat",
@@ -1747,6 +1769,11 @@ _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
         "options.<其余>": "showCorrespondences/sig/suitElementSwap/ookTable/reversalGen/crossingUpright/quintMode/showBottomCard/edVersion/astroModern/majorsOverlay/showCutCard/includeBlank/courtElementSystem/courtZodiacSystem（引擎 resolveSettings 键集；值不被接受即报错）",
         "birth": "生命牌 / 流年牌用的出生日期：1990-05-15，或 {year, month, day, refYear 哪一年的流年牌} → [生命牌] 段；不给就没有这一段",
         "seed": "显式种子；缺省 = name|date|time|lat|lon（上游「生辰」种子）",
+    },
+    "lingqi": {
+        "category": "问哪一类：general 通用（缺省）/ career 仕途 / wealth 求财 / marriage 婚姻 / health 疾病 / travel 行人 / lawsuit 官讼 / home 家宅",
+        "zhuVisible": "{yan 颜幼明注, he 何承天注, chen 陈师凯解, liu 刘基注, ke 课断, shi 断诗: true/false}：各家注显不显示，缺省都显示",
+        "counts": "用户自己掷的十二棋：[上, 中, 下] 各层正面枚数 0–4；给了就照这一卦排",
     },
     "lingqian": {
         "category": "general 通用 / career 功名 / wealth 求财 / marriage 婚姻 / child 六甲 / health 疾病 / lawsuit 官司 / travel 出行 / lost 失物 / home 家宅 / farm 农牧 / fortune 时运",

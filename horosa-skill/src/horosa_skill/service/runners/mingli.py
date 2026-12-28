@@ -760,7 +760,7 @@ class MingliRunners:
         # 诸方杂术：玛雅历 / 十三月亮历 JS 进程内算；人类图 / 灵名字母由后端 astrostudy/zhufang_arts.py 算
         # （/astroextra/zhufang）。请求体取自上游映射（tools/zhufang.js request_only：zhufangParamsFromFields + zhufangRemote 的
         # body 映射），回包原样交给上游 zhufangSnapshotLines 排版。
-        js_payload = {key: payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad", "hsys", "gender", *self._ZHUFANG_KNOBS)}
+        js_payload = {key: payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad", "hsys", *self._ZHUFANG_KNOBS)}
         probe = self.js_client.run("zhufang", {**js_payload, "request_only": True})
         self._raise_mingother_js_failure("zhufang", probe)
         request = probe.get("request") if isinstance(probe, dict) else None

@@ -74,6 +74,11 @@ SIXYAO_CAST_INPUTS: dict[str, tuple[str, dict[str, Any]]] = {
     "jingwu": ("静物初成之时（屋宅、树木、器物）", {"kind": "屋宅"}),
     "dice": ("掷骰三次：前两次 1–8，第三次 1–6", {"nums": [3, 5, 2]}),
 }
+# 梅花易数十八占（meihua.topic；键与名 = vendored gua/meihua/data/shibazhan.js）
+MEIHUA_TOPICS: dict[str, str] = {
+    "tianshi": "天时", "renshi": "人事", "jiazhai": "家宅", "wushe": "屋舍", "hunyin": "婚姻", "shengchan": "生产", "yinshi": "饮食", "qiumou": "求谋", "qiuming": "求名",
+    "qiucai": "求财", "jiaoyi": "交易", "chuxing": "出行", "xingren": "行人", "yejian": "谒见", "shiwu": "失物", "jibing": "疾病", "guansong": "官讼", "fenmu": "坟墓",
+}
 _SIXYAO_CAST_ALIASES: dict[str, tuple[str, ...]] = {
     "baoshu": ("报数", "报数起卦", "卦数"), "mi": ("三数", "米卦", "报三个数"), "number": ("数字", "数字起卦"), "zizhan": ("字占", "写字"),
     "cezi": ("测字", "测字两数"), "jiashu": ("加数", "年月日时加数"), "wushu": ("物数",), "shengyin": ("声音", "声数"), "sound": ("两次声音",),

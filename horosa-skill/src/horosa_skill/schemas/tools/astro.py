@@ -19,6 +19,13 @@ from horosa_skill.schemas.tools.base import (
 )
 
 
+def _read_life_events(tool: str, value: Any) -> Any:
+    from horosa_skill.input_fields import field_validator_for
+    from horosa_skill.western_vocab import life_events_parser
+
+    return field_validator_for(life_events_parser(tool), "rectifyEvents")(value)
+
+
 class AstroChartInput(BirthInput, _ChartDayBoundaryKnobs):
     """本命/盘面族（chart/chart13/chart12/hellen_chart）：在 BirthInput 上加 [寿命格局] 取主法。"""
 
@@ -144,8 +151,13 @@ class IndiaRectifyInput(BirthInput):
     rectifyRpSource: str | None = Field(default=None, description="RP 取法：anchor（缺省，按原始钟表时刻取 RP，无自指）|candidate（字面读法，自动消解自指）")
     rectifyEvents: list[dict[str, Any]] | None = Field(
         default=None,
-        description="人生事件列表（可选）：录入后事件评分才参评（criteriaActive 会如实回显参评判据）。",
+        description="人生事件（可选，给了才参评）[{date, kind: marriage|wealth|children|career|illness|travel, label}]",
     )
+
+    @field_validator("rectifyEvents", mode="before")
+    @classmethod
+    def _life_events(cls, value: Any) -> Any:
+        return _read_life_events("india_rectify", value)
     indiaHsys: Any | None = Field(default=None, description="印占分宫制 0–24（缺省 0=整宫）")
     indiaAyanamsa: Any | None = Field(default=None, description="印占岁差键（缺省 lahiri，47 套同西洋 siderealAyanamsa）")
     # ↓ INDIA_RECTIFY_DEAD_KEYS：/india/rectify 不读（见常量注释）。照收、不广告、不下发、技法卡不回显，给了就在 warnings 说一声。
@@ -526,6 +538,11 @@ class GermanyInput(BirthInput):
         default=None,
         description="校时预览事件（可选）：[{date:'YYYY-MM-DD', type:marriage|children|career|move|loss|accident|other, label}]；给了才产 [校时预览]（推进 MC/Asc 看是否触动本命因子，只预览不改盘）。",
     )
+
+    @field_validator("rectifyEvents", mode="before")
+    @classmethod
+    def _life_events(cls, value: Any) -> Any:
+        return _read_life_events("germany", value)
 
 
 class HarmonicInput(BirthInput, _ChartDayBoundaryKnobs):

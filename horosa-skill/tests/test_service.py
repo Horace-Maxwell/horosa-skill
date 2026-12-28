@@ -9,6 +9,7 @@ from horosa_skill.memory import artifact_io
 from horosa_skill.reports.question import analyze_question
 from horosa_skill.config import Settings
 from horosa_skill.exports.parser import parse_export_content
+from horosa_skill.exports.registry import AI_EXPORT_SETTINGS_VERSION
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.errors import ToolTransportError, ToolValidationError
 from horosa_skill.knowledge import build_knowledge_registry
@@ -1104,9 +1105,8 @@ def test_primary_direction_exports_tables_and_pdchart_positions(tmp_path) -> Non
 
     pdchart_result = service.run_tool("pdchart", payloads["pdchart"], save_result=False)
     pdchart_text = pdchart_result.data["snapshot_text"]
-    assert "本命盘星与虚点" in pdchart_text
-    assert "主限法盘星体表格" in pdchart_text
-    assert "| 星体/虚点 | 位置 | 宫位 | 速度 |" in pdchart_text
+    assert "[本命盘配置]" in pdchart_text and "[主限法盘配置]" in pdchart_text   # v3.18.0：另两段自拟的重复表撤掉，同一批点位只在这两段里出一次
+    assert "本命盘星与虚点" not in pdchart_text and "主限法盘星体表格" not in pdchart_text
     assert "主限法盘相位" in pdchart_text
 
 
@@ -1184,7 +1184,7 @@ def test_germany_uranian_snapshot_has_full_sections(tmp_path) -> None:
     text = result.data["snapshot_text"]
     for header in ("行星", "TNP星体", "90°中点盘", "行星图", "映点", "中点列表"):
         assert header in text, header
-    assert "Cupido" in text or "Hades" in text  # TNP 渲染
+    assert "| 丘比特 | 3˚金牛30分 |" in text and "| 哈迪斯 | 42.00° |" in text  # 虚星出中文名；折叠位 = 黄经模 90
 
 
 def test_guolao_limit_table_matches_upstream_algorithm() -> None:
@@ -3309,7 +3309,7 @@ def test_technique_card_rides_every_technique_response_and_survives_response_vie
     assert card["schema"] == "horosa.skill.technique_card.v1"
     assert card["tool"] == "tarot"
     assert card["technique"]["key"] == "tarot"
-    assert card["versions"]["skill"] and card["versions"]["export_settings"] == 18
+    assert card["versions"]["skill"] and card["versions"]["export_settings"] == AI_EXPORT_SETTINGS_VERSION
     assert card["refs"]["run_id"] == result.memory_ref.run_id
 
     slim = service.run_tool("tarot", {**payload, "response_view": "titles"}, save_result=False)

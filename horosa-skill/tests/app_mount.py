@@ -211,6 +211,52 @@ NAMES: dict[tuple[str, str], str] = {
         "yanqinSchool": "school", "yanqinWoBi": "woBi", "yanqinXunOffset": "xunOffset", "yanqinMonthVerse": "monthVerse",
         "yanqinHuoYao": "huoYaoVariant", "yanqinSansuo": "sansuo", "yanqinQinWuxing": "qinWuxing"}.items()},
 }
+# 填字 / 填日期的设置没有「拨一下」的通用写法，逐条给样值：(技法键, 上游设置, skill 入参；None = 同名同值按 our_path 换)。
+# 只在 day-male 上比：skill 没给 dirZone 时按目标那天当地的夏令时取时区（AGENTS「有意偏离」），西五区样本会差一小时。
+_AT = "2026-08-15"
+_PILLARS = {"yearGz": "甲子", "monthGz": "丙寅", "dayGz": "戊辰", "hourGz": "壬子"}
+_THERE = {"dirLat": "39n54", "dirLon": "116e24", "dirZone": "+08:00"}
+TYPED: list[tuple[str, dict[str, Any], dict[str, Any] | None]] = [
+    ("indiachart", {"indiaTransitDate": _AT}, {"transitDate": _AT}),
+    ("indiachart", {"indiaVarshaLat": "39n54", "indiaVarshaLon": "116e24"}, {"varshaLat": "39n54", "varshaLon": "116e24"}),
+    # 岁差两边都写明：上游页面总带着 indiaAyanamsa，把后端「KP 框架强制 KP 岁差」那一项盖掉了（上游问题，已记报告）；skill 不带 → 是真 KP。
+    ("indiachart", {"indiaPrashnaTime": "2026/08/15 10:20:30"}, {"prashnaTime": "2026/08/15 10:20:30", "indiaAyanamsa": "lahiri"}),
+    ("indiachart", {"indiaPrashnaTime": "2026/08/15 10:20:30", "indiaPrashnaSchools": ["parashari", "tajika"]},
+     {"prashnaTime": "2026/08/15 10:20:30", "prashnaSchools": ["parashari", "tajika"]}),
+    ("xianqin", {"yanqinChaiziNum": 7, "yanqinChaiziStrokes": "撇,竖,点"}, None),
+    ("qizhengkin", {"qizhengKinTransitMode": "custom", "qizhengKinTransitDate": _AT, "qizhengKinTransitTime": "08:30"}, None),
+    ("qizhengkin", {"qizhengKinElectionalStartDate": _AT}, None),
+    ("tieban", {"siblingsInfo": "3", "maritalStatus": "已婚", "childrenInfo": "1子1女"}, None),
+    ("tieban", {"pillarOverride": "1", **_PILLARS}, {f"options.{k}": v for k, v in _PILLARS.items()}),
+    ("beiji", {"beijiLookupCode": "1201"}, None), ("beiji", {"beijiKeyword": "父母"}, None),
+    ("chunzi", {"chunziLookupCode": "角11"}, None), ("chunzi", {"chunziKeyword": "父母"}, None), ("chunzi", {"chunziTags": "父母,兄弟"}, None),
+    ("primarydirchart", {"datetime": f"{_AT} 09:10:00"}, None),
+    ("planetaryarc", {"targetDatetime": f"{_AT} 09:10:00"}, {"datetime": f"{_AT} 09:10:00"}),
+    *((key, {"targetDate": _AT, "targetTime": "09:10:00"}, None) for key in (
+        "prog", "vedicprog", "jaynesprog", "neroman", "bezzafigure", "jayprofection", "timelords")),
+    *((key, {"datetime": f"{_AT} 09:10:00"}, None) for key in ("profection", "solararc", "solarreturn", "lunarreturn", "givenyear")),
+    *((key, _THERE, None) for key in ("solarreturn", "lunarreturn", "givenyear")),
+    ("bazi", {"liunianSel": "2026,2027", "liuyueSel": [2, 12], "liuriSel": [5, 20], "liushiSel": [0, 6]},
+     {"period": {"liunian": [2026, 2027], "liuyue": [2, 12], "liuri": [5, 20], "liushi": [0, 6]}}),
+    ("ziwei", {"daxianOrd": [4], "liunianSel": "2026,2027", "liuyueSel": [2, 12], "liuriSel": [5, 20], "liushiSel": [0, 6]},
+     {"period": {"daxianOrd": [4], "liunian": [2026, 2027], "liuyue": [2, 12], "liuri": [5, 20], "liushi": [0, 6]}}),
+    ("ziwei", {"taiSuiRuGua": 1, "taiSuiRelatives": "午:母:female 子"}, None),
+    ("zhengchuan", {"zcSchool": "tieban", "zcAskGz": "丙午"}, {"school": "tieban", "askGz": "丙午"}),
+    ("zhengchuan", {"zcSchool": "dading", "zcDayun": "甲申", "zcXiaoyun": "乙酉", "zcSuijun": "丙午"},
+     {"school": "dading", "dayun": "甲申", "xiaoyun": "乙酉", "suijun": "丙午"}),
+    ("qimen", {"qijuMethod": "shuzi", "shuziReportNumber": "368"}, None),
+    ("liureng", {"castMethod": "baoshu", "yanShuNum": "8"}, None),
+    ("liureng", {"querentBirth": "1975-06-18", "querentGender": "female"}, None),
+    ("election", {"topicId": "surgery", "crisisDate": "2026-08-01"}, None),
+    ("guolao", {"guolaoTransitDate": _AT, "guolaoTransitTime": "09:10"}, None),
+    ("germany", {"transitAt": f"{_AT} 09:10:00"}, None), ("germany", {"progressedAt": f"{_AT} 09:10:00"}, None),
+    ("germany", {"ephemStart": _AT, "ephemEnd": "2026-10-15"}, None), ("germany", {"formula": "日+月−火"}, None),
+    ("germany", {"rectifyEvents": "结婚@2015-06-20@婚姻；父丧@2019-03-02@丧亲"},
+     {"rectifyEvents": [{"name": "结婚", "date": "2015-06-20"}, {"name": "父丧", "date": "2019-03-02"}]}),
+    ("wuzhao", {"mode": "qian", "qianAuto": False, "qianThrows": "1,2,3,3,3,4"}, None),
+    ("wuzhao", {"mode": "tang", "manual": 1, "manualSplits": "18,8,5,2,1,1"}, None),
+    ("ephemeris", {"ephStartDate": _AT, "ephEndDate": "2026-09-30"}, None),
+]
 PREFIXES = ("india", "dongya", "zc", "xingming")   # 上游记录里带技法前缀的键：indiaSchool ↔ school
 NESTED = {"sixyao": "liuyaoSettings"}
 FLAT = {("taiyi", "school_"): "options.school.", ("horary", "hp_"): "options.", ("election", "ep_"): "options."}
@@ -274,15 +320,15 @@ def cases(schema: dict[str, Any], hidden_only: bool = False, every: bool = False
     return out
 
 
-def our_text(home: Path, sample: str, key: str, options: dict[str, Any] | None = None) -> str:
+def our_text(home: Path, sample: str, key: str, options: dict[str, Any] | None = None, ours: dict[str, Any] | None = None) -> str:
     """skill 对同一张盘、同一组设置（写成 skill 的参数名）的导出正文；没出盘就把错误抛出来。"""
     tool, extra = (CASES.get(key) or CHARTS[key])[:2]
     birth = SAMPLES[sample]
     own = {"jieqi": {"year": birth["date"][:4]}, "relocation": {"relocLat": birth["lat"], "relocLon": birth["lon"]}}.get(key, {})
     payload = {**birth, **extra, **own, "agent_confirmed_settings": True}
     declared = TOOL_DEFINITIONS[tool].input_model.model_fields
-    for name, value in (options or {}).items():
-        put(payload, our_path(key, name, declared), value)
+    for path, value in (ours if ours is not None else {our_path(key, name, declared): value for name, value in (options or {}).items()}).items():
+        put(payload, path, value)
     env = make_service(home).run_tool(tool, payload, save_result=False)
     if not env.ok or env.error:
         raise AssertionError(f"{tool} {options}: {env.error}")

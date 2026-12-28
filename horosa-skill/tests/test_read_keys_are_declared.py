@@ -25,18 +25,43 @@ INTERNAL = {
 }
 
 
+def _looped(target: ast.expr, items: ast.expr) -> dict[str, set[str]]:
+    """循环变量 → 它走过的字面字符串：`for a, b in (("x", "y"), …)`、`for k in ("x", "y")`。"""
+    out: dict[str, set[str]] = {}
+    if isinstance(items, (ast.Tuple, ast.List, ast.Set)):
+        targets = target.elts if isinstance(target, ast.Tuple) else [target]
+        for item in items.elts:
+            values = item.elts if isinstance(target, ast.Tuple) and isinstance(item, ast.Tuple) else [item]
+            for name, value in zip(targets, values, strict=False):
+                if isinstance(name, ast.Name) and isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    out.setdefault(name.id, set()).add(value.value)
+    return out
+
+
 def _read_keys(function: ast.FunctionDef) -> set[str]:
     payload = next((arg.arg for arg in function.args.args if arg.arg not in ("self", "cls")), None)
     keys: set[str] = set()
-    for node in ast.walk(function):
+
+    def visit(node: ast.AST, loops: dict[str, set[str]]) -> None:
+        if isinstance(node, ast.For):
+            loops = {**loops, **_looped(node.target, node.iter)}
+        for made in getattr(node, "generators", ()):
+            loops = {**loops, **_looped(made.target, made.iter)}
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "get" and node.args:
             source, key = node.func.value, node.args[0]
         elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
             source, key = node.value, node.slice
         else:
-            continue
-        if isinstance(source, ast.Name) and source.id == payload and isinstance(key, ast.Constant) and isinstance(key.value, str):
-            keys.add(key.value)
+            source = key = node
+        if isinstance(source, ast.Name) and source.id == payload:
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                keys.add(key.value)
+            elif isinstance(key, ast.Name):
+                keys.update(loops.get(key.id, ()))
+        for child in ast.iter_child_nodes(node):
+            visit(child, loops)
+
+    visit(function, {})
     return keys
 
 
