@@ -11,12 +11,13 @@ import getLunarMonth from 'app/utils/aiTools/tools/getLunarMonth.js';
 import { searchRiziTool } from 'app/utils/aiTools/tools/searchRizi.js';
 import scanElectionMoments from 'app/utils/aiTools/tools/scanElectionMoments.js';
 import { listZeriConditionsTool, searchZeriTool, explainZeriTool } from 'app/utils/aiTools/tools/searchZeri.js';
+import { searchXuanshiTool } from 'app/utils/aiTools/tools/searchXuanshi.js';
 import { searchElectionTool, explainElectionTool } from 'app/utils/aiTools/tools/searchElection.js';
 
 const TOOLS = {
   cast_acg: castAcgTool, cast_fengshui: castFengshuiTool, rectify_india: rectifyIndiaTool, sky_at: skyAtTool, get_lunar_month: getLunarMonth,
   search_rizi: searchRiziTool, scan_election_moments: scanElectionMoments,
-  list_zeri_conditions: listZeriConditionsTool, search_zeri: searchZeriTool, explain_zeri: explainZeriTool, search_election: searchElectionTool, explain_election: explainElectionTool,
+  list_zeri_conditions: listZeriConditionsTool, search_zeri: searchZeriTool, explain_zeri: explainZeriTool, search_xuanshi: searchXuanshiTool, search_election: searchElectionTool, explain_election: explainElectionTool,
 };
 export const PAGES = {
   relative: ({ a, b, extra }) => buildRelativeSnapshotForRecords(a, b, extra),

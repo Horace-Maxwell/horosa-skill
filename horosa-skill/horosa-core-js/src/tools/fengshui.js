@@ -206,6 +206,8 @@ const NEED = {
   dagua: { field: 'degree', ask: '向首的精确度数是多少？玄空大卦差一爻就换卦（或用 options.dg 直接给向首上下卦）。' },
   form: { field: 'options', ask: '这一派看的是实地形势（来龙、砂、水、穴形…），没有实况就没有盘；要填哪些项见 horosa_agent_guidance(tool_name="fengshui") 的 options_keys。' },
 };
+// options 里哪些键就是坐向（[左栏键, 里面的键…]）：只给了 zr.yongShi 不算给了坐向，否则照页面初值「子山」排
+const FACING_KEYS = [['xiangShan'], ['zuoShan'], ['zuoGua'], ['lf', 'zuoShan', 'xiangShan'], ['ml', 'zhaiZuoGua'], ['lp', 'deg', 'zuoShan', 'xiangShan'], ['zr', 'zuoShan'], ['fx', 'benGua'], ['jy', 'xiang']];
 const ADAPTERS = {
   xuankong: {
     needs: ['facing', 'yun'],
@@ -519,7 +521,7 @@ export function runFengshui(payload) {
       const facts = compact(adapter.facts(ctx, supplied));
       const params = overlay(facts, supplied);
       const { state, unknown, result } = compute(school, params);
-      const supplies = { facing: has(ctx, 'o') || ['xiangShan', 'zuoShan', 'zuoGua', 'lf', 'ml', 'lp', 'zr', 'fx'].some((key) => key in supplied),
+      const supplies = { facing: has(ctx, 'o') || FACING_KEYS.some(([key, ...inner]) => given(supplied[key]) && (!inner.length || inner.some((name) => given(supplied[key][name])))),
         yun: has(ctx, 'yun') || 'yun' in supplied || (isPlain(supplied.lf) && 'yun' in supplied.lf),
         owner: (owner.year !== null && owner.isMale !== null) || (isPlain(supplied.ml) && given(supplied.ml.mingYear) && 'isMale' in supplied.ml) };
       const lacks = adapter.needs.map((need) => (typeof need === 'function' ? need(state, supplied, ctx) : (supplies[need] ? null : NEED[need]))).filter(Boolean);

@@ -38,7 +38,7 @@ from horosa_skill.knowledge import (
     read_knowledge_entry,
 )
 from horosa_skill.schemas.common import ErrorInfo, ToolEnvelope
-from horosa_skill.service.api.option_notes import note_unknown_options
+from horosa_skill.service.api.option_notes import note_unknown_options, note_unread_target
 from horosa_skill.service._context import (
     _degrade,
     _degrade_collector,
@@ -782,6 +782,7 @@ class ToolsAPI:
             raise error from exc
         input_normalized = validated.model_dump(exclude_none=True)
         note_unknown_options(tool_name, input_normalized)
+        note_unread_target(tool_name, input_normalized)
         _require_result_facts(tool_name, input_normalized, raw_payload)
         self._default_target_zone(definition, input_normalized)
         return (

@@ -619,8 +619,8 @@ class MingliRunners:
         candidate_lines = [f"{index}. {c['datetime']}" for index, c in enumerate(candidates, start=1)]
         snapshot_text = _render_snapshot_text([
             ("反查条件", "\n".join(condition_lines)),
-            ("候选时刻", "\n".join(candidate_lines) if candidate_lines else "无（该四柱在起始年前后未找到匹配时刻）"),
-            ("口径说明", "候选由后端按四柱干支自起始年起逐年匹配（BaZiHelper.getBirthes）；同一四柱约每 60 年重现；时刻取该时辰的代表时间，实际排盘请以候选时刻附近的真实钟表时间与地点重新起盘。"),
+            ("候选时刻", "\n".join(candidate_lines) if candidate_lines else "无（换起始年份或方向再试；四柱本身也可能不成立，如月柱与年干对不上）"),
+            ("口径说明", "候选由后端按四柱干支自起始年起逐年匹配，按 23 点换日、夜子时次日干起时柱的口径；同一四柱约每 60 年重现；时刻取该时辰的代表时间。别的口径、或要落到真实钟表时间与地点，请用候选时刻起八字盘核对。"),
         ])
         return {
             "bazi_inverse": {"pillars": cleaned, "count": count, "desc": desc, "fromYear": from_year, "candidates": candidates},

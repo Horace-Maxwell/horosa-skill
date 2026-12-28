@@ -821,7 +821,7 @@ _CJK_TEXT = re.compile(r"[㐀-鿿]")
 _DOMAIN_WORDS = {
     "八字": ("bazi", "bazi_pithy"), "紫微": ("ziwei",), "紫微斗数": ("ziwei",), "奇门": ("dunjia", "qimen"), "奇门遁甲": ("dunjia", "qimen"),
     "遁甲": ("dunjia", "qimen"), "六壬": ("liureng_manual", "liureng"), "大六壬": ("liureng_manual", "liureng"), "太乙": ("taiyi",),
-    "六爻": ("guazhan",), "塔罗": ("tarot",), "印度": ("india",), "印度占星": ("india",), "合盘": ("relative",), "择日": ("zeri",),
+    "六爻": ("guazhan",), "梅花易数": ("meihua", "guazhan"), "梅花": ("meihua", "guazhan"), "塔罗": ("tarot",), "印度": ("india",), "印度占星": ("india",), "合盘": ("relative",), "择日": ("zeri",),
     "节气": ("jieqi",), "三式": ("sanshi",), "玄史": ("xuanshi",), "演禽": ("yanqin",), "一掌经": ("yizhangjing",), "占星": ("astro_manual", "astro"),
 }
 _NAMED_DOMAIN_ONLY = 0.05

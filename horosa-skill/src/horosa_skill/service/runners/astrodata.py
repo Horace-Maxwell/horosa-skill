@@ -15,6 +15,7 @@ from horosa_skill.errors import ToolValidationError
 from horosa_skill.service._common import _REPO_ROOT, _render_snapshot_text
 from horosa_skill.service._context import _degrade
 from horosa_skill.service.text.divination import _build_xuanshi_snapshot_text
+from horosa_skill.service.xuanshi_filters import settle_filters
 from horosa_skill.textscript import TRADITIONAL, fold_to_simplified, to_traditional
 from horosa_skill.western_vocab import SIGN_CODE_LABELS
 
@@ -278,7 +279,9 @@ class AstrodataRunners:
             size = source.get("limit") if source.get("limit") is not None else 30
             source["offset"] = max(0, (int(source["page"]) - 1) * int(size))
         body = {k: source.get(k) for k in keys if source.get(k) is not None}
-        response = self._call_remote(path, body)
+        body, response, notes = settle_filters(action, body, self._call_remote(path, body), self._call_remote)
+        for note in notes:
+            _degrade("xuanshi filter: %s", note, note=note)
         snapshot_text = _build_xuanshi_snapshot_text(action, body, response)
         return {
             "action": action,

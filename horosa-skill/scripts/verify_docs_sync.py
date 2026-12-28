@@ -928,12 +928,12 @@ def check_compact_surface_count() -> None:
 
 
 def knowledge_truth() -> dict[str, int]:
-    """知识库计数的唯一真值：store 实际加载的 bundle（域）+ helpdoc 条目（手册 = 除八字断语库外的 helpdoc 域）。"""
+    """知识库计数的唯一真值：store 实际加载的 bundle（域）+ helpdoc 条目（手册 = 上游操作手册那些域；八字断语库、梅花参考表各有自己的生成器）。"""
     from horosa_skill.knowledge.store import load_knowledge_bundles
 
     bundles = load_knowledge_bundles()
     helpdoc = {k: b for k, b in bundles.items() if b.get("schema") == "horosa.knowledge.helpdoc.v1"}
-    manuals = {k: b for k, b in helpdoc.items() if k != "bazi_pithy"}
+    manuals = {k: b for k, b in helpdoc.items() if k not in ("bazi_pithy", "meihua")}
 
     def entries(bundle: dict) -> int:
         return sum(len(cat.get("entries") or []) for cat in bundle.get("categories") or [])

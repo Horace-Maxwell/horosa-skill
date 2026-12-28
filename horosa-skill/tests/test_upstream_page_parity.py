@@ -325,3 +325,50 @@ console.log(JSON.stringify(runYearByDates(fields(born, at), fields(cast, castAt)
         "guaDate": cast, "guaTime": cast_at, "guaZone": "+08:00", "guaLat": "31n14", "guaLon": "121e30"}, save_result=False)
     assert env.ok, env.error
     assert app and (env.data["runyear"]["year"], env.data["runyear"]["age"]) == (app["year"], app["age"])
+
+
+# ───────────────────────────── 风水 18 派 / 玄史检索 ─────────────────────────────
+
+FENGSHUI: dict[str, dict[str, Any]] = {
+    "bazhai": {"zuoGua": "离", "ming": {"year": 1990, "isMale": False}}, "xuankong": {"yun": 8, "xiangShan": "丙", "year": 2026, "month": 5}, "sanhe": {"shuiKou": "辰"},
+    "jinsuo": {"sectors": {"坎": "water", "离": "sand"}}, "qiankun": {"zuoGua": "兑"}, "zibai": {"year": 2026, "month": 5, "zbDate": {"m": 3, "d": 9}}, "fuxing": {}, "dagua": {}, "xingshi": {},
+    "jingyin": {"jy": {"long": "乾", "xiang": "甲", "water": "坤"}}, "zeri": {"zr": {"year": 2027, "m": 3, "d": 9, "zuoShan": "艮"}}, "liufa": {}, "mingli": {"ml": {"mingYear": 1990, "isMale": False, "zhaiZuoGua": "离"}},
+    "luopan": {}, "daxuankong": {}, "shuilong": {}, "huasha": {}, "zhaiduan": {},
+}
+
+
+@pytest.fixture(scope="module")
+def fengshui_texts() -> dict[str, Any]:
+    pages = page_texts({name: {"page": "tool", "tool": "cast_fengshui", "args": {"school": name, "showDefaults": True}} for name in FENGSHUI})
+    given = {name: {**pages[name]["defaults"], **asked} for name, asked in FENGSHUI.items()}   # 页面初值写明：skill 不拿它顶替没给的坐向
+    return {name: (given[name], got) for name, got in page_texts(
+        {name: {"page": "tool", "tool": "cast_fengshui", "args": {"school": name, "params": params, "maxChars": 60000}} for name, params in given.items()}).items()}
+
+
+@pytest.mark.parametrize("name", list(FENGSHUI))
+def test_fengshui_reads_the_same(tmp_path: Path, fengshui_texts: dict[str, Any], name: str) -> None:
+    params, app = fengshui_texts[name]
+    assert app.get("content"), app
+    mine = [row.strip() for row in _run(tmp_path, "fengshui", {"school": name, "options": params}).splitlines()]
+    missing = [row.strip() for row in app["content"].splitlines() if row.strip() and row.strip() not in mine]
+    assert not missing, missing[:5]
+
+
+XUANSHI: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
+    "history": ({"history": "旧唐书"}, {"action": "events", "history": "旧唐书"}),
+    "many": ({"dynasties": ["唐", "宋"], "techniques": ["占夢"]}, {"action": "events", "dynasties": ["唐", "宋"], "techniques": ["占夢"]}),
+    "evidence": ({"evidence": "中", "tradition": "正史"}, {"action": "events", "evidence": "中", "tradition": "正史"}),
+    "celestial": ({"kind": "celestial", "omen": "日食", "dynasty": "唐", "yearFrom": 700, "yearTo": 800}, {"action": "celestial", "omen": "日食", "dynasty": "唐", "year_from": 700, "year_to": 800}),
+    "search": ({"query": "荧惑"}, {"q": "荧惑"}), "figures": ({"kind": "figures", "query": "郭璞"}, {"action": "figures", "q": "郭璞"}),
+}
+
+
+@pytest.mark.parametrize("name", list(XUANSHI))
+def test_the_history_library_finds_the_same_entries(tmp_path: Path, name: str) -> None:
+    asked, ours = XUANSHI[name]
+    app = page_texts({"x": {"page": "tool", "tool": "search_xuanshi", "args": {**asked, "limit": 20}}})["x"]
+    assert app.get("items"), app
+    env = make_service(tmp_path).run_tool("xuanshi", {**ours, "limit": 20, "page_size": 20}, save_result=False)
+    assert env.ok, env.error
+    rows = env.data["xuanshi"].get("items") or env.data["xuanshi"].get("events")
+    assert [f"{row.get('event_id') or row.get('slug')}" for row in rows][:20] == [row["id"] for row in app["items"]]

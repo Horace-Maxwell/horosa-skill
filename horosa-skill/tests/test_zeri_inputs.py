@@ -20,7 +20,7 @@ from test_zeri_conditions import CLI, TEN, _js, _service, requires_node
 from horosa_skill import input_fields as F
 from horosa_skill.agent_guidance import build_agent_guidance
 from horosa_skill.service import HorosaSkillService
-from horosa_skill.service.api.option_notes import _QUIET_OPTIONS, _documented_keys, note_unknown_options
+from horosa_skill.service.api.option_notes import _QUIET_OPTIONS, _documented_keys, note_unknown_options, note_unread_target
 from horosa_skill.western_options_doc import ELECTION_PARAMS
 
 CORE = CLI.parents[1]
@@ -169,3 +169,15 @@ def test_remote_scans_name_the_bad_condition(service: HorosaSkillService, tool: 
     details = result.error.details
     assert details["structural"][0]["path"] == "conditions[0]" and details["server_condition_types"] == ["day_night"]
     assert '"op": "all"' in json.dumps(details, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(("tool", "noted"), [
+    ("chart", True), ("firdaria", True), ("horary", True), ("qimen", True), ("timelords", True),
+    ("solarreturn", False), ("pdchart", False), ("tarot", False), ("planetaryarc", False),
+])
+def test_an_unread_target_moment_is_said(tool: str, noted: bool) -> None:
+    with F.input_notes_scope(fresh=True) as notes:
+        note_unread_target(tool, {"date": "1990-05-04"})
+        assert notes == []
+        note_unread_target(tool, {"date": "1990-05-04", "datetime": "2030-01-01 12:00:00"})
+    assert bool(notes) is noted, notes

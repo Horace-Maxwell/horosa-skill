@@ -8,13 +8,19 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+from pathlib import Path
 
 import app_mount as mount
+import pytest
+from node_esm import run_node_esm
 from skips import needs_upstream_run, run_upstream
 
 from horosa_skill.agent_guidance import build_agent_guidance
 from horosa_skill.cn_vocab import MEIHUA_TOPICS, SIXYAO_CAST_INPUTS
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
+
+requires_node = pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not on PATH")
 
 # (上游技法键, 设置名) → 为什么不用讲
 NOT_TOLD = {
@@ -66,3 +72,10 @@ def test_sixyao_guidance_shows_how_to_fill_every_cast() -> None:
         assert f"{method} {label} {json.dumps(example, ensure_ascii=False)}" in json.loads(json.dumps(build_agent_guidance(tool_name="sixyao"), ensure_ascii=False, default=str))["tools"][
             "sixyao"]["options_keys"]["castMethod + castInput"], method
     assert all(f"{key} {name}" in text for key, name in MEIHUA_TOPICS.items())
+
+
+@requires_node
+def test_the_meihua_topics_are_the_engines() -> None:
+    script = "const m = await import(process.argv[1]); console.log(JSON.stringify(Object.fromEntries(m.SHIBAZHAN_KEYS.map((key) => [key, m.SHIBAZHAN[key].name]))));"
+    core = Path(__file__).resolve().parents[1] / "horosa-core-js"
+    assert json.loads(run_node_esm(script, core / "src/vendor/gua/meihua/data/shibazhan.js", cwd=core)) == MEIHUA_TOPICS
