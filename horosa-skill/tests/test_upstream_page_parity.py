@@ -6,16 +6,19 @@
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 from app_mount import SAMPLES, _record, _same, _sections, page_texts
+from node_esm import run_node_esm
 from skips import needs_upstream_run
 from test_local_js_tools import make_service, requires_runtime
 
 pytestmark = [requires_runtime, needs_upstream_run]
+CORE_JS = Path(__file__).resolve().parents[1] / "horosa-core-js"
 A, B = SAMPLES["day-male"], SAMPLES["night-female"]
 
 
@@ -171,3 +174,154 @@ def test_india_rectification_finds_the_same_moments(tmp_path: Path, sample: str)
     text = _run(tmp_path, "india_rectify", {**SAMPLES[sample], "rectifyWindowMinutes": 30, "rectifyStepSeconds": 60, "rectifyRpSource": "anchor"})
     missing = [row["time"] for row in got["candidates"] if f"{row['time']}" not in text]
     assert not missing, (missing, text[:800])
+
+
+# ───────────────────────────── 择日九家：同一棵条件树、同一段日子 ─────────────────────────────
+
+_SPOT = {"gpsLat": 31.2167, "gpsLon": 121.4667, "zone": "+08:00"}
+_BORN = {"date": "1990-05-04", "time": "12:30:00", "zone": "+08:00"}
+_SCHOOL = {"bazizeri": "bazi", "ziweizeri": "ziwei", "liurengzeri": "liureng", "taiyizeri": "taiyi", "qimenzeri": "qimen", "sanshizeri": "sanshi",
+           "huanglizeri": "huangli", "qizhengzeri": "qizheng", "indiazeri": "india"}
+
+
+def _any(*rows: Any) -> dict[str, Any]:
+    return {"op": "any", "conditions": [{"type": row} if isinstance(row, str) else row for row in rows]}
+
+
+# 名字 → (技法, 条件树, options, 用事人性别 | None)
+ZERI: dict[str, tuple[str, dict[str, Any], dict[str, Any], int | None]] = {
+    "bazi natal": ("bazizeri", {"type": "bm_bu_chong"}, {}, 1),
+    "bazi any": ("bazizeri", _any("bm_he", {"type": "day_ganzhi", "params": {"values": ["甲子", "乙丑"]}}), {"timeAlg": 1}, 0),
+    "ziwei natal": ("ziweizeri", _any("bm_ming_he", {"type": "wuxing_ju", "params": {"values": ["3"]}, "negate": True}), {"yearBoundary": "lichun"}, 1),
+    "liureng year": ("liurengzeri", {"type": "bm_in_chuan"}, {}, 1), "liureng year female": ("liurengzeri", {"type": "bm_shang_jiang"}, {}, 0),
+    "liureng xor": ("liurengzeri", {"op": "xor", "conditions": [{"type": "ke_name", "params": {"values": ["元首课"]}}, {"type": "bm_in_chuan", "negate": True}]}, {"guirengType": 0, "yinyangSystem": "yinyang"}, 1),
+    "taiyi": ("taiyizeri", {"op": "xor", "conditions": [{"type": "yinyang_ju", "params": {"value": "阳"}}, {"type": "geju_kind"}]}, {"tn": 1}, None),
+    "qimen": ("qimenzeri", _any({"type": "pattern_ji", "params": {"names": ["青龙回首"]}}, {"type": "pattern_xiong", "params": {"names": ["白虎猖狂"]}}), {}, None),
+    "sanshi": ("sanshizeri", _any("lr_bm_in_chuan", {"type": "ty_yinyang_ju", "params": {"value": "阴"}}), {"taiyiAccum": 2}, 0),
+    "huangli": ("huanglizeri", _any({"type": "yi_has", "params": {"values": ["嫁娶"]}}, {"type": "yi_has", "params": {"values": ["入宅"]}}), {}, None),
+    "qizheng": ("qizhengzeri", {"type": "day_night", "params": {"value": "day"}}, {"nodeType": "true"}, None),
+    "india natal": ("indiazeri", {"op": "all", "conditions": [{"type": "tara_bala"}, {"type": "chandra_bala"}]}, {"ayanamsa": "raman"}, 1),
+}
+_ZERI_ROW = ("start", "end", "pick", "pickEnd", "durationSec", "openStart", "openEnd", "keText", "chuanText", "juText", "taiyiText", "sanshiText", "pillarText", "mingText", "badge")
+
+
+@pytest.fixture(scope="module")
+def zeri_answers() -> dict[str, Any]:
+    jobs = {}
+    for name, (tool, tree, options, gender) in ZERI.items():
+        asked: dict[str, Any] = {**_SPOT, "school": _SCHOOL[tool], "conditions": tree, **({"options": options} if options else {})}
+        if gender is not None:   # 印度只要月宿 / 月座：1990-05-04 12:30 月在狮子、张宿（第 11）
+            asked |= {"indiaNatal": {"moonNak": 11, "moonSign": 5}} if tool == "indiazeri" else {
+                "natalBirth": f"{_BORN['date']} {_BORN['time'][:5]}", "natalGender": "male" if gender else "female"}
+        jobs[name] = {"page": "tool", "tool": "search_zeri", "args": {**asked, "start": "2028-04-01", "end": "2028-04-10", "limit": 200}}
+        jobs[f"{name}?"] = {"page": "tool", "tool": "explain_zeri", "args": {**asked, "time": "2028-04-03 10:20:30"}}
+    return page_texts(jobs)
+
+
+@pytest.mark.parametrize("name", list(ZERI))
+def test_date_selection_finds_the_same_windows(tmp_path: Path, zeri_answers: dict[str, Any], name: str) -> None:
+    tool, tree, options, gender = ZERI[name]
+    app, judged = zeri_answers[name], zeri_answers[f"{name}?"]
+    assert "intervals" in app and not app.get("ignoredOptions"), app
+    env = make_service(tmp_path).run_tool(tool, {
+        **_SPOT, "lat": "31n13", "lon": "121e28", "startDate": "2028-04-01", "endDate": "2028-04-10", "conditions": tree, "options": options,
+        "explainAt": "2028-04-03 10:20:30", "agent_confirmed_settings": True, **({"natal": {**_BORN, "gender": gender}} if gender is not None else {}),
+        **({"gender": 1} if tool == "ziweizeri" else {})}, save_result=False)
+    assert env.ok, env.error
+    assert app["intervals"], "一个都没搜到，这条等于没比"
+
+    def rows(intervals: list[dict[str, Any]]) -> list[tuple[Any, ...]]:
+        return [tuple(row.get(key) or None for key in _ZERI_ROW) for row in intervals]
+
+    assert rows(env.data["intervals"]) == rows(app["intervals"])
+    assert bool(env.data["explain"]["tree"].get("pass")) is judged["pass"]
+
+
+# ───────────────────────────── 天象 / 万年历 / 日子馆 / 择优扫描 ─────────────────────────────
+
+_NOW = {"date": "2026-05-01", "time": "21:30:00", "zone": "+08:00", "lat": "31n14", "lon": "121e30", "gpsLat": 31.2333, "gpsLon": 121.5}
+SKY: dict[str, dict[str, Any]] = {
+    "plain": {}, "helio": {"center": "helio"}, "mars": {"center": "mars"}, "bodies": {"bodies": ["Moon", "North Node"]},
+    "stars": {"fixedStars": True, "brightestStars": 5, "visibleOnly": True, "stars": ["织女一", "Vega", "HR 2491", "没有这颗"]},
+    "azimuth": {"find": {"kind": "azimuth", "body": "Jupiter", "targetAz": 90, "days": 2}},
+    "solar eclipse": {"find": {"kind": "solarEclipse", "count": 3}}, "lunar eclipse": {"find": {"kind": "lunarEclipse", "count": 3}},
+}
+MONTHS: dict[str, dict[str, Any]] = {"2026-05": {}, "1582-10": {}, "0618-06": {}, "-0044-03": {}, "2026-08": {"zone": "-05:00", "lon": "74w00"}}
+PEOPLE: dict[str, list[tuple[str, str]]] = {"nobody": [], "one": [("day-male", "")], "pair": [("day-male", "self"), ("night-female", "spouse")]}
+SCAN = {"hours": ("hours", {}), "days": ("days", {}), "topic": ("hours", {"topicId": "travel"}), "houses": ("days", {"hsys": 1})}
+
+
+@pytest.fixture(scope="module")
+def tool_answers() -> dict[str, Any]:
+    spot = {"zone": _NOW["zone"], "gpsLat": _NOW["gpsLat"], "gpsLon": _NOW["gpsLon"], "divTime": f"{_NOW['date']} {_NOW['time']}"}
+
+    def person(sample: str, role: str) -> dict[str, Any]:
+        who = SAMPLES[sample]
+        return {"birth": f"{who['date']} {who['time']}", "zone": who["zone"], "gender": "male" if who["gender"] else "female", "name": who["name"], **({"role": role} if role else {})}
+
+    jobs = {f"sky {k}": ("sky_at", {**spot, **v}) for k, v in SKY.items()}
+    jobs |= {f"month {k}": ("get_lunar_month", {"month": k, "maxChars": 60000, **v}) for k, v in MONTHS.items()}
+    jobs |= {f"rizi {k}": ("search_rizi", {"event": "marriage", "year": 2027, "topN": 10, "persons": [person(*who) for who in v]}) for k, v in PEOPLE.items()}
+    jobs |= {f"scan {k}": ("scan_election_moments", {"source": {"kind": "timepoint", **spot}, "mode": mode, "limit": 17, "options": {"hsys": 0, "tradition": 1, **more}})
+             for k, (mode, more) in SCAN.items()}
+    return page_texts({name: {"page": "tool", "tool": tool, "args": args} for name, (tool, args) in jobs.items()})
+
+
+@pytest.mark.parametrize("name", list(SKY))
+def test_the_sky_reads_the_same(tmp_path: Path, tool_answers: dict[str, Any], name: str) -> None:
+    app = tool_answers[f"sky {name}"]
+    assert make_service(tmp_path).sky_at({**_NOW, **SKY[name], "agent_confirmed_settings": True})["content"] == app["content"]
+
+
+@pytest.mark.parametrize("name", list(MONTHS))
+def test_the_almanac_month_reads_the_same(tmp_path: Path, tool_answers: dict[str, Any], name: str) -> None:
+    app = _sections(tool_answers[f"month {name}"]["content"])
+    mine = _sections(_run(tmp_path, "calendar_month", {"date": f"{name}-01", **MONTHS[name]}))
+    # skill 一次把各子页都给了，星阙那边按页要：多出来的段、[方法说明] 里别的子页的说明不算
+    mine["方法说明"] = [row for row in mine["方法说明"] if row in app["方法说明"]]
+    found = _drift(mine, app, extra=set(mine) - set(app))
+    assert not found, "\n".join(found)
+
+
+@pytest.mark.parametrize("name", list(PEOPLE))
+def test_good_days_for_a_wedding_are_the_same(tmp_path: Path, tool_answers: dict[str, Any], name: str) -> None:
+    persons = [{**{k: SAMPLES[s][k] for k in ("date", "time", "zone", "gender", "name")}, **({"role": role} if role else {})} for s, role in PEOPLE[name]]
+    app = _sections(tool_answers[f"rizi {name}"]["content"])
+    mine = _sections(_run(tmp_path, "calendar_month", {"date": "2027-01-01", "rizi": {"event": "marriage", "year": 2027, "topN": 10, "persons": persons}}))
+    body = [row for rows in app.values() for row in rows if re.match(r"^\d+[.、]|^\| ?\d{4}-", row)]
+    text = "\n".join(row for rows in mine.values() for row in rows)
+    assert body and not [row for row in body if row not in text], [row for row in body if row not in text][:3]
+
+
+@pytest.mark.parametrize("name", list(SCAN))
+def test_the_best_moment_scan_ranks_the_same(tmp_path: Path, tool_answers: dict[str, Any], name: str) -> None:
+    mode, more = SCAN[name]
+    app = tool_answers[f"scan {name}"]
+    text = "\n".join(_sections(_run(tmp_path, "election", {**_NOW, "scanMode": mode, "scanLimit": 17, "hsys": 0, "tradition": 1, **more}))["择优扫描"])
+    mine = [(when, int(score)) for when, score in re.findall(r"^\d+\. (\S+ \S+?)（.*?· (\d+) 分", text, re.M)]
+    assert mine == [(row["time"], row["score"]) for row in app["ranked"]] and app["recommendation"] in text
+
+
+# ───────────────────────────── 行年：立春换年、起课早于出生不算 ─────────────────────────────
+
+RUNYEAR = [("1990-05-04", "12:30:00", "2026-05-01", "21:30:00", 1), ("1990-01-20", "12:30:00", "2026-01-15", "10:00:00", 0),
+           ("1990-02-04", "09:00:00", "2026-02-04", "03:00:00", 0), ("1990-02-04", "11:00:00", "2026-02-04", "05:00:00", 1),
+           ("2026-05-01", "08:00:00", "2026-05-01", "21:30:00", 1), ("1955-12-31", "23:30:00", "2026-01-01", "00:10:00", 1)]
+
+
+@pytest.mark.parametrize("row", RUNYEAR, ids=[f"{r[0]}→{r[2]}" for r in RUNYEAR])
+def test_running_year_matches_the_app(tmp_path: Path, row: tuple[Any, ...]) -> None:
+    script = """
+const { runYearByDates } = await import(process.argv[1]);
+const [born, at, cast, castAt, gender] = JSON.parse(process.argv[2]);
+const fields = (day, clock) => { const [year, month, date] = day.split('-').map(Number);
+  return { date: { value: { year, month, date, ad: 1, zone: '+08:00' } }, time: { value: { format: () => clock } }, lon: { value: '121e30' }, gender: { value: gender } }; };
+console.log(JSON.stringify(runYearByDates(fields(born, at), fields(cast, castAt))));
+"""
+    app = json.loads(run_node_esm(script, CORE_JS / "src" / "vendor" / "utils" / "runYear.js", json.dumps(row), cwd=CORE_JS))
+    born, at, cast, cast_at, gender = row
+    env = make_service(tmp_path).run_tool("liureng_runyear", {
+        "zone": "+08:00", "lat": "31n14", "lon": "121e30", "date": born, "time": at, "gender": gender, "agent_confirmed_settings": True,
+        "guaDate": cast, "guaTime": cast_at, "guaZone": "+08:00", "guaLat": "31n14", "guaLon": "121e30"}, save_result=False)
+    assert env.ok, env.error
+    assert app and (env.data["runyear"]["year"], env.data["runyear"]["age"]) == (app["year"], app["age"])

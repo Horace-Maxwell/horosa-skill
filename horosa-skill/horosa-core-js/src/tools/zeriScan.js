@@ -75,8 +75,11 @@ import { compileQizhengTree, QIZHENG_CONDITION_TYPES } from '../vendor/divinatio
 import { buildQizhengZeriSnapshotExtra } from '../vendor/divination/zeri/qizhengZeriSnapshot.js';
 import { compileIndiaTree, INDIA_CONDITION_TYPES } from '../vendor/divination/zeri/indiaZeriConditionTypes.js';
 import { buildIndiaZeriSnapshotExtra } from '../vendor/divination/zeri/indiaZeriSnapshot.js';
-import { zeriRowOpts, withLeafKind, explainAtFromList } from './zeriSnapshotOpts.js';
+import { zeriRowOpts, explainAtFromList } from './zeriSnapshotOpts.js';
 import { checkConditionValues, invalidValuesMessage, structuralMessage } from './zeriParamCheck.js';
+import { readConditionTree } from './zeriTree.js';
+import { invalidOptionsMessage, readZeriOptions } from './zeriOptions.js';
+import { natalConditionLabels, resolveIndiaNatal, resolveZeriNatal } from './zeriNatal.js';
 
 // 每个技法把它自己的四件套（编译 / 扫描 / 单点判读 / 快照）报到这里。`hourly` 标记区分
 // 黄历（日粒度，`scanHuangli({cfg, tree, …})`，不吃 geo/options）与其余五个（时辰粒度，
@@ -154,8 +157,8 @@ export async function runZeriScanRemote(payload) {
       `未知后端择日技法 ${technique || '(空)'}；可用：${Object.keys(ZERI_REMOTE_TECHNIQUES).join(' / ')}。`);
   }
   const action = `${input.action || 'snapshot'}`;
-  const tree = input.tree && typeof input.tree === 'object' ? input.tree : null;
   if (action === 'compile') {
+    const tree = input.tree && typeof input.tree === 'object' ? input.tree : null;
     if (!tree) { return fail(technique, action, 'missing_conditions', '未提供择时条件树（conditions）。'); }
     // 后端求值器对界外值同样落缺省分支：取值预检在本地先做（审计 S-01）。
     const checked = checkConditionValues(spec.registry, tree);
@@ -165,10 +168,17 @@ export async function runZeriScanRemote(payload) {
     if (checked.invalid.length) {
       return fail(technique, action, 'invalid_conditions', invalidValuesMessage(checked.invalid), { invalid: checked.invalid });
     }
+    const setting = readZeriOptions(technique, input.options || {}, input.given_options, input.also_options);
+    if (setting.invalid.length) { return fail(technique, action, 'invalid_options', invalidOptionsMessage(setting.invalid), { invalid: setting.invalid }); }
+    const person = technique === 'indiazeri' ? resolveIndiaNatal(input.natal, natalConditionLabels(spec.registry, checked.tree)) : {};
+    if (person.error) { return fail(technique, action, 'invalid_natal', person.error); }
     try {
       return {
         tool: 'zeri_scan_remote', technique, action, snapshot_text: '',
-        data: { ok: true, compiled: spec.compile(checked.tree), ...(checked.notes.length ? { condition_notes: checked.notes } : {}) },
+        data: {
+          ok: true, compiled: spec.compile(checked.tree), ...(setting.notes.length ? { option_notes: setting.notes } : {}), ...(person.natal ? { natal: person.natal } : {}),
+          ...(checked.notes.length ? { condition_notes: checked.notes } : {}),
+        },
       };
     } catch (error) {
       return fail(technique, action, 'invalid_conditions', `${(error && error.message) || error}`);
@@ -177,7 +187,7 @@ export async function runZeriScanRemote(payload) {
   const snapshot_text = spec.snapshot({
     cfg: input.cfg && typeof input.cfg === 'object' ? input.cfg : {},
     geo: input.geo && typeof input.geo === 'object' ? input.geo : {},
-    tree: withLeafKind(tree),
+    tree: readConditionTree(spec.registry, input.tree).tree,
     results: input.results || null,
     truncated: !!input.truncated,
     // [Q-452/Q-453] 清单上限 + 前 N 行判读树（判读由 Python 按上游 prefetchSnapshotExplains 预取、按行序交来）。
@@ -208,8 +218,8 @@ export async function runZeriScan(payload) {
   const action = `${input.action || 'scan'}`;
   const cfg = input.cfg && typeof input.cfg === 'object' ? input.cfg : {};
   const geo = input.geo && typeof input.geo === 'object' ? input.geo : {};
-  const options = input.options && typeof input.options === 'object' ? input.options : {};
-  const natal = input.natal && typeof input.natal === 'object' ? input.natal : null;
+  let options = input.options && typeof input.options === 'object' ? input.options : {};   // snapshot 收的是 scan 已读好的那一份
+  let natal = input.natal && typeof input.natal === 'object' ? input.natal : null;   // snapshot 收的是 scan 已解析好的那一份
   let tree = input.tree && typeof input.tree === 'object' ? input.tree : null;
 
   if (action === 'snapshot') {
@@ -217,6 +227,7 @@ export async function runZeriScan(payload) {
     // [Q-452/Q-453] 清单上限 + 前 N 行附判读树：与上游各宿主 explainRowSync 同式同步直算——编译树 +
     // 扫描同一份 geo/options(+_natal)，t = row.pick（黄历 row.pick||row.start；时辰族 row.pick||start+':00'）。
     const rows = zeriRowOpts(input);
+    tree = readConditionTree(spec.registry, tree).tree;
     const results = input.results || null;
     let explainAt;
     let explainError = null;
@@ -235,7 +246,7 @@ export async function runZeriScan(payload) {
       }
     }
     const snapshot_text = spec.snapshot({
-      cfg, geo, natal, tree: withLeafKind(tree),
+      cfg, geo, natal, tree,
       results,
       truncated: !!input.truncated,
       ...rows,
@@ -269,6 +280,13 @@ export async function runZeriScan(payload) {
     return fail(technique, action, 'invalid_conditions', `${(error && error.message) || error}`);
   }
 
+  const setting = readZeriOptions(technique, options, input.given_options);
+  if (setting.invalid.length) { return fail(technique, action, 'invalid_options', invalidOptionsMessage(setting.invalid), { invalid: setting.invalid }); }
+  options = setting.options;
+  const person = resolveZeriNatal(technique, natal, options, natalConditionLabels(spec.registry, tree), geo.zone);
+  if (person.error) { return fail(technique, action, 'invalid_natal', person.error); }
+  natal = person.natal;
+
   // ⚠ 两种树形状不可互换（qimenzeri 上踩过）：
   //   UI 树       {kind:'group', joiner:'all', children:[…]}  → 快照 builder 渲染的那份
   //   编译树      {type:'all',   conditions:[…]}              → evaluateXTree 走的那份
@@ -290,6 +308,9 @@ export async function runZeriScan(payload) {
         stats: (result && result.stats) || null,
         hit_count: intervals.length,
         compiled_tree: compiled,
+        ...(natal ? { natal } : {}),
+        options,
+        ...(setting.notes.length ? { option_notes: setting.notes } : {}),
         ...(checked.notes.length ? { condition_notes: checked.notes } : {}),
         limits: spec.limits,
         // 三式择时：扫描实际吃的三家口径（vendored splitSanshiOptions 单源拆分，六壬 / 奇门 / 太乙各一份）。

@@ -5,24 +5,29 @@
 // module is the branch-3 half: a verbatim-vendored pure formatter whose 段头 must stay byte-identical to
 // 星阙, plus the vendored condition-tree compiler so validation messages come from the same table the
 // backend uses instead of a re-encoded copy that goes stale.
-import { compileTree } from '../vendor/divination/zeri/conditionTypes.js';
+import { CONDITION_TYPES, compileTree } from '../vendor/divination/zeri/conditionTypes.js';
 import { buildTianxingSnapshot } from '../vendor/divination/zeri/tianxingSnapshot.js';
-import { zeriRowOpts, withLeafKind, explainAtFromList } from './zeriSnapshotOpts.js';
+import { zeriRowOpts, explainAtFromList } from './zeriSnapshotOpts.js';
+import { checkConditionValues, invalidValuesMessage, structuralMessage } from './zeriParamCheck.js';
+import { readConditionTree } from './zeriTree.js';
 
 export function runTianxing(payload) {
   const input = payload && typeof payload === 'object' ? payload : {};
   const action = `${input.action || 'snapshot'}`;
 
   if (action === 'compile') {
+    const bad = (message, details) => ({
+      tool: 'tianxing', action, snapshot_text: '',
+      data: { ok: false, error: { code: 'invalid_conditions', message, ...(details ? { details } : {}) } },
+    });
+    const checked = checkConditionValues(CONDITION_TYPES, input.tree || null);
+    if (checked.structural.length) { return bad(structuralMessage(checked.structural), { structural: checked.structural, example: checked.example }); }
+    if (checked.invalid.length) { return bad(invalidValuesMessage(checked.invalid), { invalid: checked.invalid }); }
     try {
-      return { tool: 'tianxing', action, data: { ok: true, compiled: compileTree(input.tree || null) }, snapshot_text: '' };
+      const compiled = compileTree(checked.tree);
+      return { tool: 'tianxing', action, data: { ok: true, compiled, ...(checked.notes.length ? { condition_notes: checked.notes } : {}) }, snapshot_text: '' };
     } catch (error) {
-      return {
-        tool: 'tianxing',
-        action,
-        data: { ok: false, error: { code: 'invalid_conditions', message: `${(error && error.message) || error}` } },
-        snapshot_text: '',
-      };
+      return bad(`${(error && error.message) || error}`);
     }
   }
 
@@ -32,7 +37,7 @@ export function runTianxing(payload) {
   // 预取、按行序交来（input.explains），这里装成 builder 读的 ctx.explainAt（TianxingElectionMain.js:450）。
   const ctx = {
     ...rawCtx,
-    tree: withLeafKind(rawCtx.tree || null),
+    tree: readConditionTree(CONDITION_TYPES, rawCtx.tree).tree,
     ...zeriRowOpts(input),
     explainAt: explainAtFromList(input.explains),
   };

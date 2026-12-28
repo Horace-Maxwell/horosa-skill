@@ -11,7 +11,8 @@ import { scanQimen, explainQimenAt, QIMEN_MAX_TOTAL_HITS, QIMEN_MAX_SPAN_DAYS_TO
 import { compileQimenTree, QIMEN_CONDITION_TYPES } from '../vendor/divination/zeri/qimenConditionTypes.js';
 import { checkConditionValues, invalidValuesMessage, structuralMessage } from './zeriParamCheck.js';
 import { buildQimenZeriSnapshotExtra } from '../vendor/divination/zeri/qimenZeriSnapshot.js';
-import { zeriRowOpts, withLeafKind } from './zeriSnapshotOpts.js';
+import { zeriRowOpts } from './zeriSnapshotOpts.js';
+import { readConditionTree } from './zeriTree.js';
 
 export async function runQimenZeri(payload) {
   const input = payload && typeof payload === 'object' ? payload : {};
@@ -26,6 +27,7 @@ export async function runQimenZeri(payload) {
     // [Q-452/Q-453] 清单上限 + 前 N 行附判读树：与上游 QimenZeriMain.explainRowSync（:344-352）同式同步直算
     // ——编译树 + 扫描同一份 geo/options，t = row.pick || start+':00'（节气种子缺省按该时刻年份现建）。
     const rows = zeriRowOpts(input);
+    tree = readConditionTree(QIMEN_CONDITION_TYPES, tree).tree;
     const results = input.results || null;
     let explainAt;
     let explainError = null;
@@ -44,7 +46,7 @@ export async function runQimenZeri(payload) {
       cfg,
       geo,
       options,
-      tree: withLeafKind(tree),
+      tree,
       results,
       truncated: !!input.truncated,
       ...rows,

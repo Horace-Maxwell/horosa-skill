@@ -161,6 +161,7 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "topicId": "用事（37 类；也认中文名，认不出报 tool.invalid_option）：" + " ".join(f"{k}={cn}" for k, cn in ELECTION_TOPICS),
             "school": "择日流派 5 档：" + " ".join(f"{k}={cn}" for k, cn in ELECTION_SCHOOLS)
             + "；未显式给 hsys 时宫制随流派（hellenistic/modern_revival=0、persian=1、renaissance=2、modern_main=0）。",
+            "options": "判读层覆写 {键: 值}（首项 = 缺省；流派会改其中几项）：" + ELECTION_PARAMS,
             "判读全局层": f"顶层古典键 {JUDGE_GLOBAL_KEYS} 进判读全局层（流派口径之下、options 之上）。",
         }
     if tool_name == "guolao_chart":
@@ -281,6 +282,18 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             + "。发展年龄按星座分段（tlDevBasis=sign）时两档算法同值，tlVariant 不下发。南北交随 westNodeType（平 / 真交点）。",
         }
     return {}
+
+
+# 引擎 ELECTION_PARAM_SPEC 全表（tests/test_zeri_options.py 对 vendored 表逐项锚定）
+ELECTION_PARAMS = (
+    "termsVariant 界系 0=埃及界/1=托勒密界校勘本/2=托勒密界经典传本/3=迦勒底界；tripSystem 三分制 dorothean/ptolemaic；"
+    "orbProfile 容许度档 modern=现代宽轨/moiety=古典光半径和/sign=整宫紧轨；"
+    "vocMode 空亡 classic/by_orb/by_sign_perfect/by_sign_orb/kenodromia/exempt4；bodySet 用星 modern10=含三王星/classical7=七曜为纲；"
+    "mansionAnchor 28 宿锚点 equal_aries0=白羊 0° 均分/sheratan=实星锚；marriageTradition 婚姻点 valens=金土式/paulus=金日·火月式；"
+    "querentGender 婚点视角 male/female；erosConstruction 爱欲·必然点 paulus=金水式/valens=福精神对式；"
+    "lotsReversal 点位昼夜反转 classic=按区分反转/schmidt=外层不反转；firdariaNightOrder 法达夜生交点位 nodes_end=七曜末/nodes_after_mars=火星后；"
+    "zrLot ZR 起算点 fortune/spirit；pdTimeKey 主限时间钥匙 Ptolemy/Naibod/Cardano/TrueSolarArc。"
+)
 
 
 def western_options_doc(tool_name: str) -> dict[str, str]:

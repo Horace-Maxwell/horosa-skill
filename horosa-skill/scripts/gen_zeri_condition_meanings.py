@@ -22,16 +22,17 @@ sys.path.insert(0, str(PKG / "src"))
 from horosa_skill.zeri_conditions import DATA_PATH, build_meanings  # noqa: E402
 
 
-def catalog() -> dict:
+def catalog() -> tuple[dict, dict]:
     out = subprocess.run(
         ["node", str(PKG / "horosa-core-js" / "bin" / "cli.mjs"), "run", "zeri_conditions"],
         input=json.dumps({"action": "catalog"}), capture_output=True, text=True, check=True, encoding="utf-8",
     )
-    return json.loads(out.stdout)["data"]["catalog"]
+    data = json.loads(out.stdout)["data"]
+    return data["catalog"], data["options"]
 
 
 def render() -> str:
-    return json.dumps(build_meanings(catalog()), ensure_ascii=False, indent=1) + "\n"
+    return json.dumps(build_meanings(*catalog()), ensure_ascii=False, indent=1) + "\n"
 
 
 def main() -> int:

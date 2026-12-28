@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from horosa_skill.astro_rulers import LIST_SIGNS
 from horosa_skill.civil_calendar import _ad_of_date, _to_slash_date
 from horosa_skill.engine.js_client import engine_timeout_at_least
 from horosa_skill.errors import (
@@ -18,7 +19,9 @@ from horosa_skill.errors import (
 from horosa_skill.schemas.tools.election import CHART_ORB_KEYS
 from horosa_skill.service._context import _degrade, _progress_tick
 from horosa_skill.service.options_cn import _qimen_effective_options
+from horosa_skill.service.text.chart_family import _india_chart_remote_payload
 from horosa_skill.service.options_zeri import (
+    _ELECTIONSCAN_OPTION_KEYS,
     _QIMENZERI_MAX_SPAN_DAYS,
     _TIANXING_MAX_SPAN_DAYS,
     _clamped_max_span,
@@ -32,6 +35,14 @@ from horosa_skill.service.options_zeri import (
 )
 
 _HM_TAIL_RE = re.compile(r"\s\d{1,2}:\d{1,2}$")
+
+
+def _note_reading(label: str, data: dict[str, Any]) -> None:
+    """引擎把条件 / 参数读成了什么、哪些没用上 → warnings。"""
+    for note in data.get("option_notes") or []:
+        _degrade("zeri option note: %s", note, note=f"{label} options：{note}。")
+    for note in data.get("condition_notes") or []:
+        _degrade("zeri condition value normalized: %s", note, note=f"条件取值：{note}。")
 
 
 def _explain_at_text(value: Any) -> str:
@@ -59,6 +70,20 @@ class ZeriRunners:
         start_date = str(payload.get("startDate") or payload.get("date") or "")
         end_date = str(payload.get("endDate") or start_date)
         return start_date, str(payload.get("startTime") or "00:00"), end_date, str(payload.get("endTime") or "23:59")
+
+    def _compile_error(self, tool: str, label: str, error: dict[str, Any], *, window: dict[str, Any], types_path: str) -> ToolValidationError:
+        """本地编译条件树被拒 → 入参错误；附带服务端**实现集**（运行时孪生），agent 不用猜哪些键合法。"""
+        raised = zeri_engine_input_error(tool, label, error.get("code") or "invalid_conditions", error.get("message"), window=window, details=error.get("details"))
+        if raised is None:
+            raised = ToolValidationError(f"{label}条件树不合法：{error.get('message') or '未知错误'}", code=tool_code(tool, "invalid_conditions"), details={"error": error})
+        if raised.code.endswith("_invalid_conditions"):
+            try:
+                served = self._call_remote(types_path, {})
+                if isinstance(served, dict) and isinstance(served.get("types"), list):
+                    raised.details["server_condition_types"] = served["types"]
+            except Exception:  # noqa: BLE001 - 自省失败不该遮住原始校验错误
+                pass
+        return raised
 
     def _zeri_js(self, tool: str, label: str, runner: str, request: dict[str, Any], *, stage: str, window: dict[str, Any] | None = None) -> dict[str, Any]:
         """跑一个 JS 侧动作并**检查 data.ok**。
@@ -145,21 +170,10 @@ class ZeriRunners:
         compiled_data = compiled_result.get("data") or {}
         if not compiled_data.get("ok"):
             error = compiled_data.get("error") or {}
-            details: dict[str, Any] = {"error": error}
-            # 自愈式报错：把**服务端实现集**（运行时孪生）一并带回，agent 不用猜哪些条件类键合法。
-            # _call_remote 已剥 {ResultCode, Result} 信封 → 这里拿到的就是 {types, groups}。
-            try:
-                ct = self._call_remote("/electionscan/conditiontypes", {})
-                if isinstance(ct, dict) and isinstance(ct.get("types"), list):
-                    details["server_condition_types"] = ct.get("types")
-            except Exception:  # noqa: BLE001 - 自省失败不该遮住原始校验错误
-                pass
-            raise ToolValidationError(
-                f"征象条件树不合法：{error.get('message') or '未知错误'}",
-                code="tool.tianxing_invalid_conditions",
-                details=details,
-            )
+            raise self._compile_error("tianxing", "天星择日", error, types_path="/electionscan/conditiontypes",
+                                      window={k: payload.get(k) for k in ("startDate", "endDate")})
         compiled = compiled_data.get("compiled")
+        _note_reading("天星择日", compiled_data)
 
         # 窗口上限。每一段都是一次串行后端扫描，5 年窗口 = 60 次；而 splitByMonth 的 800 次 guard 一旦
         # 耗尽（约 66 年）会**不 push 最后一段**就退出——尾部被丢，结果却仍报成对整个窗口的完整搜索。
@@ -516,8 +530,7 @@ class ZeriRunners:
                 details={"error": error},
             )
         intervals = scan_data.get("intervals") or []
-        for note in scan_data.get("condition_notes") or []:
-            _degrade("zeri condition value normalized: %s", note, note=f"条件取值：{note}。")
+        _note_reading("奇门择日", scan_data)
 
         # Cast the DISPLAYED pan through ken at the winning moment, so all 17 奇门 段 keep their normal
         # compute authority (`_require_ken_pan` inside `_run_qimen_tool`). Only the interval search is
@@ -813,8 +826,9 @@ class ZeriRunners:
             geo["gender"] = options["gender"]
         natal = payload.get("natal") if isinstance(payload.get("natal"), dict) else None
 
+        given = [*(k for k in top_keys if payload.get(k) is not None), *(payload.get("options") or {})]
         request = {"technique": tool_name, "action": "scan", "cfg": cfg, "geo": geo,
-                   "options": options, "tree": conditions}
+                   "options": options, "given_options": given, "tree": conditions}
         if natal:
             request["natal"] = natal
         if payload.get("maxHits"):
@@ -837,8 +851,9 @@ class ZeriRunners:
                 details={"error": error},
             )
         intervals = scan_data.get("intervals") or []
-        for note in scan_data.get("condition_notes") or []:
-            _degrade("zeri condition value normalized: %s", note, note=f"条件取值：{note}。")
+        # 出生日期时间已解析成本命、参数已读成引擎的值：展示盘、快照与单时判读用同一份
+        natal, options = scan_data.get("natal"), scan_data.get("options") or options
+        _note_reading(label, scan_data)
 
         # 展示盘走**基底技法自己的 runner**，所有段保持它原本的算权（ken/后端/本地各按其旧）。
         # 只有区间搜索在本地跑。`pick` 是上游的边界安全时刻（两端各内缩），用 `start` 会把盘
@@ -931,6 +946,7 @@ class ZeriRunners:
             "compiled_conditions": scan_data.get("compiled_tree"),
             "limits": scan_data.get("limits"),
             **({"explain": explain} if explain else {}),
+            **({"natal": natal} if natal else {}),
             # 算权如实披露：展示盘按基底技法的原算源，区间搜索是本地 vendored 引擎
             # （上游对每个成员都有跨引擎一致性金标与压力网看守，见 v3.10.0 发行说明）。
             "compute_sources": {"scan": f"local_{tool_name}_engine", "pan": spec["base_tool"]},
@@ -1078,6 +1094,18 @@ class ZeriRunners:
             merged[key] = value
         return merged
 
+    def _india_natal_moon(self, payload: dict[str, Any]) -> dict[str, Any] | None:
+        """印度择日「用事人本命」只用月宿 / 月座：给的是出生日期时间，就按本次扫描的岁差起一张印度盘取这两项。"""
+        natal = payload.get("natal")
+        if not isinstance(natal, dict) or not natal.get("date"):
+            return natal if isinstance(natal, dict) else None
+        birth = {**{k: payload[k] for k in ("zone", "lat", "lon", "gpsLat", "gpsLon") if payload.get(k) is not None}, "time": "12:00:00",
+                 **{k: v for k, v in natal.items() if v is not None},
+                 "indiaAyanamsa": self._zeri_backend_scan_options("indiazeri", payload)["ayanamsa"]}
+        chart = self._call_remote("/india/chart", _india_chart_remote_payload(birth))
+        moon = next(o for o in chart["chart"]["objects"] if o.get("id") == "Moon")
+        return {"moonNak": chart["jyotish"]["panchanga"]["nakshatra"]["index"], "moonSign": LIST_SIGNS.index(moon["sign"]) + 1}
+
     def _run_zeri_backend_tool(self, tool_name: str, payload: dict[str, Any]) -> dict[str, Any]:
         spec = self._ZERI_BACKEND_TOOLS[tool_name]
         label = spec["label"]
@@ -1103,25 +1131,17 @@ class ZeriRunners:
         # zeriScan.js 里那条注释是同一个坑，只不过发生在 HTTP 边界上。tianxing 一直是先 compile
         # 再发（service.py:7126），此处照办；本地先编译还能把条件错误挡在一次远端往返之前。
         compile_result = self.js_client.run(
-            "zeri_scan_remote", {"technique": tool_name, "action": "compile", "tree": conditions}
+            "zeri_scan_remote", {"technique": tool_name, "action": "compile", "tree": conditions, "natal": self._india_natal_moon(payload),
+                                 "options": payload.get("options") or {}, "given_options": list(payload.get("options") or {}),
+                                 "also_options": [*_ELECTIONSCAN_OPTION_KEYS, *self._ZERI_BACKEND_SCAN_KEYS[tool_name]]}
         )
         compile_data = compile_result.get("data") or {}
         if not compile_data.get("ok"):
             error = compile_data.get("error") or {}
-            details: dict[str, Any] = {"error": error}
-            # 自愈式报错：把服务端**实现集**（运行时孪生）带回，agent 不用猜哪些键合法。
-            try:
-                ct = self._call_remote(spec["conditiontypes"], {})
-                if isinstance(ct, dict) and isinstance(ct.get("types"), list):
-                    details["server_condition_types"] = ct.get("types")
-            except Exception:  # noqa: BLE001 - 自省失败不该遮住原始校验错误
-                pass
-            raise ToolValidationError(
-                f"{label}条件树不合法：{error.get('message') or '未知错误'}",
-                code=tool_code(tool_name, "invalid_conditions"),
-                details=details,
-            )
+            raise self._compile_error(tool_name, label, error, types_path=spec["conditiontypes"],
+                                      window={k: payload.get(k) for k in ("startDate", "endDate", "natal", "options")})
         compiled = compile_data.get("compiled")
+        _note_reading(label, compile_data)
 
         cfg = {"startDate": start_date, "startTime": start_time, "endDate": end_date, "endTime": end_time}
         base_request: dict[str, Any] = {
@@ -1131,8 +1151,9 @@ class ZeriRunners:
             "conditions": compiled,
             "precision": "second",
         }
-        for key in ("lat", "lon", "gpsLat", "gpsLon", "pos", "hsys", "zodiacal", "siderealAyanamsa",
-                    "height", "natal"):
+        if compile_data.get("natal"):
+            base_request["natal"] = compile_data["natal"]
+        for key in ("lat", "lon", "gpsLat", "gpsLon", "pos", "hsys", "zodiacal", "siderealAyanamsa", "height"):
             if payload.get(key) is not None:
                 base_request[key] = payload[key]
         base_request.update(_electionscan_options(payload))

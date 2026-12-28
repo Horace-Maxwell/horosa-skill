@@ -29,7 +29,7 @@ const methodOf = (raw) => ((raw.split(/\n(?=\[)/).find((block) => block.startsWi
  *
  * payload: {
  *   year, month, day, hour?,                       // 选中日
- *   calendar: {days, prevDays, zone, lon, queryMonth, dateSelected?, yearGua?: {guaName, desc}},   // /calendar/month 回包 + 查询口径
+ *   calendar: {days, zone, lon, queryMonth, dateSelected?, yearGua?: {guaName, desc}},   // /calendar/month 回包 + 查询口径
  *   tongshu?: {school, event, liexiuUse, mingYear},
  *   rizi?: {event, year, topN?, persons:[{name, date, time, gender, role}]}
  * }
@@ -52,7 +52,7 @@ export function runCalendarExtras(payload) {
   // —— 农历（查询月份 / 时区写法、上弦望下弦、选中日详情全随上游）
   const cal = source.calendar && typeof source.calendar === 'object' ? source.calendar : {};
   const nongli = buildNongliSnapshotText({
-    days: cal.days, prevDays: cal.prevDays, date: { format: () => cal.queryMonth, zone: cal.zone }, lon: cal.lon, dateSelected: cal.dateSelected, yearGua: cal.yearGua,
+    days: cal.days, date: { format: () => cal.queryMonth, zone: cal.zone }, lon: cal.lon, dateSelected: cal.dateSelected, yearGua: cal.yearGua,
   });
 
   // —— 老黄历八段（去掉首尾两段，它们与 NongLi 的同名段重复）

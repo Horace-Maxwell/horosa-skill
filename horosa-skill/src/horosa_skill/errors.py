@@ -1192,6 +1192,7 @@ RECOVERY_TABLE: dict[str, dict[str, _Any]] = {
 TOOL_CODE_FAMILIES: dict[str, dict[str, _Any]] = {
     "bad_window": {"kind": "input", "next_action": "fix_window_dates"},
     "bad_explain_at": {"kind": "input"},
+    "invalid_natal": {"kind": "input"},
     "inverted_window": {
         "kind": "input",
         "prompt_to_user": bilingual(

@@ -1017,7 +1017,6 @@
         "tianxing"
       ],
       "endpoints": [
-        "/electionscan/conditiontypes",
         "/electionscan/scan"
       ],
       "export_technique": "tianxing",

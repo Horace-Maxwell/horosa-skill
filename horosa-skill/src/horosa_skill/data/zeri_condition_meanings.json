@@ -1,8 +1,8 @@
 {
  "_generated_by": "scripts/gen_zeri_condition_meanings.py (horosa-core-js zeri_conditions catalog)",
  "negate_rule": {
-  "zh": "negate: true 把这一项（或整组）取反：不满足它的才算命中。条件自带判法时（如冲煞生肖的 mode：without = 不冲所选肖，缺省；with = 冲所选肖）先按判法读，再看 negate——「避开冲马」写 mode 缺省、不加 negate；两者都加等于双重否定。连接词 joiner 写在后一项上，从上到下依次结合（A 或 B 且 C = (A 或 B) 且 C）。",
-  "en": "negate: true inverts a leaf (or a whole group): it matches only where the condition fails. When a condition has its own mode (e.g. chong_shengxiao mode: without = the day does not clash the chosen signs, the default; with = it does), read the mode first, then negate — to avoid days clashing 马 keep the default mode and no negate; using both is a double negative. A joiner sits on the later item and items combine top to bottom (A OR B AND C = (A OR B) AND C)."
+  "zh": "negate: true 把这一项（或整组）取反：不满足它的才算命中。条件自带判法时（如冲煞生肖的 mode：without = 不冲所选肖，缺省；with = 冲所选肖）先按判法读，再看 negate——「避开冲马」写 mode 缺省、不加 negate；两者都加等于双重否定。组内怎么连写在组的 op 上（all 且 / any 或 / xor 异或）；「A 或 B，并且 C」是 {op:'all', conditions:[{op:'any', conditions:[A, B]}, C]}。",
+  "en": "negate: true inverts a leaf (or a whole group): it matches only where the condition fails. When a condition has its own mode (e.g. chong_shengxiao mode: without = the day does not clash the chosen signs, the default; with = it does), read the mode first, then negate — to avoid days clashing 马 keep the default mode and no negate; using both is a double negative. A group's op says how its items combine (all / any / xor); '(A or B) and C' is {op:'all', conditions:[{op:'any', conditions:[A, B]}, C]}."
  },
  "techniques": {
   "bazizeri": [
@@ -1435,5 +1435,80 @@
     "en": "gong_zhi_name '宫名落地支' (安星): passes when the day / moment meets it as set by params; the default params read '财帛在寅'. negate:true inverts it."
    }
   ]
+ },
+ "options": {
+  "bazizeri": {
+   "options.timeAlg": "时间算法：0=真太阳时 / 3=平太阳时 / 1=直接时间",
+   "options.after23NewDay": "换日：1=23点算第二天 / 0=24点算第二天",
+   "options.lateZiHourUseNextDay": "晚子时干：1=次日干 / 0=当日干",
+   "options.godKeyPos": "神煞查法：年日=年柱日柱都查 / 年=按年柱查 / 日=按日柱查",
+   "options.phaseType": "长生：0=长生火土同（阴阳同序） / 1=长生水土同（阴阳同序） / 2=长生阳顺阴逆",
+   "options（页面键）": "southMonth / minggongMethod / tianyiSchool / jieqiFrame：取值同 bazi_birth"
+  },
+  "huanglizeri": {},
+  "indiazeri": {
+   "options.ayanamsa": "岁差制：lahiri=Lahiri / Chitrapaksha（默认） / lahiri_icrc=Lahiri ICRC（官定2022） / lahiri_1940=Lahiri 1940 / lahiri_vp285=Lahiri VP285 / raman=Raman / krishnamurti=Krishnamurti / KP / krishnamurti_vp291=KP-Senthilathiban (VP291) / yukteshwar=Yukteshwar / jn_bhasin=J.N. Bhasin / ushashashi=Usha/Shashi / deluce=De Luce / true_citra=True Citra（角宿真星） …共 47 项（填错会列出全部）",
+   "options.nodeType": "交点：mean=平交点 / true=真交点"
+  },
+  "liurengzeri": {
+   "options.yueMode": "换将：zhongqi=中气过宫 / jieqi=节气换将",
+   "options.guirengType": "贵人体系：0=六壬法贵人 / 1=遁甲法贵人 / 2=星占法贵人 / 3=甲戊兼牛羊 / 4=干合阳阴贵",
+   "options.yinyangSystem": "昼夜阳阴归属：danmu=旦暮系（默认） / yinyang=星历阳阴系",
+   "options.after23NewDay": "换日：0=24点算第二天 / 1=23点算第二天",
+   "options.lateZiHourUseNextDay": "晚子时干：1=次日干 / 0=当日干",
+   "options（页面键）": "fenZhouYe / seHaiMethod / seHaiBoundary / shiRuKe：取值同 liureng_gods"
+  },
+  "qizhengzeri": {
+   "options.su28Mode": "宿度制：2=回归今宿 / 3=回归古制开禧",
+   "options.nodeType": "罗计取法：mean=平交点 / true=真交点",
+   "options.nodeMode": "罗计南北：northKetuSouthRahu=北计南罗 / northRahuSouthKetu=北罗南计",
+   "options.lilithType": "月孛取法：mean=平远地点 / true=真远地点"
+  },
+  "sanshizeri": {
+   "options.yueMode": "六壬·换将：zhongqi=中气过宫 / jieqi=节气换将",
+   "options.guirengType": "六壬·贵人体系：0=六壬法贵人 / 1=遁甲法贵人 / 2=星占法贵人 / 3=甲戊兼牛羊 / 4=干合阳阴贵",
+   "options.yinyangSystem": "六壬·昼夜阳阴归属：danmu=旦暮系（默认） / yinyang=星历阳阴系",
+   "options.paiPanType": "奇门·排盘：0=年家奇门 / 1=月家奇门 / 2=日家奇门 / 3=时家奇门 / 4=刻家奇门 / 6=日家·古籍金函系",
+   "options.qijuMethod": "奇门·起局：zhirun=置闰 / chaibu=拆补 / maoshan=茅山 / wurun=无闰 / shuzi=阴盘·报数 / yinpan_time=阴盘·时间起局",
+   "options.zhirunLeapDays": "奇门·置闰天数：9=置闰·超神满9天即闰（默认·主流） / 8=置闰·超神满8天即闰（从宽） / 10=置闰·超神满10天才闰（从严）",
+   "options.shuziReportNumber": "奇门·报数：自由填写",
+   "options.school": "奇门·盘式：转盘=转盘（排宫） / 飞盘=飞盘（飞宫） / 混合=飞转（混合）",
+   "options.zhiShiType": "奇门·值使：0=天禽值符-死门 / 1=天禽值符-阴阳遁 / 2=天禽值符-节气 / 3=天禽值符-阳遁死门·阴遁生门",
+   "options.yueJiaQiJuType": "奇门·月家起局：0=年符头 / 1=年支 / 2=逐月换局（一月一局）",
+   "options.kongMode": "奇门·空亡：day=日空 / time=时空",
+   "options.yimaMode": "奇门·驿马：day=日马 / time=时马",
+   "options.shiftPalace": "奇门·移星：0=原宫 / 1=顺转一宫 / 2=顺转二宫 / 3=顺转三宫 / 4=顺转四宫 / 5=顺转五宫 / 6=顺转六宫 / 7=顺转七宫",
+   "options.taiyiAccum": "太乙·古法公式：0=太乙统宗 / 1=太乙金镜 / 2=太乙淘金歌 / 3=太乙局",
+   "options.timeAlg": "时间算法(奇门)：0=真太阳时 / 1=直接时间",
+   "options.after23NewDay": "日界：1=23点算第二天 / 0=24点算第二天",
+   "options.lateZiHourUseNextDay": "晚子时干：1=次日干 / 0=当日干",
+   "options（页面键）": "fenZhouYe / seHaiMethod / seHaiBoundary / shiRuKe / taiyiSchool / taiyiYearBound / godsPreset / anGanMode / showAnZhi / jiGongMode / shiftZhiFuMode / kongMarkBoth / showAllKong / feiXingShun / feiMenShun / feiShenShun / feiMenZhongCan / feiMenZhongShow / mixTian / mixXing / mixMen / mixShen / yearJiaJu / dayJiaJu / keJiaFenDun / keZiZhengHuanShi / jinhanMenPai / chartCategory / fengJu：取值同 sanshiunited"
+  },
+  "taiyizeri": {
+   "options.tn": "古法公式：0=太乙统宗 / 1=太乙金镜 / 2=太乙淘金歌 / 3=太乙局",
+   "options（页面键）": "school / yearBound：取值同 taiyi"
+  },
+  "ziweizeri": {
+   "options.gender": "性别：1=男 / 0=女",
+   "options.timeAlg": "时间算法：1=直接时间 / 0=真太阳时",
+   "options.yearBoundary": "定年界线：lunar_1_1=正月初一换年(默认·紫微正统) / lichun=立春换年(八字口径)",
+   "options.ziweiLunarBasis": "安星农历：calendar=日历日 / ziwei=随日柱进位",
+   "options.lateZi": "晚子时：global=跟随全局(默认：柱随全局，安星按当日) / zi_chu=子初换日(强制) / midnight_split=夜子时折中 / zi_zheng=子正换日 / quanshu_hai=照《全书》：23 点作亥时(柱随全局，安星按当日)",
+   "options.leapMonth": "闰月归月：mid_split=十五分界(默认·中州) / next=整月归下月 / prev=整月归上月 / split_days=前后半分割(按实际天数取中点) / solar_term=按节气分界(过节归下月) / split_star_month=命身下月·月系上月(存疑：仅见匿名转述)",
+   "options.tianmaBasis": "天马依据：year=生年支三合马(默认·《全书》) / month=月马",
+   "options.huoling": "火铃起宫：sanhe=三合通行(默认·年支+生时) / nanpai=南派(只按年支·忽略生时)",
+   "options.kuiYue": "魁钺歌诀：jia_wu_geng=甲戊庚牛羊·六辛逢马虎(默认) / geng_ma_hu=庚辛逢马虎(庚随辛→魁午钺寅) / liu_xin_hu_ma=六辛逢虎马(辛→魁寅钺午) / geng_xin_hu_ma=庚辛逢虎马(庚辛→魁寅钺午)",
+   "options.kongwangStyle": "空亡星式：double=正副双星(默认) / single=只安正空(单星)",
+   "options.changshengStart": "长生十二神：shui_tu=水土同宫(默认·土五起申) / huo_tu=火土同宫(土五起寅)",
+   "options.changshengDirection": "长生顺逆：yinyang=分阴阳顺逆(默认) / always_forward=一律顺行(不分阴阳) / gender=男顺女逆(《全书》)",
+   "options.shangShi": "天伤天使：fixed=固定(天伤交友/天使疾厄) / yinyang=阴阳互换(中州·阴男阳女对调)",
+   "options.kongNaming": "空劫命名：modern=地空/地劫(默认) / book=天空/地劫(古本《全书》)",
+   "options.starSet": "星集：full=全星系(默认) / north18=精简18星(河洛)",
+   "options.lifeMasterBy": "命主取法：ming_branch=命宫支(默认·《全书》) / year_branch=生年支",
+   "options.sanPan": "三盘：tian=天盘(本命) / di=地盘(身宫起) / ren=人盘(福德起)",
+   "options.sanPanLifeMaster": "三盘命主：tian=固定取天盘命主(默认) / follow=随观察盘命宫重取",
+   "options.daxianSpan": "大限跨度：10=10 年(三合·默认) / ju=局数年(出处待考)",
+   "options（页面键）": "xiaoxianMode：取值同 ziwei_birth"
+  }
  }
 }

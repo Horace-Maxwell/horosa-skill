@@ -19,7 +19,8 @@ import { taiyiLeafSummary } from '../vendor/divination/zeri/taiyiZeriConditionTy
 import { ziweiLeafSummary } from '../vendor/divination/zeri/ziweiZeriConditionTypes.js';
 import { explainWithProbes, probePlan } from '../vendor/zeri/zeriProbes.js';
 import { ZERI_TECHNIQUES } from './zeriScan.js';
-import { withLeafKind } from './zeriSnapshotOpts.js';
+import { ZERI_REGISTRIES } from './zeriConditions.js';
+import { readConditionTree } from './zeriTree.js';
 
 const SUMMARY = {
   tianxing: conditionSummaryText, qizhengzeri: qizhengLeafSummary, indiazeri: indiaLeafSummary, qimenzeri: qimenLeafSummary,
@@ -53,7 +54,7 @@ function withSeen(node, technique) {
 
 function section(technique, t, tree, explain) {
   const read = technique === 'indiazeri' ? indiaActualText : undefined;
-  const lines = buildZeriRowExplainLines({ tree: withSeen(explain, technique) }, withLeafKind(tree), SUMMARY[technique], '   ', read);
+  const lines = buildZeriRowExplainLines({ tree: withSeen(explain, technique) }, tree, SUMMARY[technique], '   ', read);
   return ['[单时判读]', `判读时刻：${t}`, ...lines.slice(1).map((line) => line.slice(5))].join('\n');
 }
 
@@ -64,9 +65,11 @@ const probeTree = (technique, sent) => {
 
 export async function runZeriMoment(payload) {
   const input = payload && typeof payload === 'object' ? payload : {};
-  const { technique, tree, t } = input;
+  const { technique, t } = input;
   const action = `${input.action || 'local'}`;
   if (!SUMMARY[technique]) { return fail(action, 'unknown_technique', `未知择日技法 ${technique || '(空)'}`); }
+
+  const tree = readConditionTree(ZERI_REGISTRIES[technique], input.tree).tree;
 
   if (action === 'probes') { return done(action, { conditions: probeTree(technique, input.sent) }); }
 

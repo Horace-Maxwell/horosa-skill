@@ -4274,6 +4274,234 @@
       "mode": "verbatim",
       "deviations": [],
       "why": "上游 v3.18.0 新增：一段日子里的上弦 / 望 / 下弦时刻（万年历正文用）。"
+    },
+    "zeri/BaziZeriMain.js": {
+      "upstream": "components/zeri/BaziZeriMain.js",
+      "mode": "verbatim",
+      "why": "用事人本命的解析 resolveNatal（出生日期时间 → 扫描引擎认的本命上下文）。上游 AI 择日工具用的也是这一个函数；tools/zeriNatal.js 调它。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^// 工作台缺省参数单源",
+          "why": "只留 resolveNatal，后面是工作台缺省与页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../cntradition/BaZi.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./BaziZeriWorkbench.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        }
+      ]
+    },
+    "zeri/ZiweiZeriMain.js": {
+      "upstream": "components/zeri/ZiweiZeriMain.js",
+      "mode": "verbatim",
+      "why": "用事人本命的解析 resolveNatal（出生日期时间 → 扫描引擎认的本命上下文）。上游 AI 择日工具用的也是这一个函数；tools/zeriNatal.js 调它。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^// 工作台缺省参数单源",
+          "why": "只留 resolveNatal，后面是工作台缺省与页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../ziwei/ZiWeiMain.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZiweiZeriWorkbench.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        }
+      ]
+    },
+    "zeri/LiurengZeriMain.js": {
+      "upstream": "components/zeri/LiurengZeriMain.js",
+      "mode": "verbatim",
+      "why": "用事人本命的解析 resolveNatal（出生日期时间 → 扫描引擎认的本命上下文）。上游 AI 择日工具用的也是这一个函数；tools/zeriNatal.js 调它。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^// 用事人本命 → 内嵌六壬页",
+          "why": "只留 resolveNatal，后面是工作台缺省与页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../lrzhan/LiuRengMain.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./LiurengZeriWorkbench.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../comp/DateTime.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        }
+      ]
+    },
+    "zeri/SanshiZeriMain.js": {
+      "upstream": "components/zeri/SanshiZeriMain.js",
+      "mode": "verbatim",
+      "why": "用事人本命的解析 resolveNatal（出生日期时间 → 扫描引擎认的本命上下文）。上游 AI 择日工具用的也是这一个函数；tools/zeriNatal.js 调它。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^// 工作台缺省参数单源",
+          "why": "只留 resolveNatal，后面是工作台缺省与页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../sanshi/SanShiUnitedMain.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./SanshiZeriWorkbench.js",
+          "stub": "",
+          "why": "只服务页面组件。"
+        }
+      ]
+    },
+    "divination/zeri/indiaZeriNatal.js": {
+      "upstream": "divination/zeri/indiaZeriNatal.js",
+      "mode": "verbatim",
+      "deviations": [],
+      "why": "印度择日的本命月宿 / 月座 → 后端请求体（月座后端按 0..11）。"
+    },
+    "zeri/BaziZeriWorkbench.js": {
+      "upstream": "components/zeri/BaziZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const BAZI_SCHOOL",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        }
+      ]
+    },
+    "zeri/LiurengZeriWorkbench.js": {
+      "upstream": "components/zeri/LiurengZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const LIURENG_SCHOOL",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        }
+      ]
+    },
+    "zeri/TaiyiZeriWorkbench.js": {
+      "upstream": "components/zeri/TaiyiZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const TAIYI_SCHOOL",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        }
+      ]
+    },
+    "zeri/SanshiZeriWorkbench.js": {
+      "upstream": "components/zeri/SanshiZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const sanshiParamValue",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        }
+      ]
+    },
+    "zeri/QizhengZeriWorkbench.js": {
+      "upstream": "components/zeri/QizhengZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const QIZHENG_SCHOOL",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        }
+      ]
+    },
+    "zeri/IndiaZeriWorkbench.js": {
+      "upstream": "components/zeri/IndiaZeriWorkbench.js",
+      "mode": "verbatim",
+      "why": "择日工作台的参数表（键、可选值、什么时候才起作用）。tools/zeriOptions.js 按它校验 options，指引里的参数说明也由它生成。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^export const INDIA_SCHOOL",
+          "why": "只留参数表，后面是工作台界面的描述。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./ZeriWorkbenchShell.js",
+          "stub": "",
+          "why": "只服务界面。"
+        },
+        {
+          "kind": "import_redirect",
+          "specifier": "../../constants/AstroConst.js",
+          "to": "../india/indiaConst.js",
+          "why": "岁差制选项表已在 india/indiaConst.js（同一份上游表）。"
+        }
+      ]
+    },
+    "zeri/qimenWorkbenchFields.js": {
+      "upstream": "components/zeri/qimenWorkbenchFields.js",
+      "mode": "verbatim",
+      "deviations": [],
+      "why": "三式择日参数表里奇门家的几项。"
     }
   }
 }

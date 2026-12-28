@@ -1108,7 +1108,7 @@ class EnrichMixin:
             "calendar_extras",
             {
                 "calendar": {
-                    "days": response_data.get("days"), "prevDays": response_data.get("prevDays"), "zone": payload.get("zone"), "lon": payload.get("lon"),
+                    "days": response_data.get("days"), "zone": payload.get("zone"), "lon": payload.get("lon"),
                     "queryMonth": f"{'-' if queried[0] < 0 else ''}{abs(queried[0]):04d}-{queried[1]:02d}",
                     "dateSelected": picked, "yearGua": year_gua,
                 },

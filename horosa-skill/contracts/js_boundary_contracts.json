@@ -94,7 +94,6 @@
           "dateSelected",
           "days",
           "lon",
-          "prevDays",
           "yearGua"
         ]
       },
@@ -902,7 +901,7 @@
       {
         "callee": "explainQimenAt",
         "module": "../vendor/divination/zeri/qimenScanEngine.js",
-        "line": 40,
+        "line": 42,
         "arg": 0,
         "keys": [
           "geoParams",
@@ -914,7 +913,7 @@
       {
         "callee": "buildQimenZeriSnapshotExtra",
         "module": "../vendor/divination/zeri/qimenZeriSnapshot.js",
-        "line": 43,
+        "line": 45,
         "arg": 0,
         "keys": [
           "cfg",
@@ -929,7 +928,7 @@
       {
         "callee": "scanQimen",
         "module": "../vendor/divination/zeri/qimenScanEngine.js",
-        "line": 110,
+        "line": 112,
         "arg": 0,
         "keys": [
           "cfg",
@@ -1168,7 +1167,7 @@
       {
         "callee": "buildTianxingSnapshot",
         "module": "../vendor/divination/zeri/tianxingSnapshot.js",
-        "line": 41,
+        "line": 46,
         "arg": 3,
         "via_local": "ctx",
         "keys": [
@@ -1425,7 +1424,7 @@
       {
         "callee": "conditionSummaryText",
         "module": "../vendor/divination/zeri/conditionGlyph.js",
-        "line": 43,
+        "line": 44,
         "arg": 0,
         "keys": [
           "params",
@@ -1437,7 +1436,7 @@
       {
         "callee": "buildZeriRowExplainLines",
         "module": "../vendor/divination/zeri/zeriExplainText.js",
-        "line": 56,
+        "line": 57,
         "arg": 0,
         "keys": [
           "tree"

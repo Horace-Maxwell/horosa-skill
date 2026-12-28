@@ -76,14 +76,14 @@ _WINDOW_EXPECTED = bilingual("公历日期 YYYY-MM-DD（公元前写 -0500-03-21
 
 def window_field_error(
     tool: str, code: str, zh: str, en: str, *, window: dict[str, Any], fields: tuple[str, ...] = _WINDOW_FIELDS,
-    expected: str | None = None, example: Any = "2028-04-01", next_action: str | None = None, extra: dict[str, Any] | None = None,
+    expected: str | None = None, example: Any = "2028-04-01", next_action: str | None = None, extra: dict[str, Any] | None = None, ask_user: bool = False,
 ) -> ToolValidationError:
     """择日族的入参问题 → 逐字段错误（每个相关字段一条恢复条目，kind=input），绝不是「重试 / doctor」的引擎故障（深审余项）。"""
     from horosa_skill.input_normalization import field_issues_error
 
     message = bilingual(zh, en)
     issues = [{"field": name, "code": code, "got": window.get(name), "expected": expected or _WINDOW_EXPECTED,
-               "example": example, "ask_user": False, "message": message} for name in fields]
+               "example": example, "ask_user": ask_user, "message": message} for name in fields]
     error = field_issues_error(issues, extra_details={**window, **(extra or {})}, tool_name=tool)
     if next_action:
         error.details["agent_recovery"]["next_action"] = next_action
@@ -130,6 +130,20 @@ def zeri_engine_input_error(
             tool, "tool.invalid_coordinate", f"{label}的经纬度读不通：{text}", f"{label}: the coordinates are not usable: {text}",
             window=window, fields=("lat", "lon"), expected=bilingual("纬度 31n13 / 31.22，经度 121e28 / 121.47", "lat 31n13 / 31.22, lon 121e28 / 121.47"),
             example="31n13", extra={"engine_code": code, "engine_message": text},
+        )
+    if code == "invalid_options":
+        rows = (details or {}).get("invalid") or []
+        return window_field_error(
+            tool, tool_code(tool, "invalid_option"), f"{label}的参数取值不认识：{text}", f"{label}: unknown option value: {text}",
+            window=window, fields=tuple(f"options.{row['key']}" for row in rows), expected=bilingual("可选值见 details.invalid[].allowed", "allowed values: details.invalid[].allowed"),
+            example=rows[0]["allowed"][0]["value"] if rows else None, extra={"engine_code": code, "engine_message": text, "invalid": rows},
+        )
+    if code == "invalid_natal":
+        return window_field_error(
+            tool, tool_code(tool, "invalid_natal"), f"{label}的用事人本命：{text}",
+            f"{label}: the person this is for (`natal`) is missing or unusable. Give their birth date, time, zone and gender (1 male / 0 female), or drop the natal conditions.",
+            window=window, fields=("natal",), expected=bilingual("用事人的出生日期、时间、时区、性别", "birth date, time, zone and gender of the person"),
+            example={"date": "1990-05-04", "time": "12:30", "zone": "+08:00", "gender": 1}, ask_user=True, extra={"engine_code": code, "engine_message": text},
         )
     if code == "invalid_conditions":
         return window_field_error(

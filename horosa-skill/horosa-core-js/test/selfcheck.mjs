@@ -54,7 +54,7 @@ import { runLiuyao } from '../src/tools/liuyao.js';
 import { personBazi } from '../src/vendor/calendar/riziEngine.js';
 import { runZeriScan, ZERI_TECHNIQUES } from '../src/tools/zeriScan.js';
 import { runMundaneCards } from '../src/tools/mundaneCards.js';
-import { zeriRowOpts, withLeafKind } from '../src/tools/zeriSnapshotOpts.js';
+import { zeriRowOpts } from '../src/tools/zeriSnapshotOpts.js';
 import { runAcgSection } from '../src/tools/acgSection.js';
 import { runBaziLocal } from '../src/tools/baziLocal.js';
 import { Gua64 } from '../src/vendor/gua/GuaConst.js';
@@ -70,6 +70,10 @@ import { runZiweiBirth } from '../src/tools/ziweiBirth.js';
 import { runSuzhan } from '../src/tools/suzhan.js';
 import { SZChart_FengYeChart } from '../src/vendor/suzhan/SZConst.js';
 import { runCalendarExtras } from '../src/tools/calendarExtras.js';
+import { resolveIndiaNatal, resolveZeriNatal } from '../src/tools/zeriNatal.js';
+import { readZeriOptions } from '../src/tools/zeriOptions.js';
+import { readConditionTree } from '../src/tools/zeriTree.js';
+import { BAZI_CONDITION_TYPES, compileBaziTree } from '../src/vendor/divination/zeri/baziZeriConditionTypes.js';
 import { runQimenZeri } from '../src/tools/qimenzeri.js';
 import { runTongshu } from '../src/tools/tongshu.js';
 import { runEgyptSection } from '../src/tools/egyptSection.js';
@@ -1115,7 +1119,7 @@ check('zeriSnapshotOpts 命中清单两旋钮 + 前 N 行判读树（紫微择�
   // 权威：vendored utils/zeriSnapshotPrefs.js（上游 [Q-452 裁决 A / Q-453]）：maxRows 夹到 10–500（缺省 60），
   // explainRows 0–20（缺省 3）；判读树 = 工作台「详情▼」同源 explainAt，设定文本按 UI 叶 DFS 配对（zeriExplainText）。
   assert(JSON.stringify(zeriRowOpts({ maxRows: 1 })) === JSON.stringify({ maxRows: 10, explainRows: 3 }), 'maxRows 下限 10、判读缺省 3');
-  assert(withLeafKind({ kind: 'group', children: [{ type: 'x' }] }).children[0].kind === 'leaf', '裸叶补 kind:leaf');
+  assert(readConditionTree({}, { kind: 'group', children: [{ type: 'x' }] }).tree.children[0].kind === 'leaf', '裸叶补 kind:leaf');
   const geo = { zone: '+08:00', lon: '119e18', lat: '26n05', gpsLon: 119.3, gpsLat: 26.08 };
   const cfg = { startDate: '2028-04-01', startTime: '00:00', endDate: '2028-04-02', endTime: '23:59' };
   const tree = { kind: 'group', joiner: 'all', children: [{ kind: 'leaf', type: 'wuxing_ju', params: { values: ['3'] } }] };
@@ -2282,7 +2286,7 @@ check('zeriParamCheck 标签读成规范值、界外值报错并给通书用事�
   assert(res.tree.children[0].params.value === '阴', JSON.stringify(res.tree.children[0]));
   assert(res.invalid.length === 1, JSON.stringify(res.invalid));
   assert(JSON.stringify(res.invalid[0].did_you_mean) === JSON.stringify(['移徙', '入宅']), JSON.stringify(res.invalid[0]));
-  assert(res.invalid[0].path === 'conditions.children[1]' && res.invalid[0].field === 'items', JSON.stringify(res.invalid[0]));
+  assert(res.invalid[0].path === 'conditions[1]' && res.invalid[0].field === 'items', JSON.stringify(res.invalid[0]));
   assert(res.tree.children[2].params.targetId === 'Sun', 'hidden field (showIf false) must not be checked');
   assert(res.notes.length === 1 && res.notes[0].includes('「阴阳遁」的「遁」'), JSON.stringify(res.notes));
   const msg = invalidValuesMessage(res.invalid);
@@ -2581,6 +2585,44 @@ check('wuyunYear 2027 丁未：木运不及，太阴司天、太阳在泉，大�
   assert(text.includes('今日所在：二运（客运 太徵）· 二之气（客气 少阴君火，同气）'), text);
   assert(!runWuyunYear({ year: 2027, zone: '+08:00' }).snapshot_text.includes('今日所在'), '没给此刻就不标今日');
   assert(runWuyunYear({ year: 0, zone: '+08:00' }).data.ok === false, '超出节气表');
+});
+
+// 「甲或乙、并且不是丙」：三种写法读成同一棵；编译结果按布尔式手写。以前写成「或」组的，悄悄按「且」搜。
+check('zeriTree 组内连法：{op:any} / {joiner:any,无行内 joiner} = 或；工作台的行内 joiner 照旧；说不清的点名', () => {
+  const day = (value) => ({ type: 'day_ganzhi', params: { values: [value] } });
+  const compiled = (tree) => JSON.stringify(compileBaziTree(readConditionTree(BAZI_CONDITION_TYPES, tree).tree));
+  const [a, b, c] = [day('甲子'), day('乙丑'), day('丙寅')];
+  const want = JSON.stringify({ type: 'all', conditions: [{ type: 'any', conditions: [a, b] }, { type: 'not', conditions: [c] }] });
+  assert(compiled({ op: 'all', conditions: [{ op: 'any', conditions: [a, b] }, { ...c, negate: true }] }) === want, 'op');
+  assert(compiled({ kind: 'group', joiner: 'all', children: [{ kind: 'group', joiner: 'any', children: [a, b] }, { ...c, negate: true }] }) === want, 'joiner = 组内');
+  assert(compiled({ kind: 'group', joiner: 'all', children: [a, { ...b, joiner: 'any' }, { ...c, joiner: 'all', negate: true }] }) === want, '行内 joiner：从上到下左结合');
+  assert(compiled(a) === compiled({ op: 'any', conditions: [a] }), '根是单个条件');
+  assert(compiled({ op: 'any', conditions: [a, b], negate: true }) === JSON.stringify({ type: 'not', conditions: [{ type: 'any', conditions: [a, b] }] }), '整棵取反');
+  const problems = (tree) => readConditionTree(BAZI_CONDITION_TYPES, tree).problems.map((row) => row.problem).join();
+  assert(problems({ kind: 'group', joiner: 'any', children: [a, { ...b, joiner: 'all' }] }) === 'ambiguous_joiner', '两处写得不一样');
+  assert(problems({ op: 'or', conditions: [a, b] }) === 'unknown_joiner', '不认识的连法');
+  const filled = readConditionTree(BAZI_CONDITION_TYPES, { type: 'bm_bu_chong' }).tree.children[0].params;
+  assert(JSON.stringify(filled) === '{"targets":["yearZhi","dayZhi"]}', '没写的参数补这一类的缺省');
+});
+
+// 1990-05-04：年 (1990−4) mod 60 = 6 → 庚午；日 JDN 2448016，(2448016−11) mod 60 = 5 → 己巳
+check('zeriNatal 出生日期 → 本命年支 / 日柱；印度月座 1–12 → 后端 0–11；要本命而没给就说清', () => {
+  const birth = { date: '1990-05-04', time: '12:30', zone: '+08:00', gender: 1 };
+  const bazi = resolveZeriNatal('bazizeri', birth, {}, []).natal;
+  assert(bazi.yearZhi === '午' && bazi.dayGan === '己' && bazi.dayZhi === '巳' && bazi.label.startsWith('庚午年 己巳日'), JSON.stringify(bazi));
+  const liureng = resolveZeriNatal('liurengzeri', { ...birth, gender: 0 }, {}, ['行年']).natal;
+  assert(liureng.mingZhi === '午' && liureng.bornYear === 1990 && liureng.male === false, JSON.stringify(liureng));
+  assert(resolveZeriNatal('bazizeri', null, {}, ['不冲本命']).error.includes('不冲本命') && resolveZeriNatal('bazizeri', null, {}, []).natal === null, '没给');
+  assert(resolveZeriNatal('sanshizeri', { ...birth, gender: undefined }, {}, ['行年']).error.includes('性别'), '行年要性别');
+  assert(JSON.stringify(resolveIndiaNatal({ moonNak: 11, moonSign: 5 }, []).natal) === '{"moonNak":11,"moonSign":4}' && !!resolveIndiaNatal({}, ['Tara Bala']).error, '印度');
+});
+
+check('zeriOptions 不认识的键说明、不认识的值报错、写选项名也认、不起作用的说明', () => {
+  const read = (options) => readZeriOptions('liurengzeri', options, Object.keys(options));
+  assert(read({ guirengType: '0' }).options.guirengType === 0 && read({ guirengType: '遁甲法贵人' }).options.guirengType === 1, '读成引擎的值');
+  assert(read({ guirengType: 9 }).invalid[0].allowed.map((row) => row.value).join() === '0,1,2,3,4', '不认识的值');
+  assert(read({ guirengTyp: 0 }).notes[0].includes('「guirengTyp」'), '不认识的键');
+  assert(read({ yinyangSystem: 'yinyang' }).notes.length === 1 && read({ yinyangSystem: 'yinyang', guirengType: 0 }).notes.length === 0, '昼夜阳阴只在六壬法贵人下起作用');
 });
 
 if (failures > 0) {
