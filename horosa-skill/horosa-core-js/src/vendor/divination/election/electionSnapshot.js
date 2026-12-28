@@ -2,7 +2,9 @@
 // 择日判断 → AI 快照文本，供 saveModuleAISnapshot('election', ...)。
 import { essentialMatrix, accidentalTable, receptionReport } from './dignityReport.js';
 import { PLANETS } from '../data/planets.js';
+import { SEVERITY_CN } from './hardFlags.js';
 import { judgeReturnFacts } from './returnCharts.js';   // 回归盘利钝(与右栏合参卡三同源)
+import { castSnapshotLines } from '../../utils/fieldsDateTime.js';
 import { ELECTION_TIMING_EMPTY } from './electionEngine.js';   // [应期] 与页面「应期」页签同一份集合(j.timing)与空态文字
 
 const cnP = (k) => (PLANETS[k] || {}).cn || k;
@@ -13,6 +15,7 @@ export function buildElectionSnapshot(j, extra){
 	const ex = extra || {};
 	const L = [];
 	L.push('[起盘信息]');
+	castSnapshotLines(ex.chart).forEach((l) => L.push(l));
 	L.push(`用事类型：${j.topic.cn}`);
 	// 西方子流派:仅非默认档写入(默认现代主流=快照文本与既往逐字一致)。
 	if(j.westSchool && j.westSchool.id && j.westSchool.id !== 'modern_main'){
@@ -29,7 +32,7 @@ export function buildElectionSnapshot(j, extra){
 	L.push(j.overall.headline);
 	L.push(j.overall.no_perfect_chart_note);
 	L.push('[红线]');
-	if(j.hard_flags.length){ j.hard_flags.forEach((f) => L.push(`- [${f.severity}] ${f.message}`)); }
+	if(j.hard_flags.length){ j.hard_flags.forEach((f) => L.push(`- [${SEVERITY_CN[f.severity] || f.severity}] ${f.message}`)); }
 	else L.push('无红线命中。');
 	L.push('[分项]');
 	L.push('| 项 | 分 | 要点 |');

@@ -1,6 +1,7 @@
 // 牌组注册表:统一 Deck schema + capabilities + 各 deck 注册。caps 驱动 UI 条件渲染与读法分派。
 // 全部流派(可变张数 22/36/52/74/78/97、可变结构、可变读法)都在此登记;P0/P1 先登记 4 大核心 78 张。
 import { CORE78, CORE_DECKS } from '../decks/core78.js';
+import { COURT_CN, SUIT_CN } from '../decks/correspondences.js';
 import { TAROT_SPREADS, TAROT_SPREADS_78_EXTRA } from './spreads.js';
 
 const REGISTRY = {};
@@ -64,9 +65,16 @@ function tarot78Caps(deck){
 
 // --- 注册 4 大核心(共享 CORE78 骨架,差异=配置) ---
 const CORE_GROUP = '七十八张体系';
+// 宫廷牌的中文名随派:托特与金色黎明的四阶是公主 / 王子 / 王后 / 骑士。牌自带的 name_cn 就写本派的叫法,
+// 逐牌、对读、计时、指认各处才是同一个名字(否则「骑士」一处指王子、一处指国王位)
+function cardsOf(deck){
+	const cn = COURT_CN[deck.nameKey];
+	if(!cn || cn.knight === COURT_CN.rws.knight){ return CORE78; }
+	return CORE78.map((c) => (c.court ? { ...c, name_cn: `${SUIT_CN[c.suit]}${cn[c.court]}` } : c));
+}
 ['rws', 'tdm', 'thoth', 'golden_dawn'].forEach((id) => {
 	const deck = CORE_DECKS[id];
-	registerDeck({ ...deck, group: CORE_GROUP, caps: tarot78Caps(deck), cards: CORE78 });
+	registerDeck({ ...deck, group: CORE_GROUP, caps: tarot78Caps(deck), cards: cardsOf(deck) });
 });
 
 // --- 注册扩展流派(P2-P6:各自带 caps + cards + group) ---

@@ -753,6 +753,8 @@ export function buildSnapshotText(chart, jg, dy, extra = {}) {
 	const season = extra.season || (extra.monthZhi && SEASON[extra.monthZhi]) || '';
 	const lines = [];
 	lines.push('[起命]');
+	const fp4 = extra.detail && extra.detail.fourPillars;
+	if (fp4 && fp4.year) { lines.push(`四柱：${[fp4.year, fp4.month, fp4.day, fp4.hour].map((g) => g || '—').join(' ')}`); }   // 起数用的四柱,与页面「四柱」一行同源
 	lines.push(`天数${chart.tian}→${chart.tianGua}　地数${chart.di}→${chart.diGua}`);
 	lines.push(`先天卦：${chart.xian.name}　元堂 ${yaoName(chart.xian.lines, chart.xian.yuan)}`);
 	lines.push(`后天卦：${chart.hou.name}　元堂 ${yaoName(chart.hou.lines, chart.hou.yuan)}`);

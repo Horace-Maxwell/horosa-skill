@@ -19,6 +19,13 @@ from horosa_skill.schemas.tools.base import (
 )
 
 
+def _read_life_events(tool: str, value: Any) -> Any:
+    from horosa_skill.input_fields import field_validator_for
+    from horosa_skill.western_vocab import life_events_parser
+
+    return field_validator_for(life_events_parser(tool), "rectifyEvents")(value)
+
+
 class AstroChartInput(BirthInput, _ChartDayBoundaryKnobs):
     """本命/盘面族（chart/chart13/chart12/hellen_chart）：在 BirthInput 上加 [寿命格局] 取主法。"""
 
@@ -63,7 +70,7 @@ class IndiaChartInput(BirthInput):
         "indiaTransitPlanet", "indiaTransitKind", "indiaTransitDays",
     })
     dashaSystem: str | None = Field(default=None, description="大运体系（15 档，缺省 vimshottari）：决定 [大运Dasha] 段所列体系。")
-    indiaSchool: str | None = Field(default=None, description="流派：parashari（缺省）/jaimini/tajika/kp/nadi/western_sidereal；未给岁差/宫制时按派补预设。")
+    indiaSchool: str | None = Field(default=None, description="流派：parashari（缺省）/jaimini/tajika/kp/nadi/western_sidereal；未给岁差 / 宫制 / 大运体系时按派补预设。")
     dashaSeed: str | None = Field(default=None, description="大运起点：moon（缺省）/七政/节点/上升/特殊上升/副星。")
     sthiraStart: str | None = Field(default=None, description="Sthira 座运起座：lagna（缺省）| brahma。")
     transitDate: str | None = Field(default=None, description="过运日期 YYYY/MM/DD（缺省今日）。")
@@ -144,8 +151,13 @@ class IndiaRectifyInput(BirthInput):
     rectifyRpSource: str | None = Field(default=None, description="RP 取法：anchor（缺省，按原始钟表时刻取 RP，无自指）|candidate（字面读法，自动消解自指）")
     rectifyEvents: list[dict[str, Any]] | None = Field(
         default=None,
-        description="人生事件列表（可选）：录入后事件评分才参评（criteriaActive 会如实回显参评判据）。",
+        description="人生事件（可选，给了才参评）[{date, kind: marriage|wealth|children|career|illness|travel, label}]",
     )
+
+    @field_validator("rectifyEvents", mode="before")
+    @classmethod
+    def _life_events(cls, value: Any) -> Any:
+        return _read_life_events("india_rectify", value)
     indiaHsys: Any | None = Field(default=None, description="印占分宫制 0–24（缺省 0=整宫）")
     indiaAyanamsa: Any | None = Field(default=None, description="印占岁差键（缺省 lahiri，47 套同西洋 siderealAyanamsa）")
     # ↓ INDIA_RECTIFY_DEAD_KEYS：/india/rectify 不读（见常量注释）。照收、不广告、不下发、技法卡不回显，给了就在 warnings 说一声。
@@ -338,7 +350,7 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
         ),
     )
     eventDirection: str | None = Field(default=None, description="事件查找方向：next（缺省）|prev")
-    eventFromDate: str | None = Field(default=None, description="事件查找起点日期 YYYY-MM-DD（缺省取盘面日期）")
+    eventFromDate: str | None = Field(default=None, description="从哪一天找起 YYYY-MM-DD（缺省今天）")
     # 上游 AstroAcg.genParams（AstroAcg.js:347-371）的其余引擎口径 + CCG + 关系盘 + 快照图层：照常声明（校验 + MCP
     # 扁平面收顶层键），不进 tools/list 广告层（预算）；值域见 agent_guidance，后端认不出的值经 meta 回显比对后告警。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({
@@ -435,23 +447,29 @@ class AstrodataInput(FlexibleModel):
 
 class GermanyInput(BirthInput):
     predictive: bool | None = False
-    # 汉堡中点盘口径（上游挂载齿轮 techniqueMountSettings.js:1213-1238 → AstroMidpoint.js:301-307 下发 /germany/midpoint；
-    # 后端 webgermanysrv.midpoint 读这些键）。
+    # 量化盘口径（上游挂载齿轮 GERMANY_FIELDS → 显示口径 disp → AstroMidpoint.buildGermanySnapshotForFields；正文整份由那个函数出）。
     # 照常声明（校验 + MCP 扁平面收顶层键），不进 tools/list 广告层（预算）；说明见 agent_guidance options_keys。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset(
         {"school", "orb", "personalOrb", "strictFactors", "frames", "declination", "davison", "mpCoord",
          "transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd",
-         "showTnp", "showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt"}
+         "showTnp", "showEastPoint", "showVertex", "focusFactor", "formula", "progressedAt",
+         "partner", "showComposite", "showDavison"}
     )
     school: Literal["classic", "pure", "uranian", "cosmo"] | None = Field(
         default=None, description="汉堡流派：classic 原始汉堡（缺省）| pure 纯净派 | uranian 美国对称 | cosmo 宇宙生物学（不用虚星，缺省容许度 1.5°）。"
     )
-    orb: float | None = Field(default=None, gt=0, le=10, description="中点容许度（°；缺省 1，cosmo 缺省 1.5）。")
-    personalOrb: float | None = Field(default=None, gt=0, le=10, description="个人点（Basic Five）容许度（°）；缺省不分叉。")
+    orb: float | None = Field(default=None, gt=0, le=10, description="中点容许度（°；缺省 1，选了流派用该派的值：pure 0.5 / cosmo 1.5）。")
+    personalOrb: float | None = Field(default=None, gt=0, le=10, description="个人点容许度（°；缺省 1，选了流派用该派的值：uranian 1.5 / cosmo 5）。")
     strictFactors: bool | None = Field(default=None, description="严格汉堡因子集：true 剔黑月/紫气（缺省 false）。")
-    frames: bool | None = Field(default=None, description="六宫框（[六宫框落宫] 段）：缺省 true。")
+    frames: bool | None = Field(default=None, description="六宫框（[六宫框落宫] 段）：缺省 true（pure / cosmo 两派缺省 false）。")
     declination: bool | None = Field(default=None, description="赤纬平行/反平行接触：缺省 true。")
-    davison: dict[str, Any] | None = Field(default=None, description="戴维森盘第二人 {date,time,zone,lat,lon[,ad]}：产 [戴维森盘] 段。")
+    # 星阙 v3.18.0 [叠盘接触]：对方因子落本命单点 / 中点轴；组合盘 / 戴维森盘是同一个叠盘对象的两个开关。
+    partner: dict[str, Any] | None = Field(
+        default=None, description="叠盘对象 {date,time,zone,lat,lon[,name]}：产 [叠盘接触]（对方因子落本命单点 / 中点轴）。"
+    )
+    showComposite: bool | None = Field(default=None, description="给了 partner 时另出 [组合盘]（两盘逐因子近中点）；缺省 false。")
+    showDavison: bool | None = Field(default=None, description="给了 partner 时另出 [戴维森盘]（时空中点真实起盘）；缺省 false。")
+    davison: dict[str, Any] | None = Field(default=None, description="旧键：= partner + showDavison:true。")
     # v3.13.0 挂载齿轮 GERMANY_FIELDS.mpCoord（techniqueMountSettings.js）→ germanyMidpointRequestParams 只在 ra/decl 时下发
     # /germany/midpoint（后端 germany/coord_midpoint.py 另算 coordMidpoints）→ 快照 [中点坐标] 段。lon/缺省 = 不成段。
     mpCoord: Literal["lon", "ra", "decl"] | None = Field(
@@ -461,16 +479,18 @@ class GermanyInput(BirthInput):
     transitAt: str | None = Field(default=None, description="行运时刻 YYYY-MM-DD[ HH:MM[:SS]]：产 [行运接触]（行运因子落本命单点 / 中点轴）。")
     showDiffList: bool | None = Field(default=None, description="差值表（太阳弧到期）：true 进 [汉堡学派要素]。")
     diffTargetAge: float | None = Field(default=None, ge=0, le=120, description="差值表目标年龄（岁；缺省 30）：命中的行标 ★到期 并排前。")
-    saKey: Literal["naibod", "oneDeg", "cardan"] | None = Field(default=None, description="太阳弧换算：naibod 均日弧（缺省）| oneDeg 1°/年 | cardan 59′12″/年。")
-    dialBase: float | None = Field(default=None, description="盘基：90（缺省）| 45 | 22.5 | 11.25（差值表 / 行运接触；图形星历只认 90 / 45 / 22.5）。")
+    saKey: Literal["naibod", "true", "oneDeg", "cardan"] | None = Field(
+        default=None, description="太阳弧换算：naibod 均日弧（缺省）| true 真太阳弧（推运太阳 − 本命太阳）| oneDeg 1°/年 | cardan 59′12″/年。"
+    )
+    dialBase: float | None = Field(default=None, description="盘基：90（缺省）| 45 | 22.5 | 11.25（行星图 / 映点 / 公式求解 / 时间层各段；图形星历只认 90 / 45 / 22.5）。")
     ephemStart: str | None = Field(default=None, description="图形星历起 YYYY-MM-DD：与 ephemEnd 都给才产 [图形星历]（相隔 ≤366 天，超出截到起点后 366 天）。")
     ephemEnd: str | None = Field(default=None, description="图形星历止 YYYY-MM-DD。")
     # 星阙 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride / buildGermanySnapshotText）：缺省 = 逐字同旧。
     showTnp: bool | None = Field(default=None, description="TNP（八颗汉堡虚星）进不进盘面与读数：缺省 true；false = 中点 / 中点相位 / 折叠盘 / 行星图都剔虚星（白羊点照留）。")
     showEastPoint: bool | None = Field(default=None, description="东点（赤道上升）入点集：true 进折叠盘 / 行星图 / 映点 / 中点列表与汉堡要素（缺省 false）。")
     showVertex: bool | None = Field(default=None, description="宿命点入点集：true 同上（缺省 false）。")
-    focusFactor: str | None = Field(default=None, description="行星图聚焦因子 id（如 Sun / MC / Kronos）：只列含它的行星图。")
-    extendedAxes: bool | None = Field(default=None, description="映点加 15° 固定星座镜轴（盘基不整除 90° 时才与基本轴有别）。")
+    formula: str | None = Field(default=None, max_length=120, description="敏感点公式（如 日+月−火）：产 [公式求解]；空 = 不求解。")
+    focusFactor: str | None = Field(default=None, description="聚焦因子 id（如 Sun / MC / Kronos）：公式命中与行星图只列含它的项。")
     progressedAt: str | None = Field(default=None, description="次限推运推至时刻 YYYY-MM-DD[ HH:MM[:SS]]：产 [次限推运接触]（一天 = 一年；推运因子落本命单点 / 中点轴）。")
 
     @field_validator("transitAt", "ephemStart", "ephemEnd", "progressedAt", mode="before")
@@ -486,6 +506,19 @@ class GermanyInput(BirthInput):
             raise ValueError(f"{info.field_name} 要 YYYY-MM-DD{'[ HH:MM[:SS]]' if info.field_name == 'transitAt' else ''}，收到 {value!r} / "
                              f"{info.field_name} must be a date{' (optionally with time)' if info.field_name == 'transitAt' else ''}.")
         return text
+
+    @field_validator("saKey", mode="before")
+    @classmethod
+    def _germany_sa_key(cls, value: Any) -> Any:
+        return "true" if value is True else value   # JSON 里写成布尔 true 也是「真太阳弧」
+
+    @field_validator("partner", "davison")
+    @classmethod
+    def _germany_partner(cls, value: Any, info: Any) -> Any:
+        missing = [k for k in ("date", "time", "lat", "lon") if value is not None and value.get(k) in (None, "")]
+        if missing:
+            raise ValueError(f"{info.field_name} 缺 {' / '.join(missing)} / {info.field_name} needs {', '.join(missing)}.")
+        return value
 
     @field_validator("dialBase", mode="before")
     @classmethod
@@ -505,6 +538,11 @@ class GermanyInput(BirthInput):
         default=None,
         description="校时预览事件（可选）：[{date:'YYYY-MM-DD', type:marriage|children|career|move|loss|accident|other, label}]；给了才产 [校时预览]（推进 MC/Asc 看是否触动本命因子，只预览不改盘）。",
     )
+
+    @field_validator("rectifyEvents", mode="before")
+    @classmethod
+    def _life_events(cls, value: Any) -> Any:
+        return _read_life_events("germany", value)
 
 
 class HarmonicInput(BirthInput, _ChartDayBoundaryKnobs):
@@ -639,10 +677,13 @@ MUNDANE_SNAPSHOT_KEYS: tuple[str, ...] = (
 
 
 class MundaneInput(FlexibleModel):
-    # 世俗入宫盘 (mundane ingress chart): cast at the precise solar-term ingress moment of a given year.
-    # date/time are DERIVED from the ingress (jieqi) computation, so the inputs are year + 入宫节气 + place.
-    year: int | str = Field(description="年份：入宫盘的入宫年；mundaneType=region（地区盘）时为推运目标年（[地区盘推运] 盘龄 = year − 建置年）。")
+    # 世俗盘：每个盘种在自己的时刻起盘（上游 regenMundane.resolveMundaneMoment）。入宫盘的时刻由 year + 入宫节气求出；
+    # 新满月 / 日月食取 date + time 之前最近的一次；世运卜卦 = 问事时刻本身。year / date 缺了由 questions.place_fields_required 报。
+    year: int | str | None = Field(default=None, description="年份：入宫盘的入宫年；mundaneType=region（地区盘）时为推运目标年（[地区盘推运] 盘龄 = year − 建置年）。")
     ingressTerm: str | None = "春分"  # 春分 / 夏至 / 秋分 / 冬至 (the four cardinal ingresses)
+    date: str | None = Field(default=None, description="起课 / 问事日期 YYYY-MM-DD：世运卜卦（mundanehorary）必填；newmoon / fullmoon / solecl / lunecl 取这一刻之前最近的一次，cycles 与没给 regionKey 的 region 就在这一刻起盘；只看年份的盘种不用给。")
+    time: str | None = Field(default=None, description="起课 / 问事时间 HH:mm（缺省 12:00）。")
+    name: str | None = Field(default=None, description="地区名（region 没给 regionKey 时写进段头）。")
     lifespanMethod: str | None = Field(default=None, description=_LIFESPAN_METHOD_DESC)
     # 不给 → runner 按上游世运页缺省（+08:00、116e23 / 23n26）起盘并在 warnings 里说明（questions.ZONE_DOCUMENTED_DEFAULTS）。
     zone: str | None = None
@@ -653,9 +694,6 @@ class MundaneInput(FlexibleModel):
     ad: int | None = 1
     hsys: int | None = 0
     tradition: bool | None = False
-    # 盘型分派（上游 MundaneMain 的 MUNDANE_TYPES）：底盘恒为入宫盘；盘型只决定加产哪组专属段/卡
-    # （mundanehorary → [世运卜卦]/[世运问判]；solunar/vedicmundane → 各自求根盘；newmoon/fullmoon/
-    # solecl/lunecl/cycles → 对应子盘的判读卡）。region（地区盘）底盘换成 regionKey 指定的预置建置盘（不求入宫）。
     mundaneType: str | None = Field(
         default=None,
         description="盘型：ingress（默认）/ newmoon / fullmoon / solecl / lunecl / cycles / solunar / vedicmundane / mundanehorary / region（地区盘，配 regionKey）。",
@@ -672,7 +710,7 @@ class MundaneInput(FlexibleModel):
         return parse_with(MUNDANE_HORARY_KIND, "mhKind", value)
 
     solunarType: str | None = Field(default=None, description="恒星派入境盘型：capsolar（默认）/arisolar/cansolar/libsolar/caplunar/arilunar/canlunar/liblunar。")
-    solunarWeights: str | None = Field(default=None, description="恒星派权重方案（scheme_a 默认）。")
+    solunarWeights: str | None = Field(default=None, description="恒星派权重方案：scheme_a（默认）/ scheme_b（原始口径）。")
     solunarOrb: float | None = Field(default=None, description="角化容许度（默认 3°）。")
     vedicYear: int | None = Field(default=None, description="吠陀世运年份（缺省取 year）。")
     # 星阙 v3.15.0 挂载设置：吠陀世运入境盘 ingress_0 梅沙（缺省）/ ingress_90 夏 / ingress_180 秋 / ingress_270 冬；
@@ -683,7 +721,7 @@ class MundaneInput(FlexibleModel):
     # 收顶层键），不进 tools/list 广告层（预算）；值域见 agent_guidance。古典全局键（cazimiOrb…）经 request 整包透传进 /chart。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({
         "mundaneRuleset", "mundaneOrbScheme", "mundaneIngressRule", "vedicDashaYearLen", "vedicFoundingYear",
-        "vedicNatalAsc", "zodiacal", "siderealAyanamsa", "regionKey", "regionCandidate", "vedicEvent", "regionTargetYear",
+        "vedicNatalAsc", "zodiacal", "siderealAyanamsa", "regionKey", "regionCandidate", "vedicEvent", "regionTargetYear", "name",
         *MUNDANE_SNAPSHOT_KEYS,
         # v3.14.0 行星周期盘型（mundaneType=cycles）的页面设置：世运周期表 15 键 + 年份 + Barbault 两键。
         "cycleTable", "conjKind", "meanTable", "flood", "cycleYear", "firdariaLevel", "firdariaYears", "profRate", "profBase",
@@ -701,7 +739,7 @@ class MundaneInput(FlexibleModel):
     # 地区盘（上游 MUNDANE_TYPES 'region' + divination/data/regionCharts.js 预置建置盘；MundaneMain.applyRegion :715-733）。
     regionKey: str | None = Field(
         default=None,
-        description="地区盘建置盘键（mundaneType=region 必填）：vendored regionCharts.js 预置 london_1066 / philadelphia_1776 / paris_1792；认不出的键报错并列出可选键。",
+        description="地区盘建置盘键（mundaneType=region；不给就以 date / time / 地点为建置）：vendored regionCharts.js 预置 london_1066 / philadelphia_1776 / paris_1792；认不出的键报错并列出可选键。",
     )
     regionCandidate: str | None = Field(
         default=None,

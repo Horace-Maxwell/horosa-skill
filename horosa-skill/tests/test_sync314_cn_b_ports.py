@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from fakes import CaptureClient, FakeClient, FakeJsClient
+from fakes import CaptureClient, FakeClient, FakeJsClient, real_app_text_client
 from skips import needs_upstream, upstream_path
 
 from horosa_skill.config import Settings
@@ -110,13 +110,11 @@ def _geomancy_reading(**reading: object) -> dict:
 
 
 def _question_line(response: dict) -> str:
-    text = D._build_geomancy_snapshot_text(response)
+    text = real_app_text_client().run_app_text("geomancy_snapshot", {"result": response})
     return next(line for line in text.splitlines() if line.startswith("问类："))
 
 
 def test_geomancy_question_type_line_uses_the_chinese_short_name() -> None:
-    """负向对照：把该行改回 `reading.get('questionTypeZh') or reading.get('questionType') or '—'` → 前两条断言红
-    （得到「问类：career」「问类：custom」）。"""
     assert _question_line(_geomancy_reading(questionType="career")) == "问类：事业"   # 上游夹具同值
     assert _question_line(_geomancy_reading(questionType="custom")) == "问类：自订"
     assert _question_line(_geomancy_reading(questionType="career", questionTypeZh="仕途")) == "问类：仕途"   # 后端给了就用后端的
@@ -124,19 +122,10 @@ def test_geomancy_question_type_line_uses_the_chinese_short_name() -> None:
     assert _question_line(_geomancy_reading()) == "问类：—"
 
 
-@needs_upstream(f"{UI}/components/geomancy/GeomancyMain.js")
-def test_geomancy_question_short_names_equal_upstream_table() -> None:
-    source = upstream_path(f"{UI}/components/geomancy/GeomancyMain.js")
-    assert source is not None
-    text = upstream_source(source)
-    block = text[text.index("const QUESTION_TYPE_OPTIONS = ["):]
-    block = block[:block.index("\n];")]
-    upstream = dict(re.findall(r"\{ key: '([a-z]+)', label: '[^']*', short: '([^']+)' \}", block))
-    assert len(upstream) == 11 and upstream == D._GEOMANCY_QUESTION_SHORT
-    assert set(upstream) == set(D._GEOMANCY_QUESTION_TYPES)   # 每个后端认的问类都有中文名
-    assert "lines.push(`问类：${questionTypeText(reading.questionTypeZh, reading.questionType)}`);" in text
-    baseline = upstream_path(f"{UI}/components/geomancy/__tests__/fixtures/geomancyHousesTableBaseline.txt")
-    assert baseline is not None and baseline.read_text(encoding="utf-8").splitlines()[:2] == ["问题：事业", "问类：事业"]
+def test_geomancy_question_types_all_have_a_chinese_name() -> None:
+    """后端认的每一个问类，上游都有中文短名（没有就会写出程序键）。"""
+    for key in D._GEOMANCY_QUESTION_TYPES:
+        assert not re.search(r"[a-z]", _question_line(_geomancy_reading(questionType=key))), key
 
 
 def _service(tmp_path: Path, *, client: object | None = None, real: set[str] | None = None) -> HorosaSkillService:

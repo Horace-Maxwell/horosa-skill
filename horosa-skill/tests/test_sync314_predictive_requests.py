@@ -72,7 +72,7 @@ def test_yearsystem129_and_balbillus_accept_both_bija_tiers(tmp_path: Path) -> N
         result = _service(tmp_path, RecordingClient({CHART: _chart1998()}), js).run_tool("yearsystem129", {**BIRTH, "ys129YearType": year_type}, save_result=False)
         assert result.ok is True, result.error
         text = result.data["snapshot_text"]
-        assert labels[year_type] in text and f"| 木(12.00年,起 {want[year_type]}) |" in text, (year_type, text[:400])
+        assert labels[year_type] in text and f"| 木(12.00年，起 {want[year_type]}) |" in text, (year_type, text[:400])
         bal = _service(tmp_path, RecordingClient({CHART: _chart1998()}), RecordingJs(_js(tmp_path))).run_tool("balbillus", {**BIRTH, "yearType": year_type}, save_result=False)
         assert bal.ok is True, bal.error
     assert "bijaClassic" in PredictiveRunners._PROGEXTRA_OPTION_DOMAINS["yearsystem129"]["ys129YearType"]
@@ -137,5 +137,5 @@ def test_live_yearsystem129_bija_tiers(tmp_path: Path) -> None:
     service = make_service(tmp_path)
     birth = {"date": "1998-02-20", "time": "20:48:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "agent_confirmed_settings": True}
     texts = {yt: service.run_tool("yearsystem129", {**birth, "ys129YearType": yt}, save_result=False).data["snapshot_text"] for yt in ("bija", "bijaClassic")}
-    assert "年制=Bija 年（365.2588 日）" in texts["bija"] and "| 木(12.00年,起 2017-02-20) |" in texts["bija"]
-    assert "年制=Bija 年 · 经典（366.2564 日）" in texts["bijaClassic"] and "| 木(12.00年,起 2017-03-11) |" in texts["bijaClassic"]
+    assert "年制=Bija 年（365.2588 日）" in texts["bija"] and "| 木(12.00年，起 2017-02-20) |" in texts["bija"]
+    assert "年制=Bija 年 · 经典（366.2564 日）" in texts["bijaClassic"] and "| 木(12.00年，起 2017-03-11) |" in texts["bijaClassic"]

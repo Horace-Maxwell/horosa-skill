@@ -224,12 +224,12 @@ export function retreatText(card, sys, upText, storedRevText){
 		return `${upText}(因果之律不因倒置而改——此牌逆位照正位读)`;
 	}
 	if(isTrumpArcana(card.arcana) && card.number === 0){
-		return '时机未熟的开始——回到当下,先安顿脚下再启程';
+		return '时机未熟的开始——回到当下，先安顿脚下再启程';
 	}
 	const prev = retreatPrevCard(card);
 	if(!prev){ return storedRevText; } // 宫廷/异构牌组不入链,回落预存逆位义
 	const prevUp = cardMeaning(prev, false, sys, 'stored');
-	return `未修完前一课「${prev.name_cn}」:${prevUp}`;
+	return `未修完前一课「${prev.name_cn}」：${prevUp}`;
 }
 
 // 三轨牌义统一取值:system='manual' 逐牌唯一义 / 'waite' 数字原型×花色派生义 / 'degrees' 马赛数字度(TP2)。

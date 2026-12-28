@@ -11,6 +11,9 @@ import { filterAspects } from './orbPolicy.js';
 
 function cn(k){ return (PLANETS[k] || {}).cn || k; }
 
+// 红线轻重的叫法:页面徽标与快照同一份
+export const SEVERITY_CN = { critical: '严重·红线', high: '较重', medium: '中等', low: '轻微', info: '注记' };
+
 // school:西方子流派档(westernSchools.js;缺省=现状全权重)。
 // modernPlanets==='annotate' 档:三王星红线降为 info(不扣分、仅注记),消息附流派说明。
 export function evalHardFlags(facts, topic, school){

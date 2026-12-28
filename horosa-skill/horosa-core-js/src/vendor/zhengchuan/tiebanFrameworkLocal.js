@@ -72,8 +72,8 @@ const PIDUAN_ORDER = [
 // ── §11.4 刻制 ──
 const KE_SYSTEMS = {
 	qing8: { label: '清制·八刻', perKe: 15, keCount: 8, juStruct: '12时辰×8刻＝96局', note: '一时辰8刻·每刻15′·96局主流(清道光本/南派)' },
-	ming100: { label: '明制·百刻', perKe: 14.4, keCount: null, juStruct: '一日百刻·每刻14.4′', note: '随节气昼夜(《皇极数》底本);昼夜/宿分野细则秘传,框架按清八刻96局呈' },
-	dou12: { label: '十二刻·斗宫', perKe: 10, keCount: 12, juStruct: '12时辰×12刻＝144局', note: '八刻考不中时的12刻补充(斗甲乙宫之败);细则秘传,框架按清八刻96局呈' },
+	ming100: { label: '明制·百刻', perKe: 14.4, keCount: null, juStruct: '一日百刻·每刻14.4′', note: '随节气昼夜(《皇极数》底本)；昼夜/宿分野细则秘传，框架按清八刻96局呈' },
+	dou12: { label: '十二刻·斗宫', perKe: 10, keCount: 12, juStruct: '12时辰×12刻＝144局', note: '八刻考不中时的12刻补充(斗甲乙宫之败)；细则秘传，框架按清八刻96局呈' },
 };
 
 // ── §3.1/§5.8/§11.7 南北派 ──
@@ -85,10 +85,10 @@ const SCHOOLS = {
 // ── §15 借用子系统(结构性·公有古籍来源,不臆造精确星表) ──
 const SUBSYSTEMS = [
 	{ key: 'dadingshu', name: '大定数(129600)', source: '邵雍《皇极经世》元会运世', struct: '1元=12会=360运=4320世=129600年(1世30年/1运360年/1会10800年)', use: '把人事套入宇宙大周期的标尺' },
-	{ key: 'shiganbianyao', name: '十干变曜', source: '《果老星宗》十干化曜', struct: '十天干各化某星曜(星学版十神)', use: '求六亲数时把天干转星曜属性参与取数;完整对照见《果老星宗》' },
+	{ key: 'shiganbianyao', name: '十干变曜', source: '《果老星宗》十干化曜', struct: '十天干各化某星曜(星学版十神)', use: '求六亲数时把天干转星曜属性参与取数；完整对照见《果老星宗》' },
 	{ key: 'ziwei', name: '紫微八宫正数', source: '《紫微斗数全书》', struct: '定命宫→定五行局(纳音)→起紫微→顺逆安十四主星', use: '借紫微命盘若干宫「正数」参与运算(八宫正数映射各家存疑)' },
-	{ key: 'najia', name: '京房纳甲', source: '京房八宫', struct: '乾纳甲壬·坤纳乙癸·震庚·巽辛·坎戊·离己·艮丙·兑丁;阳卦地支顺·阴卦逆', use: '六亲爻取数时借用' },
-	{ key: 'qizheng', name: '七政四余', source: '《果老星宗》', struct: '七政=日月+金木水火土;四余=罗睺计都紫炁月孛', use: '偶借年命星曜参与取数(非主线)' },
+	{ key: 'najia', name: '京房纳甲', source: '京房八宫', struct: '乾纳甲壬·坤纳乙癸·震庚·巽辛·坎戊·离己·艮丙·兑丁；阳卦地支顺·阴卦逆', use: '六亲爻取数时借用' },
+	{ key: 'qizheng', name: '七政四余', source: '《果老星宗》', struct: '七政=日月+金木水火土；四余=罗睺计都紫炁月孛', use: '偶借年命星曜参与取数(非主线)' },
 	{ key: 'ershiba', name: '二十八宿', source: '四象七宿', struct: '东青龙 角亢氐房心尾箕/北玄武 斗牛女虚危室壁/西白虎 奎娄胃昴毕觜参/南朱雀 井鬼柳星张翼轸', use: '明制百刻定局时的星宿分野' },
 ];
 
@@ -287,6 +287,7 @@ export function buildTiebanFramework(fourPillars, opts = {}) {
 		// §4.7 八刻天干表本身=清八刻(每刻15′,与刻制§11.4 日分制正交);active=当前考刻刻位
 		eightKe: EIGHT_KE_GAN.map((gan, i) => ({ ke: i + 1, gan, seg: `${i * 15}–${(i + 1) * 15}′`, active: (i + 1) === ke })),
 		ke,
+		keChosen: opts.keChosen === true,   // 刻位是「考刻」定下的(false = 选项里自选的那一档)
 		ju: ninetySixJu(hourZhi, ke),
 		baseGua: { name: baseGua.name, upper: baseGua.upper, lower: baseGua.lower, num: guaNumberBySchool(baseGua.upper, school) },
 		frameworkNum: fwNum,
@@ -305,23 +306,25 @@ export function buildTiebanFrameworkSnapshot(fw) {
 	if (!fw) return '';
 	const lines = [];
 	lines.push('[框架·流派刻制]');
-	lines.push(`流派:${fw.schoolInfo.label}(主算柱 ${fw.schoolInfo.zhuGan}·卦数偏好 ${fw.schoolInfo.guaPref}·条文 ${fw.schoolInfo.tiaowen})`);
-	lines.push(`刻制:${fw.keSystemInfo.label}(${fw.keSystemInfo.note})　三元:${fw.sanyuanLabel}`);
-	if (fw.twinFen && TWIN_FEN_LABEL[fw.twinFen]) lines.push(`双胞胎:${TWIN_FEN_LABEL[fw.twinFen]}(条文按这一分查)`);
-	if (fw.guofang) lines.push('过房 / 养子:是(六亲条文按过房对条)');
+	lines.push(`流派：${fw.schoolInfo.label}(主算柱 ${fw.schoolInfo.zhuGan}·卦数偏好 ${fw.schoolInfo.guaPref}·条文 ${fw.schoolInfo.tiaowen})`);
+	lines.push(`刻制：${fw.keSystemInfo.label}(${fw.keSystemInfo.note})　三元：${fw.sanyuanLabel}`);
+	if (fw.twinFen && TWIN_FEN_LABEL[fw.twinFen]) lines.push(`双胞胎：${TWIN_FEN_LABEL[fw.twinFen]}(条文按这一分查)`);
+	if (fw.guofang) lines.push('过房 / 养子：是(六亲条文按过房对条)');
 	lines.push('');
 	lines.push('[框架·考刻六亲]');
-	lines.push('起卦诀:考时定刻用乾坤,乾为父兮母为坤。二十四条明日月,八刻天干又一村。');
-	fw.liuQin.forEach((q) => lines.push(`${q.label}→${q.liuqin}(${q.note}):${q.ganzhi} ${q.shengxiao ? '属' + q.shengxiao : ''} 太玄干${q.taixuanGan}/支${q.taixuanZhi}`));
-	lines.push(`八刻天干:${fw.eightKe.map((k) => `${['初', '二', '三', '四', '五', '六', '七', '八'][k.ke - 1]}刻${k.gan}${k.active ? '(考刻)' : ''}`).join(' ')}`);
-	if (tiebanKeBeyondEight(fw)) lines.push(`考刻:${tiebanKeBeyondEight(fw)}`);
-	if (fw.ju) lines.push(`九十六局:${fw.ju.label} · ${fw.keSystemInfo.juStruct}`);
+	lines.push('起卦诀：考时定刻用乾坤，乾为父兮母为坤。二十四条明日月，八刻天干又一村。');
+	fw.liuQin.forEach((q) => lines.push(`${q.label}→${q.liuqin}(${q.note})：${q.ganzhi} ${q.shengxiao ? '属' + q.shengxiao : ''} 太玄干${q.taixuanGan}/支${q.taixuanZhi}`));
+	lines.push(`八刻天干：${fw.eightKe.map((k) => `${['初', '二', '三', '四', '五', '六', '七', '八'][k.ke - 1]}刻${k.gan}${k.active ? '(考刻)' : ''}`).join(' ')}`);
+	// 本段的刻位由考刻或选项给出,与[命身刻分]按出生时刻算出的刻是两回事,写明来处
+	lines.push(`考刻刻位：${KE_NUM_CN[fw.ke - 1]}刻（${fw.keChosen ? '考刻所定' : '自选'}）`);
+	if (tiebanKeBeyondEight(fw)) lines.push(`考刻：${tiebanKeBeyondEight(fw)}`);
+	if (fw.ju) lines.push(`九十六局：${fw.ju.label} · ${fw.keSystemInfo.juStruct}`);
 	lines.push('');
 	lines.push('[框架·八卦滚]');
-	lines.push(`框架起卦(太玄配数):${fw.baseGua.name}　框架数序(示例):${fw.frameworkNum}`);
-	lines.push(`三元取数(${fw.sanyuanLabel}):权重 ${fw.roll.weight}　变爻余(÷9)${fw.roll.bianYao9.remainder}→${fw.roll.bianYao9.pos}·${fw.roll.bianYao9.ying}爻　(÷6)${fw.roll.bianYao6.remainder}→${fw.roll.bianYao6.pos}爻`);
-	lines.push(`八卦滚八卦:${fw.roll.seq.map((g) => g.name).join('、')}`);
-	lines.push('（每卦滚 6 条、8 卦共 48 条为结构总量;精确条文号由坤集密码表定,属秘传,本框架不推。）');
+	lines.push(`框架起卦(太玄配数)：${fw.baseGua.name}　框架数序(示例)：${fw.frameworkNum}`);
+	lines.push(`三元取数(${fw.sanyuanLabel})：权重 ${fw.roll.weight}　变爻余(÷9)${fw.roll.bianYao9.remainder}→${fw.roll.bianYao9.pos}·${fw.roll.bianYao9.ying}爻　(÷6)${fw.roll.bianYao6.remainder}→${fw.roll.bianYao6.pos}爻`);
+	lines.push(`八卦滚八卦：${fw.roll.seq.map((g) => g.name).join('、')}`);
+	lines.push('（每卦滚 6 条、8 卦共 48 条为结构总量；精确条文号由坤集密码表定，属秘传，本框架不推。）');
 	lines.push('');
 	lines.push('[框架·批断顺序]');
 	lines.push(fw.piduan.map((p, i) => `${i + 1}.${p.name}(${p.pillar})`).join(' → '));

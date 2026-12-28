@@ -166,12 +166,12 @@ export function mingGong({ age, gender = 'male', ju } = {}) {
 	const decade = Math.floor(a / 10);
 	const delta = decade - 3;
 	const flags = [];
-	if (decade === 0) flags.push('原典存疑(今传本按语:几岁之中应减三)');
-	if (decade >= 7) flags.push('按规律推断,原典未载(七十以上每十岁递加一)');
+	if (decade === 0) flags.push('原典存疑(今传本按语：几岁之中应减三)');
+	if (decade >= 7) flags.push('按规律推断，原典未载(七十以上每十岁递加一)');
 	const adjusted = a + delta;
-	if (adjusted <= 0) return { gong: null, adjusted, flags: [...flags, '数不及位,须手动定宫'] };
+	if (adjusted <= 0) return { gong: null, adjusted, flags: [...flags, '数不及位，须手动定宫'] };
 	const digit = adjusted % 10;
-	if (digit === 0) return { gong: null, adjusted, digit, flags: [...flags, '个位为零,原典未载,须手动定宫'] };
+	if (digit === 0) return { gong: null, adjusted, digit, flags: [...flags, '个位为零，原典未载，须手动定宫'] };
 	if (digit !== 5) return { gong: digit, adjusted, digit, flags };
 	// 值五宫:男看戊,女看己,取其所飞之宫。
 	const gan = gender === 'female' ? '己' : '戊';
@@ -186,9 +186,9 @@ export function mingGong({ age, gender = 'male', ju } = {}) {
 		via.push(alt);
 		g = ju.tianGan.ganGong[alt];
 		if (g === '中') {
-			return { gong: null, adjusted, digit, zhiWu: true, via, flags: [...flags, '同五行之干亦入中宫,须手动'] };
+			return { gong: null, adjusted, digit, zhiWu: true, via, flags: [...flags, '同五行之干亦入中宫，须手动'] };
 		}
-		return { gong: g, adjusted, digit, zhiWu: true, via, flags: [...flags, `值五宫看${gan},其干入中宫,转看同五行之${alt}`] };
+		return { gong: g, adjusted, digit, zhiWu: true, via, flags: [...flags, `值五宫看${gan}，其干入中宫，转看同五行之${alt}`] };
 	}
 	return { gong: g, adjusted, digit, zhiWu: true, via, flags };
 }

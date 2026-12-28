@@ -85,8 +85,8 @@ def test_content_is_the_upstream_sky_text(tmp_path) -> None:
     lines = r["content"].split("\n")
     assert lines[:3] == [
         "■ 观测",
-        "时间:2026/11/23 21:00:00(+08:00)· 地点:39n54 116e24 北京",
-        "天光:夜(太阳高度 -46.91°)· 月相:望,照亮 98.3%,月龄 13.5 日",
+        "时间：2026/11/23 21:00:00(+08:00)· 地点：39n54 116e24 北京",
+        "天光：夜(太阳高度 -46.91°)· 月相：望，照亮 98.3%，月龄 13.5 日",
     ]
     table = [ln for ln in lines if ln.startswith("| ") and "---" not in ln]
     # 次序随 bodies（大小写 / 空格宽松读成上游名）；方位 = 后端自正南起 + 180 取模（自正北顺时针）；缺星等 / 缺升落写 —。
@@ -96,7 +96,7 @@ def test_content_is_the_upstream_sky_text(tmp_path) -> None:
     # 恒星组只列地平上的（visibleOnly）；亮星按星等取前 1（地平下的天狼星先被滤掉）。
     assert "| 毕宿五(Aldebaran) | 100.00° | 40.00° | 68.98° | 16.50° | 0.85 |" in lines and not any("心宿二" in ln for ln in lines)
     assert "■ 亮星前 1 颗(地平上)" in lines and any(ln.startswith("| ") and "| 303.78° | 20.87° |" in ln and "| A0 |" in ln for ln in lines)
-    assert lines[-1] == "方位自正北顺时针;视高度含大气折射;升中落为当地当日。"
+    assert lines[-1] == "方位自正北顺时针；视高度含大气折射；升中落为当地当日。"
     assert (r["date"], r["time"], r["zone"]) == ("2026-11-23", "21:00:00", "+08:00") and "assumptions" not in r
 
 
@@ -172,7 +172,7 @@ def test_mcp_facade_is_listed_ungated_and_says_ok(tmp_path) -> None:
 def test_live_sky_state_from_the_vendored_backend(tmp_path) -> None:
     r = make_service(tmp_path).sky_at({**BASE, "brightestStars": 3, "visibleOnly": True})
     lines = r["content"].split("\n")
-    assert lines[0] == "■ 观测" and lines[2].startswith("天光:夜(太阳高度 -")
+    assert lines[0] == "■ 观测" and lines[2].startswith("天光：夜(太阳高度 -")
     rows = {ln.split(" | ")[0][2:]: ln for ln in lines if ln.startswith("| ") and "---" not in ln}
     assert set(rows) >= {"日", "月", "土", "北交", "南交"}
     # 21:00 的北京：太阳在地平下、满月前后的月亮在地平上（天文常识级判据，不抄后端数）。

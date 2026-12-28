@@ -176,6 +176,6 @@ export function zibai({ year, month, date } = {}) {
 		dayInfo, dayPalaces: dayPan ? palacesOf(dayPan) : null,
 		hourInfo, hourPalaces: hourPan ? palacesOf(hourPan) : null,
 		jue: ZIBAI_JUE,
-		note: '一六八九吉、二三五七凶、四绿文昌、五黄大凶;日紫白以离冬至/夏至最近的甲子换遁(阳一七四顺、阴九三六逆,遇闰甲午换遁),时紫白依日支三元与顺逆',
+		note: '一六八九吉、二三五七凶、四绿文昌、五黄大凶；日紫白以离冬至/夏至最近的甲子换遁(阳一七四顺、阴九三六逆，遇闰甲午换遁)，时紫白依日支三元与顺逆',
 	};
 }

@@ -30,6 +30,7 @@ def _chart_response(*, sidereal: bool, ayan: str = "") -> dict:
         chart["nakshatras"] = {
             "Sun": {"index": 21, "name": "Uttara Ashadha", "label": "牛", "lord": "Sun", "pada": 2},
             "Moon": {"index": 8, "name": "Pushya", "label": "柳", "lord": "Saturn", "pada": 1},
+            "Asc": {"index": 10, "name": "Magha", "label": "星", "lord": "Ketu", "pada": 2},
         }
     return {"chart": chart, "params": {"birth": "2000-01-01 12:00", "zone": "8", "lon": "121e", "lat": "31n"}}
 
@@ -45,9 +46,8 @@ def test_constants_complete() -> None:
 
 
 def test_nakshatra_lines_sidereal_only() -> None:
-    lines = _build_nakshatra_lines(_chart_response(sidereal=True, ayan="lahiri"))
-    assert any("Uttara Ashadha·牛" in ln and "宿主太阳" in ln and "第2足" in ln for ln in lines)
-    assert any("Pushya·柳" in ln and "宿主土星" in ln for ln in lines)
+    # 只列 [行星] 表里没有行的四轴（日月的宿在那张表的「月宿」列），写法与那一列相同
+    assert _build_nakshatra_lines(_chart_response(sidereal=True, ayan="lahiri")) == ["上升：第10宿 Magha（星） 第2步·宿主计都"]
     # tropical → no nakshatras key → empty
     assert _build_nakshatra_lines(_chart_response(sidereal=False)) == []
 

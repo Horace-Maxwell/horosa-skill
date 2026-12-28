@@ -147,6 +147,16 @@ export function dadingDeathHour(birthHourGz, deathDayGan) {
 	return { hit: null, scan };
 }
 
+// 大定逐年:八字推运表里有的每一年都走一遍同一条链(大运未起拿月柱代替),给逐年总表用
+export function dadingYears(bazi, pillars) {
+	return ((bazi && bazi.smallDirection) || []).map((s) => {
+		const d = deriveDadingYearPillars(bazi, s.year);
+		if (!d.year || !d.age || !d.xiaoyun || !d.suijun) return null;
+		const y = dadingDeathYear({ pillars, dayun: d.dayun || pillars[1], xiaoyun: d.xiaoyun, suijun: d.suijun, age: d.age });
+		return y ? { year: d.year, age: d.age, suijun: d.suijun, dayun: d.dayun || '', xiaoyun: d.xiaoyun, sum: y.sum, r45: y.r45, r12: y.r12, exhausted: y.exhausted } : null;
+	}).filter(Boolean);
+}
+
 export default { dadingCe, dadingDeathYear, dadingPairChain, dadingDeathMonth, dadingDeathHour };
 
 // 所推流年 → 虚岁/大运/小运/岁君派生(自 ZhengChuanMain 迁入,页面与 AI 无头共用同一份推法):

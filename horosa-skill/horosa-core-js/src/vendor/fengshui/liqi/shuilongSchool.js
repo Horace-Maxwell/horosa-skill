@@ -1,15 +1,16 @@
 // 水龙 · 平洋水法（registry 第二派）。契约见 ./registry.js。
 // 🔴 snapshotLines 只回正文行；段头由 LiqiWorkspace.buildSnapshot 统一冠。
-
 import { shuilong } from '../shuilong.js';
 import {
 	DIXING_5, SHUILONG_4JI, SHUI_8JI_ZI, SHUI_8XIONG_ZI, SHUILONG_XUE_6, SHUILONG_3GE,
 	XIDAO_LOUDAO, XIU_CHI_LONG, ZHAOSHEN, SHUILONG_JIGE, SHUILONG_XIONGGE, SHUILONG_WUXING,
 } from '../fengshuiShuilongData.js';
 
-const optsOf = (arr, get, blank = '（不定）')=>[{ value: '', label: blank }, ...arr.map(get)];
+
+const optsOf = (arr, get, blank = '没定')=>[{ value: '', label: blank }, ...arr.map(get)];
 const DIXING_OPTS = DIXING_5.map((d)=>({ value: d, label: d }));
-const JX_CLASS = (jx)=>(jx === 'good' ? 'is-good' : (jx === 'bad' ? 'is-warn' : ''));
+const flip = (list, v)=>{ const cur = new Set(list || []); if (cur.has(v)) { cur.delete(v); } else { cur.add(v); } return Array.from(cur); };
+const tone = (jx)=>(jx === 'good' || jx === 'bad' ? jx : '');
 
 export const defaults = {
 	dixing: '平原', pingGangJianShui: true, ji: '', xuanwu: '', chanRao: 1,
@@ -19,6 +20,7 @@ export const defaults = {
 
 export function compute(p) { return shuilong(p); }
 
+// 水形八吉字、八凶字在中栏的卡片上点(每个字带一句说明)
 
 
 

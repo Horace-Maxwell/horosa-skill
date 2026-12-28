@@ -7,7 +7,7 @@
 import { AstroMsg, AstroMsgCN } from '../../../constants/AstroText.js';
 import {
 	CONDITION_TYPES, SIGN_OPTIONS, DIGNITY_STATE_OPTIONS, CONSIDERATION_ITEM_OPTIONS,
-	PATTERN_OPTIONS, SHAPE_OPTIONS, NUMERIC_FIELD_OPTIONS, ANGLE_ID_OPTIONS, RELATION_OPTIONS,
+	PATTERN_OPTIONS, SHAPE_OPTIONS, LEVEL_OPTIONS, NUMERIC_FIELD_OPTIONS, ANGLE_ID_OPTIONS, RELATION_OPTIONS,
 } from './conditionTypes.js';
 
 const SIGN_KEYS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo',
@@ -49,6 +49,14 @@ function optLabel(options, value){
 	return hit ? hit.label : `${value}`;
 }
 
+// 选了这一项才露出来的其余设置,逐项写成字(选项写选项名,数字带字段名),接在摘要后面的括号里
+function shownFieldTexts(type, p, skip){
+	const spec = CONDITION_TYPES[type];
+	return ((spec && spec.fields) || []).filter((f) => skip.indexOf(f.key) < 0 && (typeof f.showIf !== 'function' || f.showIf(p)))
+		.map((f) => (f.options ? optLabel(f.options, p[f.key]) : `${f.label}${p[f.key]}°`));
+}
+const levelText = (levels) => (levels || []).map((x) => optLabel(LEVEL_OPTIONS, x)).join('·');
+
 function joinSegs(items, mapFn, sep = '/'){
 	const out = [];
 	(items || []).forEach((x, i) => {
@@ -61,6 +69,8 @@ function joinSegs(items, mapFn, sep = '/'){
 const MOTION_CN = { applying: '入相位', separating: '出相位', any: '' };
 const SIDE_CN = { dexter: '右相位', sinister: '左相位', any: '' };
 const PARTILE_CN = { off: '', same_degree: '正相位(同度)', le3: '正相位(≤3°)', le1: '正相位(≤1°)' };
+const LOT_CN = { spirit: '精神点', basis: '根基点', exaltation: '擢升点' };
+const HAYYIZ_CN = { Hayyiz: '得时', DemiHayyiz: '半得时', InWrongPos: '失位', None: '不得时' };
 const OP_CN = { gt: '>', gte: '≥', lt: '<', lte: '≤', eq: '=', between: '∈' };
 
 /** 返回摘要片段数组 [{glyph, text, title?}],供 pill 按段选字体渲染。 */
@@ -84,11 +94,10 @@ export function conditionSummary(leaf){
 		return [txt('查找 '), bodySeg(p.planet), txt(` 在 ${(p.houses || []).join('/')} 宫`)];
 	}
 	if(t === 'reception'){
-		const lv = (p.levels || []).map((x) => optLabel([{ value: 'ruler', label: '庙' }, { value: 'exalt', label: '旺' }, { value: 'trip', label: '三分' }, { value: 'term', label: '界' }, { value: 'face', label: '面' }], x)).join('·');
-		return [txt('查找 '), bodySeg(p.planetA), txt(' 接纳 '), bodySeg(p.planetB), txt(`(${lv}${p.requireAspect ? '·须相位' : ''})`)];
+		return [txt('查找 '), bodySeg(p.planetA), txt(' 接纳 '), bodySeg(p.planetB), txt(`(${levelText(p.levels)}${p.match === 'all' ? '·全部层级' : ''}${p.requireAspect ? '·须相位' : ''})`)];
 	}
 	if(t === 'mutual_reception'){
-		return [txt('查找 '), bodySeg(p.planetA), txt(' 与 '), bodySeg(p.planetB), txt(` 互容(${p.pairing === 'same_level' ? '同级' : '任意对'})`)];
+		return [txt('查找 '), bodySeg(p.planetA), txt(' 与 '), bodySeg(p.planetB), txt(` 互容(${levelText(p.levels)}·${p.pairing === 'same_level' ? '同级' : '任意对'}${p.requireAspect ? '·须相位' : ''})`)];
 	}
 	if(t === 'rulership'){
 		if(p.mode === 'rules'){
@@ -105,7 +114,8 @@ export function conditionSummary(leaf){
 		return [txt('查找 '), bodySeg(p.planet), txt(` ${st}(${p.require === 'any' ? '任一' : '全部'})`)];
 	}
 	if(t === 'considerations'){
-		return [txt(`查找 ${optLabel(CONSIDERATION_ITEM_OPTIONS, p.item)}`)];
+		const tail = shownFieldTexts(t, p, ['item']).join('·');   // 口径不同判的就是两件事,摘要要分得开
+		return [txt(`查找 ${optLabel(CONSIDERATION_ITEM_OPTIONS, p.item)}${tail ? `(${tail})` : ''}`)];
 	}
 	if(t === 'aspect_pattern'){
 		const apex = p.apex && p.apex !== 'any' ? ['(顶点 ', bodySeg(p.apex), txt(')')] : null;
@@ -121,7 +131,8 @@ export function conditionSummary(leaf){
 		}else if(p.pointKind === 'angle'){
 			pointSeg = txt(optLabel(ANGLE_ID_OPTIONS, p.pointId));
 		}else if(p.pointKind === 'lot'){
-			pointSeg = bodySeg('Pars Fortuna');
+			const lot = p.lotId || 'fortuna';
+			pointSeg = lot === 'fortuna' ? bodySeg('Pars Fortuna') : txt(LOT_CN[lot] || lot);
 		}else{
 			pointSeg = txt(`黄经 ${p.pointLon}°`);
 		}
@@ -133,7 +144,7 @@ export function conditionSummary(leaf){
 	if(t === 'numeric'){
 		const f = optLabel(NUMERIC_FIELD_OPTIONS, p.field);
 		const rhs = p.op === 'between' ? `[${p.value}, ${p.value2}]` : `${p.value}`;
-		return [txt('查找 '), bodySeg(p.planet), txt(` ${f} ${OP_CN[p.op] || p.op} ${rhs}`)];
+		return [txt('查找 '), bodySeg(p.planet), txt(` ${p.field === 'Altitude' && p.altitudeKind === 'apparent' ? '视高度' : f} ${OP_CN[p.op] || p.op} ${rhs}`)];
 	}
 	if(t === 'chart_shape'){
 		return [txt(`查找 盘形=${optLabel(SHAPE_OPTIONS, p.shape)}${p.includeOuter ? '' : '(仅七政)'}`)];
@@ -180,7 +191,7 @@ export function conditionSummary(leaf){
 	}
 	if(t === 'sect_joy'){
 		if(p.item === 'diurnal'){ return [txt('查找 昼盘(日在地平上)')]; }
-		const cn = { of_sect: '同宗 of-sect', hayyiz: `得时(${(p.hayyizLevels || []).join('/')})`, house_joy: '宫喜乐(整宫)', sign_joy: '座喜乐' }[p.item] || p.item;
+		const cn = { of_sect: '同宗 of-sect', hayyiz: `得时档：${(p.hayyizLevels || []).map((x)=>HAYYIZ_CN[x] || x).join('/')}`, house_joy: '宫喜乐(整宫)', sign_joy: '座喜乐' }[p.item] || p.item;
 		return [txt('查找 '), bodySeg(p.planet), txt(` ${cn}`)];
 	}
 	if(t === 'degree_state'){
@@ -267,6 +278,10 @@ export function conditionSummary(leaf){
 		if(p.mode === 'talisman'){ return [txt(`查找 护符择时(ASC/`), bodySeg('Moon'), txt(` 正当第${(p.decans || []).join('/')}旬)`)]; }
 		if(p.mode === 'ruler_is'){ return [txt('查找 '), bodySeg(p.planet), txt(' 所落旬主 = '), bodySeg(p.ruler)]; }
 		return [txt('查找 '), bodySeg(p.planet), txt(` 落第${(p.decans || []).join('/')}旬`)];
+	}
+	if(t === 'cusp_state'){
+		if(p.mode === 'near_boundary'){ return [txt(`查找 第${p.house}宫宫头 距座界 ≤${p.orb}°`)]; }
+		return [txt(`查找 第${p.house}宫宫头 在 `), ...joinSegs(p.signs, signSeg)];
 	}
 	const spec = CONDITION_TYPES[t];
 	return [txt(`查找 ${spec ? spec.label : t}`)];

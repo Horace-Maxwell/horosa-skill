@@ -11,7 +11,7 @@ import { runElectionTool } from '../src/tools/election.js';
 import { runProgExtra } from '../src/tools/progextra.js';
 import { runAstroExtra } from '../src/tools/astroextra.js';
 import { runLiureng, normalizeChart } from '../src/tools/liureng.js';
-import { buildLiuRengReferenceContext } from '../src/vendor/liureng/liurengRefContext.js';
+import { buildLiuRengReferenceContext } from '../src/vendor/liureng/main/referenceMatch.js';
 import { matchBiFa } from '../src/vendor/liureng/LRBiFaDoc.js';
 import { ZiLiuQin } from '../src/vendor/liureng/LRConst.js';
 import { runGuolaoMoira } from '../src/tools/guolaoMoira.js';
@@ -23,6 +23,8 @@ import { runGuice } from '../src/tools/guice.js';
 import { runZhengChuan } from '../src/tools/zhengchuan.js';
 import { runLingqi } from '../src/tools/lingqi.js';
 import { runTianxing } from '../src/tools/tianxing.js';
+import { runZeriMoment } from '../src/tools/zeriMoment.js';
+import { runZeriSegments } from '../src/tools/zeriSegments.js';
 import { runQizhengElection } from '../src/tools/qizhengElection.js';
 import { runBaziGeju } from '../src/tools/baziGeju.js';
 import { runTiebanFramework } from '../src/tools/tiebanFramework.js';
@@ -52,9 +54,8 @@ import { runLiuyao } from '../src/tools/liuyao.js';
 import { personBazi } from '../src/vendor/calendar/riziEngine.js';
 import { runZeriScan, ZERI_TECHNIQUES } from '../src/tools/zeriScan.js';
 import { runMundaneCards } from '../src/tools/mundaneCards.js';
-import { zeriRowOpts, withLeafKind } from '../src/tools/zeriSnapshotOpts.js';
+import { zeriRowOpts } from '../src/tools/zeriSnapshotOpts.js';
 import { runAcgSection } from '../src/tools/acgSection.js';
-import { runBabylon } from '../src/tools/babylon.js';
 import { runBaziLocal } from '../src/tools/baziLocal.js';
 import { Gua64 } from '../src/vendor/gua/GuaConst.js';
 import { buildJyotishSnapshotLines } from '../src/vendor/india/jyotishSnapshot.js';
@@ -67,7 +68,12 @@ import { bjShiftMinutes } from '../src/vendor/utils/beijingTimeShift.js';
 import { Solar as LunarSolar } from 'lunar-javascript';
 import { runZiweiBirth } from '../src/tools/ziweiBirth.js';
 import { runSuzhan } from '../src/tools/suzhan.js';
+import { SZChart_FengYeChart } from '../src/vendor/suzhan/SZConst.js';
 import { runCalendarExtras } from '../src/tools/calendarExtras.js';
+import { resolveIndiaNatal, resolveZeriNatal } from '../src/tools/zeriNatal.js';
+import { readZeriOptions } from '../src/tools/zeriOptions.js';
+import { readConditionTree } from '../src/tools/zeriTree.js';
+import { BAZI_CONDITION_TYPES, compileBaziTree } from '../src/vendor/divination/zeri/baziZeriConditionTypes.js';
 import { runQimenZeri } from '../src/tools/qimenzeri.js';
 import { runTongshu } from '../src/tools/tongshu.js';
 import { runEgyptSection } from '../src/tools/egyptSection.js';
@@ -191,7 +197,7 @@ check('progextra options reach the vendored builders (balbillus/keypoints/tripli
   const moon = runProgExtra({ technique: 'balbillus', chart, options: { startPlanet: 'Moon', yearType: 'hellenistic', mode: 'forward' } }).snapshot_text;
   assert(moon.includes('七星按本命黄经序从 月 起铺开'), 'startPlanet=Moon must start from 月');
   // 上游 v3.13.0：Balbillus 年制与 129 年系统共用 utils/timeLordYears 年长表，标签改为「希腊化配期年（360 日）」。
-  assert(moon.includes('年制=希腊化配期年（360 日）、距离口径=顺黄道距（forward）'), 'yearType/mode must reach builder');
+  assert(moon.includes('年制=希腊化配期年（360 日）、距离口径=顺黄道距'), 'yearType/mode must reach builder');
   assert(moon.split('\n').some((l) => l.startsWith('| 月(')), 'first main period must be 月');
   const body = runProgExtra({ technique: 'keypoints', chart, options: { mode: 'body' } }).snapshot_text;
   assert(body.includes('释放点=命（上升起）'), 'keypoints mode=body must release from Asc');
@@ -261,7 +267,7 @@ check('progextra unknown technique returns empty, not a crash', () => {
     assert(JSON.stringify(Object.keys(out.dataSections)) === JSON.stringify(['Yoga 判定表', '印占补充表']), `dataSections: ${Object.keys(out.dataSections)}`);
     const transit = (out.transitLines || []).join('\n');
     // 岁差键 lahiri → 页面名 'Lahiri / Chitrapaksha'（INDIA_AYANAMSA_OPTIONS；上游用例传的是已写成 'Lahiri' 的字面量）。
-    assert(transit.includes('起始 2026/11/08,范围 一年,星 火星,事件 入星座;共 1 条,时刻按本盘时区,恒星黄道(岁差 Lahiri / Chitrapaksha)'), `transit head: ${transit}`);
+    assert(transit.includes('起始 2026/11/08，范围 一年，星 火星，事件 入星座；共 1 条，时刻按本盘时区，恒星黄道(岁差 Lahiri / Chitrapaksha)'), `transit head: ${transit}`);
     assert(transit.includes('| 2026-11-08 10:20 | 火 | 巨蟹 | 敌 |'), `transit row: ${transit}`);
   });
   check('indiaJyotish：穿界表超过 200 行只列前 200 并写明；不给 params.transit 不出 transitLines；所选值不在上游选项表 → invalid_setting', () => {
@@ -294,7 +300,7 @@ check('progextra unknown technique returns empty, not a crash', () => {
     assert(JSON.stringify(got) === JSON.stringify(['inner', 'outer', 'outer', 'outer', 'inner', 'inner', 'inner']), JSON.stringify(got));
     const KOOTA = { rows: [{ name: 'Nadi', max: 8, score: 0, classic: 0 }], total: 28, classicTotal: 26, max: 36, maleSide: 'outer', groomSign: 0, brideSign: 11, groomNakshatra: 1, brideNakshatra: 27 };
     const text = runIndiaTables({ action: 'ashtakoota', result: KOOTA }).lines.join('\n');
-    assert(text.includes('合计 28 / 36(另一套传统表 26)') && text.includes('男方:星盘 B') && text.includes('脉(Nadi)'), text);
+    assert(text.includes('合计 28 / 36(另一套传统表 26)') && text.includes('男方：星盘 B') && text.includes('脉(Nadi)'), text);
     assert(runIndiaTables({ action: 'ashtakoota', result: {} }).lines.length === 0, '回包没有 rows → 不出行');
     assert(runIndiaTables({ action: 'nope' }).error === 'unknown_action', '未知动作要说出来');
   });
@@ -424,7 +430,7 @@ check('tianxing 搜索盘面口径与实际搜索一致（恒星黄道不再被�
     ctx: { cfg, tree: { kind: 'group', joiner: 'all', children: [] }, results: [], truncated: false } }).snapshot_text || '')
     .split('\n').find((l) => l.startsWith('搜索盘面')) || '';
   const withZod = line({ startDate: '2029-03-01', endDate: '2029-03-10', hsys: 3, zodiacal: 1, siderealAyanamsa: 'fagan_bradley' });
-  assert(withZod.includes('恒星黄道(fagan_bradley)'), `恒星盘应打恒星黄道，实得 ${withZod}`);
+  assert(withZod.includes('恒星黄道·Fagan/Bradley'), `恒星盘应打恒星黄道，实得 ${withZod}`);
   // 缺 zodiacal = 修复前形状：恒打回归（此断言记录 bug 形状，勿删）
   assert(line({ startDate: '2029-03-01', endDate: '2029-03-10', hsys: 3 }).includes('回归黄道'), 'bug 形状复现失败');
 });
@@ -637,22 +643,22 @@ const zhufangLines = (r, head) => {
 check('zhufang 玛雅历 / 十三月亮历：2012-12-21 = 13.0.0.0.0 4 Ajaw 3 K\'ank\'in G9；关联常数真的改结果；Kin 34 / Kin 207', () => {
   // 独立来源：公认的玛雅长计历锚点（GMT 关联常数 584283）——2012-12-21 = 13.0.0.0.0，4 Ajaw 3 K'ank'in，第九位夜神。
   const gmt = runZhufang({ ...ZHUFANG_BASE, date: '2012-12-21' });
-  assert(zhufangLines(gmt, '玛雅历')[0] === "长历 13.0.0.0.0(关联常数 584283);卓尔金 4 Ajaw 王;哈布 3 K'ank'in;九夜神 G9;十三日组 Kab'an 地 第 4 日", zhufangLines(gmt, '玛雅历')[0]);
+  assert(zhufangLines(gmt, '玛雅历')[0] === "长历 13.0.0.0.0(关联常数 584283)；卓尔金 4 Ajaw 王；哈布 3 K'ank'in；九夜神 G9；十三日组 Kab'an 地 第 4 日", zhufangLines(gmt, '玛雅历')[0]);
   // 584285（Lounsbury）把同一天往前挪两日：13.0.0.0.0 落在 2012-12-23；12-21 那天是 12.19.19.17.18、卓尔金 2 Etz'nab'（4 Ajaw 的前两日）。
   const l85 = runZhufang({ ...ZHUFANG_BASE, date: '2012-12-21', mayanCorrelation: 584285 });
-  assert(zhufangLines(l85, '玛雅历')[0].startsWith("长历 12.19.19.17.18(关联常数 584285);卓尔金 2 Etz'nab' 燧石;哈布 1 K'ank'in;九夜神 G7"), zhufangLines(l85, '玛雅历')[0]);
+  assert(zhufangLines(l85, '玛雅历')[0].startsWith("长历 12.19.19.17.18(关联常数 584285)；卓尔金 2 Etz'nab' 燧石；哈布 1 K'ank'in；九夜神 G7"), zhufangLines(l85, '玛雅历')[0]);
   const l85b = runZhufang({ ...ZHUFANG_BASE, date: '2012-12-23', mayanCorrelation: 584285 });
-  assert(zhufangLines(l85b, '玛雅历')[0].startsWith('长历 13.0.0.0.0(关联常数 584285);卓尔金 4 Ajaw 王'), zhufangLines(l85b, '玛雅历')[0]);
+  assert(zhufangLines(l85b, '玛雅历')[0].startsWith('长历 13.0.0.0.0(关联常数 584285)；卓尔金 4 Ajaw 王'), zhufangLines(l85b, '玛雅历')[0]);
   assert(l85.data.local.mayan.days === gmt.data.local.mayan.days - 2, 'correlation +2 → 长历日数 −2');
   // 十三月亮历公认锚点：1987-07-26 = Kin 34（白银河巫师，历法起算年的元旦）；2012-12-21 = Kin 207 蓝水晶手（上游 zhufangArts.test.js 同锚）。
   // 波符 = 调性 1 的那一天所在的图腾：Kin 34 调性 8 → 波符起于 Kin 27（蓝磁性手）→ 蓝手波符（Kin 27–39）。
   const k34 = runZhufang({ ...ZHUFANG_BASE, date: '1987-07-26' });
-  assert(zhufangLines(k34, '十三月亮历')[0] === 'Kin 34:银河调性 8 · 白巫师;波符 蓝手;1987 年第 1 月第 1 日', zhufangLines(k34, '十三月亮历')[0]);
-  assert(zhufangLines(gmt, '十三月亮历')[0] === 'Kin 207:水晶调性 12 · 蓝手;波符 黄战士;2012 年第 6 月第 9 日', zhufangLines(gmt, '十三月亮历')[0]);
+  assert(zhufangLines(k34, '十三月亮历')[0] === 'Kin 34：银河调性 8 · 白巫师；波符 蓝手；1987 年第 1 月第 1 日', zhufangLines(k34, '十三月亮历')[0]);
+  assert(zhufangLines(gmt, '十三月亮历')[0] === 'Kin 207：水晶调性 12 · 蓝手；波符 黄战士；2012 年第 6 月第 9 日', zhufangLines(gmt, '十三月亮历')[0]);
   // 2 月 29 日不计数：与 2 月 28 日同 Kin；7 月 25 日是无时间日（上游用例）。
   const feb28 = runZhufang({ ...ZHUFANG_BASE, date: '2024-02-28' }).data.local.dreamspell.kin;
   const feb29 = runZhufang({ ...ZHUFANG_BASE, date: '2024-02-29' });
-  assert(feb29.data.local.dreamspell.kin === feb28 && zhufangLines(feb29, '十三月亮历')[0].endsWith('闰日(不计数)'), zhufangLines(feb29, '十三月亮历')[0]);
+  assert(feb29.data.local.dreamspell.kin === feb28 && zhufangLines(feb29, '十三月亮历')[0].endsWith('闰日（不计数）'), zhufangLines(feb29, '十三月亮历')[0]);
   assert(zhufangLines(runZhufang({ ...ZHUFANG_BASE, date: '2025-07-25' }), '十三月亮历')[0].endsWith('无时间日'), '7 月 25 日 = 无时间日');
   // 公元前：两种历都不排，段内写明（上游「公元前不排两种历」）。
   const bc = runZhufang({ ...ZHUFANG_BASE, date: '-0500-01-01', ad: -1 });
@@ -667,22 +673,22 @@ check('zhufang 人类图 / 灵名字母：后端真响应排版——投射者 4
   const r = runZhufang({ ...ZHUFANG_BASE, remote: zhufangFix.default.response });
   const hd = zhufangLines(r, '人类图');
   assert(hd[0] === '类型 投射者 · 内在权威 直觉(脾) · 人生角色 4/6(机会主义者 / 角色模范) · 二分人', hd[0]);
-  assert(hd[1] === '轮回交叉 49/4 | 43/23;交点 真交点', hd[1]);
-  assert(hd[2] === '有定义中心:头顶、脑、喉、直觉(脾)、根部' && hd[3] === '通道:4-63、23-43、28-38', `${hd[2]} / ${hd[3]}`);
-  assert(hd[4].startsWith('个人(出生):太阳 49.4 · 地球 4.4 · 北交 9.2 · 南交 16.2 · 月亮 49.4'), hd[4]);
+  assert(hd[1] === '轮回交叉 49/4 | 43/23；交点 真交点', hd[1]);
+  assert(hd[2] === '有定义中心：头顶、脑、喉、直觉(脾)、根部' && hd[3] === '通道：4-63、23-43、28-38', `${hd[2]} / ${hd[3]}`);
+  assert(hd[4].startsWith('个人(出生)：太阳 49.4 · 地球 4.4 · 北交 9.2 · 南交 16.2 · 月亮 49.4'), hd[4]);
   //   灵名字母：上升 185.22° → 整度 185；太阳整度 321 → (321 − 185) mod 22 = 4（Daleth）；上升自身 185 mod 22 = 9（Teth）；
   //   夜生盘福点 = 上升 + 日 − 月 = 185.24° → 与上升同度 → 0 记 22（Tav）。
   const sn = zhufangLines(r, '灵名字母');
-  assert(sn[0].startsWith('五要点:太阳 ד Daleth(4);月亮 ד Daleth(4);上升 ט Teth(9);福点 ת Tav(22)'), sn[0]);
-  assert(sn[2].startsWith('象限 1:1 宫 土星(4 分)'), sn[2]);
+  assert(sn[0].startsWith('五要点：太阳 ד Daleth(4);月亮 ד Daleth(4);上升 ט Teth(9);福点 ת Tav(22)'), sn[0]);
+  assert(sn[2].startsWith('象限 1：1 宫 土星(4 分)'), sn[2]);
   assert(r.data.remote_status.humanDesign === true && r.data.remote_status.spiritNames === true, JSON.stringify(r.data.remote_status));
   // 平交点：只动交点（真交点 247.17° → 9.2；平交点落在同一闸门的第 1 爻），文字行随之变。
   const mean = runZhufang({ ...ZHUFANG_BASE, hdTrueNode: false, remote: zhufangFix.mean_node.response });
-  assert(zhufangLines(mean, '人类图')[1] === '轮回交叉 49/4 | 43/23;交点 平交点', zhufangLines(mean, '人类图')[1]);
+  assert(zhufangLines(mean, '人类图')[1] === '轮回交叉 49/4 | 43/23；交点 平交点', zhufangLines(mean, '人类图')[1]);
   assert(zhufangLines(mean, '人类图')[4].includes('北交 9.1 · 南交 16.1'), zhufangLines(mean, '人类图')[4]);
   // 象限 2 = 2·5·8·11 宫。
   const q2 = runZhufang({ ...ZHUFANG_BASE, spiritQuadrant: 2, remote: zhufangFix.quadrant2.response });
-  assert(zhufangLines(q2, '灵名字母')[2].startsWith('象限 2:2 宫 火星(4 分)'), zhufangLines(q2, '灵名字母')[2]);
+  assert(zhufangLines(q2, '灵名字母')[2].startsWith('象限 2：2 宫 火星(4 分)'), zhufangLines(q2, '灵名字母')[2]);
 });
 
 check('zhufang 请求体取上游映射；后端缺席 / 回 null 时两段写「未算出」并如实标 remote_status；口径只认上游词表', () => {
@@ -802,6 +808,36 @@ check('liuyao 以时起卦 = 上游 buildTimeGua（农历月日数 + 时柱支�
   assert(b.current_gua.name === '风火家人' && b.lines.findIndex((y) => y.change) === 4, `癸巳时: ${JSON.stringify(b.current_gua)}`);
 });
 
+// 要填东西的起法（v3.18.0）：期望值 = 《梅花易数》书里自己记的占例（上游 meihua/__tests__/classicCases.json 的 14 例：报的数 →
+// 上卦、下卦、动爻），不是拿引擎的输出回填。duanfa 书例给的是先天数，这里按调用方的写法给卦名与方位（后天方位：坎北离南…）。
+// 负向对照：castFromInput 把 lines 倒着给、或 moving 差一位 → 14 例全红。
+check('liuyao 按报的东西起卦 = 《梅花易数》书中 14 个占例', async () => {
+  const at = (year, month, day, hour) => ({ year: `甲${year}`, yearJieqi: `甲${year}`, monthGanZi: '丙寅', dayGanZi: '甲子', monthInt: month, dayInt: day, time: `甲${hour}` });
+  const wang = ['寅', 12, 1, '午'];
+  const cases = [
+    ['观梅', 'time', undefined, ['辰', 12, 17, '申'], '兑离', 1], ['牡丹', 'time', undefined, ['巳', 3, 16, '卯'], '乾巽', 5],
+    ['借物', 'baoshu', { nums: [1, 5] }, ['子', 1, 1, '酉'], '乾巽', 4],
+    ['今日动静如何', 'zizhan', { text: '今日动静如何', tones: ['平', '入', '去', '去', '平', '平'] }, ['子', 1, 1, '酉'], '坤巽', 1],
+    ['西林寺额', 'zizhan', { text: '西林', strokes: [7, 8] }, ['子', 1, 1, '午'], '艮坤', 3],
+    ['添两钩', 'zizhan', { text: '西林', strokes: [7, 10] }, ['子', 1, 1, '午'], '艮兑', 5],
+    ['老人忧色', 'duanfa', { wu: '乾', fang: '东南' }, ['子', 1, 1, '卯'], '乾巽', 4], ['少年喜色', 'duanfa', { wu: '艮', fang: '南' }, ['子', 1, 1, '午'], '艮离', 5],
+    ['牛哀鸣', 'duanfa', { wu: '坤', fang: '北' }, ['子', 1, 1, '午'], '坤坎', 3], ['鸡悲鸣', 'duanfa', { wu: '巽', fang: '西北' }, ['子', 1, 1, '卯'], '巽乾', 4],
+    ['枯枝坠地', 'duanfa', { wu: '离', fang: '西' }, ['子', 1, 1, '辰'], '离兑', 4],
+    ['起造王姓', 'jiashu', { extra: 4 }, wang, '震离', 3], ['起造田姓', 'jiashu', { extra: 6 }, wang, '坎巽', 5], ['起造韩姓', 'jiashu', { extra: 21 }, wang, '巽震', 2],
+  ];
+  const BITS = { 乾: '111', 兑: '110', 离: '101', 震: '100', 巽: '011', 坎: '010', 艮: '001', 坤: '000' };   // 自下而上
+  for (const [name, castMethod, castInput, when, gua, dong] of cases) {
+    const r = await runLiuyao({ castMethod, castInput, nongli: at(...when) });
+    assert(!r.data.cast_error, `${name}: ${r.data.cast_error}`);
+    const bits = r.lines.map((y) => `${y.value}`).join('');
+    assert(bits === BITS[gua[1]] + BITS[gua[0]], `${name}: ${bits} ≠ ${gua}`);
+    assert(JSON.stringify(r.lines.map((y, i) => (y.change ? i + 1 : 0)).filter(Boolean)) === JSON.stringify([dong]), `${name} 动爻 ${JSON.stringify(r.lines)}`);
+  }
+  const nongli = at('子', 1, 1, '午');
+  const refused = await runLiuyao({ castMethod: 'dice', castInput: { nums: [9, 9, 9] }, nongli });
+  assert(/1–8/.test(refused.data.cast_error) && refused.lines.length === 0, `点数出界要说清、不起卦：${JSON.stringify(refused.data)}`);
+});
+
 // [断诀命中]/[占类断语] = vendored liuyaoSnapshotEx（buildGuaSnapshotText:381-388）；[占类断语] 的「断语·占类门」行
 // 证明断语库先载入（ensureLiuyaoDoctrineLoaded :1735-1737）。权威：vendored 上游引擎对同一卦的输出（段首行逐字）。
 // 负向对照：旧 liuyao.js 不产这两段；不 await loadDoctrine 则断语行缺席。
@@ -817,11 +853,11 @@ check('liuyao [断诀命中]/[占类断语] 由上游 liuyaoSnapshotEx 产出、
   };
   const r = await runLiuyao({ nongli });
   const dj = block(r.snapshot_text, '断诀命中');
-  assert(dj[0] === '[断诀命中]' && dj[1] === '三层环境：太岁午(岁破子)　月建酉(月破卯)　日建丑(日破未)', `断诀首行: ${dj.slice(0, 2)}`);
+  assert(dj[0] === '[断诀命中]' && dj[1] === '三层环境：太岁午(岁破子)　月建酉(月破卯)　日建丑(日破未)', `断诀首行： ${dj.slice(0, 2)}`);
   assert(dj.includes('世应关系：世3(妻财辰)应克世应6(兄弟卯)·彼制我、受制难谋'), '世应关系行');
   const zl = block(r.snapshot_text, '占类断语');
-  assert(zl[0] === '[占类断语]' && zl[1] === '历史占例：冉伯牛有疾卜得,乃知谩师之过也', `占类首行: ${zl.slice(0, 2)}`);
-  assert(zl.includes('断语·总断门第一·孙膑：孙膑总断歌') && r.data.doctrine_loaded === true, '断语库未载入');
+  assert(zl[0] === '[占类断语]' && zl[1] === '历史占例：冉伯牛有疾卜得,乃知谩师之过也', `占类首行： ${zl.slice(0, 2)}`);
+  assert(zl.includes('断语·总断门第一·孙膑：易卦不妄成，神爻岂乱发。') && r.data.doctrine_loaded === true, '断语库未载入');
   // 六键（旧版回执为 unsurfaced 死键）现改输出：世身 / 古法十六变。
   const tuned = await runLiuyao({ nongli, liuyaoSettings: { shishen: 'standard', gufa: 1 } });
   assert(block(tuned.snapshot_text, '断诀命中').some((l) => l.startsWith('世身：第')) && !dj.some((l) => l.startsWith('世身：')), 'shishen 未生效');
@@ -1018,7 +1054,7 @@ check('zeriScan 择日六技法：命中区间锚定到独立算出的真值', a
   assert(jiazi.data.ok === true, `扫描失败：${JSON.stringify(jiazi.data.error)}`);
   assert(jiazi.data.hit_count === 1, `61 天窗内甲子日应恰好 1 次，实得 ${jiazi.data.hit_count}`);
   const hit = jiazi.data.intervals[0];
-  assert(hit.start === '2026-04-19 23:00' && hit.end === '2026-04-20 23:00',
+  assert(hit.start === '2026-04-19 23:00:00' && hit.end === '2026-04-20 23:00:00',
     `命中区间应是子时为界的甲子日，实得 ${hit.start} ~ ${hit.end}`);
   // 独立锚：那一天的日柱由八字引擎自己算，必须是甲子。
   const dayGz = (d) => buildLocalBaziResult({ date: d, time: '12:00:00', zone: 8, lon: '121e28', gender: 1, timeAlg: 1 })
@@ -1060,7 +1096,9 @@ check('zeriScan 择日六技法：命中区间锚定到独立算出的真值', a
 check('liurengzeri 六壬择时真的起课：三传引擎 ChuangChart 接线 + 贵人流派改命中集', async () => {
   // 回归锚：vendored LiuRengMain.js 曾把 ChuangChart（三传引擎类）当 React 元素桩掉 → buildSanChuanData 抛
   // ReferenceError 被吞成 null → 每个时刻都「起盘失败」→ 六壬择时恒零命中（上面那条探针只断言 hit_count 有限，看不见）。
-  // 真值：2028-04-01 福州，贵人流派 2（星阙默认）贵人临寅于 01:07–03:07、05:55–07:07；流派 0 只在 05:07–05:55。
+  // 真值：2028-04-01 福州，贵人流派 2（星阙默认）贵人临寅于 01:06:44–03:06:43、05:57:36–07:06:40；流派 0 只在 05:06:41–05:57:36。
+  // 昼夜换在 05:57:36：星历独立算的「太阳中心过地平、不计折射」= 05:57:36（swisseph rise_trans，BIT_DISC_CENTER|BIT_NO_REFRACTION，
+  // 2026-12-27 实测；v3.18.0 起上游择日与主盘同一判据，此前按上边缘加折射的 05:55）。时辰界 = 真太阳时整点换算回钟表时。
   // 权威：同刻 live 后端 liureng_gods（guirengType 2，01:02 起盘）二课「地盘寅→天盘亥→贵神贵人」= 贵人临寅
   // （2026-09-24 vendored v3.11.1+ 实例实测）；两流派贵人歌诀不同故命中集不同。
   const geo = { zone: '+08:00', lon: '119e18', lat: '26n05', gpsLon: 119.3, gpsLat: 26.08 };
@@ -1068,9 +1106,9 @@ check('liurengzeri 六壬择时真的起课：三传引擎 ChuangChart 接线 + 
   const tree = { kind: 'group', joiner: 'all', children: [{ kind: 'leaf', type: 'guiren_pos', params: { values: ['寅'], dir: 'any' } }] };
   const rows = async (guirengType) => (await runZeriScan({ technique: 'liurengzeri', action: 'scan', cfg, geo, options: { guirengType }, tree }))
     .data.intervals.map((r) => `${r.start}~${r.end}`);
-  assert(JSON.stringify(await rows(2)) === JSON.stringify(['2028-04-01 01:07~2028-04-01 03:07', '2028-04-01 05:55~2028-04-01 07:07']),
+  assert(JSON.stringify(await rows(2)) === JSON.stringify(['2028-04-01 01:06:44~2028-04-01 03:06:43', '2028-04-01 05:57:36~2028-04-01 07:06:40']),
     `流派 2 应在两段临寅，实得 ${JSON.stringify(await rows(2))}`);
-  assert(JSON.stringify(await rows(0)) === JSON.stringify(['2028-04-01 05:07~2028-04-01 05:55']),
+  assert(JSON.stringify(await rows(0)) === JSON.stringify(['2028-04-01 05:06:41~2028-04-01 05:57:36']),
     `流派 0 应只在一段临寅，实得 ${JSON.stringify(await rows(0))}`);
 });
 
@@ -1111,7 +1149,7 @@ check('zeriSnapshotOpts 命中清单两旋钮 + 前 N 行判读树（紫微择�
   // 权威：vendored utils/zeriSnapshotPrefs.js（上游 [Q-452 裁决 A / Q-453]）：maxRows 夹到 10–500（缺省 60），
   // explainRows 0–20（缺省 3）；判读树 = 工作台「详情▼」同源 explainAt，设定文本按 UI 叶 DFS 配对（zeriExplainText）。
   assert(JSON.stringify(zeriRowOpts({ maxRows: 1 })) === JSON.stringify({ maxRows: 10, explainRows: 3 }), 'maxRows 下限 10、判读缺省 3');
-  assert(withLeafKind({ kind: 'group', children: [{ type: 'x' }] }).children[0].kind === 'leaf', '裸叶补 kind:leaf');
+  assert(readConditionTree({}, { kind: 'group', children: [{ type: 'x' }] }).tree.children[0].kind === 'leaf', '裸叶补 kind:leaf');
   const geo = { zone: '+08:00', lon: '119e18', lat: '26n05', gpsLon: 119.3, gpsLat: 26.08 };
   const cfg = { startDate: '2028-04-01', startTime: '00:00', endDate: '2028-04-02', endTime: '23:59' };
   const tree = { kind: 'group', joiner: 'all', children: [{ kind: 'leaf', type: 'wuxing_ju', params: { values: ['3'] } }] };
@@ -1119,11 +1157,11 @@ check('zeriSnapshotOpts 命中清单两旋钮 + 前 N 行判读树（紫微择�
   assert(scan.data.hit_count === 4, `两天窗木三局应 4 段，实得 ${scan.data.hit_count}`);
   const snap = await runZeriScan({ technique: 'ziweizeri', action: 'snapshot', cfg, geo, options: {}, tree, results: scan.data.intervals });
   const text = snap.snapshot_text;
-  assert(text.split('   判读:').length - 1 === 3, `缺省前 3 行附判读树，实得 ${text.split('   判读:').length - 1}`);
-  assert(text.includes('1. 2028-04-01 13:00 ~ 2028-04-01 15:00(120分) 命宫酉·空宫·木三局\n   判读:\n     · 设定 五行局·五行局:3 → 实际 木三局 ✓'),
+  assert(text.split('   判读：').length - 1 === 3, `缺省前 3 行附判读树，实得 ${text.split('   判读:').length - 1}`);
+  assert(text.includes('1. 2028-04-01 13:00:00 ~ 2028-04-01 15:00:00(2小时) 命宫酉·空宫·木三局\n   判读：\n     · 设定 五行局·五行局:3 → 实际 木三局 ✓'),
     '首行判读树：设定配到 UI 叶、实际来自同源求值');
   const none = await runZeriScan({ technique: 'ziweizeri', action: 'snapshot', cfg, geo, options: {}, tree, results: scan.data.intervals, explainRows: 0 });
-  assert(none.snapshot_text.split('判读:').length - 1 === 0, 'explainRows=0 不附判读树');
+  assert(none.snapshot_text.split('判读：').length - 1 === 0, 'explainRows=0 不附判读树');
 });
 
 check('xiaoliuren(dao) 三数起三传 + 生克/化解，determinism', () => {
@@ -1199,7 +1237,7 @@ try {
 //   #62 伏吟末传子卯互刑：丁卯/己卯/辛卯 三日伏吟，末传 卯 → 午。
 // 全域 8640 课（60 日干支 × 12 月将 × 12 时）穷举差分显示：改动仅落在这两桶内，桶外为 0。
 try {
-  const { buildLiuRengLayout, buildKeData } = await import('../src/vendor/liureng/liurengRefContext.js');
+  const { buildLiuRengLayout, buildKeData } = await import('../src/vendor/liureng/LiuRengMain.js');
   const ChuangChart = (await import('../src/vendor/liureng/ChuangChart.js')).default;
   const baseObj = normalizeChart(liurengFix);
   const cast = (dayGanZi, yue, timeZhi) => {
@@ -1265,33 +1303,50 @@ check('lingqi 七段恒出 + 占时档幂等 + 缺省真随机 + counts 冻结�
   );
 });
 
-// 天星择日 [单时判读]（v0.33.0）：explain 树（编译形）+ UI 树 DFS 配对 → 设定/实际 文本段。
-check('tianxing explain_section renders 设定/实际 pairs with ✓✗', () => {
-  // 叶用 skill schema 的裸形（{type, params}，无 kind）——这是 agent 实际传入的形状。
+// [单时判读]（十个择日技法同一写法，v3.18.0 起用上游命中清单里附判读的 builder）：explain 树（编译形）+ UI 树 DFS 配对。
+check('zeri_moment pairs 设定/实际 with ✓✗, folding a negated leaf into one line', async () => {
   const uiTree = {
-    kind: 'group', joiner: 'all', children: [
+    kind: 'group', joiner: 'all', children: [   // 裸叶（无 kind）：agent 实际传入的形状
       { type: 'in_sign', params: { planet: 'Venus', signs: [5] } },
       { type: 'aspect', params: { planetA: 'Venus', planetB: 'Moon', angle: 120, orb: 6 }, negate: true },
     ],
   };
+  // 「不要」的条件引擎判成 not 组套着原条件：并成一行，✓✗ 取反过来之后的
   const explain = {
-    kind: 'group', op: 'all', pass: false, children: [
-      { kind: 'leaf', type: 'in_sign', pass: true, actual: '金 158°51′ 处女' },
-      { kind: 'leaf', type: 'aspect', pass: false, actual: '金-月 距 120° 差 8.2°(限 6°)' },
+    kind: 'group', op: 'all', pass: true, children: [
+      { kind: 'leaf', type: 'in_sign', pass: true, actual: '金在处女 8°51′' },
+      { kind: 'group', op: 'not', pass: true, children: [{ kind: 'leaf', type: 'aspect', pass: false, actual: '金-月 差 8.2°(限 6°)' }] },
     ],
   };
-  const r = runTianxing({ action: 'explain_section', t: '2026/09/01 14:30:00', tree: uiTree, explain });
-  assert(r.data.ok === true, 'data.ok should be true');
-  const s = r.snapshot_text || '';
-  assert(s.startsWith('[单时判读]'), 'missing [单时判读] header');
-  assert(s.includes('判读时刻：2026/09/01 14:30:00'), 'missing 判读时刻 line');
-  assert(s.includes('且(全部满足) ✗'), 'missing group gate line');
-  assert(s.includes('✓') && s.includes('✗'), 'missing pass marks');
-  const settings = s.split('\n').filter((l) => l.trim().startsWith('设定 '));
-  const actuals = s.split('\n').filter((l) => l.trim().startsWith('实际 '));
-  assert(settings.length === 2 && actuals.length === 2, `expected 2 设定/实际 pairs, got ${settings.length}/${actuals.length}`);
-  assert(s.includes('(取反)'), 'negate leaf must carry (取反)');
-  assert(actuals[1].includes('金-月'), 'actual text must come from the explain tree');
+  const r = await runZeriMoment({ action: 'remote', technique: 'tianxing', t: '2026/09/01 14:30:00', tree: uiTree, explain });
+  const lines = r.snapshot_text.split('\n');
+  assert(lines[0] === '[单时判读]' && lines[1] === '判读时刻：2026/09/01 14:30:00', `头两行：${lines.slice(0, 2)}`);
+  assert(lines[2] === '且(全部满足) ✓', lines[2]);
+  assert(lines[3].startsWith('  · 设定 ') && lines[3].endsWith('→ 实际 金在处女 8°51′ ✓'), lines[3]);
+  assert(lines[4].startsWith('  · 设定 非') && lines[4].endsWith('→ 实际 金-月 差 8.2°(限 6°) ✓') && lines.length === 5, lines.slice(4).join('|'));
+});
+
+// 本地引擎直算：2028-04-01 是丙辰日（2028-04-09 甲子日往前数八天：甲子 → 丙辰）。
+check('zeri_moment reads the day pillar of one moment with the local engine', async () => {
+  const tree = { kind: 'group', joiner: 'all', children: [{ kind: 'leaf', type: 'day_ganzhi', params: { values: ['甲子'] } }] };
+  const r = await runZeriMoment({ technique: 'bazizeri', tree, t: '2028-04-01 09:30', geo: { zone: '+08:00', lon: '121e28', lat: '31n13' }, options: {} });
+  assert(r.data.ok && r.snapshot_text.endsWith('→ 实际 日柱:丙辰 ✗'), r.snapshot_text || JSON.stringify(r.data));
+  const bad = await runZeriMoment({ technique: 'bazizeri', tree, t: '明天', geo: { zone: '+08:00' }, options: {} });
+  assert(bad.data.ok === false && bad.data.error.code === 'invalid_time' && bad.snapshot_text === '', JSON.stringify(bad.data));
+});
+
+// 分段与拼接跑上游 scanOrchestrator：到 23:59 = 次日 0 点（最后一分钟不丢），跨月的一段拼回一行，时长按墙钟差
+// （4-30 20:00:07 → 5-01 02:00:09 = 6 小时 2 秒 = 21602 秒，手算）。
+check('zeri_segments splits by month to the second and stitches the boundary', async () => {
+  const cfg = { startDate: '2028-04-20', startTime: '08:30', endDate: '2028-05-31', endTime: '23:59' };
+  const plan = await runZeriSegments({ action: 'plan', technique: 'qizhengzeri', cfg });
+  const seen = plan.data.segments.map((x) => `${x.startDate} ${x.startTime} ${x.endDate} ${x.endTime} ${x.precision}`);
+  assert(seen.join('|') === '2028-04-20 08:30:00 2028-05-01 00:00:00 second|2028-05-01 00:00:00 2028-06-01 00:00:00 second', seen.join('|'));
+  const done = await runZeriSegments({ action: 'finish', technique: 'qizhengzeri', cfg, answers: [
+    { intervals: [{ start: '2028-04-30 20:00:07', end: '2028-05-01 00:00:00', pick: '2028-04-30 20:00:07' }] },
+    { intervals: [{ start: '2028-05-01 00:00:00', end: '2028-05-01 02:00:09', pick: '2028-05-01 00:00:00' }] },
+  ] });
+  assert(done.data.intervals.length === 1 && done.data.intervals[0].durationSec === 21602, JSON.stringify(done.data.intervals));
 });
 
 // 七政择日动盘（v0.33.0 批 I-1b）：山位换算走 vendored electionCore（232.9° 罗盘 → 00申山24，
@@ -1350,12 +1405,6 @@ check('qizhengelection azimuthsearch rows carry 山位', () => {
   assert(s.includes('12:14:31　180.0°（07午山30）'), `row wrong: ${s}`);
 });
 
-check('tianxing explain_section without explain tree fails loudly', () => {
-  const r = runTianxing({ action: 'explain_section', t: 'x', tree: null, explain: null });
-  assert(r.data.ok === false, 'missing explain must be ok=false');
-  assert(r.data.error.code === 'missing_explain_tree', `code=${r.data.error.code}`);
-});
-
 // 八字格局 值级金标：固定盘 1989-09-04 00:30 男（己巳 壬申 丁卯 庚子）跑真引擎，逐字冻结四项。
 //
 // 🔴 为什么要值级、不只查段头：baziGeju.js 曾把时柱键写成 `hour`（三个引擎一律读 `time`），四柱
@@ -1405,11 +1454,10 @@ check('mundaneCards 值级金标：入宫底盘卡 + 吠陀/周期/食卡（vend
     { id: 'solecl', chart, extra: { mundaneType: 'solecl', selectedMoment: '2025-03-29 18:47:26', eclipseTypeText: 'partial', scanYear: 2025 },
       state: { eclipseDetail: { kind: 'solar', durationHours: 3.88, influence: 3.9, influenceUnit: '年' } } },
   ];
-  const out = runMundaneCards({ jobs });
-  assert(out.data.ok === true, 'every card job should be ok');
+  const parts = Object.fromEntries(jobs.map(({ id, ...job }) => [id, runMundaneCards(job).data]));
+  assert(Object.values(parts).every((p) => p.ok === true), 'every chart type should build');
   const card = (id, title) => {
-    const job = out.data.jobs.find((j) => j.id === id);
-    const hit = job && job.cards.find((c) => c.title === title);
+    const hit = parts[id].cards.find((c) => c.title === title);
     assert(hit, `${id}: missing card [${title}]`);
     return hit.text.split('\n');
   };
@@ -1420,7 +1468,7 @@ check('mundaneCards 值级金标：入宫底盘卡 + 吠陀/周期/食卡（vend
   assert(ann[3] === '本盘上升 基本星座 · 现代(Carter–Campion) → 主管约 12 个月', `年盘概要 governance: ${ann[3]}`);
   // [四季入境盘]：时刻截到分（hit.time.slice(0,16)），缺的季写 —，当前节气标（当前）。
   const four = card('ingress', '四季入境盘');
-  assert(JSON.stringify(four.slice(2)) === JSON.stringify(['- 春分·白羊：2025-03-20 17:01（当前）', '- 夏至·巨蟹：2025-06-21 10:42', '- 秋分·天秤：—', '- 冬至·摩羯：—']), `四季入境盘: ${four.slice(2)}`);
+  assert(JSON.stringify(four.slice(2)) === JSON.stringify(['- 春分·白羊：2025-03-20 17:01（当前）', '- 夏至·巨蟹：2025-06-21 10:42', '- 秋分·天秤：—', '- 冬至·摩羯：—']), `四季入境盘： ${four.slice(2)}`);
   // [四轴特殊点] 赤道上升点：λ_EQ = atan2(cos RAMC, −sin RAMC·cos ε)，RAMC 由 λ_MC 反推，ε 取 23.4367°。
   const D = Math.PI / 180; const eps = 23.4367 * D; const lm = objs.MC.lon * D;
   const ramc = Math.atan2(Math.sin(lm) * Math.cos(eps), Math.cos(lm));
@@ -1448,7 +1496,7 @@ check('mundaneCards 值级金标：入宫底盘卡 + 吠陀/周期/食卡（vend
   const kp = card('vedic', 'KP 副主链');
   assert(kp.some((l) => l.startsWith(`| 月 | `) && l.endsWith(` | ${CN_V[starLord]} | ${CN_V[subLord]} |`)), `KP moon row: ${kp.find((l) => l.startsWith('| 月'))}`);
   const dasha = card('vedic', '世运大运');
-  assert(dasha[1] === `（Vimshottari · 年长口径 365.2425（现代））起运主 ${CN_V[starLord]}（月在第 ${nak + 1} 宿,余额 ${((1 - frac) * 100).toFixed(1)}%）`, `dasha head: ${dasha[1]}`);
+  assert(dasha[1] === `（Vimshottari · 年长口径 365.2425（现代））起运主 ${CN_V[starLord]}（月在第 ${nak + 1} 宿，余额 ${((1 - frac) * 100).toFixed(1)}%）`, `dasha head: ${dasha[1]}`);
   const vedic = card('vedic', '吠陀世运·年度盘');
   assert(vedic[1] === '当前入境时刻：2025-04-14 05:53:45', `vedic moment: ${vedic[1]}`);
   // [木土纪元]：木土合相 · 地心 · 1300–2200（页面缺省，同 builder 的 clampYear 回落）· 共 2 次。
@@ -1459,7 +1507,7 @@ check('mundaneCards 值级金标：入宫底盘卡 + 吠陀/周期/食卡（vend
   assert(bb[2] === '最深谷（聚集）1983-01（300°）；最高峰（四散）1901-01（1080°）', `barbault extrema: ${bb[2]}`);
   // [日食图判读] 食时长定则：日食 3.88 小时 → 3.9 年（state.eclipseDetail 原样入段）。
   const ecl = card('solecl', '日食图判读');
-  assert(ecl[1] === '时刻 2025-03-29 18:47:26 · partial', `eclipse head: ${ecl[1]}`);
+  assert(ecl[1] === '时刻 2025-03-29 18:47:26 · 偏食', `eclipse head: ${ecl[1]}`);
   assert(ecl.includes('时长：约 3.88 小时 → 影响约 3.9 年（食时长定则）'), 'eclipse duration rule line');
   card('solecl', '食族 Saros');
   card('solecl', '天象占参考');
@@ -1566,18 +1614,18 @@ check('acgSection 值级金标：日食路径摘要 + 气候带 / 纬圈（vendo
   };
   const lines = runAcgSection({ acgData, uiState: { climes: 'klimata', climesObliquity: 'date' } }).text.split('\n');
   const at = lines.indexOf('◆ 日食路径:');
-  assert(at > 0, `missing ◆ 日食路径: ${JSON.stringify(lines)}`);
+  assert(at > 0, `missing ◆ 日食路径： ${JSON.stringify(lines)}`);
   assert(JSON.stringify(lines.slice(at, at + 4)) === JSON.stringify([
     '◆ 日食路径:',
-    '出生前最近一次日食:全食,食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT),出生前 0.2 日',
-    '食甚地点 36.97°N 87.67°W,食分 1.0306,食甚处食带宽约 111 km(两侧边界之间的地面距离)',
+    '出生前最近一次日食：全食，食甚 2017/08/21 13:25(出生地时区)/ 2017/08/21 18:25(UT)，出生前 0.2 日',
+    '食甚地点 36.97°N 87.67°W，食分 1.0306，食甚处食带宽约 111 km(两侧边界之间的地面距离)',
     '中心线:39.74°N 171.58°W → 11.00°N 27.40°W',
   ]), `eclipse block: ${JSON.stringify(lines.slice(at, at + 4))}`);
   const D = Math.PI / 180;
   const latFor = (hours, e) => Math.atan(-Math.cos(7.5 * hours * D) / Math.tan(e * D)) / D;
-  assert(lines[at + 4] === `◆ 七气候带(黄赤交角 ${eps.toFixed(4)}°,改进:出生时刻的值):`, `climes head: ${lines[at + 4]}`);
+  assert(lines[at + 4] === `◆ 七气候带(黄赤交角 ${eps.toFixed(4)}°,改进：出生时刻的值):`, `climes head: ${lines[at + 4]}`);
   // 七带中线的最长昼：13 / 13½ / 14 / 14½ / 15 / 15½ / 16 时（托勒密七气候带）。第 3 带（下埃及，14 时）≈ 30.84°N。
-  const bands = lines[at + 5].split(';');
+  const bands = lines[at + 5].split('；');
   assert(bands.length === 7, `seven klimata: ${lines[at + 5]}`);
   [13, 13.5, 14, 14.5, 15, 15.5, 16].forEach((hours, i) => {
     assert(bands[i].startsWith(`第 ${i + 1} 带 · `) && bands[i].endsWith(` ${latFor(hours, eps).toFixed(2)}°N`), `band ${i + 1}: ${bands[i]} vs ${latFor(hours, eps).toFixed(2)}`);
@@ -1585,10 +1633,10 @@ check('acgSection 值级金标：日食路径摘要 + 气候带 / 纬圈（vendo
   assert(bands[2].endsWith(' 30.84°N'), `Lower Egypt band: ${bands[2]}`);
   // 经典档 + 纬圈：ε 取托勒密值；最长昼 24 时 = 极圈 90 − 23.8556 = 66.14°N；只列北半球（南半球对称不重复）。
   const par = runAcgSection({ acgData: { ...acgData, eclipse: null }, uiState: { climes: 'parallels', climesObliquity: 'ptolemy' } }).text.split('\n');
-  assert(!par.includes('◆ 日食路径:'), 'no eclipse block without eclipse data');
-  const ph = par.indexOf('◆ 托勒密纬圈(黄赤交角 23.8556°,经典:托勒密值):');
+  assert(!par.includes('◆ 日食路径'), 'no eclipse block without eclipse data');
+  const ph = par.indexOf('◆ 托勒密纬圈(黄赤交角 23.8556°,经典：托勒密值):');
   assert(ph > 0, `parallels head: ${JSON.stringify(par.slice(-2))}`);
-  const rows = par[ph + 1].split(';');
+  const rows = par[ph + 1].split('；');
   assert(rows.length === 32 && rows[0] === `最长昼 12¼ 时 ${latFor(12.25, 23 + 51 / 60 + 20 / 3600).toFixed(2)}°N`, `parallels rows: ${rows.length} ${rows[0]}`);
   assert(rows[rows.length - 1] === '最长昼 24 时 66.14°N', `polar circle: ${rows[rows.length - 1]}`);
   // 图层关着（缺省）不成块；偏食没有中心线 → 「最大食分点轨迹」+ 说明句，带宽改报投影面上的本影直径（无则不报）。
@@ -1621,9 +1669,9 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   const bad = runMundaneCards({ action: 'settings', settings: { cycleTable: 'bogus', firdariaYears: 300, bbSet: 'slow9', meanTable: 'table8', ingressPoint: 90 } }).data.invalid;
   assert(bad.map((i) => i.key).join() === 'cycleTable,firdariaYears,bbSet', `invalid keys: ${bad.map((i) => i.key)}`);
   const cards = (state) => {
-    const out = runMundaneCards({ jobs: [{ id: 'cycles', chart, extra: { mundaneType: 'cycles' }, state }] });
-    assert(out.data.ok === true, 'cycles job ok');
-    return out.data.jobs[0].cards;
+    const out = runMundaneCards({ chart, extra: { mundaneType: 'cycles' }, state });
+    assert(out.data.ok === true, 'cycles chart builds');
+    return out.data.cards;
   };
   const text = (state) => { const hit = cards(state).find((c) => c.title === '世运周期表'); return hit ? hit.text.split('\n') : null; };
   const conj = text({
@@ -1636,7 +1684,7 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   });
   assert(JSON.stringify(conj) === JSON.stringify([
     '[世运周期表]',
-    '表：大中小合(木土、火土、火木的真实地心合,标出换三分性的一合)',
+    '表：大中小合(木土、火土、火木的真实地心合，标出换三分性的一合)',
     '合：大合(木土)',
     '1981-03-04 天秤 8.11° 三重合',
     '2000-05-28 金牛 22.72° 换三分性',
@@ -1662,67 +1710,13 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   assert(cards({}).some((c) => c.title === '大年时代'), 'other cycles cards unaffected');
   // [盘型格局] 的相位格局：后端 v3.14.0 新增「篮形」（detect_basket：四点依次相隔 90°、60°、90°、120°），世运义取 vendored
   // patterns.js 的 PATTERN_MUNDANE.basket（上游同版加的一行）。
-  const basket = runMundaneCards({ jobs: [{ id: 'ingress', chart, extra: { mundaneType: 'ingress', ingressTerm: '春分', ingressYear: 2025 },
-    state: { patData: [{ type: 'basket', label: 'Basket', points: ['Sun', 'Moon', 'Mars', 'Jupiter'] }] } }] }).data.jobs[0].cards.find((c) => c.title === '盘型格局');
+  const basket = runMundaneCards({ chart, extra: { mundaneType: 'ingress', ingressTerm: '春分', ingressYear: 2025 },
+    state: { patData: [{ type: 'basket', label: 'Basket', points: ['Sun', 'Moon', 'Mars', 'Jupiter'] }] } }).data.cards.find((c) => c.title === '盘型格局');
   assert(basket && basket.text.split('\n').some((l) => l.startsWith('- 篮形：四星沿黄道依次相隔 90°、60°、90°、120°')), `basket pattern line: ${basket && basket.text}`);
   // Barbault：快照写算图时的组合 / 谐波 / 年段（上游 mundaneBarbaultSettings.test.js 同一断言）。
   const bb = cards({ bbSet: 'slow5', bbStart: 1800, bbEnd: 2100, bbData: { points: [{ year: 1990, month: 1, index: 300 }, { year: 2000, month: 1, index: 100 }], harm: 2, setKey: 'outer3', startYear: 1900, endYear: 2050 } })
     .find((c) => c.title === 'Barbault 聚散指数').text.split('\n');
   assert(bb[1] === '（慢星组合 仅外三星 ♅♆♇（最平滑） · 2 次谐波 · 1900–2050 · 2 点）', `barbault head: ${bb[1]}`);
-});
-
-// 巴比伦 [天象实算]（上游 utils/babylonAiSnapshot.js buildBabylonSkySection 逐字 vendored；数据 = 后端 /astroextra/babylontables）。
-// 期望值按上游规则手推：赤纬 −23.2635° → 「−23°16′」（0.2635 × 60 = 15.8 → 16），|δ| > 17° 且在南 → Ea 道，距道界 23.2635 − 17 = 6.26°；
-// +22.5065° → 「+22°30′」Enlil 道，距道界 5.51°；bēru 行 = `${beru} bēru ${us} UŠ(${时}h${分}m)`（68 分钟 = 1h08m）；
-// 目标年：月亮无年数 → 「−223 月」，其余「−N 年」；周期现象取 state=last / next 两条。样本数值取自 vendored 引擎对
-// 1975-02-10 21:15 −08:00 西雅图的实算（金星 1974-12-29 16:5x 夕始见后可见——上游 astropy/tests/test_babylon_tables.py 同值）。
-check('babylon 值级金标：[天象实算] 三道 / 星钟 / 目标年 / 周期现象（vendored buildBabylonSkySection）', () => {
-  const sky = {
-    paths: [
-      { id: 'Mars', decl: -23.26353036788721, path: 'Ea', margin: 6.26353036788721 },
-      { id: 'Saturn', decl: 22.506521634590857, path: 'Enlil', margin: 5.506521634590857 },
-      { id: 'Venus', decl: -7.23312132451583, path: 'Anu', margin: 9.76687867548417 },
-    ],
-    ziqpu: { rows: [
-      { name: '弯杖之手', star: 'ρ Aur', state: 'now', ago: { beru: 0, us: 17, minutes: 68.0 } },
-      { name: '蟹', star: 'M44', ago: { beru: 10, us: 2, minutes: 1208.0 } },
-      { name: '双子', star: 'α Gem', state: 'next', in: { beru: 0, us: 16, minutes: 65.2 }, next: '1975-02-10 22:19:36' },
-    ] },
-    goalYear: [
-      { id: 'Moon', years: null, date: '1957-01-30 13:34:10', dl: 11.04, de: -0.06 },
-      { id: 'Mercury', years: 46, date: '1929-02-10 21:15:00', dl: 2.36, de: 2.52 },
-    ],
-    phenomena: [
-      { id: 'Venus', visible: true, since: '1974-12-29 16:54:21', polar: false, twilight: 0, visibleByTwilight: false, events: [
-        { kind: 'eveningFirst', state: 'last', date: '1974-12-29 16:54:21' }, { kind: 'eveningLast', state: 'next', date: '1975-08-02 03:10:00' },
-      ] },
-      { id: 'Mars', visible: null, since: null, polar: true, twilight: 0, visibleByTwilight: false, events: [
-        { kind: 'conjunction', state: 'last', date: '1974-10-14 04:55:00' }, { kind: 'firstStation', state: 'next', date: '1975-11-06 10:00:00' },
-      ] },
-    ],
-  };
-  const base = { chart, year: 1975, month: 2, day: 10 };
-  const section = (payload) => {
-    const out = runBabylon(payload);
-    assert(out.text, `babylon text empty: ${JSON.stringify(out).slice(0, 200)}`);
-    const lines = out.text.split('\n');
-    const at = lines.indexOf('[天象实算]');
-    return at < 0 ? null : lines.slice(at, at + 5);
-  };
-  const got = section({ ...base, skyTables: sky });
-  assert(JSON.stringify(got) === JSON.stringify([
-    '[天象实算]',
-    '七曜所行之道(赤纬 ±17° 内为 Anu 道):火 −23°16′ Ea 道(南) 距道界 6.26°;土 +22°30′ Enlil 道(北) 距道界 5.51°;金 −7°14′ Anu 道(中) 距道界 9.77°',
-    'ziqpu 星钟:最近过中天 弯杖之手(ρ Aur)已过 0 bēru 17 UŠ(1h08m);下一颗 双子(α Gem)还有 0 bēru 16 UŠ(1h05m),约 1975-02-10 22:19:36',
-    '目标年取数:月 −223 月(1957-01-30)黄经差 11.04° 距日差 -0.06°;水 −46 年(1929-02-10)黄经差 2.36° 距日差 2.52°',
-    '周期现象(出生前后各一个会合周期;高纬夏夜推迟到离日 40° 以外的始见末见照列,标「高纬推迟」):金 出生时可见(自 1974-12-29 16:54),前 夕始见 1974-12-29,后 夕末见 1975-08-02;火 高纬不算可见度,前 合日(不可见) 1974-10-14,后 初留 1975-11-06',
-  ]), `sky section: ${JSON.stringify(got)}`);
-  // 没取到 / 失败信封（无 paths）→ 整段不出；其余段照常（上游 fetchBabylonSkyTables 的 `res && res.paths` 判据）。
-  assert(section(base) === null, '[天象实算] must not appear without skyTables');
-  assert(section({ ...base, skyTables: { err: 'param error' } }) === null, 'an error envelope must not become a section');
-  // 后端某一块失败回 null（ziqpu / goalYear / phenomena 各自 try）：只少那一行。
-  const partial = section({ ...base, skyTables: { paths: sky.paths, ziqpu: null, goalYear: null, phenomena: null } });
-  assert(partial.length >= 2 && partial[0] === '[天象实算]' && partial[1].startsWith('七曜所行之道') && !partial.slice(2).some((l) => /^(ziqpu|目标年|周期现象)/.test(l)), `partial sky: ${JSON.stringify(partial)}`);
 });
 
 // ── v0.40 mingli：八字 / 紫微 / 宿占 改由 vendored 上游 builder 出快照 ────────────────────────────
@@ -1765,11 +1759,11 @@ check('baziLocal 值级金标：晚子时四象限 + 命宫起法 + Java 回退�
   assert(guaSec[0] === '[卦释]' && guaSec.length === 6 && guaSec[1].startsWith('胎元 ') && guaSec[5].startsWith('时柱 '), guaSec.join(' | '));
   const byName = new Map(Gua64.map((g) => [g.name, g.value]));
   guaSec.slice(1).forEach((line) => {
-    const m = /:本卦 (\S+) · 互卦 (\S+) · 旁通 (\S+)$/.exec(line);
-    assert(m && byName.has(m[1]) && byName.has(m[3]), `卦释 行形: ${line}`);
-    assert(byName.get(m[3]).join('') === byName.get(m[1]).map((y) => 1 - y).join(''), `旁通 ≠ 本卦全反: ${line}`);
+    const m = /：本卦 (\S+) · 互卦 (\S+) · 旁通 (\S+)$/.exec(line);
+    assert(m && byName.has(m[1]) && byName.has(m[3]), `卦释 行形： ${line}`);
+    assert(byName.get(m[3]).join('') === byName.get(m[1]).map((y) => 1 - y).join(''), `旁通 ≠ 本卦全反： ${line}`);
   });
-  assert(guaSec.includes('日柱 庚辰:本卦 雷风恒 · 互卦 泽天夬 · 旁通 风雷益'), guaSec.join(' | '));
+  assert(guaSec.includes('日柱 庚辰：本卦 雷风恒 · 互卦 泽天夬 · 旁通 风雷益'), guaSec.join(' | '));
   assert(!jv.snapshot_text.includes('[卦释]'), 'java fallback without gua data must not emit [卦释]');
 });
 
@@ -1812,8 +1806,10 @@ check('suzhan 值级金标：八字公式/ASC 起宫 + 宿法九档标签 + 缺�
   // 缺 nongli（chart 服务的盘）→ 八字公式回落 ASC（上游同），并把「没拿到时支」回报给 Python。
   const bare = runSuzhan({ chart, params: { ...params, houseStartMode: 0 } });
   assert(aries(bare.text).startsWith('| 戌—降娄—白羊座—第7宫 |') && bare.data.nongliHour === null, `no nongli: ${aries(bare.text)}`);
-  // 外盘/盘型两行只在显式给了才出（上游模型缺省不带这两键）。
-  assert(!bazi.text.includes('外盘：') && runSuzhan({ chart, params: { ...params, szchart: 1 } }).text.includes('外盘：星座外盘'), 'szchart line gating');
+  // 外盘没给 = 挂载口径的星座外盘（上游 v3.18.0 起正文恒写）；给了别的就换成那一张。
+  const outer = (t) => t.split('\n').find((l) => l.startsWith('外盘：'));
+  const fengye = runSuzhan({ chart, params: { ...params, szchart: SZChart_FengYeChart } }).text;
+  assert(outer(bazi.text) === '外盘：星座外盘' && outer(fengye) === '外盘：分野外盘', `外盘：${outer(bazi.text)} / ${outer(fengye)}`);
 });
 
 // 🔴 wave-3 值级金标：三式合一快照由 vendored 上游 buildSanShiUnitedSnapshotText 产出（tools/sanshiUnited.js 按上游
@@ -1964,10 +1960,10 @@ check('qimen 后端节气种子 = 上游 fetchPreciseJieqiSeed 的转换（公�
 check('progextra(yearsystem129 / agepoint / distributions) — v3.13.0 builders + options + now_ms', () => {
   const ys = runProgExtra({ technique: 'yearsystem129', chart }).snapshot_text;
   assert(ys.startsWith('[129年系统表格]\n七星各管其小年（土 30 / 木 12 / 火 15 / 日 19 / 金 8 / 水 20 / 月 25，合 129 年）。起始星=日、'), ys.slice(0, 80));
-  assert(ys.split('\n').some((l) => /^\| 日\(19\.00年,起 .+\) \| 日 \| .+ \| 2\.44 \|$/.test(l)), 'Sun main period / days sub-rule');
+  assert(ys.split('\n').some((l) => /^\| 日\(19\.00年，起 .+\) \| 日 \| .+ \| 2\.44 \|$/.test(l)), 'Sun main period / days sub-rule');
   const ysEq = runProgExtra({ technique: 'yearsystem129', chart, options: { order: 'chaldean', subRule: 'equal', yearType: 'hellenistic' } }).snapshot_text;
   assert(ysEq.includes('次序=迦勒底序（土木火日金水月）、年制=希腊化配期年（360 日）、子限=七等分（主限 ⁄ 7）'), 'ys129 options must reach builder');
-  assert(ysEq.split('\n').some((l) => /^\| 日\(19\.00年,起 .+\) \| 日 \| .+ \| 2\.71 \|$/.test(l)), 'equal sub-rule = 19/7 = 2.71');
+  assert(ysEq.split('\n').some((l) => /^\| 日\(19\.00年，起 .+\) \| 日 \| .+ \| 2\.71 \|$/.test(l)), 'equal sub-rule = 19/7 = 2.71');
   const natal = { params: { birth: '1995-06-03 05:30:00', zone: '+08:00' }, chart: {} };
   const ap = { agepoint: { settings: { apMethod: 'equal5', apEvents: 'conj', apYear: 'tropical', apMaxAge: 100 },
     points: [
@@ -2002,7 +1998,7 @@ check('progextra(neroman / bezzafigure / jayprofection / michon) — directed fi
     contacts: [{ evolved: 'Sun', natal: 'Moon', asp: 0, orb: 0.29 }],
     events: [{ age: 21.62, date: '2017-01-14 13:28:13', mover: 'MC', asp: 90, target: 'North Node' }, { age: 2.1, date: '1997-07-10 00:00:00', mover: 'MC', asp: 0, target: 'MC' }] };
   const n = runProgExtra({ technique: 'neroman', chart: chart0, options: { nerK: 300, nerKeepDec: true, nerOrb: '' }, result: ner });
-  assert(n.snapshot_text.includes('演进弧：1026.7215°(弧 = 300.00 × ln(1 + 年龄 ⁄ 0.75),各点赤经逆行减弧)\n换到赤道：保留本命赤纬'), n.snapshot_text);
+  assert(n.snapshot_text.includes('演进弧：1026.7215°(弧 = 300.00 × ln(1 + 年龄 ⁄ 0.75)，各点赤经逆行减弧)\n换到赤道：保留本命赤纬'), n.snapshot_text);
   assert(n.snapshot_text.includes('| 日 | 双子 11.88° | 狮子 1.41° |') && n.snapshot_text.includes('| 日 | 合 | 月 | 0.29 |'), n.snapshot_text);
   assert(n.snapshot_text.includes('| 21.62 | 2017-01-14 13:28:13 | 中天 | 刑 | 北交 |') && !n.snapshot_text.includes('| 2.10 |'), 'events outside ±10 years of age are dropped');
   // 空串齿轮值 = 未改：回落缺省 orb 1（上游 buildDirectedFigureSnapshotText 合并规则）；nerT0 缺省 0.75。
@@ -2032,25 +2028,25 @@ check('progextra(timelords) — 时主轮转：期表 / 事件表 / 月亮日 / 
     ],
   };
   const p = run({ tlMethod: 'quarters' }, { ...periods, yearType: 'sidereal', releaser: 'Moon' });
-  for (const want of ['[时主轮转]', '[当前时段]', '[后续]', '起始星：月', '天顶,1.00 至 2.00 岁,2001-01-01 至 2002-01-01', '子段：上升 2001-01-01 起',
-    '上升:2002-01-01 起,2.00 岁', '年长：恒星年（365.2564 日）', '释放星：月']) {
+  for (const want of ['[时主轮转]', '[当前时段]', '[后续]', '起始星：月', '天顶，1.00 至 2.00 岁，2001-01-01 至 2002-01-01', '子段：上升 2001-01-01 起',
+    '上升：2002-01-01 起，2.00 岁', '年长：恒星年（365.2564 日）', '释放星：月']) {
     assert(p.snapshot_text.includes(want), `期表应含「${want}」：${p.snapshot_text}`);
   }
   // 目标在表尾之后：不列后续；在出生之前：从头列。
   const after = run({ tlMethod: 'quarters' }, { ...periods, currentIndex: -1, pastEnd: true }).snapshot_text;
   assert(after.includes('目标时刻不在列表范围内') && after.split('[后续]')[1].trim() === '', after);
-  assert(run({ tlMethod: 'quarters' }, { ...periods, currentIndex: -1, pastEnd: false }).snapshot_text.split('[后续]')[1].includes('上升:2000-01-01 起'), 'before birth lists from the top');
+  assert(run({ tlMethod: 'quarters' }, { ...periods, currentIndex: -1, pastEnd: false }).snapshot_text.split('[后续]')[1].includes('上升：2000-01-01 起'), 'before birth lists from the top');
   // 九分主：口径回显三行；极圈内写明改按度数（TIMELORD_POLAR_NOTE），不在极圈不写。
   const nine = run({ tlMethod: 'nineparts' }, { ...periods, method: 'nineparts', yearType: 'solar', time: 'ascension', reverse: true, variant: 'classic' }).snapshot_text;
   assert(nine.includes('时间：上升时') && nine.includes('子主：首段子主反转') && nine.includes('算法：经典'), nine);
   const polar = run({ tlMethod: 'nineparts' }, { ...periods, method: 'nineparts', polar: true }).snapshot_text;
-  assert(polar.includes('极圈内斜升不单调,上升时档不成立,已改按度数'), polar);
+  assert(polar.includes('极圈内斜升不单调，上升时档不成立，已改按度数'), polar);
   assert(!run({ tlMethod: 'nineparts' }, { ...periods, method: 'nineparts', polar: false }).snapshot_text.includes('极圈内'), 'no polar note outside the polar circle');
   // 事件表：最近一件在目标时刻之前，后续从下一件起；目标在全部事件之前 / 之后各一种写法。
   const events = { kind: 'events', method: 'moving', target: '2030-01-01', currentIndex: 1,
     rows: [{ point: 'Asc', aspect: 0, age: 0, date: '2000-01-01' }, { point: 'MC', aspect: 60, side: 'D', age: 3, date: '2003-01-01' }] };
   const e = run({ tlMethod: 'moving' }, events).snapshot_text;
-  assert(e.includes('最近一件：上升 合 0.00 岁,2000-01-01') && e.includes('天顶 六合(右):3.00 岁,2003-01-01'), e);
+  assert(e.includes('最近一件：上升 合 0.00 岁，2000-01-01') && e.includes('天顶 六合(右)：3.00 岁，2003-01-01'), e);
   const last = run({ tlMethod: 'moving' }, { ...events, currentIndex: -1 }).snapshot_text;
   assert(last.includes('最近一件：天顶 六合(右)') && last.split('[后续]')[1].trim() === '', last);
   assert(run({ tlMethod: 'moving' }, { ...events, currentIndex: 0 }).snapshot_text.includes('目标时刻之前没有事件'), 'target before every event');
@@ -2063,7 +2059,7 @@ check('progextra(timelords) — 时主轮转：期表 / 事件表 / 月亮日 / 
   const days = { kind: 'events', method: 'moondays', currentIndex: 1, rows: [
     { day: 3, arc: 30, age: 0.01, date: '2000-01-03 00:00:00' }, { day: 7, arc: 90, age: 0.02, date: '2000-01-08 00:00:00' }] };
   const md = run({ tlMethod: 'moondays' }, days).snapshot_text;
-  assert(md.includes('第 3 日:月亮到本命月加 30°') && md.includes('2000-01-03') && md.includes('第 7 日:月亮到本命月加 90°'), md);
+  assert(md.includes('第 3 日：月亮到本命月加 30°') && md.includes('2000-01-03') && md.includes('第 7 日：月亮到本命月加 90°'), md);
   assert(!md.includes('目标时刻') && !md.includes('[当前时段]') && !md.includes('[后续]'), md);
   // 空结果 / 报错 → ''（上游挂载显示「缺失」；Python 侧据此报 tool.timelords_empty）。
   for (const empty of [{}, { err: 'x', rows: [{}] }, { rows: [] }]) {
@@ -2086,6 +2082,15 @@ check('progextra(timelords) — 时主轮转：期表 / 事件表 / 月亮日 / 
 // （personBazi / computeQimenScanPan），从没走过 tools/ 里的那层接线——而那两条 bug 正是接线 bug。下面各条都经 run* 入口。
 // 期望值的来源写在每条里：独立的库 / 输入夹具里的引擎数据交叉核对，或录自本仓引擎（2026-11-12，标明「录」）。
 
+check('calendarExtras 农历正文：1582 年以前不给弦望；改历后按时区给（望 2026-05-02 01:24 +08:00 = 05-01 12:24 -05:00）', () => {
+  const month = (ym, zone, days) => runCalendarExtras({ year: 2026, month: 5, day: 1, calendar: { zone, lon: '120e00', queryMonth: ym,
+    days: days.map((d) => ({ birth: `${ym}-${`${d}`.padStart(2, '0')} 12:00:00`, day: '初二', dayInt: 2, dayGanZi: '甲子', dayOfWeek: 1 })) } }).nongli.split('\n');
+  const row = (lines, day) => lines.find((l) => l.startsWith(`| ${day} |`));
+  assert(row(month('2026-05', '+08:00', [1, 2, 3]), '05-02').endsWith('| 望 01:24 |'), row(month('2026-05', '+08:00', [1, 2, 3]), '05-02'));
+  assert(row(month('2026-05', '-05:00', [1, 2, 3]), '05-01').endsWith('| 望 12:24 |'), row(month('2026-05', '-05:00', [1, 2, 3]), '05-01'));
+  assert(!month('1500-05', '+08:00', Array.from({ length: 31 }, (_, i) => i + 1)).slice(5).some((l) => /望 \d|弦 \d/.test(l) && l.startsWith('|')), '1500 年不该有弦望');
+});
+
 check('calendarExtras 经工具入口：当事人八字段 = 同一引擎 personBazi 的喜用（03:00 与 21:00 必不同）', () => {
   const line = (time) => (runCalendarExtras({ year: 2028, month: 4, day: 6, rizi: { event: 'marriage', year: 2028, topN: 3,
     persons: [{ name: '甲', date: '1990-05-15', time, gender: 1 }] } }).text.split('\n').find((l) => l.includes('（甲）：')) || '');
@@ -2107,9 +2112,9 @@ check('qimenzeri 经工具入口：青龙回首扫描区间录值 + timeAlg 真�
   const spans = async (timeAlg) => (await runQimenZeri({ ...qz, options: { ...qz.options, timeAlg } })).data.intervals.map((i) => `${i.start}~${i.end}`);
   const flat = await spans(0);
   // 录（本仓引擎 2026-11-12，与 live 样例载荷同一请求）：8 天 11 段，首段 4 月 1 日戌时；起局时柱口径由上一条 computeQimenScanPan 金标独立钉住。
-  assert(flat.length === 11 && flat[0] === '2028-04-01 18:58~2028-04-01 20:58' && flat[10] === '2028-04-08 14:56~2028-04-08 16:56', JSON.stringify(flat));
+  assert(flat.length === 11 && flat[0] === '2028-04-01 18:57:51~2028-04-01 20:57:50' && flat[10] === '2028-04-08 14:55:54~2028-04-08 16:55:52', JSON.stringify(flat));
   const solar = await spans(1);
-  assert(solar[0] === '2028-04-01 19:00~2028-04-01 21:00' && JSON.stringify(solar) !== JSON.stringify(flat), `timeAlg=1: ${solar[0]}`);
+  assert(solar[0] === '2028-04-01 19:00:00~2028-04-01 21:00:00' && JSON.stringify(solar) !== JSON.stringify(flat), `timeAlg=1: ${solar[0]}`);
 });
 
 check('guolaoElection [天星择日双轮]：静盘 / 动盘 / 态按上游 electionRows 的取值规则（手算值）', () => {
@@ -2124,9 +2129,9 @@ check('guolaoElection [天星择日双轮]：静盘 / 动盘 / 态按上游 elec
   };
   const plain = runGuolaoElectionSection({ ...base, election: { dynMode: 'horizon', ziZheng: 'true', plate: 'di', adjNorth: true, zuoShanDeg: 0 } });
   assert(plain.text.includes('| 日 | 15戌30 | 12艮山30(地平上) | 庙 |'), plain.text);
-  assert(plain.text.split('\n')[2] === '动盘:地平动盘 · 子正:正北 · 二十四山:地盘 · 日出立命', plain.text);
+  assert(plain.text.split('\n')[2] === '动盘：地平动盘 · 子正：正北 · 二十四山：地盘 · 日出立命', plain.text);
   const mag = runGuolaoElectionSection({ ...base, election: { dynMode: 'horizon', ziZheng: 'magnetic', plate: 'di', adjNorth: false, magShiftManual: 2, zuoShanDeg: 0 } });
-  assert(mag.data.declination === 2 && mag.text.includes('子正:磁北(磁偏 2.00°)') && mag.text.includes('| 日 | 15戌30 | 10艮山30(地平上) | 庙 |'), mag.text);
+  assert(mag.data.declination === 2 && mag.text.includes('子正：磁北(磁偏 2.00°)') && mag.text.includes('| 日 | 15戌30 | 10艮山30(地平上) | 庙 |'), mag.text);
 });
 
 check('tongshu 董公：日干支 / 建除 = lunar-javascript 独立值，「直星」日宜嫁娶', () => {
@@ -2180,17 +2185,17 @@ check('chartDetails 盘面细节正文 = 上游 jest 样本的逐字断言；口
   const lines = text.split('\n');
   assert(lines[0] === '[盘面细节]', `header ${lines[0]}`);
   // 「段头和结论」
-  for (const want of ['命主星：火', '气质：粘液(热冷 -2,湿干 +7)', '最终定位星：无', '偶然尊贵总分：日 -3、火 +9']) {
+  for (const want of ['命主星：火', '气质：粘液(热冷 -2，湿干 +7)', '最终定位星：无', '偶然尊贵总分：日 -3、火 +9']) {
     assert(lines.includes(want), `缺行 ${want}`);
   }
   // 「互容只列七类互容,同主同光不列」「判据只列成立的」「寿主与格局」
   assert(lines.includes('互容：守护互容 日、火') && !text.includes('同主'), 'receptions');
   assert(lines.includes('名望判据成立：福点主入本座') && !text.includes('灵点主入本座'), 'eminence hits only');
   assert(lines.includes('判前考量成立：无') && lines.includes('奴役判据成立：金、木在果宫(金)') && !text.includes('太阳在果宫'), 'considerations / slavery');
-  assert(lines.includes('寿主：托勒密 福点(寿主星 金);奥马尔 无(寿主星 无)'), `hyleg: ${lines.find((l) => l.startsWith('寿主'))}`);
+  assert(lines.includes('寿主：托勒密 福点(寿主星 金)；奥马尔 无(寿主星 无)'), `hyleg: ${lines.find((l) => l.startsWith('寿主'))}`);
   assert(lines.includes('相位格局：大三角(日+金 / 月 / 火)'), 'patterns');
   assert(lines.includes('喜乐之位：日') && lines.includes('失位：火'), 'sect hayz / ex');
-  assert(lines.includes('希腊化主星：上升,三分主 日、木、土,界主 火'), 'hellenistic');
+  assert(lines.includes('希腊化主星：上升，三分主 日、木、土，界主 火'), 'hellenistic');
   // 「写明面和算法的口径」：结果不带 faces / variant 时不写口径行；带了就写。
   assert(!text.includes('口径：'), 'no calibre line without faces/variant');
   assert(runChartDetails({ result: { ...sample, faces: 'element', variant: 'classic' } }).text.split('\n')[1] === '口径：元素面 · 经典', 'calibre line');
@@ -2205,14 +2210,14 @@ check('chartDetails 盘面细节正文 = 上游 jest 样本的逐字断言；口
     crisis: { moon: 10, rows: [{ arc: 45, datetime: '1975-02-14 16:06:45', critical: false }, { arc: 90, datetime: '1975-02-18 08:16:33', critical: true }] },
   } }).text.split('\n');
   for (const want of [
-    '月亮日(朔居中):出生在第 1 日(朔),a 至 b',
-    '成相表:日合月 1975-02-10、木拱土 1987-05-23(离相后下一轮)',
-    '世俗相位(Koch):日刑火(差 1.23°)',
-    '恒星相位:月冲狮心轩辕十四(0.38°)',
-    'AstroDynes 力量:日 30.0(75.0%)、月 10.0(25.0%)',
-    'AstroDynes 和谐:日 +4.0、月 -2.0',
-    '受孕期(日月角距 12.50°):2026-01-18 11:50:14 男',
-    '危机日(月亮每走 45°):45° 1975-02-14 16:06:45(判断)、90° 1975-02-18 08:16:33(危机)',
+    '月亮日(朔居中)：出生在第 1 日(朔),a 至 b',
+    '成相表：日合月 1975-02-10、木拱土 1987-05-23(离相后下一轮)',
+    '世俗相位(Koch)：日刑火(差 1.23°)',
+    '恒星相位：月冲狮心轩辕十四(0.38°)',
+    'AstroDynes 力量：日 30.0(75.0%)、月 10.0(25.0%)',
+    'AstroDynes 和谐：日 +4.0、月 -2.0',
+    '受孕期(日月角距 12.50°)：2026-01-18 11:50:14 男',
+    '危机日(月亮每走 45°)：45° 1975-02-14 16:06:45(判断)、90° 1975-02-18 08:16:33(危机)',
   ]) {
     assert(more.includes(want), `缺行 ${want}；实得 ${more.join(' | ')}`);
   }
@@ -2228,15 +2233,15 @@ check('chartDetails 盘面细节正文 = 上游 jest 样本的逐字断言；口
     inMundo: { system: 'koch', aspects: [], missing: ['MC'] },
   } }).text.split('\n');
   for (const want of [
-    '行星关系:喜乐之位 水;推进本性 火→金',
-    '中点合星(黄经 1.5° 内):火=日/金(0.50°)',
-    '统计:元素 火 1、水 2',
-    '世俗相位缺点:天顶(所选宫制在本纬度对这些点不成立)',
-    '度数性质:日 残缺度、增运度(2 派)',
+    '行星关系：喜乐之位 水；推进本性 火→金',
+    '中点合星(黄经 1.5° 内)：火=日/金(0.50°)',
+    '统计：元素 火 1、水 2',
+    '世俗相位缺点：天顶(所选宫制在本纬度对这些点不成立)',
+    '度数性质：日 残缺度、增运度(2 派)',
   ]) {
     assert(six.includes(want), `缺行 ${want}；实得 ${six.join(' | ')}`);
   }
-  assert(six.find((l) => l.startsWith('行星细节:')).startsWith('行星细节:日 高度 12.3°、速度为均值 101%(在加速);火 高度 -3.0°、速度为均值 80%(在减速)'), 'planet details');
+  assert(six.find((l) => l.startsWith('行星细节：')).startsWith('行星细节：日 高度 12.3°、速度为均值 101%(在加速)；火 高度 -3.0°、速度为均值 80%(在减速)'), 'planet details');
   // 「空结果不出快照」→ 工具把原因说出来。
   for (const empty of [{}, { persian: 'x' }]) {
     const out = runChartDetails({ result: empty });
@@ -2264,7 +2269,7 @@ check('classicalDerived 转宫首行 = 夹具盘上升星座；气候带按出�
   const signCn = { Libra: '天秤', Scorpio: '天蝎', Aries: '白羊', Cancer: '巨蟹' }[asc.sign];
   assert(signCn && text.includes(`| 1·命宫·自我 | ${signCn} |`), `Asc ${asc.sign}`);
   // 托勒密七气候带：第 3 带中线约北纬 30°43′（下埃及·亚历山大，最长昼 14 时），夹具纬度 31n13 落此带。
-  assert(text.includes('出生纬度 31.22°N,归入第 3 气候带（亚历山大(下埃及)·最长昼 14h'), 'clime');
+  assert(text.includes('出生纬度 31.22°N，归入第 3 气候带（亚历山大(下埃及)·最长昼 14h'), 'clime');
   // 斜升时度十二座之和恒 360（闭式），首末两座对称。
   const rows = text.split('\n').filter((l) => /^\| (白羊|金牛|双子|巨蟹|狮子|处女|天秤|天蝎|射手|摩羯|水瓶|双鱼) \| [\d.]+° \|/.test(l));
   const sum = rows.reduce((acc, l) => acc + Number(/\| ([\d.]+)° \|/.exec(l)[1]), 0);
@@ -2279,9 +2284,16 @@ check('jinkou 格式器把 ken 引擎的四位 / 三盘原样落进快照（夹�
   assert(text.includes(`四柱：${g.year}年 ${g.month}月 ${g.day}日 ${g.time}时`), 'pillars from ken');
   assert(text.includes(`地分：${ken.difen}`) && text.includes(`月将：${ken.yuejiang}`) && text.includes(`占时：${ken.zhanshi}`), 'difen/yuejiang/zhanshi');
   assert(text.includes(`用爻：${ken.yongYao.label}(${ken.yongYao.sign})`), 'yongYao');
+  // 夹具 2026-12-27 用 v3.18.0 引擎重录（经 Python 取数层，月将「戌」随请求带过去：4 月 6 日太阳在白羊）。此前那份录自更早的引擎，
+  // 月将还是按「清明后」取的「酉」——两边四位不是同一课，v3.18.0 的 sameFourPositions 会改走本机（下一条断言钉住）。
   for (const row of ken.rows.filter((r) => r.label !== '人元')) {
     assert(text.includes(`| ${row.label} | ${row.gan} | ${row.content} | ${row.shenjiang} | ${row.element}${row.season} |`), `row ${row.label}`);
   }
+  // 两边四位不同（ken 按钟点、本机按日出日落分昼夜；或月将不同）→ 整张课用本机，不拼成一张半新半旧的课。
+  const other = { ...ken, rows: ken.rows.map((r) => (r.label === '贵神' ? { ...r, gan: '己', content: '丑' } : r)) };
+  const mixed = runJinkou({ ...fx, ken_response: other });
+  assert(mixed.route.source === 'local' && mixed.route.reason === 'four_positions_differ' && !mixed.snapshot_text.includes('| 贵神 | 己 | 丑 |'), JSON.stringify(mixed.route));
+  assert(runJinkou(fx).route.reason === 'ken', 'same lesson keeps the ken rows');
 });
 
 // 择日条件取值预检（审计 S-01）：期望值来自下面这张手写的小注册表本身（与上游各择日注册表同形：select 带 options、showIf 控显隐），
@@ -2304,7 +2316,7 @@ check('zeriParamCheck 标签读成规范值、界外值报错并给通书用事�
   assert(res.tree.children[0].params.value === '阴', JSON.stringify(res.tree.children[0]));
   assert(res.invalid.length === 1, JSON.stringify(res.invalid));
   assert(JSON.stringify(res.invalid[0].did_you_mean) === JSON.stringify(['移徙', '入宅']), JSON.stringify(res.invalid[0]));
-  assert(res.invalid[0].path === 'conditions.children[1]' && res.invalid[0].field === 'items', JSON.stringify(res.invalid[0]));
+  assert(res.invalid[0].path === 'conditions[1]' && res.invalid[0].field === 'items', JSON.stringify(res.invalid[0]));
   assert(res.tree.children[2].params.targetId === 'Sun', 'hidden field (showIf false) must not be checked');
   assert(res.notes.length === 1 && res.notes[0].includes('「阴阳遁」的「遁」'), JSON.stringify(res.notes));
   const msg = invalidValuesMessage(res.invalid);
@@ -2390,12 +2402,12 @@ try {
   } });
   assert(sup.title === '变换盘', `title ${sup.title}`);
   const supText = sup.lines.join('\n');
-  assert(supText.includes('基准星:月亮') && supText.includes('宫位:随之旋转'), supText);
-  assert(supText.includes('太阳:本命黄经 54.07° → 10.50°'), supText);
-  assert(supText.includes('出黄道带:月亮') && !supText.includes('宫头'), supText);
+  assert(supText.includes('基准星：月亮') && supText.includes('宫位：随之旋转'), supText);
+  assert(supText.includes('太阳：本命黄经 54.07° → 10.50°'), supText);
+  assert(supText.includes('出黄道带：月亮') && !supText.includes('宫头'), supText);
   const inv = runAuxLabs({ technique: 'transformchart', settings: { ...base, kind: 'inverted' }, result: { kind: 'inverted', chart: {}, positions: [] } });
-  assert(!inv.lines.join('\n').includes('基准星') && !inv.lines.join('\n').includes('宫位:'), inv.lines.join('\n'));
-  assert(inv.lines.includes('口径:改进'), inv.lines.join('\n'));
+  assert(!inv.lines.join('\n').includes('基准星') && !inv.lines.join('\n').includes('宫位：'), inv.lines.join('\n'));
+  assert(inv.lines.includes('口径：改进'), inv.lines.join('\n'));
   // 请求体:只发这种变换真正用到的选项（derivedLabsHeadless.test.js 的两组期望）
   const settings4 = { kind: 'superimposed', planet: 'Moon', shift: true, house: 4, variant: 'classic' };
   const reqSup = runAuxLabs({ technique: 'transformchart', settings: settings4, result: null }).request_fields;
@@ -2414,10 +2426,10 @@ try {
     rulers: [{ house: 1, ruler: 'Mars', coRuler: 'Mars', nextRuler: null, inside: ['Sun'] }, { house: 2, ruler: 'Mars', rulerRetro: 'Pluto', coRuler: 'Venus', nearCusp: ['Moon'] }],
     golden: [{ lon: 137.51, ratio: 0.382, near: ['Moon'] }, { lon: 1, ratio: 0.618, near: [] }],
   } }).lines.join('\n');
-  assert(vert.includes('太阳 赤纬 10.00°:两解 25.00° / 155.00°'), vert);
-  assert(vert.includes('本命第 1 宫现代宫主:主星 火星,共主 火星,宫内 太阳'), vert);
-  assert(vert.includes('本命第 2 宫现代宫主:主星 火星/冥王星逆,共主 金星,宫头前 3° 月亮'), vert);
-  assert(vert.includes('黄金分割点 137.51°(比例 0.382):月亮') && !vert.includes('1.00°'), vert);
+  assert(vert.includes('太阳 赤纬 10.00°：两解 25.00° / 155.00°'), vert);
+  assert(vert.includes('本命第 1 宫现代宫主：主星 火星，共主 火星，宫内 太阳'), vert);
+  assert(vert.includes('本命第 2 宫现代宫主：主星 火星/冥王星逆，共主 金星，宫头前 3° 月亮'), vert);
+  assert(vert.includes('黄金分割点 137.51°(比例 0.382)：月亮') && !vert.includes('1.00°'), vert);
   assert(vert.includes('本来的位置'), vert);
   // 北交宫盘给 AI 的宫头:真宫头 = 段头 + 30°,星座随之;别的变换不换宫头
   const nodeChart = { chart: { houses: [{ id: 'House1', lon: 216.4, sign: 'Scorpio' }] }, params: {} };
@@ -2437,10 +2449,10 @@ try {
   } });
   assert(zod.title === '黄道制' && zod.version.label === '十三星座 · 甲本', JSON.stringify(zod.version));
   const zodText = zod.lines.join('\n');
-  assert(zodText.includes('黄道版本:十三星座 · 甲本'), zodText);
+  assert(zodText.includes('黄道版本：十三星座 · 甲本'), zodText);
   assert(zodText.includes('太阳:回归黄经 54.07° · 金牛 0.79° · 星座 金牛 · 银河黄道 狮子 27.37°'), zodText);
   assert(zodText.includes('星座 乌鸦(黄道外)'), zodText);
-  assert(zodText.includes('太阳 下次换星座:1990-06-21 入双子') && zodText.includes('太阳 上次换星座:1990-05-14 自白羊'), zodText);
+  assert(zodText.includes('太阳 下次换星座：1990-06-21 入双子') && zodText.includes('太阳 上次换星座：1990-05-14 自白羊'), zodText);
   assert(runAuxLabs({ technique: 'zodiacsystems', settings: { version: 'z99' }, result: null }).invalid[0].key === 'version', 'bad zodiac version must be reported');
   let threw = false;
   try { runAuxLabs({ technique: 'draconic', settings: {}, result: null }); } catch (err) { threw = true; }
@@ -2548,17 +2560,17 @@ check('pairChinese 八字合婚 / 紫微合盘：年命、逐柱合冲、双向�
   const { data, warnings } = runPairChinese({ selfName: '甲方', otherName: '乙方', bazi: pair, ziwei: pair });
   const bazi = data.bazi.text; const ziwei = data.ziwei.text;
   assert(data.bazi.error === null && data.ziwei.error === null && warnings.length === 0, JSON.stringify([data.bazi.error, data.ziwei.error, warnings]));
-  assert(bazi.includes('本人「甲方」:庚午年(路旁土),属马;对方「乙方」:丙子年(涧下水),属鼠'), bazi);
-  assert(bazi.includes('生肖(年支 午子):六冲') && bazi.includes('土 与 水,土克水'), bazi);
-  assert(bazi.includes('月柱 辛巳 × 丙申:天干 辛丙 五合(合化水);地支 巳申 六合、相刑'), bazi);
-  assert(bazi.includes('申子辰三合水局:本人 日支辰;对方 年支子、月支申'), bazi);
-  const flying = (who) => (ziwei.split('\n').find((line) => line.startsWith(who)).match(/[\u4e00-\u9fff]{2}化[禄权科忌]/g) || []).join();
-  assert(flying('本人「甲方」生年 庚') === '太阳化禄,武曲化权,太阴化科,天同化忌', ziwei);
-  assert(flying('对方「乙方」生年 丙') === '天同化禄,天机化权,文昌化科,廉贞化忌', ziwei);
+  assert(bazi.includes('本人「甲方」：庚午年(路旁土)，属马；对方「乙方」：丙子年(涧下水)，属鼠'), bazi);
+  assert(bazi.includes('生肖(年支 午子)：六冲') && bazi.includes('土 与 水,土克水'), bazi);
+  assert(bazi.includes('月柱 辛巳 × 丙申：天干 辛丙 五合(合化水)；地支 巳申 六合、相刑'), bazi);
+  assert(bazi.includes('申子辰三合水局：本人 日支辰；对方 年支子、月支申'), bazi);
+  const flying = (who) => (ziwei.split('\n').find((line) => line.startsWith(who)).match(/[\u4e00-\u9fff]{2}化[禄权科忌]/g) || []).join('，');
+  assert(flying('本人「甲方」生年 庚') === '太阳化禄，武曲化权，太阴化科，天同化忌', ziwei);
+  assert(flying('对方「乙方」生年 丙') === '天同化禄，天机化权，文昌化科，廉贞化忌', ziwei);
   assert(!/\d+\s*分/.test(bazi + ziwei), '合婚只列事实，不打分');
   // 两人对调：合冲关系不变，主语互换
   const swapped = runPairChinese({ selfName: '乙方', otherName: '甲方', bazi: { self: pair.other, other: pair.self } }).data.bazi.text;
-  assert(swapped.includes('月柱 丙申 × 辛巳:天干 丙辛 五合(合化水);地支 申巳 六合、相刑'), swapped);
+  assert(swapped.includes('月柱 丙申 × 辛巳：天干 丙辛 五合(合化水)；地支 申巳 六合、相刑'), swapped);
 });
 
 // 期望值取自熊崎健翁原书的例子（《最新姓名学》第 53 / 71 页、《大奥義》地之卷第 65 / 71 页），不是抄本程序的输出。
@@ -2603,6 +2615,44 @@ check('wuyunYear 2027 丁未：木运不及，太阴司天、太阳在泉，大�
   assert(text.includes('今日所在：二运（客运 太徵）· 二之气（客气 少阴君火，同气）'), text);
   assert(!runWuyunYear({ year: 2027, zone: '+08:00' }).snapshot_text.includes('今日所在'), '没给此刻就不标今日');
   assert(runWuyunYear({ year: 0, zone: '+08:00' }).data.ok === false, '超出节气表');
+});
+
+// 「甲或乙、并且不是丙」：三种写法读成同一棵；编译结果按布尔式手写。以前写成「或」组的，悄悄按「且」搜。
+check('zeriTree 组内连法：{op:any} / {joiner:any,无行内 joiner} = 或；工作台的行内 joiner 照旧；说不清的点名', () => {
+  const day = (value) => ({ type: 'day_ganzhi', params: { values: [value] } });
+  const compiled = (tree) => JSON.stringify(compileBaziTree(readConditionTree(BAZI_CONDITION_TYPES, tree).tree));
+  const [a, b, c] = [day('甲子'), day('乙丑'), day('丙寅')];
+  const want = JSON.stringify({ type: 'all', conditions: [{ type: 'any', conditions: [a, b] }, { type: 'not', conditions: [c] }] });
+  assert(compiled({ op: 'all', conditions: [{ op: 'any', conditions: [a, b] }, { ...c, negate: true }] }) === want, 'op');
+  assert(compiled({ kind: 'group', joiner: 'all', children: [{ kind: 'group', joiner: 'any', children: [a, b] }, { ...c, negate: true }] }) === want, 'joiner = 组内');
+  assert(compiled({ kind: 'group', joiner: 'all', children: [a, { ...b, joiner: 'any' }, { ...c, joiner: 'all', negate: true }] }) === want, '行内 joiner：从上到下左结合');
+  assert(compiled(a) === compiled({ op: 'any', conditions: [a] }), '根是单个条件');
+  assert(compiled({ op: 'any', conditions: [a, b], negate: true }) === JSON.stringify({ type: 'not', conditions: [{ type: 'any', conditions: [a, b] }] }), '整棵取反');
+  const problems = (tree) => readConditionTree(BAZI_CONDITION_TYPES, tree).problems.map((row) => row.problem).join();
+  assert(problems({ kind: 'group', joiner: 'any', children: [a, { ...b, joiner: 'all' }] }) === 'ambiguous_joiner', '两处写得不一样');
+  assert(problems({ op: 'or', conditions: [a, b] }) === 'unknown_joiner', '不认识的连法');
+  const filled = readConditionTree(BAZI_CONDITION_TYPES, { type: 'bm_bu_chong' }).tree.children[0].params;
+  assert(JSON.stringify(filled) === '{"targets":["yearZhi","dayZhi"]}', '没写的参数补这一类的缺省');
+});
+
+// 1990-05-04：年 (1990−4) mod 60 = 6 → 庚午；日 JDN 2448016，(2448016−11) mod 60 = 5 → 己巳
+check('zeriNatal 出生日期 → 本命年支 / 日柱；印度月座 1–12 → 后端 0–11；要本命而没给就说清', () => {
+  const birth = { date: '1990-05-04', time: '12:30', zone: '+08:00', gender: 1 };
+  const bazi = resolveZeriNatal('bazizeri', birth, {}, []).natal;
+  assert(bazi.yearZhi === '午' && bazi.dayGan === '己' && bazi.dayZhi === '巳' && bazi.label.startsWith('庚午年 己巳日'), JSON.stringify(bazi));
+  const liureng = resolveZeriNatal('liurengzeri', { ...birth, gender: 0 }, {}, ['行年']).natal;
+  assert(liureng.mingZhi === '午' && liureng.bornYear === 1990 && liureng.male === false, JSON.stringify(liureng));
+  assert(resolveZeriNatal('bazizeri', null, {}, ['不冲本命']).error.includes('不冲本命') && resolveZeriNatal('bazizeri', null, {}, []).natal === null, '没给');
+  assert(resolveZeriNatal('sanshizeri', { ...birth, gender: undefined }, {}, ['行年']).error.includes('性别'), '行年要性别');
+  assert(JSON.stringify(resolveIndiaNatal({ moonNak: 11, moonSign: 5 }, []).natal) === '{"moonNak":11,"moonSign":4}' && !!resolveIndiaNatal({}, ['Tara Bala']).error, '印度');
+});
+
+check('zeriOptions 不认识的键说明、不认识的值报错、写选项名也认、不起作用的说明', () => {
+  const read = (options) => readZeriOptions('liurengzeri', options, Object.keys(options));
+  assert(read({ guirengType: '0' }).options.guirengType === 0 && read({ guirengType: '遁甲法贵人' }).options.guirengType === 1, '读成引擎的值');
+  assert(read({ guirengType: 9 }).invalid[0].allowed.map((row) => row.value).join() === '0,1,2,3,4', '不认识的值');
+  assert(read({ guirengTyp: 0 }).notes[0].includes('「guirengTyp」'), '不认识的键');
+  assert(read({ yinyangSystem: 'yinyang' }).notes.length === 1 && read({ yinyangSystem: 'yinyang', guirengType: 0 }).notes.length === 0, '昼夜阳阴只在六壬法贵人下起作用');
 });
 
 if (failures > 0) {

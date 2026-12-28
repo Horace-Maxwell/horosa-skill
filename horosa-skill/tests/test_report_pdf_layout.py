@@ -158,7 +158,7 @@ def test_reading_headings_are_in_the_toc_and_short_pages_are_not_left_mostly_emp
     # 部分标题、「盘图」小标题与盘图在同一页：不孤零零留在页底，也不因为后面跟着整张不拆的块就被强制挤到下一页
     # （reportlab 的 keepWithNext 遇到 KeepTogether 恒判「放不下」，一份 12 页的报告因此被撑到 20 多页）
     assert pages["完整盘面"] == pages["盘图"], pages
-    assert spy_pages_total(spy) <= 14, pages
+    assert spy_pages_total(spy) <= 15, pages   # v3.18.0 [盘面细节] 多了几行，正文自然多一页（逐页看过，页页是满的）
 
     spy = _PdfSpy(monkeypatch)
     document = {**_document([("起盘信息", "日期：2028-04-06")], human_direct_answer="今年宜守。"), "user_question": "今年如何？"}

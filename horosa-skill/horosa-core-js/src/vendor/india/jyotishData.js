@@ -5,6 +5,11 @@ import { pickKeyedDerived } from '../utils/derivedChartSource.js';
 import { DASHA_SEED_DEFAULT, JYOTISH_PLANET_CN } from './optionState.js';
 import { currentDashaYearDays, momentFromFieldValue, dashaMoment, flatlibCalendarFields } from './dasha.js';
 
+// 年盘相位:引擎给的是代码,页面写中文名;强弱吉凶按古法六类(三合强吉、六合弱吉、刑弱凶、冲与合相强凶、半六合不吉不凶)
+export const TAJIKA_ASPECT = { conjunction: '合相', sextile: '六合相', square: '刑相', trinal: '拱相', opposition: '冲相', semisextile: '半六合' };
+export const TAJIKA_NATURE = { benefic_strong: '强吉', benefic_weak: '弱吉', malefic_strong: '强凶', malefic_weak: '弱凶', neutral: '不吉不凶' };
+export const TAJIKA_TYPE = { poorna: '满趋(Poorna)', vartamana: '当前趋(Vartamana)', bhavishya: '将来趋(Bhavishya)', eesarpha: '背离(Eesarpha)' };
+export const grahaCn = (key)=>JYOTISH_PLANET_CN[key] || ({ Rahu: '罗睺', Ketu: '计都' })[key] || key || '—';
 // 庙旺态(引擎枚举 → 中文)单一来源:页面「Graha 状态 / 分盘吉位」与 AI 快照「星曜状态 / 分盘吉位」同读这一张表。
 export const INDIA_DIGNITY_CN = Object.freeze({ deep_exaltation: '深旺', exaltation: '入旺', moolatrikona: '自旺MT', own_sign: '入庙', debilitation: '入弱', neutral: '平' });
 export function indiaDignityLabel(dignity){
@@ -78,7 +83,7 @@ export function jyotishPartialErrors(jyotish){
 // 页面一行提示:filter(名字) 选出本面板相关的落账名;没有 → ''。
 export function jyotishPartialNotice(jyotish, filter){
 	const names = jyotishPartialErrors(jyotish).filter((n)=>(typeof filter === 'function' ? filter(n) : true));
-	return names.length ? `本次未能计算:${names.map(jyotishPartialErrorLabel).join('、')}` : '';
+	return names.length ? `本次未能计算：${names.map(jyotishPartialErrorLabel).join('、')}` : '';
 }
 
 // 各面板认领哪些落账名(大运面板:大运 / 条件 / 起点 / 寿命;KP·Muhurta 面板:KP / Muhurta / 问时)。
@@ -126,14 +131,17 @@ export function formatDurationFine(years){
 	const totalMs = Math.max(0, Number(years) || 0) * currentDashaYearDays() * 24 * 60 * 60 * 1000;
 	const days = totalMs / 86400000;
 	if(days >= 1){
-		const d = Math.floor(days);
-		const hrs = Math.round((days - d) * 24);
+		const t = Math.round(days * 24);
+		const d = Math.floor(t / 24);
+		const hrs = t % 24;
 		return hrs ? `${d}天${hrs}时` : `${d}天`;
 	}
 	const hours = totalMs / 3600000;
 	if(hours >= 1){
-		const h = Math.floor(hours);
-		const m = Math.round((hours - h) * 60);
+		const t = Math.round(hours * 60);
+		const h = Math.floor(t / 60);
+		const m = t % 60;
+		if(h >= 24){ return '1天'; }
 		return m ? `${h}时${m}分` : `${h}时`;
 	}
 	const mins = Math.max(1, Math.round(totalMs / 60000));

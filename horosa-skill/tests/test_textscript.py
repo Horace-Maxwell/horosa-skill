@@ -6,13 +6,15 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import functools
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 from skips import needs_upstream as _needs_upstream
-from skips import upstream_path
+from skips import needs_upstream_run, run_upstream, upstream_path
 
 from horosa_skill.textscript import (
     SIMPLIFIED,
@@ -22,6 +24,7 @@ from horosa_skill.textscript import (
     convert,
     looks_traditional,
     parse_script,
+    to_traditional,
 )
 from horosa_skill.textscript.converter import _char_rules, _load, _Stage, _variants
 from horosa_skill.textscript.localize import localize, localize_document, unclassified_text_paths
@@ -94,7 +97,7 @@ GOLDEN = {
     # 天体周日（视）运动 ≠ 星期日（v3.13.0 分配法 / 主限法方法说明；上游只收「周历」会转成「週日運動」）
     "周日运动与周日视运动，本周日": "周日運動與周日視運動，本週日",
     # 推运图族「周日小限」（Jay）与「十二年一周」（转满一圈）≠ 星期日 / 一星期（上游 219d8a67 新文案）
-    "周日小限：赤经中天每年 +30°(一年一宫,十二年一周)，下周日见": "周日小限：赤經中天每年 +30°(一年一宮,十二年一周)，下週日見",
+    "周日小限：赤经中天每年 +30°(一年一宫，十二年一周)，下周日见": "周日小限：赤經中天每年 +30°(一年一宮，十二年一周)，下週日見",
     # 白名单词跨在术数词上（甲 + 克 + 己土、驿马 + 克 + 身）：更长的词把它钉回「剋」
     "甲克己土，驿马克身，克己助人，马克斯，克洛诺斯": "甲剋己土，驛馬剋身，克己助人，馬克斯，克洛諾斯",
     "辛来有克劳病多，刑克难守": "辛來有剋勞病多，刑剋難守",
@@ -158,129 +161,27 @@ def test_every_character_rule_is_well_formed_and_takes_effect() -> None:
 
 # 只认 HOROSA_SOURCE_ROOT：旧写法回落到「本仓旁边的 Horosa-Public」，维护机上那份版本不对时比的是错的上游。
 UPSTREAM_DIR = upstream_path("Horosa-Web/astrostudyui/src/utils/scriptConvert") or Path("/nonexistent")
-UPSTREAM_RULES = UPSTREAM_DIR / "hantRules.js"
 needs_upstream = _needs_upstream("Horosa-Web/astrostudyui/src/utils/scriptConvert/hantRules.js")
 
 
-def _upstream_consts() -> dict:
-    """把 hantRules.js 顶层 `const X = <字面量>;` 求值出来（字符串 / 数组 / 对象 / `+` 拼接 / 引用别的 const /
-    `new Set(Array.from(…))`）。函数、正则这类非字面量的 const 跳过。不用正则逐条抠——上游表结构一变（加 ctx / ctxHit），
-    正则会静默漏掉整条规则（v3.12.0 的「克」「只」就这样漏过一次）。"""
-    import re
-
-    text = UPSTREAM_RULES.read_text(encoding="utf-8")
-    token = re.compile(r"\s+|//[^\n]*|/\*.*?\*/|'((?:\\.|[^'\\])*)'|([A-Za-z_$][\w$]*)|(.)", re.DOTALL)
-    consts: dict = {}
-
-    def tokens(pos: int):
-        while True:
-            m = token.match(text, pos)
-            if m is None:
-                return
-            pos = m.end()
-            if m.group(1) is not None:
-                yield ("str", m.group(1).replace("\\'", "'"))
-            elif m.group(2):
-                yield ("id", m.group(2))
-            elif m.group(3):
-                yield ("op", m.group(3))
-
-    class Bail(Exception):
-        pass
-
-    def parse(pos: int):
-        stream = tokens(pos)
-        look = [next(stream)]
-
-        def peek():
-            return look[0]
-
-        def take(kind=None, value=None):
-            tok = look[0]
-            if (kind and tok[0] != kind) or (value and tok[1] != value):
-                raise Bail
-            look[0] = next(stream, ("eof", ""))
-            return tok
-
-        def expr():
-            value = term()
-            while peek() == ("op", "+"):
-                take()
-                value = value + term()
-            return value
-
-        def term():
-            kind, value = peek()
-            if kind == "str":
-                take()
-                return value
-            if (kind, value) == ("op", "["):
-                take()
-                items = []
-                while peek() != ("op", "]"):
-                    items.append(expr())
-                    if peek() == ("op", ","):
-                        take()
-                take("op", "]")
-                return items
-            if (kind, value) == ("op", "{"):
-                take()
-                obj = {}
-                while peek() != ("op", "}"):
-                    key = take()[1]
-                    take("op", ":")
-                    obj[key] = expr()
-                    if peek() == ("op", ","):
-                        take()
-                take("op", "}")
-                return obj
-            if (kind, value) == ("id", "new"):
-                take()
-                take("id", "Set")
-                take("op", "(")
-                inner = expr()
-                take("op", ")")
-                return set(inner)
-            if (kind, value) == ("id", "Array"):
-                take()
-                take("op", ".")
-                take("id", "from")
-                take("op", "(")
-                inner = expr()
-                take("op", ")")
-                return list(inner)
-            if kind == "id":
-                take()
-                if value in ("true", "false", "null"):
-                    return {"true": True, "false": False, "null": None}[value]
-                if value not in consts:
-                    raise Bail
-                return consts[value]
-            raise Bail
-
-        value = expr()
-        take("op", ";")
-        return value
-
-    for m in re.finditer(r"^const (\w+) = ", text, re.MULTILINE):
-        try:
-            consts[m.group(1)] = parse(m.end())
-        except (Bail, StopIteration):
-            continue
-    return consts
+@functools.lru_cache(maxsize=1)
+def _upstream_tables() -> dict:
+    """上游的判据表，由上游代码自己求值出来（tests/upstream_hant_tables.mjs）——表的写法怎么变都不会漏读一条。
+    只要 node 与上游源码，不要上游的 node_modules：CI 上照样比。"""
+    done = subprocess.run(["node", str(Path(__file__).resolve().parent / "upstream_hant_tables.mjs"), str(UPSTREAM_DIR)],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    tables = json.loads(done.stdout)
+    assert isinstance(tables, dict)
+    return tables
 
 
 @needs_upstream
 def test_character_rules_cover_upstream_except_documented_deviations() -> None:
     """与上游星阙界面简繁同一套判据：上游每条规则本仓都有、取值相同（除非写进了 deviations 并给出理由）；
     左右邻判据、「克」「只」上下文、出生地整串一字不差。上游再改 hantRules.js → 这条红 → 合并或写偏离。"""
-    up = _upstream_consts()
-    assert {"RULES", "WORD_GUARDS", "EDGE_GUARDS", "TAIL_GUARDS", "KE_CONTEXT", "ZHI_CONTEXT", "PLACE_KEEP"} <= set(up), sorted(up)
-    text = UPSTREAM_RULES.read_text(encoding="utf-8")
-    body = text[text.index("const RULES = {"):text.index("\n};", text.index("const RULES = {"))]
-    import re
-
-    assert len(up["RULES"]) == len(re.findall(r"^\t'(.)': \{", body, re.MULTILINE)) > 30, "上游 RULES 没有逐条解析出来"
+    up = _upstream_tables()
+    assert len(up["RULES"]) > 50
     doc = _char_rules_doc()
     ours, deviations = doc["rules"], set(doc["deviations"])
     for char, rule in up["RULES"].items():
@@ -297,12 +198,55 @@ def test_character_rules_cover_upstream_except_documented_deviations() -> None:
     assert doc["edge_guards"] == up["EDGE_GUARDS"]
     assert doc["tail_guards"] == up["TAIL_GUARDS"]
     ke, zhi = doc["contexts"]["ke"], doc["contexts"]["zhi"]
-    assert {key: set(value) for key, value in ke.items()} == up["KE_CONTEXT"]
+    assert {key: set(value) for key, value in ke.items()} == {key: set(value) for key, value in up["KE_CONTEXT"].items()}
     assert set(zhi) == set(up["ZHI_CONTEXT"])
     for key, value in up["ZHI_CONTEXT"].items():
-        assert (set(zhi[key]) if isinstance(value, set) else zhi[key]) == value, key
-    assert set(doc["place_label"]["keep"]) == up["PLACE_KEEP"]
-    assert "出生地[:：]" in text and set(doc["place_label"]["prefixes"]) == {"出生地:", "出生地："}
+        assert set(zhi[key]) == set(value) and type(zhi[key]) is type(value), key
+    assert set(doc["place_label"]["keep"]) == set(up["PLACE_KEEP"])
+    assert up["PLACE_LABEL_RE"] == "^出生地[:：]" and set(doc["place_label"]["prefixes"]) == {"出生地:", "出生地\uff1a"}
+
+
+@needs_upstream
+def test_ui_words_equal_upstream() -> None:
+    """繁体读者的软件用语（上游 v3.18.0 hantUiWords.js）：词表逐条相同。负向对照：horosa_ui_words.json 删「默认」一条 → 红。"""
+    up = _upstream_tables()
+    ours = json.loads((PKG / "src/horosa_skill/textscript/data/horosa_ui_words.json").read_text(encoding="utf-8"))
+    assert ours["words"] == up["WORDS"] and ours["whole"] == up["WHOLE"]
+    assert ours["keep_in"] == {word: pattern.replace("\\/", "/") for word, pattern in up["KEEP_IN"].items()}
+
+
+@needs_upstream_run
+def test_real_text_converts_like_upstream() -> None:
+    """真实正文逐行与上游 toHantUi 对照。负向对照：horosa_ui_words.json 删「默认」一条 → 正文里的「默认」行转得不同。"""
+    lines = sorted({line for name in ENVELOPES for line in _envelope(name)["data"]["export_snapshot"]["export_text"].split("\n")} | set(UI_CASES))
+    theirs = run_upstream("hant", {"text": lines, "mode": "ui"})
+    assert isinstance(theirs, list)
+    different = {line: (want, convert(line, TRADITIONAL)) for line, want in zip(lines, theirs, strict=True) if convert(line, TRADITIONAL) != want}
+    print(different)
+    assert not different
+
+
+UI_CASES = {
+    "默认按设置里的口径，可在界面上导出文件": "預設按設定裡的口徑，可在介面上匯出檔案",
+    "合同文件须齐备": "合同文件須齊備",                     # 占断里的「文件」是文书
+    "朱雀主信息": "朱雀主信息",                             # 占断里的「信息」是音信
+    "真实时辰由数组成，八字段落": "真實時辰由數組成，八字段落",  # 跨词误切
+}
+
+
+@pytest.mark.parametrize("simplified,traditional", UI_CASES.items())
+def test_taiwan_output_uses_taiwan_wording_and_hong_kong_only_glyphs(simplified: str, traditional: str) -> None:
+    assert convert(simplified, TRADITIONAL) == traditional
+    assert "預設" not in convert(simplified, TRADITIONAL_HK) and "檔案" not in convert(simplified, TRADITIONAL_HK)
+
+
+def test_classic_text_keeps_its_wording_and_traditional_originals_stay() -> None:
+    """古籍区段不换软件用语；底本已是繁体的照登（上游 toHantClassic：再转一遍会把「一出」改成「一齣」、「昆玉」改成「崑玉」）。"""
+    def classic(text: str) -> str:
+        return convert(text, TRADITIONAL, ((0, len(text)),))
+    assert classic("设置文书，保存于家") == "設置文書，保存於家"
+    for original in ("太陽一出萬邪潛消", "昆玉無情", "范陽人也，居昭國里"):
+        assert classic(original) == original
 
 
 @needs_upstream
@@ -310,7 +254,7 @@ def test_upstream_guard_combination_snapshot_converts_the_same() -> None:
     """上游「否决字 × 白名单词」全组合快照（3 300 余条，逐条人判过）在本仓转换器上逐条相同——判据移植没走样。"""
     combos = json.loads((UPSTREAM_DIR / "__tests__" / "hantGuardCombos.fixture.json").read_text(encoding="utf-8"))
     assert len(combos) > 3000
-    bad = {src: (want, convert(src, TRADITIONAL)) for src, want in combos.items() if convert(src, TRADITIONAL) != want}
+    bad = {src: (want, to_traditional(src, TRADITIONAL)) for src, want in combos.items() if to_traditional(src, TRADITIONAL) != want}
     assert bad == {}
 
 
@@ -320,7 +264,7 @@ def test_upstream_real_corpus_converts_the_same() -> None:
     rows = json.loads((UPSTREAM_DIR / "__tests__" / "hantRealCorpus.fixture.json").read_text(encoding="utf-8"))["rows"]
     known_misses = ("落地竟是只背", "原来是只裸身", "出来，一只能走", "出来,一只能走", "两只是真鹤")  # 上游 hantRealCorpus.test.js KNOWN_MISSES
     assert len(rows) > 1500
-    bad = [src for src, at, want in rows if convert(src, TRADITIONAL)[at] != want and not any(k in src for k in known_misses)]
+    bad = [src for src, at, want in rows if to_traditional(src, TRADITIONAL)[at] != want and not any(k in src for k in known_misses)]
     assert bad == []
 
 
@@ -368,8 +312,8 @@ UPSTREAM_V313_CASES = {
 }
 # 整串判据（逗号会把串首规则打断，单列）
 UPSTREAM_V313_WHOLE = {
-    "出生地:特罗布里奇, 英格兰": "出生地:特羅布里奇, 英格蘭",   # 名人库出生地整串：音译用字取原字
-    "出生地:马扎甘, 摩洛哥": "出生地:馬扎甘, 摩洛哥",
+    "出生地：特罗布里奇, 英格兰": "出生地：特羅布里奇, 英格蘭",   # 名人库出生地整串：音译用字取原字
+    "出生地：马扎甘, 摩洛哥": "出生地：馬扎甘, 摩洛哥",
     "里瓦": "裡瓦",                                               # 对照：无标签前缀不作地名判（旧规则也如此，只防误扩）
     # 白名单词认繁体写法（上游同）：原文本就含繁体时，已转过的词再转一次不变
     "樹干": "樹幹", "馬克": "馬克", "經云": "經云", "傑克": "傑克",
@@ -380,7 +324,7 @@ UPSTREAM_V313_WHOLE = {
 
 @pytest.mark.parametrize("simplified,traditional", {**UPSTREAM_V313_CASES, **UPSTREAM_V313_WHOLE}.items())
 def test_upstream_v313_rules(simplified: str, traditional: str) -> None:
-    assert convert(simplified, TRADITIONAL) == traditional
+    assert to_traditional(simplified, TRADITIONAL) == traditional
 
 
 def test_conversion_is_idempotent_and_leaves_non_chinese_alone() -> None:

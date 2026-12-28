@@ -18,3 +18,12 @@ export const STAR_NAME_CN = {
 export function starNameCn(name){
 	return (AstroText.AstroMsg && AstroText.AstroMsg[name]) || STAR_NAME_CN[name] || `${name}`;
 }
+
+// 后端星表里的几处旧拼法 → 通行拼法(国际天文学联合会公布的恒星专名);其余原样
+const STAR_NAME_EN = {
+	Zaur: 'Zaurak', 'Zuben Elgenubi': 'Zubenelgenubi', 'Zuben Eshamali': 'Zubeneschamali', 'Rigel Kentaurus': 'Rigil Kentaurus', 'Unuk Alhai': 'Unukalhai',
+	'Ras Alhague': 'Rasalhague', 'Ras Algethi': 'Rasalgethi', Alrischa: 'Alrescha', Almac: 'Almach', Alnath: 'Elnath', Murzim: 'Mirzam', Adara: 'Adhara',
+};
+export function starNameEn(name){
+	return STAR_NAME_EN[name] || `${name}`;
+}

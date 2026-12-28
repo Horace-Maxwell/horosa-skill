@@ -1,6 +1,7 @@
 // 神煞逐行起例
 // 从 JinKouCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import * as LRConst from '../../liureng/LRConst.js';
+import { nayinOf } from '../../taiyi/core/taiyiNayin.js';
 import { JinKouWuXingKe, JINKOU_SANQI_SETS, JinKouShenShaOrder, JinKouElementColor } from './tables.js';
 import { getElem, getDayGan, getDayZi, getMonthZi, getYearZi, getMonthIndexByZi, getSeasonByMonthZi, shiftZi } from './basics.js';
 import { buildPowerText } from './wangShuai.js';
@@ -453,6 +454,8 @@ export function buildRow(option){
 			emptyBranches: option.emptyBranches ? option.emptyBranches : [],
 			siDaKong: option.siDaKong ? option.siDaKong : '',
 		}),
+		// 纳音只有带干的两位(贵神、将神)才有
+		nayin: option.gan && option.gan !== '-' && option.branch ? (nayinOf(`${option.gan}${option.branch}`) || '') : '',
 		elem: elem,
 		sign: sign,
 		season: season,

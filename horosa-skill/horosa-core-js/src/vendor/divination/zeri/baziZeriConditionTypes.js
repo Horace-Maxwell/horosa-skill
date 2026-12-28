@@ -91,7 +91,7 @@ export const BAZI_CONDITION_TYPES = {
 		label: '日柱干支',
 		defaults: { values: ['甲子'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(日干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(日支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判日干或日支;两字=判整日柱;任一命中即中' },
+			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(日干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(日支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判日干或日支；两字=判整日柱；任一命中即中' },
 		],
 		validate: needValues,
 		summary(p){ return `日柱:${(p.values || []).join('/')}`; },
@@ -107,7 +107,7 @@ export const BAZI_CONDITION_TYPES = {
 		label: '时柱干支',
 		defaults: { values: ['甲子'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(时干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(时支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判时干或时支;两字=判整时柱' },
+			{ key: 'values', kind: 'multiselect', label: '干支', options: [...GAN10.map((g)=>({ value: g, label: `${g}(时干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(时支)` })), ...GAN10.flatMap((g, gi)=>ZHI12.filter((z, zi)=>(gi % 2) === (zi % 2)).map((z)=>({ value: `${g}${z}`, label: `${g}${z}` })))], hint: '单字=判时干或时支；两字=判整时柱' },
 		],
 		validate: needValues,
 		summary(p){ return `时柱:${(p.values || []).join('/')}`; },
@@ -263,7 +263,7 @@ export const BAZI_CONDITION_TYPES = {
 			{ key: 'values', kind: 'multiselect', label: '长生态', options: opt(CS_NAMES) },
 		],
 		validate: needValues,
-		summary(p){ return `日干于${({ time: '时', day: '日', month: '月' })[p.at] || p.at}支:${(p.values || []).join('/')}`; },
+		summary(p){ return `日干于${({ time: '时', day: '日', month: '月' })[p.at] || p.at}支：${(p.values || []).join('/')}`; },
 		evaluate(pan, p){
 			const dg = gzOf(pan, 'day').charAt(0);
 			const zhi = gzOf(pan, p.at || 'time').charAt(1);
@@ -314,7 +314,7 @@ export const BAZI_CONDITION_TYPES = {
 		defaults: { mode: 'all5', values: [] },
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'all5', label: '五行俱全' }, { value: 'has', label: '含指定行' }, { value: 'lack', label: '缺指定行' }] },
-			{ key: 'values', kind: 'multiselect', label: '五行', options: opt(WUXING5), hint: 'all5 档不用选' },
+			{ key: 'values', kind: 'multiselect', label: '五行', options: opt(WUXING5), hint: '判「五行俱全」时不用选' },
 		],
 		validate(p){ return (p.mode !== 'all5' && (!p.values || !p.values.length)) ? '选择五行' : ''; },
 		summary(p){ return p.mode === 'all5' ? '五行俱全' : `${p.mode === 'lack' ? '缺' : '含'}${(p.values || []).join('/')}`; },
@@ -438,7 +438,7 @@ export const BAZI_CONDITION_TYPES = {
 		defaults: { layer: 'stem', gods: ['正官'], pillars: [], matchMode: 'any' },
 		fields: [
 			{ key: 'layer', kind: 'select', label: '判层', options: [{ value: 'stem', label: '天干十神' }, { value: 'branch', label: '支本气十神' }, { value: 'canggan', label: '藏干十神(任一藏)' }] },
-			{ key: 'gods', kind: 'multiselect', label: '十神(任一)', options: opt(['比肩', '劫财', '食神', '伤官', '偏财', '正财', '七杀', '正官', '偏印', '正印']), hint: '相对日元;供数=pan.four[柱].stem/branch/stemInBranch 的 relative(主页四柱表同源)' },
+			{ key: 'gods', kind: 'multiselect', label: '十神(任一)', options: opt(['比肩', '劫财', '食神', '伤官', '偏财', '正财', '七杀', '正官', '偏印', '正印']), hint: '相对日元；供数=pan.four[柱].stem/branch/stemInBranch 的 relative(主页四柱表同源)' },
 			PILLAR_FIELD,
 			MATCH_MODE_FIELD,
 		],
@@ -462,7 +462,8 @@ export const BAZI_CONDITION_TYPES = {
 			// 「全部命中」=共享字段语义「所选值每个都要出现」(在限定柱范围内各至少一柱命中),此前按「每柱都命中」判 → 不限柱时日柱十神为「日元」恒假。
 			const allVals = (p.gods || []).filter((g)=>per.some((x)=>x.set.includes(FULL2SHORT[g] || g)));
 			const pass = p.matchMode === 'all' ? ((p.gods || []).length > 0 && allVals.length === (p.gods || []).length) : hits.length > 0;
-			return { pass, actual: per.map((x)=>`${({ year: '年', month: '月', day: '日', time: '时' })[x.k]}${x.set.join(',') || '—'}`).join(' ') };
+			const SHORT2FULL = Object.keys(FULL2SHORT).reduce((o, g)=>({ ...o, [FULL2SHORT[g]]: g }), {});
+			return { pass, actual: perPillarText(per.map((x)=>({ k: x.k, v: x.set.map((r)=>SHORT2FULL[r] || r) }))) };
 		},
 	},
 	tai_ming_shen: {
@@ -473,7 +474,7 @@ export const BAZI_CONDITION_TYPES = {
 		fields: [
 			{ key: 'who', kind: 'select', label: '柱', options: [{ value: 'tai', label: '胎元' }, { value: 'ming', label: '命宫' }, { value: 'shen', label: '身宫' }] },
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'ganzhi', label: '干支(单字=干或支)' }, { value: 'nayin', label: '纳音五行' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...JIAZI60.map((gz)=>({ value: gz, label: `${gz}(整柱)` })), ...GAN10.map((g)=>({ value: g, label: `${g}(干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(支)` })), ...opt(['金', '木', '水', '火', '土'])], hint: '三柱=makePillar 全套派生(主页同源);整柱=干支全等,单字=干或支任一位命中;纳音判尾字五行' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: [...JIAZI60.map((gz)=>({ value: gz, label: `${gz}(整柱)` })), ...GAN10.map((g)=>({ value: g, label: `${g}(干)` })), ...ZHI12.map((z)=>({ value: z, label: `${z}(支)` })), ...opt(['金', '木', '水', '火', '土'])], hint: '三柱=makePillar 全套派生(主页同源)；整柱=干支全等，单字=干或支任一位命中；纳音判尾字五行' },
 		],
 		validate: needValues,
 		summary(p){ return `${({ tai: '胎元', ming: '命宫', shen: '身宫' })[p.who] || '命宫'}·${p.dim === 'nayin' ? '纳音' : '干支'}:${(p.values || []).join('/')}`; },
@@ -495,7 +496,7 @@ export const BAZI_CONDITION_TYPES = {
 		label: '柱纳音(六十甲子全名)',
 		defaults: { values: ['海中金'], pillars: [], matchMode: 'any' },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '纳音(任一)', options: opt(['海中金', '炉中火', '大林木', '路旁土', '剑锋金', '山头火', '涧下水', '城头土', '白蜡金', '杨柳木', '泉中水', '屋上土', '霹雳火', '松柏木', '长流水', '沙中金', '山下火', '平地木', '壁上土', '金箔金', '覆灯火', '天河水', '大驿土', '钗钏金', '桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水']), hint: '三十纳音全名;既有 nayin_wuxing 只判尾字五行' },
+			{ key: 'values', kind: 'multiselect', label: '纳音(任一)', options: opt(['海中金', '炉中火', '大林木', '路旁土', '剑锋金', '山头火', '涧下水', '城头土', '白蜡金', '杨柳木', '泉中水', '屋上土', '霹雳火', '松柏木', '长流水', '沙中金', '山下火', '平地木', '壁上土', '金箔金', '覆灯火', '天河水', '大驿土', '钗钏金', '桑柘木', '大溪水', '沙中土', '天上火', '石榴木', '大海水']), hint: '三十纳音全名；既有 nayin_wuxing 只判尾字五行' },
 			PILLAR_FIELD,
 			MATCH_MODE_FIELD,
 		],
@@ -520,7 +521,7 @@ export const BAZI_CONDITION_TYPES = {
 		label: '逐柱星运(十二长生)',
 		defaults: { phases: ['长生', '帝旺'], pillars: [], matchMode: 'any' },
 		fields: [
-			{ key: 'phases', kind: 'multiselect', label: '星运(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '日元于各柱支的十二长生;随工作台「长生」口径(phaseType)重算,不吃烘焙值' },
+			{ key: 'phases', kind: 'multiselect', label: '星运(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '日元于各柱支的十二长生；随工作台「长生」口径(phaseType)重算，不吃烘焙值' },
 			PILLAR_FIELD,
 			MATCH_MODE_FIELD,
 		],
@@ -554,11 +555,11 @@ export const BAZI_CONDITION_TYPES = {
 			// 不是「该柱本身落空亡」(任一柱都不会落在自己那一旬的空亡里)。
 			{ key: 'pillars', kind: 'multiselect', label: '柱(看其所在旬的空亡支)', options: [{ value: 'year', label: '年柱' }, { value: 'month', label: '月柱' }, { value: 'day', label: '日柱' }, { value: 'time', label: '时柱' }] },
 			// 限定支留空时「任一柱都有两个空亡支」→ 恒真,不是条件。改为必选。
-			{ key: 'zhis', kind: 'multiselect', label: '空亡支(必选)', options: opt(ZHI12), hint: '各柱按自身干支起旬的旬空(four[k].xunEmpty);既有「旬空」类恒按日柱起旬' },
+			{ key: 'zhis', kind: 'multiselect', label: '空亡支(必选)', options: opt(ZHI12), hint: '各柱按自身干支起旬的旬空(four[k].xunEmpty)；既有「旬空」类恒按日柱起旬' },
 		],
 		validate: (p)=>{
 			if(!p.pillars || !p.pillars.length){ return '至少选择一项'; }
-			if(!p.zhis || !p.zhis.length){ return '需至少选一个空亡支(留空则任一柱都有空亡支,条件恒真)'; }
+			if(!p.zhis || !p.zhis.length){ return '需至少选一个空亡支(留空则任一柱都有空亡支，条件恒真)'; }
 			return '';
 		},
 		summary(p){ return `柱旬空:${(p.pillars || []).map((x)=>({ year: '年', month: '月', day: '日', time: '时' })[x] || x).join('/')}${(p.zhis && p.zhis.length) ? `含${p.zhis.join('/')}` : ''}`; },
@@ -579,20 +580,18 @@ export const BAZI_CONDITION_TYPES = {
 		defaults: { mode: 'has', gans: ['丁'], pillars: [] },
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'has', label: '藏有任一' }, { value: 'not', label: '全不藏(透藏皆无另用五行齐缺)' }] },
-			{ key: 'gans', kind: 'multiselect', label: '天干(任一)', options: opt(GAN10), hint: '柱支藏干(stemInBranch);「时支藏丁」「四柱不藏庚」类' },
+			{ key: 'gans', kind: 'multiselect', label: '天干(任一)', options: opt(GAN10), hint: '柱支藏干(stemInBranch)；「时支藏丁」「四柱不藏庚」类' },
 			PILLAR_FIELD,
 		],
 		validate: (p)=>(!p.gans || !p.gans.length) ? '至少选择一项' : '',
 		summary(p){ return `${p.mode === 'not' ? '不藏' : '藏'}${(p.gans || []).join('/')}${pillarText(p)}`; },
 		evaluate(pan, p){
 			const pillars = (p.pillars && p.pillars.length) ? p.pillars : PILLARS;
-			const all = [];
-			pillars.forEach((k)=>{
-				(((pan.four && pan.four[k]) || {}).stemInBranch || []).forEach((it)=>{ if(it && it.cell){ all.push(`${it.cell}`); } });
-			});
+			const per = pillars.map((k)=>({ k, v: (((pan.four && pan.four[k]) || {}).stemInBranch || []).filter((it)=>it && it.cell).map((it)=>`${it.cell}`) }));
+			const all = per.reduce((a, x)=>a.concat(x.v), []);
 			const hit = (p.gans || []).some((g)=>all.includes(g));
 			const pass = p.mode === 'not' ? !hit : hit;
-			return { pass, actual: `藏干:${all.join('') || '—'}` };
+			return { pass, actual: perPillarText(per) };
 		},
 	},
 	lunar_date: {
@@ -606,7 +605,7 @@ export const BAZI_CONDITION_TYPES = {
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'day', label: '农历日(1-30)' }, { value: 'month', label: '农历月(1-12)' }, { value: 'leap', label: '闰月' }],
 				resetsByValue: { day: { values: ['1'] }, month: { values: ['1'] }, leap: { values: ['leap_yes'] } } },
 			{ key: 'values', kind: 'multiselect', label: '农历日(任一)', options: LUNAR_DAY_OPTIONS, showIf: (p)=>(p.dim || 'day') === 'day', hint: 'nongli.dayNum(黄历同源)' },
-			{ key: 'values', kind: 'multiselect', label: '农历月(任一)', options: LUNAR_MONTH_OPTIONS, showIf: (p)=>p.dim === 'month', hint: 'nongli.monthNum(黄历同源;闰月按所闰之月计)' },
+			{ key: 'values', kind: 'multiselect', label: '农历月(任一)', options: LUNAR_MONTH_OPTIONS, showIf: (p)=>p.dim === 'month', hint: 'nongli.monthNum(黄历同源；闰月按所闰之月计)' },
 			{ key: 'values', kind: 'multiselect', label: '闰月', options: LUNAR_LEAP_OPTIONS, showIf: (p)=>p.dim === 'leap', hint: 'nongli.leap(黄历同源)' },
 		],
 		validate: (p)=>{
@@ -634,7 +633,7 @@ export const BAZI_CONDITION_TYPES = {
 		// 标签与值域勘误:供数 jiedelta 取的是「上一个节气(二十四节气全算,含中气)」,
 		// 且 Math.max(1, 差+1) → 值域 1–17 天。旧标只写「节后」易读成月首的节,上限 40 有 18–40 恒不可达,
 		// 下限 0 与 1 等义。
-		label: '节气后第 N 天(含中气,1 起)',
+		label: '节气后第 N 天(含中气，1 起)',
 		defaults: { min: 1, max: 5 },
 		fields: [
 			{ key: 'min', kind: 'number', label: '≥第几天', min: 1, max: 17, step: 1 },
@@ -656,6 +655,11 @@ function opt2(pillars){
 }
 function cnPillar(k){
 	return ({ year: '年柱', month: '月柱', day: '日柱', time: '时柱' })[k] || k;
+}
+// 逐柱的读数:「年丁、己 月癸 日辛 时丁、己」,只看一柱时「时柱:丁、己」;一柱里几个字用顿号隔开,看得出断在哪
+function perPillarText(per){
+	const v = (x)=>x.v.join('、') || '—';
+	return per.length === 1 ? `${cnPillar(per[0].k)}:${v(per[0])}` : per.map((x)=>`${cnPillar(x.k).charAt(0)}${v(x)}`).join(' ');
 }
 function evalShensha(pan, p, ctx){
 	const acc = ctx.shensha();

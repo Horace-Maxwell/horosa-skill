@@ -8,7 +8,7 @@ import { moonReport } from '../engine/moon.js';
 import { planetCondition } from '../engine/conditions.js';
 import { applyingAspects, separatingAspects, aspectsOf, aspectBetween } from '../engine/aspectsEngine.js';
 import { almutenAt } from '../engine/almuten.js';
-import { assignSignificators, moonPromotionCheck, significatorPointRows } from './significators.js';
+import { assignSignificators, moonPromotionCheck, pointName, significatorPointRows } from './significators.js';
 import { timingFrom, directionFrom } from './timing.js';
 import { describePerson, THIEF_BY_PLANET, DISEASE_BY_ELEMENT, DEATH_MODE } from './describe.js';
 import { runTheft } from './theftModule.js';
@@ -74,7 +74,7 @@ function buildFixedStars(facts, sigs, opts){
 	// 同一颗星身兼两职(同主一星 / 法 D 月亮兼问者)只算一个点:同一黄经各命中一次会让凶星证词计两遍、恒星卡重复两行
 	significatorPointRows(sigs.querentKey, sigs.quesitedKey).forEach((row) => {
 		const k = row.key;
-		if(facts.planets[k] && facts.planets[k].lon != null){ points[`${row.label}·${cn(k)}`] = facts.planets[k].lon; }
+		if(facts.planets[k] && facts.planets[k].lon != null){ points[pointName(row.label, cn(k))] = facts.planets[k].lon; }
 	});
 	Object.keys(points).forEach((label) => {
 		const lon = points[label];
@@ -93,7 +93,7 @@ function buildFixedStars(facts, sigs, opts){
 // opts.hourAgreementVariant:'either'(两口径任一,缺省)|'lilly'(行星统辖版:只认时主=命主星)|
 // 'bonatti'(落座元素版)。不传=既有行为字节不变。
 // 学理判定唯一实现=radicality.hourAgreementTest;本函数降级为其上的
-// 「徵象星匹配」视图(时主=命主/事项星的直接注记)。旧版 bonatti 分支自算且参照物取
+// 「征象星匹配」视图(时主=命主/事项星的直接注记)。旧版 bonatti 分支自算且参照物取
 // **上升座**元素,与权威实现的**命主星落座**元素(文献口径)不同,边缘盘两处结论相反
 // ——bonatti 支改转发权威实现(medieval 档输出小幅重锚);either/lilly 支不涉学理自算,字节不变。
 function buildHourAgreement(facts, sigs, opts){
@@ -153,6 +153,17 @@ function buildMoonStory(facts, includeOuter){
 		separating: separatingAspects(facts, 'moon').filter(inSet).sort((a, b) => a.orb - b.orb),
 		applying: applyingAspects(facts, 'moon').filter(inSet).sort((a, b) => a.orb - b.orb),
 	};
+	// 相距虽在容许度内、要等月亮换座才成的相位记一笔:本座内「没有将成的精确相位」与「月将会某星」说的是同一件事的两面。
+	// 月亮到精确点所走的弧 = 相距 × 月速 ÷(月速 − 对方速),与空亡、终局相位同一式
+	const m = facts.planets.moon;
+	const vm = m ? Number(m.speed) : NaN;
+	if(m && m.signlon !== undefined && vm > 0){
+		out.applying = out.applying.map((a) => {
+			const vt = Number((facts.planets[a.other] || {}).speed) || 0;
+			const arc = vm > vt ? a.orb * vm / (vm - vt) : Infinity;
+			return !a.exact && arc >= 30 - m.signlon ? { ...a, afterSign: true } : a;
+		});
+	}
 	// 后端权威源附加行:aspects.immediateAsp 是后端按 orb 排好序的每星紧密相位表
 	// (末相位/下一相位的权威判据;前端 normalAsp 自滤自排是近似)。纯增字段不替换上两列——
 	// UI/快照把它作「实测」对照行,两源分歧时以此为准。

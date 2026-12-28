@@ -44,7 +44,7 @@ from horosa_skill.errors import ToolValidationError
 # 上游常量（逐值，独立于 vendored JS）：PLANET_DEFS 序（GuoLaoMoiraWheel.js:124-144）+ AstroText.AstroTxtMsg 中文名。
 _PLANET_ORDER = (
     ("Sun", "日"), ("Moon", "月"), ("Venus", "金"), ("Jupiter", "木"), ("Mercury", "水"), ("Mars", "火"), ("Saturn", "土"),
-    ("South Node", "计都"), ("North Node", "罗睺"), ("Purple Clouds", "紫气"), ("Dark Moon", "暗月"),
+    ("South Node", "计都"), ("North Node", "罗睺"), ("Purple Clouds", "紫气"), ("Dark Moon", "月孛"),   # 七政页叫月孛，别的盘叫暗月（上游 v3.18.0）
     ("Uranus", "天"), ("Neptune", "海"), ("Pluto", "冥"), ("Asc", "上升"), ("MC", "中天"),
 )
 # MOIRA_ASPECTS（GuoLaoMoiraWheel.js:168-176）：(名, 角, 副角, 容许度)；出厂勾选 MOIRA_DEFAULT_ASPECTS（:177）。

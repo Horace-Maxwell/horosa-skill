@@ -4,9 +4,9 @@
 //   ① 心易发微版（默认）：正应/互应/变应/方应/日应/外应/物应/天文/地理/人事
 //   ② 梅花原书版：天时/地理/人事/时令/方卦/动物/静物/言语/声音/五色
 //      —— 以体卦为主，内外卦参看：内不吉而外吉可解、内吉而外不吉反破
-//   ③ 论事十大应·日辰秘文版：行/立/坐/卧/语/默/喜/怒/得/失
+//   ③ 论事十大应·日辰秘文版：行/立/坐/卧/担/券/裹头/跣足/喜/怒
 //
-// 正应/互应/变应由卦自出（auto）；其余须由左栏据所见所闻而录 —— 古籍此处重在人之审量，
+// 正应/互应/变应由卦自出（auto）；其余由人据所见所闻而录(右栏「十应」页) —— 古籍此处重在人之审量，
 // 机不能代，故不臆造，缺者显式标「未录」。
 import { SHIYING_SETS } from './guiceConst.js';
 import { tiHuYongHu, guaBianAll } from './guiceGuaBian.js';
@@ -40,6 +40,8 @@ export function autoYing(up, lo, dongYao) {
 export function shiYing({ up, lo, dongYao, set = 'xinyifawei', inputs = {} }) {
 	const S = SHIYING_SETS[set] || SHIYING_SETS.xinyifawei;
 	const auto = autoYing(up, lo, dongYao);
+	// 旧档录过、现已改名的名目：有字才列，照旧名列出
+	const legacy = (S.legacy || []).filter((it) => inputs[it.key]).map((it) => ({ ...it, value: inputs[it.key], from: '所录（旧名目）' }));
 	const items = S.items.map((it) => {
 		if (it.auto && auto) {
 			const a = auto[it.key];
@@ -51,7 +53,7 @@ export function shiYing({ up, lo, dongYao, set = 'xinyifawei', inputs = {} }) {
 		return v
 			? { ...it, value: v, from: '所录' }
 			: { ...it, from: '所录', missing: true, note: '未录 —— 此应须据所见所闻而录，机不能代' };
-	});
+	}).concat(legacy);
 	return {
 		set, label: S.label, note: S.note || '', tiGua: auto ? auto.tiGua : null,
 		items,

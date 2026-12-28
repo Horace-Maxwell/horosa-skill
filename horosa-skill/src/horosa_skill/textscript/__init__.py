@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from horosa_skill.textscript.converter import (
+    apply_ui_words,
     to_simplified,
     to_traditional,
     to_traditional_classic,
@@ -40,12 +41,20 @@ def parse_script(value: object) -> str | None:
 
 
 def convert(text: str, script: str, classic_spans: tuple[tuple[int, int], ...] = ()) -> str:
-    """classic_spans：古籍原文区段（上游 v3.13.1 toHantClassic 的作用域），区段内「范 / 里」缺省保留原字。"""
+    """给人看的繁体：字形 + 术数定字，台湾档再换软件用语（設定 / 預設 / 匯出，上游 v3.18.0 toHantUi；港繁只换字形）。
+
+    classic_spans：古籍原文区段（上游 toHantClassic 的作用域），区段内「范 / 里」缺省保留原字、不换用语。
+    只要字形（检索词、用户自己写的字）用 `to_traditional`。"""
     if script == SIMPLIFIED or not text:
         return text
-    if classic_spans:
-        return to_traditional_classic(text, script, classic_spans)
-    return to_traditional(text, script)
+    glyphs = to_traditional_classic(text, script, classic_spans) if classic_spans else to_traditional(text, script)
+    if script != TRADITIONAL:
+        return glyphs
+    out = apply_ui_words(text, glyphs)
+    if out != glyphs:
+        for start, end in classic_spans:
+            out = out[:start] + glyphs[start:end] + out[end:]
+    return out
 
 
 def looks_traditional(text: str) -> bool:
@@ -63,14 +72,14 @@ def canonical_name(value: str, vocabulary: Iterable[str]) -> str:
     """把 AI 从繁体输出里抄回来的**标识**（段名、知识库键）对回词表里的原名。
 
     词表本身就不全是简体（上游有「命宮」「佈局」「大运·歲運」这类原名），所以不能一律繁转简：
-    先看原值在不在词表；再按「词表每一项的繁体 / 港繁写法」反查；最后才试繁转简、且结果必须在词表里。
+    先看原值在不在词表；再按「词表每一项的繁体 / 港繁 / 只换字形的写法」反查；最后才试繁转简、且结果必须在词表里。
     都对不上就原样返回，由调用方照旧报「未知」。
     """
     names = vocabulary if isinstance(vocabulary, (set, frozenset, dict)) else set(vocabulary)
     if value in names:
         return value
     for name in names:
-        if isinstance(name, str) and (convert(name, TRADITIONAL) == value or convert(name, TRADITIONAL_HK) == value):
+        if isinstance(name, str) and value in (convert(name, TRADITIONAL), convert(name, TRADITIONAL_HK), to_traditional(name, TRADITIONAL)):
             return name
     folded = to_simplified(value)
     return folded if folded in names else value

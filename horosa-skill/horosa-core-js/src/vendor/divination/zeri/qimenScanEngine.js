@@ -51,6 +51,13 @@ export function plateKeyOf(pan, mask){
 	return `${base}#${extra}`;
 }
 
+// 一刻的完整状态:盘面 + 四柱 + 昼夜 + 第几刻。日家 / 月家 / 年家的盘好多个时辰不变,只看盘会把几个时辰并成一行;
+// 刻家同一时辰的第 1 刻与第 10 刻盘面一样,只看盘会以为中间没变过
+const WHOLE = { yearGz: true, monthGz: true, dayGz: true, timeGz: true, diurnal: true };
+export function stateKeyOf(pan){
+	return `${plateKeyOf(pan, WHOLE)}#${(pan && pan.keIndex) || ''}`;
+}
+
 // 树 → 掩码:叶 keyDeps(数组或 (params)=>数组)∪;未知类型=全位(保守兜底)。
 export function qimenKeyMaskOf(tree){
 	const mask = { yearGz: false, monthGz: false, dayGz: false, timeGz: false, diurnal: false };
@@ -145,6 +152,7 @@ const engine = makeHourlyScanEngine({
 	makeScanCtx: ({ geoParams, w0, w1 })=>buildQimenScanSeeds(w0.y, w1.y, geoParams && geoParams.zone),
 	computePanAt: (seeds, geoParams, options, dateStr, timeStr)=>computeQimenScanPan(geoParams, options, seeds, dateStr, timeStr),
 	plateKeyOf,
+	stateKeyOf,
 	keyMaskOf: ({ tree })=>qimenKeyMaskOf(tree),
 	evaluateTree: (tree, pan, explain)=>evaluateQimenTree(tree, pan, null, explain),
 	rowExtras: (pan)=>({ juText: (pan && pan.juText) || '' }),
@@ -166,4 +174,4 @@ export function explainQimenAt({ geoParams, options, tree, t, jieqiYearSeeds }){
 }
 
 // 三式合一拼接 plateKey 消费(同源别名;三家同名 plateKeyOf 避免 import 冲突)。
-export { plateKeyOf as qimenPlateKeyOf };
+export { plateKeyOf as qimenPlateKeyOf, stateKeyOf as qimenStateKeyOf };

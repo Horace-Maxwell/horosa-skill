@@ -85,9 +85,9 @@ export function ascRaModeSnapshotLine(mode, chart){
 	const m = normalizeAscRaMode(mode);
 	if(m === ASC_RA_MODE_CLASSIC){
 		const fallback = chart && !chartHasEastPoint(chart);
-		return `上升取法：经典(东点黄经,旧版口径)${fallback ? ';本盘未带东点黄经,实际按真赤经' : ''}`;
+		return `上升取法：经典(东点黄经，旧版口径)${fallback ? '；本盘未带东点黄经，实际按真赤经' : ''}`;
 	}
-	return '上升取法：改进(上升点真赤经,与行星、宫头同一坐标)';
+	return '上升取法：改进(上升点真赤经，与行星、宫头同一坐标)';
 }
 
 const ASC_RA_MODE_SPEC = { label: '上升取法', def: ASC_RA_MODE_DEFAULT, oneOf: ASC_RA_MODE_VALUES };

@@ -13,8 +13,11 @@ the skips per tag at the end of the run), and the live lane accepts only `LIVE_L
 """
 from __future__ import annotations
 
+import json
 import os
 import re
+import subprocess
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -102,6 +105,43 @@ def needs_upstream(*relatives: str, why: str = "") -> pytest.MarkDecorator:
     missing = SOURCE_ROOT is None or any(not (SOURCE_ROOT / rel).exists() for rel in relatives)
     detail = f" ({why})" if why else (f" (needs {', '.join(relatives)})" if relatives and SOURCE_ROOT is not None else "")
     return pytest.mark.skipif(missing, reason=UPSTREAM_REASON + detail)
+
+
+_UPSTREAM_UI = "Horosa-Web/astrostudyui"
+needs_upstream_run = needs_upstream(f"{_UPSTREAM_UI}/node_modules/esbuild", why="the upstream checkout needs its node_modules")
+
+
+_running: pytest.Item | None = None
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_protocol(item: pytest.Item) -> None:
+    """记下正在跑的用例，给 `run_upstream` 查它有没有标 `needs_upstream_run`。"""
+    global _running
+    _running = item
+
+
+def run_upstream(entry: str, data: object) -> object:
+    """在 node 里直接跑上游页面模块（tests/upstream_run.mjs + tests/upstream_entries/<entry>.js），回它的 JSON 结果。
+
+    金标从这里来：上游代码原样打包，只把界面库换成空壳、把发请求换成回放 `data` 里录好的回包。
+    它要上游检出装过 node_modules。CI 的检出只有源码，维护机的装过——漏标 `needs_upstream_run` 的用例本机全绿、CI 才红
+    （v0.58.1-dev 首推红过 3 条），所以这里不看装没装，没标就当场失败。"""
+    wanted = needs_upstream_run.kwargs["reason"]
+    if _running is not None and all(mark.kwargs.get("reason") != wanted for mark in _running.iter_markers("skipif")):
+        pytest.fail(f"{_running.nodeid} runs upstream code through run_upstream(): mark it @needs_upstream_run "
+                    "(CI's upstream checkout has no node_modules)", pytrace=False)
+    root = upstream_path(_UPSTREAM_UI)
+    assert root is not None
+    here = Path(__file__).resolve().parent
+    with tempfile.TemporaryDirectory() as tmp:
+        given = Path(tmp) / "input.json"
+        given.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        done = subprocess.run(["node", "--no-warnings", str(here / "upstream_run.mjs"), str(root), str(here / "upstream_entries" / f"{entry}.js"), str(given)],
+                              capture_output=True, text=True, encoding="utf-8", timeout=180, check=False)
+    if done.returncode:
+        raise RuntimeError(done.stderr[-4000:])
+    return json.loads(done.stdout)
 
 
 # ---- pytest hooks (re-exported by tests/conftest.py) ---------------------------------------------------------------

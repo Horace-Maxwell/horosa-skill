@@ -4,7 +4,7 @@ import { SIDEREAL } from './bodies.js';
 
 export const HOUSE_SYSTEM_OPTIONS = [
     { value: 0, label: '整宫制' },
-    { value: 1, label: 'Alcabitus' },
+    { value: 1, label: 'Alcabitius' },
     { value: 2, label: 'Regiomontanus' },
     { value: 3, label: 'Placidus' },
     { value: 4, label: 'Koch' },
@@ -51,7 +51,7 @@ export const INDIA_AYANAMSA_OPTIONS = [
     { value: 'deluce', label: 'De Luce', group: '印度主流' },
     // B. 真星定标 + 古典
     { value: 'true_citra', label: 'True Citra（角宿真星）', group: '真星·古典' },
-    { value: 'true_revati', label: 'True Revati（娄宿真星）', group: '真星·古典' },
+    { value: 'true_revati', label: 'True Revati（奎宿真星）', group: '真星·古典' },
     { value: 'true_pushya', label: 'True Pushya / 普舍亚', group: '真星·古典' },
     { value: 'true_mula', label: 'True Mula（Chandra Hari）', group: '真星·古典' },
     { value: 'true_sheoran', label: 'Vedic / Sheoran', group: '真星·古典' },
@@ -109,7 +109,7 @@ export const INDIA_HOUSE_SYSTEM_OPTIONS = [
     { value: 4, label: 'Koch', group: '其他象限/等分制' },
     { value: 10, label: 'Campanus', group: '其他象限/等分制' },
     { value: 2, label: 'Regiomontanus', group: '其他象限/等分制' },
-    { value: 8, label: 'Alcabitus', group: '其他象限/等分制' },
+    { value: 8, label: 'Alcabitius', group: '其他象限/等分制' },
     { value: 11, label: 'Morinus', group: '其他象限/等分制' },
     { value: 12, label: 'Meridian / Axial', group: '其他象限/等分制' },
     { value: 13, label: 'Polich-Page / Topocentric', group: '其他象限/等分制' },

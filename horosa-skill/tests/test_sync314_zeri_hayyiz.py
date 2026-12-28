@@ -11,7 +11,7 @@
 按半弧法公式手算：|天顶赤经 − 星赤经| ≤ 90° + asin(tan δ · tan φ) + 0.0003°（flatlib.utils.isAboveHorizon 的容差）。
 
 负向对照（实跑过，见批次备忘）：共享引擎不许改，所以用 vendored 解释器把 vendored election_scan 在进程内跑两遍——
-原样（真交角）端点 1000-06-02 00:06:29；把 `_above_horizon_semiarc` 换回 v3.13.2 的写法（eqCoords 写死 23.44°）端点 00:06:24。
+原样（真交角）端点 1000-06-02 00:06:29（v3.18.0 起写 00:06:30）；把 `_above_horizon_semiarc` 换回 v3.13.2 的写法（eqCoords 写死 23.44°）端点 00:06:24。
 后者喂给本条第一条断言即红。本文件里再用同一批 /chart 数值把旧公式的端点算出来（落在 00:06:24 与 00:06:25 之间），两头对上。
 """
 from __future__ import annotations
@@ -53,17 +53,20 @@ def test_live_tianxing_hayyiz_boundary_uses_the_true_obliquity(tmp_path: Path) -
         save_result=False,
     )
     assert env.ok, env.error
-    # 一夜一段：日落起（19:47:18，昼夜换边）到火星落（半弧法地平）止。
-    assert [(row["start"], row["end"]) for row in env.data["intervals"]] == [("1000-06-01 19:47:18", "1000-06-02 00:06:29")]
+    # 一夜一段：日落起（昼夜换边）到火星落（半弧法地平）止。v3.18.0 起扫描精确到秒，两端都写「从这一秒起变了」：
+    # 起 = 第一秒成立，止 = 第一秒不成立（此前两端各写前一秒 19:47:18 / 00:06:29）。下面用主盘逐秒核两端。
+    assert [(row["start"], row["end"]) for row in env.data["intervals"]] == [("1000-06-01 19:47:19", "1000-06-02 00:06:30")]
 
-    def at(clock: str) -> tuple[dict[str, Any], dict[str, Any], float, float]:
-        chart_env = service.run_tool("chart", {**PLACE, "date": "1000-06-02", "time": clock}, save_result=False)
+    def at(clock: str, date: str = "1000-06-02") -> tuple[dict[str, Any], dict[str, Any], float, float]:
+        chart_env = service.run_tool("chart", {**PLACE, "date": date, "time": clock}, save_result=False)
         assert chart_env.ok, chart_env.error
         chart = chart_env.data["chart"]
         objects = {obj["id"]: obj for obj in chart["objects"]}
         obliquity = next(house["decl"] for house in chart["houses"] if abs(house["lon"] - 90.0) < 1e-9)  # 巨蟹 0° 的赤纬 = 真黄赤交角
         return objects["Mars"], objects["MC"], obliquity, float(chart_env.input_normalized["gpsLat"])
 
+    before, after = (at(clock, "1000-06-01")[0]["hayyiz"] for clock in ("19:47:18", "19:47:19"))
+    assert before not in {"Hayyiz", "DemiHayyiz"} and after in {"Hayyiz", "DemiHayyiz"}, (before, after)
     # 新口径：端点落在 00:06:29 与 00:06:30 之间——主盘自己的得时判定在同一秒翻面，半弧公式手算也在这一秒过线。
     mars_in, mc_in, eps, lat = at("00:06:29")
     mars_out, mc_out, _, _ = at("00:06:30")
@@ -73,7 +76,7 @@ def test_live_tianxing_hayyiz_boundary_uses_the_true_obliquity(tmp_path: Path) -
     assert _semi_arc_excess(mars_in, mc_in["ra"], lat) <= SEMI_ARC_TOLERANCE < _semi_arc_excess(mars_out, mc_out["ra"], lat)
 
     # 旧口径（写死 23.44°）：同一批数值下，00:06:29 那一秒已经判成地平下，端点落在 00:06:24 与 00:06:25 之间——早 5 秒。
-    # 这是判别力的证明：引擎若退回旧公式，上面的区间端点断言会读到 00:06:24。
+    # 这是判别力的证明：引擎若退回旧公式，上面的区间端点断言会读到 00:06:25。
     def old_excess(mars: dict[str, Any], mc: dict[str, Any]) -> float:
         return _semi_arc_excess(mars, _ra_of_ecliptic_point(mc["lon"], OLD_FIXED_OBLIQUITY), lat)
 

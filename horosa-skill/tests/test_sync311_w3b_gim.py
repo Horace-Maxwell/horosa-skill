@@ -101,7 +101,7 @@ def test_guolao_offline_replay_reproduces_the_live_snapshot(tmp_path) -> None:
 
 
 # 上游常量（逐值）：SZConst.SignZi / SZConst.SZSigns（宫域两字）/ AstroText.AstroMsgCN（星座名）/ AstroTxtMsg（曜单字）。
-_SIGN_ZI_AREA_CN = {"Aries": ("戌", "降娄", "白羊"), "Gemini": ("申", "实沉", "双子")}
+_SIGN_ZI_AREA_CN = {"Aries": ("戌", "降娄", "白羊"), "Gemini": ("申", "实沈", "双子")}
 _OBJ_CN = {"Mercury": "水", "Mars": "火", "Sun": "日", "Saturn": "土", "Venus": "金", "Uranus": "天", "Moon": "月"}
 
 
@@ -335,7 +335,7 @@ def test_guolao_gumao_life_mode_counts_houses_from_the_life_master_point(tmp_pat
     assert env.ok, env.error
     rows = _section(env.data["snapshot_text"], "七政四余宫位与二十八宿星曜").split("\n")
     assert any(r.startswith("| 午—鹑火—狮子座—第1宫 |") for r in rows), rows[:6]
-    assert any(r.startswith("| 申—实沉—双子座—第11宫 |") for r in rows)
+    assert any(r.startswith("| 申—实沈—双子座—第11宫 |") for r in rows)
     assert not any("LifeMasterDeg74" in w for w in env.warnings)  # 盘里有命度点 → 不告警
 
 
@@ -380,17 +380,16 @@ def test_india_setup_section_carries_the_upstream_calibre_line(tmp_path) -> None
     assert setup[0].startswith("流派：KP 系统（")
     assert "恒星黄道·Krishnamurti / KP，KP / Placidus" in setup
     assert "恒星黄道，KP / Placidus" not in setup  # 首条黄道行已被口径行替换（replaceIndiaCalibreLine 只换第一条）
-    # [信息] 段是本命 buildInfoSection 原样（上游不替换那里）：黄道/宫制按 [V6-W2] 请求参数优先（fields.hsys=3 → Placidus；
-    # 岁差名只认 fields.siderealAyanamsa / chart.siderealAyanamsa，印占请求键 indiaAyanamsa 不在其列 → 只写「恒星黄道」）。
+    # [信息] 段的黄道 / 宫制行同样换成口径行（上游 v3.18.0 起两处一起换；此前这里只写「恒星黄道，Placidus」、看不出岁差）。
     info_zodiac = [line for line in _section(env.data["snapshot_text"], "信息").split("\n") if line.startswith(("恒星黄道", "回归黄道"))]
-    assert info_zodiac == ["恒星黄道，Placidus"], info_zodiac
+    assert info_zodiac == ["恒星黄道·Krishnamurti / KP，KP / Placidus"], info_zodiac
 
 
 @requires_node
 def test_india_section_composition_mirrors_build_india_snapshot_text(tmp_path) -> None:
     """段组成 = 上游 buildIndiaSnapshotText（:1131-1194）：[星盘信息] = 本命 [宫位宫头]+[星与虚点]+[信息] 三段正文拼接、
-    不单列 [宫位宫头]/[星与虚点]、不挑 [月宿]/[古典]；[信息]/[相位]/[行星]/[希腊点]/[可能性] 恒出（ensureSection 空段写
-    「无数据」）。旧版照本命盘出 [宫位宫头]/[星与虚点]/[月宿]/[古典]，[星盘信息] 缺席（由导出层拿通用起盘行兜底）。
+    不单列 [宫位宫头]/[星与虚点]、不挑 [月宿]/[古典]；[信息]/[行星]/[希腊点] 恒出，[相位]/[可能性] 没有内容就整段不写
+    （上游 v3.18.0 indiaChart/snapshot.js 的 hasRows；此前写「无数据」）。旧版照本命盘出 [宫位宫头]/[星与虚点]/[月宿]/[古典]，[星盘信息] 缺席（由导出层拿通用起盘行兜底）。
 
     上游 v3.14.0（IndiaChart.js:1275-1277 + ensureSection :307-312）：三块之间各空一行（紧挨着时下游 markdown 会把第二张表的
     表头当成第一张表的数据行）——此前期望值是三块直接相连（v3.13 的 `[...houseCusps, ...starsAndPoints, ...info]`），随上游改。"""
@@ -399,8 +398,8 @@ def test_india_section_composition_mirrors_build_india_snapshot_text(tmp_path) -
     env, _ = _india_run(tmp_path)
     text = env.data["snapshot_text"]
     titles = _titles(text)
-    assert titles[:7] == ["起盘信息", "星盘信息", "信息", "相位", "行星", "希腊点", "可能性"], titles[:8]
-    assert not {"宫位宫头", "星与虚点", "月宿", "古典"} & set(titles)
+    assert titles[:6] == ["起盘信息", "星盘信息", "信息", "行星", "希腊点", "大运Dasha"], titles[:8]
+    assert not {"宫位宫头", "星与虚点", "月宿", "古典", "相位", "可能性"} & set(titles)
     chart = INDIA_FIX["india_chart"]
     norm = env.input_normalized
     # 段行 = 上游 buildAstroSnapshotContent 的同一段（engine/astro_snapshot.py 逐字移植，GFM 表），不是旧行式 builder。
@@ -409,12 +408,13 @@ def test_india_section_composition_mirrors_build_india_snapshot_text(tmp_path) -
         for block in (snap.build_house_cusp_lines(chart), snap.build_star_and_lot_position_lines(chart), snap.build_info_section(chart, norm))
     ]
     assert all(blocks), [len(b) for b in blocks]
+    # [星盘信息] 里那一份 [信息] 的黄道行也换成口径行（上游 v3.18.0）
+    blocks[2] = ["恒星黄道·Krishnamurti / KP，KP / Placidus" if line == "恒星黄道，Placidus" else line for line in blocks[2]]
     expected = [*blocks[0], "", *blocks[1], "", *blocks[2]]
     assert _section(text, "星盘信息").split("\n") == expected
     assert expected[0].startswith("|") and expected[1].startswith("| ---"), expected[:2]  # GFM 表头（旧行式版是「第1宫：…」）
-    assert _section(text, "可能性") == "无数据"
     exp = env.data["export_snapshot"]
-    # 夹具的 jyotish 只留 panchanga → Jyotish 派生段缺席是夹具裁剪所致；段组成七段一段不缺、无未登记段。
+    # 夹具的 jyotish 只留 panchanga → Jyotish 派生段缺席是夹具裁剪所致；段组成一段不缺（这张盘没有相位 / 可能性，不算缺）、无未登记段。
     assert not {"起盘信息", "星盘信息", "信息", "相位", "行星", "希腊点", "可能性"} & set(exp["missing_selected_sections"])
     assert exp["unknown_detected_sections"] == []
 
@@ -495,13 +495,13 @@ def test_india_dasha_section_lists_every_antardasha_row(tmp_path) -> None:
                 f"{fmt_date(a['start'])} | {fmt_date(a['end'])} | {_js_to_fixed(n1(a.get('years')), 1)} 年 |"
             )
     assert len(antar_rows) == 90
-    expected += ["小运序列(Antardasha,全大运展开;▶=当下、·=当前大运内):", "| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |", "| --- | --- | --- | --- | --- | --- |", *antar_rows]
+    expected += ["小运序列(Antardasha，全大运展开;▶=当下、·=当前大运内)：", "| 标记 | 大运主星 | 小运主星 | 起 | 止 | 年数 |", "| --- | --- | --- | --- | --- | --- |", *antar_rows]
     got = _section(env.data["snapshot_text"], "大运Dasha").split("\n")
     # 上游 v3.16.0（dashaLines.buildDashaFineLines）：小运序列之后接「当下」细分——当前小运里的子运表 + 当前子运里的微运表 + 当下息运一行
     # （与印占页大运钻取同一细分函数）。前面各行逐字照旧；细分块另验形状（行数随当下时刻变，篇幅有界 ≤ 9 + 9 + 1 行数据）。
     assert got[: len(expected)] == expected
     fine = got[len(expected):]
-    assert fine and fine[0].startswith("子运序列(Pratyantar;当前小运 ") and fine[1] == "| 标记 | 主星 | 起 | 讫 | 时长 |", fine[:2]
+    assert fine and fine[0].startswith("子运序列(Pratyantar；当前小运 ") and fine[1] == "| 标记 | 主星 | 起 | 讫 | 时长 |", fine[:2]
     assert sum(1 for line in fine if line.startswith("| ")) <= 2 * (9 + 2) and any(line.startswith("当下息运(") for line in fine), fine
     assert not any("已截断" in line for line in got)
     assert sum(1 for line in got[: len(expected)] if line.startswith("| ▶ |")) == 2  # 当前大运一行 + 当下小运一行（夹具日期跨 2025–2152，当下恒落在表内）
@@ -585,8 +585,9 @@ def test_mundane_region_chart_is_cast_at_the_preset_founding_moment(tmp_path) ->
     assert judge[:2] == ["| 星 | 宫 | 宫义 | 星座 | 判读 |", "| --- | --- | --- | --- | --- |"]
     assert judge[2].startswith("| 太阳 | 第10宫 | ")  # 正午盘：日在 10 宫（fixture objects Sun house 10）
     lines = text.split("\n")
-    card_at = lines.index("[地区盘·12世俗宫]（伦敦 · 加冕建置（历史示例） · 正午加冕 12:00）")  # 上游 renderRegionCard 头行带地区括注
-    assert lines[card_at + 1:card_at + 3] == ["| 宫 | 宫义 | 宫头座 | 宫内星 |", "| --- | --- | --- | --- |"]
+    card_at = lines.index("[地区盘·12世俗宫]")  # 地区单列一行（上游 v3.18.0；此前括在标题后面，段名对不上挂载键）
+    assert lines[card_at + 1] == "地区：伦敦 · 加冕建置（历史示例） · 正午加冕 12:00"
+    assert lines[card_at + 2:card_at + 4] == ["| 宫 | 宫义 | 宫头座 | 宫内星 |", "| --- | --- | --- | --- |"]
     exp = data["export_snapshot"]
     assert exp["missing_selected_sections"] == [] and exp["unknown_detected_sections"] == [], exp
     assert env.warnings == []
@@ -627,7 +628,7 @@ def _expected_region_progression(asc_sign: str, founding: int, target: int) -> l
         f"盘龄 {age} 年（建置 {founding} → 目标 {target}）",
         f"小限：年小限 {_PROG_SIGN_CN[sign]} · 激活第 {step + 1} 宫({_HOUSE_THEME[step + 1]}) · 年主 {_PLANET_CN[_SIGN_LORD[sign]]}",
         f"逐月小限：{months}",
-        f"法达(昼生)：大期 {_PLANET_CN[major[0]]}（盘龄 {start}–{start + major[1]}）{sub}",
+        f"法达(昼生)：大期 {_PLANET_CN[major[0]]}（盘龄 {age - a + start}–{age - a + start + major[1]}）{sub}",
         "法达序：太阳10 · 金星8 · 水星13 · 月亮9 · 土星11 · 木星12 · 火星7 · 北交3 · 南交2（七政 70+南北交 5 = 75 年一轮）",
     ]
 
@@ -637,7 +638,7 @@ def _expected_region_progression(asc_sign: str, founding: int, target: int) -> l
 def test_mundane_region_progression_follows_the_target_year(tmp_path, year: int) -> None:
     """[地区盘推运]（MundaneMain.js buildAiSnapshot region 分支）：盘龄 = progTargetYear − regionFoundingYear，headless 的目标年 =
     请求 year（页面缺省今年）。夹具建置盘上升白羊、昼生（chart.isDiurnal）：2026 → 盘龄 960（12 的倍数 → 小限回到上升座、第 1 宫；
-    法达 960 mod 75 = 60 → 木星大期 51–63 第 6 子期 = 月亮）；2027 → 金牛/第 2 宫/年主金星；2038 → 972 mod 75 = 72 → 北交交点期不分子期。
+    法达 960 mod 75 = 60 → 木星大期第 6 子期 = 月亮，起讫写实际盘龄 951–963（上游 v3.18.0；此前写循环内的 51–63））；2027 → 金牛/第 2 宫/年主金星；2038 → 972 mod 75 = 72 → 北交交点期不分子期。
     负向对照：目标年恒取今年（改 year 不改 [地区盘推运]）本用例三档不可能同时过。"""
     asc = next(o for o in MUNDANE_FIX["region_london_1066"]["chart"]["chart"]["objects"] if o["id"] == "Asc")
     assert asc["sign"] == "Aries" and MUNDANE_FIX["region_london_1066"]["chart"]["chart"]["isDiurnal"] is True
@@ -665,13 +666,13 @@ def test_mundane_region_analysis_sections_follow_the_ruleset(tmp_path) -> None:
     geo_m = _section(modern.data["snapshot_text"], "地理分野").split("\n")
     geo_p = _section(ptole.data["snapshot_text"], "地理分野").split("\n")
     assert geo_m[0] == "数据集：现代综合" and geo_p[0] == "数据集：托勒密古典"
-    assert geo_m[1:3] == geo_p[1:3] == ["| 星座 | 分野 |", "| --- | --- |"]
+    assert geo_m[1:3] == geo_p[1:3] == ["| 四轴 | 星座 | 分野 |", "| --- | --- | --- |"]
     libra_ptolemaic = ["奥地利", "西藏", "(埃及 Thebaid)"]
     libra_modern = ["中国(现代常引)", "阿根廷"]
-    assert geo_p[5] == f"| 下降(外邦) | {'、'.join(libra_ptolemaic[:4])} |"
-    assert geo_m[5] == f"| 下降(外邦) | {'、'.join((libra_ptolemaic + libra_modern)[:4])} |"
-    assert geo_m[3] == geo_p[3] == "| 上升(国民) | 英格兰、法国(高卢)、德国、叙利亚 |"  # 白羊 ptolemaic 层已满 4 条 → 两档同
-    assert geo_m[-1] == geo_p[-1] == "（多源综合·传统占星学术参考,非现实地缘断言）"
+    assert geo_p[5] == f"| 下降(外邦) | 天秤 | {'、'.join(libra_ptolemaic[:4])} |"
+    assert geo_m[5] == f"| 下降(外邦) | 天秤 | {'、'.join((libra_ptolemaic + libra_modern)[:4])} |"
+    assert geo_m[3] == geo_p[3] == "| 上升(国民) | 白羊 | 英格兰、法国(高卢)、德国、叙利亚 |"  # 白羊 ptolemaic 层已满 4 条 → 两档同
+    assert geo_m[-1] == geo_p[-1] == "（多源综合·传统占星学术参考，非现实地缘断言）"
     victor_m = _section(modern.data["snapshot_text"], "定局·年主/盘主").split("\n")[0]
     victor_p = _section(ptole.data["snapshot_text"], "定局·年主/盘主").split("\n")[0]
     assert victor_m.startswith("年主星：金星（累分 30）") and victor_p.startswith("年主星：火星（累分 30）")
@@ -721,9 +722,9 @@ def test_mundane_region_rejects_unknown_region_candidate_and_year(tmp_path) -> N
     assert cand.error.details["reason"] == "unknown_region_candidate"
     assert cand.error.details["candidates"] == {"london_1066": ["a", "b"]}
 
-    year, client = _region_run(tmp_path / "year", {"year": "abc"})
+    year, client = _region_run(tmp_path / "year", {"regionTargetYear": "abc"})
     assert year.ok is False and year.error.code == "tool.mundane_invalid_setting", year.error
-    assert year.error.details["invalid"] == [{"key": "year", "value": "abc", "allowed": "int"}]
+    assert year.error.details["invalid"] == [{"key": "regionTargetYear", "value": "abc", "allowed": "int"}]
     assert not any(e == "/chart" for e, _ in client.calls)
 
 

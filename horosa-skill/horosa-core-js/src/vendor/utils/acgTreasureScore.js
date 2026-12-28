@@ -106,3 +106,10 @@ export function treasureBreakdownAt(field, lat, lon){
 	parts.sort((a, b)=>Math.abs(b.value) - Math.abs(a.value));
 	return { score: parts.reduce((n, p)=>n + p.value, 0), parts };
 }
+
+// 评分 → 热力的颜色与浓淡(金 = 有利,蓝 = 压力),平面图与地球仪同一份;0 = 不上色(null)
+export function treasureTint(score, dark){
+	if(!score){ return null; }
+	const c = score > 0 ? (dark ? [246, 196, 84] : [212, 148, 18]) : (dark ? [96, 132, 208] : [58, 92, 168]);
+	return [c[0], c[1], c[2], Math.round(Math.min(0.6, Math.abs(score) / 4 * 0.6) * 255)];
+}

@@ -3,68 +3,13 @@
 // 断之诸端：体用生克 / 体用四诀（轻重次序·真生真克·衰旺·动静）/ 卦气旺衰 /
 //           四位五行生克 / 数全空缺 / 主算客算 / 诸卦反对性情。
 import { Gua8 } from '../../gua/GuaConst.js';
-import { WUXING_SHENG, WUXING_KE } from '../../gua/LiuYaoConst.js';
-import {
-	TIYONG_SHENGKE, TIYONG_QINGZHONG, GUA_QI_WANG, GUA_QI_SHUAI, SIJI_ZHI,
-	XIANTIAN_NUM, SIWEI_XIANG,
-} from './guiceConst.js';
+import { XIANTIAN_NUM, SIWEI_XIANG } from './guiceConst.js';
 import { tiHuYongHu, guaBianAll } from './guiceGuaBian.js';
+import { tiYongShengKe, guaQi, qingZhongCiXu, relOf } from '../../gua/meihua/shengke.js';
+import { GUA_ELEM } from '../../gua/meihua/bagua.js';
 
-const ELEM_OF = Gua8.reduce((m, g) => { m[g.name] = g.elem; return m; }, {});
-const sheng = (a, b) => WUXING_SHENG[a] === b;
-const ke = (a, b) => WUXING_KE[a] === b;
-
-/** 体用生克：用生体助力／体克用费力可成／比和吉／体生用耗损／用克体大凶 */
-export function tiYongShengKe(tiGua, yongGua) {
-	const t = ELEM_OF[tiGua]; const y = ELEM_OF[yongGua];
-	if (!t || !y) return null;
-	let key;
-	if (t === y) key = '比和';
-	else if (sheng(y, t)) key = '用生体';
-	else if (ke(t, y)) key = '体克用';
-	else if (sheng(t, y)) key = '体生用';
-	else if (ke(y, t)) key = '用克体';
-	else key = '比和';
-	return { tiGua, yongGua, tiElem: t, yongElem: y, key, ...TIYONG_SHENGKE[key] };
-}
-
-/** 卦气旺衰：震巽木旺于春／离火旺于夏／乾兑金旺于秋／坎水旺于冬／坤艮旺于辰戌丑未月 */
-export function guaQi(gua, monthZhi) {
-	if (!ELEM_OF[gua] || !monthZhi) return null;
-	const jie = SIJI_ZHI.indexOf(monthZhi) >= 0 ? '四季'
-		: (['寅', '卯'].indexOf(monthZhi) >= 0 ? '春'
-			: (['巳', '午'].indexOf(monthZhi) >= 0 ? '夏'
-				: (['申', '酉'].indexOf(monthZhi) >= 0 ? '秋'
-					: (['亥', '子'].indexOf(monthZhi) >= 0 ? '冬' : null))));
-	if (!jie) return { gua, monthZhi, qi: '平', jie: null };
-	const wang = (GUA_QI_WANG[jie] || []).indexOf(gua) >= 0;
-	const shuai = (GUA_QI_SHUAI[jie] || []).indexOf(gua) >= 0;
-	return { gua, monthZhi, jie, qi: wang ? '旺' : (shuai ? '衰' : '平') };
-}
-
-/**
- * 体用四诀之「轻重次序」：用最紧 > 互次之 > 变又次之。
- * 用 = 即应；互 = 中间之应；变 = 终应。
- * 变卦克体则未后不吉；变生体或比和则临终吉利。
- */
-export function qingZhongCiXu(up, lo, dongYao) {
-	const all = guaBianAll(up, lo, dongYao);
-	const hu = tiHuYongHu(all ? [...Gua8.find((g) => g.name === lo).value, ...Gua8.find((g) => g.name === up).value] : null, dongYao);
-	if (!all || !hu) return null;
-	const ti = hu.tiGua;
-	const bianTiGua = hu.tiZai === 'up' ? all.bian.up : all.bian.lo;
-	const rows = [
-		{ ...TIYONG_QINGZHONG[0], gua: hu.yongGua, ...tiYongShengKe(ti, hu.yongGua) },
-		{ ...TIYONG_QINGZHONG[1], gua: hu.yongHu, ...tiYongShengKe(ti, hu.yongHu) },
-		{ ...TIYONG_QINGZHONG[2], gua: bianTiGua, ...tiYongShengKe(ti, bianTiGua) },
-	];
-	const bian = rows[2];
-	return {
-		tiGua: ti, rows,
-		zhongYing: bian.key === '用克体' ? '变卦克体 —— 未后不吉'
-			: ((bian.key === '用生体' || bian.key === '比和') ? '变生体或比和 —— 临终吉利' : '变卦无克无生 —— 终无大碍'),
-	};
-}
+// 体用生克 / 卦气旺衰 / 用互变次序与六爻页的梅花盘共用一份，实现在 gua/meihua/shengke.js
+export { tiYongShengKe, guaQi, qingZhongCiXu };
 
 /** 真生真克（须分真火/形色）—— 古籍所举之例，列以备参，不作自动判 */
 export const ZHEN_SHENG_ZHEN_KE = [
@@ -82,6 +27,13 @@ export const DONG_JING_ZE = {
 	chengGua: '起卦须一动一静方成卦',
 };
 
+const SIWEI_REL = {
+	比和: () => '比和',
+	体生用: (a, b) => `${a}生${b}`,
+	用生体: (a, b) => `${b}生${a}`,
+	体克用: (a, b) => `${a}克${b}`,
+	用克体: (a, b) => `${b}克${a}`,
+};
 /** 四位五行生克：千百十零之卦，两两相较 */
 export function siweiShengKe(siwei) {
 	if (!Array.isArray(siwei) || siwei.length !== 4) return null;
@@ -90,13 +42,8 @@ export function siweiShengKe(siwei) {
 		for (let j = i + 1; j < 4; j += 1) {
 			const a = siwei[i]; const b = siwei[j];
 			if (!a.gua || !b.gua) continue;
-			const ea = ELEM_OF[a.gua]; const eb = ELEM_OF[b.gua];
-			let rel = '无涉';
-			if (ea === eb) rel = '比和';
-			else if (sheng(ea, eb)) rel = `${a.wei}生${b.wei}`;
-			else if (sheng(eb, ea)) rel = `${b.wei}生${a.wei}`;
-			else if (ke(ea, eb)) rel = `${a.wei}克${b.wei}`;
-			else if (ke(eb, ea)) rel = `${b.wei}克${a.wei}`;
+			const ea = GUA_ELEM[a.gua]; const eb = GUA_ELEM[b.gua];
+			const rel = SIWEI_REL[relOf(a.gua, b.gua)](a.wei, b.wei);
 			rows.push({ a: a.wei, b: b.wei, aGua: a.gua, bGua: b.gua, aElem: ea, bElem: eb, rel });
 		}
 	}

@@ -41,10 +41,10 @@ horosa_agent_guidance({ "tool_name": "solarreturn" })
 | `name` | 当事人 | `妈妈` | 透传盘头；存档可按人查找（`horosa_memory_query {"entity": …}`） |
 | `profile` | 命主档案名 | `妈妈` | `horosa_profile` 存过的出生信息；显式字段逐键优先 |
 | `gender` | 性别 | `女` / `0` | 也认 `男/女`、`乾造/坤造`、`先生/小姐`、`male/female`；结果随性别而变的技法缺了会单独问 |
-| `hsys` | 宫制 | `1` | 星阙默认 `1` = Alcabitus（不是 Placidus；`0` 整宫制、`3` Placidus）；也认宫制名（`Placidus`、`整宫制`、`whole sign`…），越表的编号被拒并列出全表 |
+| `hsys` | 宫制 | `1` | 星阙默认 `1` = Alcabitius（不是 Placidus；`0` 整宫制、`3` Placidus）；也认宫制名（`Placidus`、`整宫制`、`whole sign`…），越表的编号被拒并列出全表 |
 | `zodiacal` | 黄道体系 | `0` | 星阙默认 `0` 为回归黄道；`1` 恒星黄道配 `siderealAyanamsa`（缺省 lahiri） |
 | `agent_confirmed_settings` | 已确认设置 | `true` | 用户回答设置类问题后才带；代替不了事实 |
-| `clarification_notes` | 确认说明 | `用户确认出生时间、地点、Alcabitus 宫制、回归黄道。` | 用于 memory 和审计（过长会截断并告警） |
+| `clarification_notes` | 确认说明 | `用户确认出生时间、地点、Alcabitius 宫制、回归黄道。` | 用于 memory 和审计（过长会截断并告警） |
 
 IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset。例如 `date=2026-05-18`、`time=13:14`、`zone=America/Los_Angeles` 会归一化为 `-07:00`；冬令时日期会自动归一化为 `-08:00`；钟点落在夏令时切换的空档或重叠里时回 `tool.zone_ambiguous`，请用户在两个偏移里选。如果用户只给时区名但没有日期/时间，agent 必须先补问日期和时间，不能让后端猜。
 
@@ -62,7 +62,7 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
 | `lat` / `lon` | `31n13`、`31.22`、`北纬31.22`、`31°13′N`、`E121.47` | `40n75`、超出范围、经纬对调（`tool.invalid_coordinate`） |
 | `gender` | 见上表 | 「其他」等（`tool.invalid_gender`）；需要性别的技法没给（`tool.missing_gender` 或闸门里的事实问题） |
 
-**没有「时间不详」模式**：钟点缺失、写「不详」或只给时辰时一律拒绝并请问用户，不会默认成 0 点或正午。设置值（流派 / 口径 / 传本 / 宫制…）认不出时回 `tool.invalid_option`，`details.accepted` 列出可选值，不再静默换成缺省。工具不认识的参数会在 `warnings` 里点名（并提示最接近的参数名）；`timezone` / `tz` / `latitude` / `longitude` / `lng` / `sex` / `house_system` 这类别名照收并说明。
+**不知道钟点**：缺了或只给时辰，一律拒绝并请问用户，不会默认成 0 点或正午。用户确实不知道时传 `time: "不详"`（或 `unknown`）：八字给年月日三柱；`chart`、`chart13`、`hellen_chart`、`draconic`、`harmonic`、`germany` 给不带上升、天顶与宫位的盘；其余技法拒绝并说明还能用什么。设置值（流派 / 口径 / 传本 / 宫制…）认不出时回 `tool.invalid_option`，`details.accepted` 列出可选值，不再静默换成缺省。工具不认识的参数会在 `warnings` 里点名（并提示最接近的参数名）；`timezone` / `tz` / `latitude` / `longitude` / `lng` / `sex` / `house_system` 这类别名照收并说明。
 
 结果随性别而变、缺性别会单独追问的技法（18 种）：`bazi_birth`、`bazi_direct`、`ziwei_birth`、`ziweizeri`、`liureng_runyear`、`canping`、`heluo`、`yizhangjing`、`dongya`（藏占流年八卦男顺女逆）、`zhengchuan`（铁算心易除外）、`shaozi`、`tieban`、`beiji`、`nanji`、`chunzi`、`xianqin`、`cetian`、`qizhengkin`（`agent_guidance/questions.py::GENDER_FACT_TOOLS`）。
 
@@ -121,6 +121,16 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
 }
 ```
 
+## 择日条件（`tianxing` 与九个 `*zeri`）
+
+| 字段 | 写法 |
+| --- | --- |
+| `startDate` / `endDate`（可带 `startTime` / `endTime`） | 搜索窗；`datetime` 是推运的目标时刻，择日不读，给了会说明 |
+| `conditions` | `{"op": "all" / "any" / "xor", "conditions": […]}`（且 / 或 / 恰好一个），组可以嵌套；每个条件是 `{"type": …, "params": {…}}`，条件或组上加 `"negate": true` 取反；`params` 只写与缺省不同的。单写一个条件、或照星阙工作台存下来的树（`joiner` + `children`）也收；整组与条件各写各的连法、说不清时报 `ambiguous_joiner`。类型与参数见 `horosa_agent_guidance(tool_name=…)` 的 `condition_types` |
+| `natal` | 条件要看用事人本命时给 `{"date", "time", "zone", "gender"}`；印度的月宿 / 月座由本工具先起盘换算 |
+| `options` | 工作台口径；认不出的取值报 `tool.<技法>_invalid_option` 并列出可用值，认不出的键在 `warnings` 里说明没有用上 |
+| `explainAt` | 问某一刻合不合：逐条列出过没过 |
+
 ## 卜筮起卦类输入（geomancy / tarot / mundane）
 
 这三个工具不走「本命出生信息」而走「起卦/定盘时刻」，字段含义与星盘类不同：
@@ -129,7 +139,7 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
 | --- | --- | --- | --- | --- |
 | `geomancy` | 天文地占 | `date`、`time`、`zone`、`lat`、`lon`（起卦时刻与地点，时刻派生确定性种子） | `question` 所问；`questionType` 问类；`profile` 传本流派（`european_classical`/`planetary`/`modern`/`arabic_raml`/`india_ramal`/`sikidy`/`hakata`） | 起卦信息、判定、十二宫·图形入宫、十六图形 |
 | `tarot` | 塔罗 | `date`、`time`、`zone`、`lat`、`lon`（或 `place`；起卦时刻派生抽牌种子，同刻同问可复现） | `question` 所问；`spread` 牌阵（默认 `three`）；`deck` 牌系（默认 `rws` 韦特）；`seed` 显式种子（覆盖时间种子）；`usesReversals` 是否用逆位 | 起卦信息、牌阵直断、牌阵细论、综合建议 |
-| `mundane` | 世俗盘 | `year`（年份；`date`/`time` 由入宫节气推得，不需要传） | `ingressTerm` 入宫节气（`春分`/`夏至`/`秋分`/`冬至`，默认春分）；`zone`/`lat`/`lon` 定盘地点 | 世俗入宫、新月图、满月图、日食图、月食图、地区盘、行星周期、定局·年主/盘主、地理分野、地区盘推运 |
+| `mundane` | 世俗盘 | `year`（年份；入宫时刻由节气推得）。`mundaneType: mundanehorary`（世运卜卦）改要问事时刻 `date`、`time` 和地点 | `mundaneType` 盘种，缺省 `ingress` 入宫盘；新月 / 满月 / 日食 / 月食 / 行星周期 / 地区盘可给 `date` + `time`（取那一刻之前最近的一次 / 就用那一刻），只给 `year` 时以那年入宫为准并在 `warnings` 写明；`ingressTerm` 入宫节气（`春分`/`夏至`/`秋分`/`冬至`，默认春分，只对入宫盘有效）；`zone`/`lat`/`lon` 定盘地点 | 盘种自己的头段与判读段（入宫盘：世俗入宫、年盘概要、四季入境盘，另附新月图、满月图、日食图、月食图、地区盘、行星周期）、世俗宫义、定局·年主/盘主 |
 
 起卦类同样受澄清闸管：`question` / 牌阵 / 流派 / 年份没给时返回 `agent_guidance.required`；都给了（如塔罗带 `question` + `spread`）就直接起课。塔罗的 `spread` 只收引擎键（`single` / `three` / `celtic` …），写错回 `tool.tarot_unknown_spread` 并在 `details.allowed` 列出该牌系可用的牌阵。
 

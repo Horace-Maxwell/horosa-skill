@@ -64,9 +64,6 @@ export function xingDuan(xing, koujing = 'zheng') {
 	const text = (ko.duan && ko.duan[xing]) || XING_DUAN[xing];
 	return { xing, alias, text };
 }
-export function tuiDuanText(n) {
-	return TUI_DUAN[n - 1] || null; // n = 1..12
-}
 
 // ── 主客(推断一:日干之宫为主,日支之宫为客) ─────────────
 export function zhuKe(ju) {
@@ -86,16 +83,16 @@ export function yingQi(ju) {
 	const zg = ju.tianGan.zhongGong; // 中宫两干(五合对)
 	const has = (g) => zg.indexOf(g) >= 0;
 	let shi; let note;
-	if (has('戊') && has('癸')) { shi = '定时'; note = '中宫戊癸合,为定时,主缓成、合则事就'; }
-	else if (has('丁') && has('壬')) { shi = '驿马'; note = '中宫丁壬,为驿马,主动、应于千里之外'; }
-	else { shi = '冲'; note = '中宫二干余合化对,主冲动,取地支冲位应期'; }
+	if (has('戊') && has('癸')) { shi = '定时'; note = '中宫戊癸合，为定时，主缓成、合则事就'; }
+	else if (has('丁') && has('壬')) { shi = '驿马'; note = '中宫丁壬，为驿马，主动、应于千里之外'; }
+	else { shi = '冲'; note = '中宫二干余合化对，主冲动，取地支冲位应期'; }
 	const dayZhi = ju.dayZhi || null;
 	const chongZhi = dayZhi ? liuChongOf(dayZhi) : null;
 	const heZhi = dayZhi ? liuHeOf(dayZhi) : null;
 	return {
 		zhongGong: zg.slice(), shi, dingShi: shi === '定时', yiMa: shi === '驿马',
 		dayZhi, chongZhi, heZhi,
-		note: `${note}${dayZhi ? `;日支${dayZhi},冲位${chongZhi || '—'}(冲事不吉/凶事减凶)、合位${heZhi || '—'}(合则缓、主成)` : ''}`,
+		note: `${note}${dayZhi ? `；日支${dayZhi}，冲位${chongZhi || '—'}(冲事不吉/凶事减凶)、合位${heZhi || '—'}(合则缓、主成)` : ''}`,
 	};
 }
 

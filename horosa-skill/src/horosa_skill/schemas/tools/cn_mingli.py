@@ -51,6 +51,10 @@ class ZiWeiBirthInput(FlexibleModel):
     huoPan: Any | None = _unadvertised()
     taijiPalace: Any | None = _unadvertised()   # v3.16.0 活盘太极点：配 huoPan=1，宫名（官禄 / 财帛 …），以该宫为新命宫逆布人事宫名
     feihuaTable: Any | None = _unadvertised()   # v3.16.0 宫干飞化表：1 = 快照 [叠层] 加十二宫宫干四化飞入表
+    # v3.18.0 宫位总览的三个显示开关（缺省 0，不改排盘）：日干四化括注 / 流年岁数列 / 小限岁数列
+    showDaySihua: Any | None = _unadvertised()
+    showYearAges: Any | None = _unadvertised()
+    showXiaoxianAges: Any | None = _unadvertised()
     qishuWei: Any | None = _unadvertised()
     borrowPalace: Any | None = _unadvertised()
     taiSuiRuGua: Any | None = _unadvertised()
@@ -446,7 +450,7 @@ class ZhufangInput(FlexibleModel):
     gpsLat: float | None = None
     gpsLon: float | None = None
     ad: int | None = 1
-    hsys: int | None = Field(default=1, description="宫制（缺省 1 Alcabitus；3 = Placidus）：只作用于灵名字母")
+    hsys: int | None = Field(default=1, description="宫制（缺省 1 Alcabitius；3 = Placidus）：只作用于灵名字母")
     # 口径 = 上游页面设置 ZHUFANG_PAGE_SETTINGS（挂载齿轮同名三键）。不进广告层（预算），键表见 guidance。
     mayanCorrelation: int | None = _unadvertised()            # 玛雅历关联常数：584283（GMT，缺省）| 584285 | 584286
     hdTrueNode: bool | int | str | None = _unadvertised()     # 人类图交点：true 真交点（缺省）| false 平交点

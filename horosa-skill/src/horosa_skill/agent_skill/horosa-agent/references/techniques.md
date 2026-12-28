@@ -12,9 +12,9 @@
 | Transformed chart | `transformchart`: `transformKind` picks one of 33 transforms (default `inverted`; Chinese names accepted). Only the options that transform uses take effect — `transformVariant` (`improved` default / `classic`) for `inverted` / `sunRise` / `novien` / `nodeHouses`; `transformPlanet` (default `Moon`) for `superimposed` / `planetCentered` (Sun = heliocentric) / `persona`; `transformShift` for `superimposed`; `transformHouse` (1–12) for `epoch`. An option the transform does not use is ignored and listed in `data.params_ignored` with a warning. Output = the whole transformed chart + [变换盘] (before / after longitudes, modern house rulers, golden-section points); no [可能性], no [古典格局]. `persona` / `epoch` cast another moment (written in [变换盘]); an epoch chart at high latitude may have no solution (`tool.transformchart_empty`). Full table: `horosa_agent_guidance(tool_name="transformchart")`. |
 | Zodiac systems | `zodiacsystems`: `zodiacVersion` picks one of 19 zodiacs (default `z13a`, 13 signs version A; `z13*` 13-sign, `z14` 14-sign, `z12a`–`z12g` unequal 12-segment). Longitudes do not change, only the division: one [黄道制] section with each point's segment in that version, its true IAU constellation (points off the zodiac are marked), galactic zodiac, last / next constellation change and 13 houses. No chart body. House system and tropical / sidereal do not change the result. |
 | Relationship 合盘 | `relative` with `inner` and `outer` (each: date / time / place or zone+lat+lon); `relative` 0–4 picks the chart type (0 比较盘 default). Both people need a birth time. Every type also carries [八重合] (Ashtakoota, sidereal Moon match out of 36): the groom side is `ashtakootaMaleSide` (`inner` / `outer`) or, without it, the two `gender` values — unknown or same gender → chart A; the section's first lines say which side was used. |
-| Midpoints / Uranian | `germany` (`rectifyEvents` → [校时预览]; `mpCoord` ra / decl → [中点坐标]). |
+| Midpoints / Uranian | `germany` (`rectifyEvents` → [校时预览]; `mpCoord` ra / decl → [中点坐标]; `partner` → [叠盘接触], with `showComposite` / `showDavison`; `formula` such as `日+月−火` → [公式求解]). |
 | Babylonian | `babylon` (no houses / aspects / Asc by design). [天象实算] is computed for the birth moment and place (three paths, ziqpu star clock, goal-year lookups, planetary phenomena and visibility); it has no settings of its own. |
-| Mundane | `mundane` (year + 入宫节气 + place; `mundaneType`, `mundaneRuleset`). `mundaneType: "cycles"` adds [世运周期表] (`cycleTable` picks one of 14 tables; each table reads only its own options) and [Barbault 聚散指数] (`bbSet`, `bbHarm` 1–12). An option that does not apply to the chosen table is reported in `warnings`. |
+| Mundane | `mundane` (`mundaneType`, `mundaneRuleset`). The chart type decides the moment the chart is cast for: `ingress` (default) = year + 入宫节气; `newmoon` / `fullmoon` / `solecl` / `lunecl` = the latest one before `date` + `time` (with only a year, the one tied to that year's ingress; `warnings` names the moment used); `solunar` / `vedicmundane` = that year's sidereal ingress; `cycles` = `date` + `time`; `mundanehorary` = the moment and place of the question (required); `region` = the founding moment of `regionKey`, or `date` / `time` / place. An unknown type is refused (`tool.mundane_invalid_setting`). `mundaneType: "cycles"` adds [世运周期表] (`cycleTable` picks one of 14 tables; each table reads only its own options) and [Barbault 聚散指数] (`bbSet`, `bbHarm` 1–12). An option that does not apply to the chosen table is reported in `warnings`. |
 | Astrocartography | `acg` (`clickLat` / `clickLon` adds the spot analysis). `eclipse` `prenatal` / `postnatal` (+ `eclipseFilter` `central`) adds the nearest solar eclipse's path; `climes` `klimata` / `parallels` (+ `climesObliquity`) adds the latitude bands. Both are off by default. |
 | Planet cycles | `planet_cycles` (no natal chart; the planet pair and year range are asked). |
 | Birth-time rectification | `india_rectify` (needs dated life events; returns ranked evidence — the user decides). |
@@ -30,12 +30,14 @@ unreadable value is refused with `tool.invalid_option`; an id that is not a body
 
 ## 择日 window search
 
-`tianxing` (Western; `explainAt` judges one moment leaf by leaf), `qimenzeri`, `huanglizeri` (day grain), `bazizeri`,
+`tianxing` (Western), `qimenzeri`, `huanglizeri` (day grain), `bazizeri`,
 `taiyizeri`, `ziweizeri` (needs gender), `liurengzeri`, `sanshizeri` (conditions may span the three 式), `qizhengzeri`,
 `indiazeri` (Muhurta; its text is the full `india_chart` of the first hit + the three search sections). All take `startDate` / `endDate` (`maxSpanDays` caps the window, 366 by default; split longer windows) + a `conditions` tree
 + a base `date` / `time` / place. Condition types and their meaning: `horosa_agent_guidance {"tool_name": …}` →
 `condition_types` (generated from the engine's own table). Polarity and `condition_echo`: SKILL.md §8. Hit intervals
-carry `pick` (a boundary-safe moment): cast a chart for a hit with `pick`, not `start`. Zero hits still return the
+carry `pick` (a boundary-safe moment): cast a chart for a hit with `pick`, not `start`. "Would 3 May 10:00 do?" →
+`explainAt` (all ten tools) judges that one moment condition by condition ([单时判读]). A hit cut off by the search window is
+named in `warnings`: its real start is earlier or its real end later. Zero hits still return the
 sections and say no period matched — that is not a missing section.
 
 ## Chinese

@@ -16,6 +16,7 @@ import { SANSHI_CONDITION_TYPES } from '../vendor/divination/zeri/sanshiZeriCond
 import { QIZHENG_CONDITION_TYPES } from '../vendor/divination/zeri/qizhengZeriConditionTypes.js';
 import { INDIA_CONDITION_TYPES } from '../vendor/divination/zeri/indiaZeriConditionTypes.js';
 import { QIMEN_CONDITION_TYPES } from '../vendor/divination/zeri/qimenConditionTypes.js';
+import { zeriOptionCatalog } from './zeriOptions.js';
 import { checkConditionValues } from './zeriParamCheck.js';
 
 export const ZERI_REGISTRIES = {
@@ -125,7 +126,7 @@ export function runZeriConditions(payload) {
   const input = payload && typeof payload === 'object' ? payload : {};
   const action = `${input.action || 'catalog'}`;
   if (action === 'catalog') {
-    return { tool: 'zeri_conditions', action, data: { ok: true, catalog: catalog() } };
+    return { tool: 'zeri_conditions', action, data: { ok: true, catalog: catalog(), options: zeriOptionCatalog() } };
   }
   if (action === 'echo') {
     const technique = `${input.technique || ''}`;

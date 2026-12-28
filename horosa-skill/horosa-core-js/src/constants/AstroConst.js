@@ -242,36 +242,9 @@ export const SignsProp = {
     },
 };
 
-// 宫制表 —— 逐值抽自上游 `constants/AstroConst.js:939-965`（v3.13.0 行号；v3.11.3 时为 :1045-1071，值未变）（v0.26.0 天星择日入册时补）。
-// tianxingSnapshot 的 [征象搜索配置] 段按 cfg.hsys 查这张表出中文/拉丁宫制名；缺它该行恒空。
-// 顺序即 value，勿重排：上游用下标当 value 语义，重排会让宫制串位。
-export const HOUSE_SYSTEM_OPTIONS = [
-    { value: 0, label: '整宫制' },
-    { value: 1, label: 'Alcabitus' },
-    { value: 2, label: 'Regiomontanus' },
-    { value: 3, label: 'Placidus' },
-    { value: 4, label: 'Koch' },
-    { value: 5, label: 'Vehlow Equal' },
-    { value: 6, label: 'Polich Page' },
-    { value: 7, label: 'Sripati' },
-    { value: 8, label: '天顶为10宫中点等宫制' },
-    { value: 9, label: 'Porphyry' },
-    { value: 10, label: 'Campanus' },
-    { value: 11, label: 'Equal' },
-    { value: 12, label: 'Equal MC' },
-    { value: 13, label: 'Meridian' },
-    { value: 14, label: 'Horizontal' },
-    { value: 15, label: 'Morinus' },
-    { value: 16, label: 'Carter Poli-Equatorial' },
-    { value: 17, label: 'Sunshine' },
-    { value: 18, label: 'Sunshine Alternate' },
-    { value: 19, label: 'Krusinski-Pisa-Goelzer' },
-    { value: 20, label: 'Pullen SD' },
-    { value: 21, label: 'Pullen SR' },
-    { value: 22, label: 'APC Houses' },
-    { value: 23, label: 'Savard-A' },
-    { value: 24, label: '福点整宫制' },
-];
+// 宫制表 / 黄道显示文案 —— 直接转出已逐字 vendor 的上游 constants/AstroConst/chartOptions.js（v3.18.0 起；此前这里手抄了一份宫制表，
+// 上游把拼法订正成 Alcabitius 时手抄件不会跟着动）。天星择日快照的 [征象搜索配置] 段用这两样。
+export { HOUSE_SYSTEM_OPTIONS, zodiacalDisplayText } from '../vendor/india/astroConst/chartOptions.js';
 
 // ── 上游 constants/AstroText.js 三张名表（AstroMsg / AstroTxtMsg / AstroMsgCN）用作键的其余 id（v0.50.x 上游 v3.14.0 同步补齐）。
 // 名表以 `AstroConst.X` 为键：这里缺一个常量，名表里那一行就落到 `undefined` 键上——查不到、不报错（AGENTS §5 闭包提取陷阱③）。

@@ -125,6 +125,14 @@ def load_helpdoc_bundles() -> dict[str, dict[str, Any]]:
                 out[domain] = bundle
     except (FileNotFoundError, OSError):
         return {}
+    former = _load_json("manual_former_names.json")   # 改版前的章名：老叫法照样读得到、搜得到
+    for domain, bundle in out.items():
+        names = former["names"].get(domain) or {}
+        bundle["moved_chapters"] = former["moved"].get(domain) or {}
+        for cat in bundle.get("categories") or []:
+            for entry in cat.get("entries") or []:
+                if entry.get("key") in names:
+                    entry["former_names"] = names[entry["key"]]
     return out
 
 
@@ -667,7 +675,7 @@ def _helpdoc_contents(bundle: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _helpdoc_find(items: list[dict[str, Any]], key: str) -> dict[str, Any] | None:
-    """按「键 → 不分大小写的键 → 别名 → 章名 → 唯一包含」找一条；每一步只认唯一命中。
+    """按「键 → 不分大小写的键 → 别名 → 章名 → 改版前的章名 → 唯一包含」找一条；每一步只认唯一命中。
 
     章节键是上游页面子页签的运行时键（`primarydirect`、`suzhan`），章名（「主限法」「宿盘」）在 label：AI 从检索结果里拿到的是键，
     人说的是章名，旧包的键（`Suzhan`、`排盘设置`）也都落在这几步里。"""
@@ -677,7 +685,8 @@ def _helpdoc_find(items: list[dict[str, Any]], key: str) -> dict[str, Any] | Non
         lambda e: f"{e.get('key')}".casefold() == folded,
         lambda e: any(f"{alias}".casefold() == folded for alias in e.get("aliases") or ()),
         lambda e: f"{e.get('label') or ''}" == key,
-        lambda e: key in f"{e.get('key')}" or key in f"{e.get('label') or ''}",  # 「排盘」命中「排盘设置」
+        lambda e: key in (e.get("former_names") or ()),
+        lambda e: key in f"{e.get('key')}" or key in f"{e.get('label') or ''}" or any(key in name for name in e.get("former_names") or ()),  # 「排盘」命中「排盘设置」
     )
     for step in steps:
         found = [entry for entry in items if step(entry)]
@@ -722,6 +731,8 @@ def _read_helpdoc_entry(bundle: dict[str, Any], *, domain: str, category: str, k
                         if any(e.get("label") for e in entries) else {})},
         )
     entry = _helpdoc_find([*entries, *includes], key)
+    if entry is None and key in (bundle.get("moved_chapters") or {}):   # 这一章并进别的章了
+        entry = _helpdoc_find(entries, bundle["moved_chapters"][key])
     if entry is None:
         raise ToolValidationError(
             f"Unknown knowledge key: {domain}/{cat.get('name')}/{key}",
@@ -810,9 +821,10 @@ _CJK_TEXT = re.compile(r"[㐀-鿿]")
 _DOMAIN_WORDS = {
     "八字": ("bazi", "bazi_pithy"), "紫微": ("ziwei",), "紫微斗数": ("ziwei",), "奇门": ("dunjia", "qimen"), "奇门遁甲": ("dunjia", "qimen"),
     "遁甲": ("dunjia", "qimen"), "六壬": ("liureng_manual", "liureng"), "大六壬": ("liureng_manual", "liureng"), "太乙": ("taiyi",),
-    "六爻": ("guazhan",), "塔罗": ("tarot",), "印度": ("india",), "印度占星": ("india",), "合盘": ("relative",), "择日": ("zeri",),
+    "六爻": ("guazhan",), "梅花易数": ("meihua", "guazhan"), "梅花": ("meihua", "guazhan"), "塔罗": ("tarot",), "印度": ("india",), "印度占星": ("india",), "合盘": ("relative",), "择日": ("zeri",),
     "节气": ("jieqi",), "三式": ("sanshi",), "玄史": ("xuanshi",), "演禽": ("yanqin",), "一掌经": ("yizhangjing",), "占星": ("astro_manual", "astro"),
 }
+_NAMED_DOMAIN_ONLY = 0.05
 _NAMED_DOMAIN_BOOST = 2.0
 # 裸词查询时往后放的条目（2026-11-11 深审 K-2）：手册里讲界面的页（右栏标签、排盘设置、快捷键…）与一行口诀。
 # 它们常把词提一遍却不讲它，「用神」「长生」「互容」排第一的都是这种页。仍在结果里，只是排在专讲这个词的条目后面。
@@ -822,6 +834,7 @@ _UI_KEY_WORDS = ("右栏", "页签", "标签", "设置", "显示", "快捷键", 
 _UI_DOMAINS = frozenset({"aianalysis", "astrodata_manual", "planetarium", "astro3d"})
 _ONE_LINER_CHARS = 40
 _HEADWORD_BONUS = 5.0  # 小于档内相关度的跨度（30），只在同档、相关度相近时起作用
+_SECTION_BONUS = 5.0
 _NAMED_TERM_BONUS = 1.0  # 多词查询里，条目自己的名字含其中一个词
 _THIN_RESULT = 3  # 比这还少又没有点名命中：多半是整串碰巧在哪儿连着出现过一次，补上切开后的结果
 _TIER_SCORE = {3: 100.0, 2: 60.0, 1: 30.0, 0: 0.0}  # 全等 > 名字里含 > 标题里含 > 只在正文
@@ -839,9 +852,9 @@ TERM_ALIASES: dict[str, str] = {
     "firdaria": "法达星限", "profection": "小限法", "solar return": "太阳返照",
     "lunar return": "月亮返照", "solar arc": "太阳弧", "primary direction": "主限法", "secondary progression": "推运",
     "zodiacal releasing": "黄道星释", "lot of fortune": "福点", "lot of spirit": "精神点", "lot of marriage": "婚姻点",
-    "composite": "组合盘", "davison": "时空中点盘", "relocation": "异地重置盘", "draconic": "龙盘", "decans": "三十六旬",
+    "composite": "组合盘", "relocation": "重置盘", "draconic": "龙盘",
     "orb": "容许度", "whole sign": "整宫", "house system": "分宫制", "transits": "流年法", "mundane": "世俗盘",
-    "tropical": "回归黄道", "sidereal": "恒星黄道", "ephemeris": "星历", "decennials": "十年大运", "distributions": "界推运",
+    "ephemeris": "星历", "decennials": "十年大运", "distributions": "界推运",
     "planetary ages": "行星年龄", "ages of man": "行星年龄", "planetary arc": "行星弧", "persian directed": "波斯向运",
     "prenatal syzygy": "产前朔望", "lunation phase": "月相推运", "extra returns": "多重回归", "triplicity rulers": "三分主星",
     "time lords": "时主轮转", "transform chart": "变换盘", "zodiac systems": "黄道制", "nine star": "九星气学",
@@ -855,6 +868,8 @@ TERM_ALIASES: dict[str, str] = {
 CURATED_TERM_ALIASES: dict[str, str] = {
     "void of course": "月亮空亡", "void-of-course": "月亮空亡", "voc moon": "月亮空亡",
     "primary directions": "主限法", "zodiacal release": "黄道星释",
+    # 上游 v3.18.0 重写手册后正文不再并写这几个英文名
+    "davison": "时空中点盘", "decans": "三十六旬", "tropical": "回归黄道", "sidereal": "恒星黄道",
 }
 
 # 同一个东西上游两处叫法不同：工具正文 / 工具说明叫「黄道释放」（astroAiSnapshot.js），手册叫「黄道星释」。
@@ -1024,6 +1039,8 @@ class SearchDoc:
     names: frozenset[str]  # 归一后的「这一条叫什么」：键、中文标签、别名
     fields: tuple[tuple[str, float], ...]  # (归一文本, 权重)
     label: str = ""  # 手册条目的章名（键是上游的运行时键，如 primarydirect）；别的域是空串
+    former: tuple[str, ...] = ()  # 改版前的章名
+    sections: frozenset[str] = frozenset()  # 手册正文里小节标题写的名目（「### 四化(化禄·权·科·忌)」→ 四化）
 
     @property
     def haystack(self) -> str:
@@ -1071,7 +1088,8 @@ def _entry_names(domain: str, category: str, key: str, title: str) -> set[str]:
     names = {key, title}
     if bundle.get("schema") == "horosa.knowledge.helpdoc.v1":
         entry = _helpdoc_entry(bundle, category, key)
-        names |= {f"{entry.get('label') or ''}", *(f"{alias}" for alias in entry.get("aliases") or ()), *_MANUAL_ALIASES.get(key, ())}
+        names |= {f"{entry.get('label') or ''}", *(f"{alias}" for alias in entry.get("aliases") or ()), *_MANUAL_ALIASES.get(key, ()),
+                  *(entry.get("former_names") or ())}
         if _is_manual_home(bundle, category, key):  # 「奇门遁甲」这种查询，到这本手册的首章（总览）
             names.add(f"{bundle.get('label') or ''}".split(" · ")[0])
     elif domain == "astro":
@@ -1084,7 +1102,7 @@ def _entry_names(domain: str, category: str, key: str, title: str) -> set[str]:
             names |= set(_ASPECT_NAMES.get(key, ())) | {f"{key}度", f"{key}°"}
         elif category == "house" and key.removeprefix("House").isdigit():
             number = int(key.removeprefix("House"))
-            names |= {f"第{_CN_NUMERALS[number - 1]}宫", f"第{number}宫", f"{_CN_NUMERALS[number - 1]}宫"}
+            names |= {f"第{_CN_NUMERALS[number - 1]}宫", f"第{number}宫", f"{_CN_NUMERALS[number - 1]}宫", f"house {number}"}
     elif domain == "qimen":
         names |= {alias for table in (QIMEN_GOD_ALIASES, QIMEN_STAR_ALIASES) for alias, target in table.items()
                   if target == key and len(alias) > 1}
@@ -1103,12 +1121,18 @@ def _search_doc(domain: str, category: str, key: str) -> SearchDoc:
     title, body = f"{read.get('title') or key}", f"{read.get('rendered_text') or ''}"
     named_category = category if _CJK_TEXT.search(category) and category != "手册" else ""
     names = _entry_names(domain, category, key, title)
+    # 手册正文里的小节标题（`## …`）按标题计分：上游 v3.18.0 把章名改成口语短句（「照哪一派来排」「把时间填准」），讲什么只写在小节标题里。
+    lines = body.split("\n") if category == "手册" else []
+    headings = "\n".join([named_category, *dict.fromkeys(line.lstrip("#").strip() for line in lines if line.startswith("#"))])
     fields = ((retrieval.normalize(title) + "\n" + "\n".join(sorted(names)), retrieval.FIELD_WEIGHTS["title"]),
-              (retrieval.normalize(named_category), retrieval.FIELD_WEIGHTS["heading"]),
-              (retrieval.normalize(body), retrieval.FIELD_WEIGHTS["body"]))
+              (retrieval.normalize(headings), retrieval.FIELD_WEIGHTS["heading"]),
+              (retrieval.normalize("\n".join(line for line in lines if not line.startswith("#")) if lines else body), retrieval.FIELD_WEIGHTS["body"]))
     bundle = load_knowledge_bundles()[domain]
-    label = f"{_helpdoc_entry(bundle, category, key).get('label') or ''}" if bundle.get("schema") == "horosa.knowledge.helpdoc.v1" else ""
-    return SearchDoc(domain, category, key, title, body, f"{read.get('citation') or ''}", frozenset(names), fields, label)
+    entry = _helpdoc_entry(bundle, category, key) if bundle.get("schema") == "horosa.knowledge.helpdoc.v1" else {}
+    label = f"{entry.get('label') or ''}"
+    sections = frozenset(part.strip() for part in _VOCAB_SPLIT.split(retrieval.normalize(headings)) if len(part.strip()) > 1)
+    return SearchDoc(domain, category, key, title, body, f"{read.get('citation') or ''}", frozenset(names), fields, label,
+                     tuple(entry.get("former_names") or ()), sections)
 
 
 @lru_cache(maxsize=1)
@@ -1120,7 +1144,7 @@ def search_docs() -> tuple[SearchDoc, ...]:
 def _is_aside(doc: SearchDoc) -> bool:
     if doc.domain == "bazi_pithy":
         return len(doc.body) - len(doc.title) < _ONE_LINER_CHARS
-    return doc.category == "手册" and (doc.domain in _UI_DOMAINS or any(word in (doc.label or doc.key) for word in _UI_KEY_WORDS))
+    return doc.category == "手册" and (doc.domain in _UI_DOMAINS or any(word in name for word in _UI_KEY_WORDS for name in (doc.label or doc.key, *doc.former)))
 
 
 def _term_group(term: tuple[str, ...]) -> str:
@@ -1171,10 +1195,14 @@ def _rank(corpus: list[SearchDoc], query: str, df: dict[tuple[str, ...], int],
             for term in parsed.scored}
         topic = sum(score for term, score in by_term.items() if term not in named)
         relevance = topic if topic_terms else sum(by_term.values())
-        if topic and any(doc.domain in domains for domains in named.values()):
+        in_named_domain = any(doc.domain in domains for domains in named.values())
+        if topic and in_named_domain:
             relevance *= _NAMED_DOMAIN_BOOST
-        if bare and _is_aside(doc) and not any(
-                by_term[term] and retrieval.term_count(text, term) for term in topic_terms for text, _ in doc.fields[:2]):
+        elif in_named_domain and topic_terms:
+            relevance = _NAMED_DOMAIN_ONLY  # 只沾了点名的领域、没讲到要问的词：垫在后面，但先于别的手册里顺带提到这个领域名的
+        # 多词查询只降「保存 / 交给 AI」这类章：它讲的是哪些内容会交给 AI，几个词恰好都列到，却一个也不讲（v3.18.0 每本手册都有一章）
+        if (_is_aside(doc) if bare else doc.category == "手册" and "AI" in doc.label) and not any(
+                by_term[term] and retrieval.term_count(text, term) for term in topic_terms for text, _ in doc.fields[:2 if bare else 1]):
             # 只在正文里顺带提到才往后放：词出现在条目名 / 分类名里（「三字诀」「八字排盘设置」）就是在问这一条
             relevance *= _ASIDE_FACTOR
         tier = _tier(doc, exact, whole)
@@ -1192,6 +1220,8 @@ def _rank(corpus: list[SearchDoc], query: str, df: dict[tuple[str, ...], int],
             # 比几个词只在正文里凑齐的条目更像是在讲它。每个词加一点，只够在相关度相近时分先后。
             base += _NAMED_TERM_BONUS * len({_term_group(term) for term in topic_terms
                                              if len("".join(term)) > 1 and retrieval.term_count(own_name[id(doc)], term)})
+        if tier < 2 and (in_named_domain or not named):
+            base += _SECTION_BONUS * len({_term_group(term) for term in topic_terms if "".join(term) in doc.sections}) / max(len(groups), 1)
         ranked.append((round(base + _RELEVANCE_SPAN * relevance / (1 + relevance), 4), tier == 3, doc))
     ranked.sort(key=lambda row: (not covers_all.get(id(row[2])), -row[0], row[2].domain, row[2].category, row[2].key))
     if stats is not None and len(groups) > 1:
@@ -1225,6 +1255,14 @@ def corpus_suggestions(query: str, domain: str | None = None, *, limit: int = 5)
     found = difflib.get_close_matches(text, pool, n=limit, cutoff=0.5)
     if re.search(r"[a-z]", text):
         found += [TERM_ALIASES[english] for english in difflib.get_close_matches(text, list(TERM_ALIASES), n=limit, cutoff=0.6)]
+    if not found and retrieval.CJK_RUN.search(text):
+        # 整句没有相近的名字（「财多身弱」）：给出它里面语料确实在讲的短词（「身弱」），长的在前、少见的在前
+        docs = [doc for doc in search_docs() if not domain or doc.domain == domain]
+        pieces = [text[i:i + size] for size in (3, 2) if len(text) > size for i in range(len(text) - size + 1)]
+        seen = {piece: sum(piece in doc.haystack for doc in docs) for piece in dict.fromkeys(pieces) if retrieval.CJK_RUN.fullmatch(piece)}
+        for piece in sorted((p for p, count in seen.items() if count > 1), key=lambda p: (-len(p), seen[p])):
+            if not any(piece in longer for longer in found):
+                found.append(piece)
     return list(dict.fromkeys(found))[:limit]
 
 

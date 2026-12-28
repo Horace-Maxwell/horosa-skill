@@ -12,6 +12,7 @@ import { buildHorarySnapshot } from '../vendor/divination/horary/horarySnapshot.
 import { CATEGORY_DEF } from '../vendor/divination/horary/significators.js';
 import { horaryJudgeOpts, horaryBackendFields, HORARY_SCHOOLS, HORARY_PARAM_BY_KEY } from '../vendor/divination/horary/horarySchools.js';
 import { checkSpecValue } from '../shared/specOptions.js';
+import { HOUSE_SYSTEM_VALUES, isHouseSystem, withChartParamNote } from '../shared/chartParamNote.js';
 import { judgeLayerFromPlain } from '../vendor/utils/judgeLayerHeadless.js';
 
 // 起盘阵营（上游 HoraryMain CAMP_OPTIONS 的三个值；buildHorarySnapshot 只认 querent / 其它非 astrologer 值）。
@@ -52,7 +53,8 @@ function collectOverrides(input) {
     const spec = HORARY_PARAM_BY_KEY[k];
     if (!spec) { ignored.push(k); return; }
     // 值域按引擎词表判（specOptions.js）：认不出的不进任何一层（不静默按缺省），回执 invalid。
-    const checked = checkSpecValue(spec, raw[k]);
+    // 宫制收全表 25 种（上游 v3.18.0 每技法设置的「宫制」不限于判读参数面板那 7 档）。
+    const checked = k === 'hsys' && raw[k] !== '' ? { ok: isHouseSystem(raw[k]), value: Number(raw[k]), allowed: HOUSE_SYSTEM_VALUES } : checkSpecValue(spec, raw[k]);
     if (!checked.ok) { invalid.push({ key: k, value: raw[k], allowed: checked.allowed }); return; }
     judge[k] = checked.value;
     // horaryBackendFields 只收 sendToBackend 键 + tripSystem（→ triplicity 随档下发）。
@@ -110,7 +112,7 @@ export function runHoraryTool(payload) {
       // 上游 buildHorarySnapshot(j, chart, opts3)：第 2 参是 /chart 原始响应（[古典接纳] 段读它的 receptions/mutuals）；
       // 第 3 参只收问句与阵营（HoraryMain.js:593）→ [定盘考量] 段的「所问之事 / 起盘阵营」两行。
       const opts3 = { questionText: input.questionText ? `${input.questionText}` : undefined, castingCamp };
-      snapshot_text = judgment ? (buildHorarySnapshot(judgment, chart, opts3) || '') : '';
+      snapshot_text = judgment ? withChartParamNote(buildHorarySnapshot(judgment, chart, opts3) || '', input.chartParams) : '';
     } catch (error) {
       snapshot_text = '';
     }

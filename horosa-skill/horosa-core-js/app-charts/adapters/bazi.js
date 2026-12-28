@@ -5,13 +5,15 @@
 // in percent, arrow direction) — then lay that out as SVG with the stylesheet's numbers: a 62 px label column + 4 equal
 // columns, 简盘 row padding 6 px, glyphs 32 px, header 16 px muted, 主星 16 px 820, labels 14 px muted, 藏干 13 px soft,
 // 神煞 11 px, connectors 2 px #c4c8cd with 7 × 9 px heads, the light-theme row tints (#fbfbfa header / 主星, #f7f7f5 地支).
-// The summary line above it is PaiBaZi.render's (性别 · 农历 · 直接 / 真太阳时 · 计算基准; 节气差 · 司令 ; 调候).
+// The summary above it is PaiBaZi.render's (性别 · 姓名 · 农历 · 钟表时间 · 真太阳时 · 计算基准; 节气差 · 司令 · 调候): whole items
+// wrap, never inside one. 计算基准 is the run's own time basis; a stored run that did not keep it prints no 计算基准 item.
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DOMParser } from 'linkedom';
 import BaZiFineChart from '@horosa-app/components/cntradition/BaZiFineChart.js';
 import { BaZiMsg } from '@horosa-app/msg/bazimsg.js';
 import { leapPrefix } from '@horosa-app/utils/lunarText.js';
+import { jieqiDeltaText } from '@horosa-app/utils/jieqiDelta.js';
 
 const W = 720;
 const LABEL = 62;
@@ -21,20 +23,30 @@ const esc = (s) => `${s == null ? '' : s}`.replace(/&/g, '&amp;').replace(/</g, 
 const t = (x, y, s, size, color, weight, anchor = 'middle') => (`${s}`.trim() ? `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${anchor}" dominant-baseline="central">${esc(s)}</text>` : '');
 const pct = (style, key) => { const m = new RegExp(`${key}:\\s*([\\d.]+)%`).exec(style || ''); return m ? Number(m[1]) / 100 : null; };
 
-function summaryLines(rec) {
-  const n = rec.nongli || {};
+const TIME_ALG_NAMES = { 0: '真太阳时', 1: '直接时间', 2: '春分定卯时', 3: '平太阳时' }; // PaiBaZi.render
+const widthOf = (s, size) => [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e7f ? size : size * 0.56), 0);
+
+function wrapItems(items, size, gap = 14) {
   const lines = [];
-  if (rec.nongli) {
-    const clock = n.clockTime || n.birth || '';
-    const solar = n.solarTime || n.birth || '';
-    lines.push(`${BaZiMsg[rec.gender] || ''}  农历:${n.year || ''}年${leapPrefix(n)}${n.month || ''}${n.day || ''}  直接时间:${clock}  真太阳时:${solar}  计算基准:真太阳时`);
+  let used = 0;
+  for (const item of items.filter(Boolean)) {
+    const w = widthOf(item, size);
+    if (lines.length && used + gap + w <= W) { lines[lines.length - 1] += `  ${item}`; used += gap + w; } else { lines.push(item); used = w; }
   }
-  let extra = [n.jiedelta, n.chef].filter(Boolean).join('，');
-  if (extra && n.chef) extra += '；';
-  const tiaohou = Array.isArray(rec.tiaohou) && rec.tiaohou.length ? `调候：${rec.tiaohou.join('，')}` : '';
-  extra = [extra, tiaohou].filter(Boolean).join(' ');
-  if (extra) lines.push(extra);
   return lines;
+}
+
+function summaryLines(rec, name, timeAlg) {
+  const n = rec.nongli;
+  if (!n) return [];
+  const known = timeAlg !== undefined && timeAlg !== null && timeAlg !== '';
+  const head = wrapItems([
+    `${BaZiMsg[rec.gender] || ''}`, `${name || ''}`.trim(), `农历：${n.year || ''}年${leapPrefix(n)}${n.month || ''}${n.day || ''}`,
+    `钟表时间：${n.clockTime || n.birth || ''}`, `真太阳时：${n.solarTime || n.birth || ''}`, known ? `计算基准：${TIME_ALG_NAMES[timeAlg] || '真太阳时'}` : '',
+  ], 14);
+  const extra = wrapItems([[jieqiDeltaText(n), n.chef].filter(Boolean).join('，'),
+    Array.isArray(rec.tiaohou) && rec.tiaohou.length ? `调候：${rec.tiaohou.join('，')}` : ''], 13);
+  return [...head.map((text) => ({ text, head: true })), ...extra.map((text) => ({ text, head: false }))];
 }
 
 export function renderBazi(data) {
@@ -49,8 +61,8 @@ export function renderBazi(data) {
   if (!chart) throw new Error('bazi: the app rendered no board');
   const out = [];
   let y = 0;
-  const summary = summaryLines(rec);
-  summary.forEach((line, i) => out.push(t(0, 11 + i * 22, line, i === 0 ? 14 : 13, i === 0 ? 'var(--horosa-text, #222)' : 'var(--horosa-text-soft, #595959)', i === 0 ? 600 : 400, 'start')));
+  const summary = summaryLines(rec, data.name, data.timeAlg);
+  summary.forEach(({ text, head }, i) => out.push(t(0, 11 + i * 22, text, head ? 14 : 13, head ? 'var(--horosa-text, #222)' : 'var(--horosa-text-soft, #595959)', head ? 600 : 400, 'start')));
   y = summary.length ? summary.length * 22 + 10 : 0;
   const boardTop = y;
   const body = [];

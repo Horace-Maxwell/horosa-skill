@@ -9,7 +9,7 @@
 // plateKey=判定输入元组(日柱|时支|月将|昼夜|贵人流派有效参),同元组⇒同盘。
 import { buildLiuRengLayout, buildKeData, buildSanChuanData, liurengSeHaiOptsOf, liurengFenZhouYeDiurnal } from '../../liureng/LiuRengMain.js';
 import { buildLrChartLite } from './liurengLocal.js';
-import { LIURENG_CONDITION_TYPES, makeLiurengZeriEvalCtx } from './liurengZeriConditionTypes.js';
+import { LIURENG_CONDITION_TYPES, makeLiurengZeriEvalCtx, bornLaterThan } from './liurengZeriConditionTypes.js';
 import { makeHourlyScanEngine } from './hourlyScanEngine.js';
 import { leadingYearOf } from '../../bazi/dateStrSafe.js';
 
@@ -88,8 +88,7 @@ export function evaluateLiurengTree(node, pan, ctx, explain){
 // 按昼夜盘分行=语义正确。mask 缺省(null)=全位(三式旧调用/压测 kit/兜底零回归)。
 // 🔴 年支/月支必须可入 key:taisui_god_at 吃年支环、天德/月德/月破吃月支——立春/各节
 // 翻转分钟若 key 不变,外壳 sameRec 恒真不做递归分解,一行折叠横跨节气(审查实抓)。
-// 🔴 candY=候选公历年(bm 两类行年 ctx.xingnian 的输入,1/1 00:00 子时中段翻)——
-// 十一轮补的历史漏位(此前跨年扫描 bm 行年翻转不分行)。
+// 🔴 candY=候选公历年 + 用事人那时出生了没有;行年支随年支(立春)翻,由 yearZhi 位分行。
 export const LIURENG_MASKABLE_KEY_BITS = ['diurnal', 'yearZhi', 'monthZhi', 'candY'];
 export function plateKeyOf(pan, mask){
 	const fc = pan.fourColumns || {};
@@ -99,7 +98,7 @@ export function plateKeyOf(pan, mask){
 	const yearZhi = on('yearZhi') ? ((fc.year || {}).ganzi || (fc.year || {}).ganZhi || '').charAt(1) : '';
 	const monthZhi = on('monthZhi') ? ((fc.month || {}).ganzi || (fc.month || {}).ganZhi || '').charAt(1) : '';
 	const diurnal = on('diurnal') ? (pan.diurnal ? 'D' : 'N') : '';
-	const candY = on('candY') ? `${pan._candY || ''}` : '';
+	const candY = on('candY') ? `${pan._candY || ''}${bornLaterThan(pan) ? '前' : ''}` : '';   // 出生那天前后也要分行:之前没有行年
 	return [day, time.charAt(1), pan.yue, diurnal, yearZhi, monthZhi, candY].join('#');
 }
 
@@ -136,8 +135,8 @@ const engine = makeHourlyScanEngine({
 		delete o._natal;
 		const pan = computeLiurengScanPan(geoParams, o, dateStr, timeStr);
 		if(pan && scanCtx && scanCtx.natal){ pan._natal = scanCtx.natal; }
-		// 候选公历年:行年支按候选年现算的输入(ctx.xingnian();系统年冻结=跨年错位实抓)
-		if(pan){ pan._candY = leadingYearOf(dateStr); }
+		// 候选那天:行年要看用事人那时出生了没有(行年支本身按候选时刻的年支现算,见 ctx.xingnian)
+		if(pan){ pan._candY = leadingYearOf(dateStr); pan._candDay = dateStr; }
 		return pan;
 	},
 	plateKeyOf,

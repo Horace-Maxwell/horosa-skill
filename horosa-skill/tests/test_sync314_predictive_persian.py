@@ -290,7 +290,7 @@ def test_runner_passes_the_new_options_to_the_table_and_the_backend(tmp_path: Pa
         "persiandirected", {**BIRTH, "rateKey": "periodic", "persianYear": "hellenistic", "datetime": "2026-09-24"}, save_result=False)
     assert result.ok is True, result.error
     body = _section(result.data["snapshot_text"], "波斯向运（Persian Directed）").splitlines()
-    assert body[0].startswith("七龄周期律：十星各按所配年数走一周顺向推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周;七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期),交点与阿拉伯点不向运")
+    assert body[0].startswith("七龄周期律：十星各按所配年数走一周顺向推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周；七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期)，交点与阿拉伯点不向运")
     assert body[1] == "年长：希腊化配期年（360 日）"
     sent = client.sent("/predict/persianchart")
     assert (sent["rateKey"], sent["persianYear"], sent["datetime"]) == ("periodic", "hellenistic", "2026/09/24 12:00:00")

@@ -1,4 +1,5 @@
 import { computeTaiyiShuli } from './taiyiShuli.js';
+import { jieqiDeltaText } from '../../utils/jieqiDelta.js';
 import { leapPrefix } from '../../utils/lunarText.js';
 import { computeGeju } from './taiyiGeju.js';
 import { computeVictory, computeFenye, computeShenSuan, computeTaisuiAlias, activeDoorJixiong, computeEhui, computeSanyuan, computeLimitYun, computeShiJing, computeWuziyuan, computeHeShen, suanFrom } from './taiyiDuanfa.js';
@@ -174,17 +175,6 @@ function buildGanZhi(nongli){
 		time: nongli ? (nongli.time || '') : '',
 		minute: nongli ? (nongli.minute || '') : '',
 	};
-}
-
-function divideFactor(num, division){
-	if(!Number.isInteger(num) || num <= 0){
-		return 0;
-	}
-	let n = num;
-	while(n % division === 0){
-		n = Math.floor(n / division);
-	}
-	return n;
 }
 
 function lunarMonthOf(dateParts, nongli){
@@ -424,88 +414,53 @@ function getCycleValue(arr, count){
 	return arr[mod(count - 1, arr.length)] || '';
 }
 
-function getKingBase(accNum){
-	let idx = Math.floor(mod(accNum + 250, 360) / 30);
-	if(idx === 0){
-		idx = 1;
-	}
-	return rotateFrom(DI_ZHI, '午')[idx - 1] || '';
+// 君基:积数加盈差二百五十,起午,三十算一宫(《太乙秘书》「嘉靖甲申入酉,甲寅入戌,万历甲申入亥」);与后端 kingbase 同式
+export function getKingBase(accNum){
+	return rotateFrom(DI_ZHI, '午')[Math.floor(mod(accNum + 249, 360) / 30)];
 }
 
-function getFlyFu(accNum){
-	return rotateFrom(DI_ZHI, '辰')[Math.floor((mod(accNum, 360) % 36) / 3) - 1] || '中';
+// 飞符:起辰,顺行十二支,三算一宫;与后端 flyfu 同式
+export function getFlyFu(accNum){
+	return rotateFrom(DI_ZHI, '辰')[Math.floor(mod(accNum - 1, 36) / 3)];
 }
 
 // 五福:按「年」算(对齐后端 wufu_year),起乾序乾艮巽坤中=1,3,9,7,5,45 年/宫;返回宫数,外层 num2gong 包装不变。
 export function getWufu(year){
 	const a = 12607 + year + (year < 0 ? 1 : 0);
-	return [1, 3, 9, 7, 5][Math.floor((((a % 225) + 225) % 225) / 45)];
+	return [1, 3, 9, 7, 5][Math.floor(mod(a - 1, 225) / 45)];	// 满一宫才换(《宋史》五福 984 入巽、1029 入坤、1074 入中)
 }
 
-function getKingFu(accNum){
-	let v = mod(accNum, 20);
-	if(v === 0){
-		v = mod(divideFactor(accNum, 20), 20);
-	}
-	if(v > 16){
-		v -= 16;
-	}
-	return rotateFrom(GONG16_ORDER, '戌')[v - 1] || '';
-}
-
-function getTaiJun(accNum){
-	let v = mod(accNum, 4);
-	if(v === 0){
-		v = mod(divideFactor(accNum, 4), 4);
-		return GONG16_ORDER[v - 1] || '';
-	}
-	return { 1: '子', 2: '午', 3: '卯', 4: '酉' }[v] || '';
-}
-
-function getFlyBird(accNum){
-	const v = mod(accNum, 8);
-	if(v === 0){
-		return '坤';
-	}
-	return num2gong({ 1: 1, 2: 8, 3: 3, 4: 4, 5: 9, 6: 2, 7: 7, 8: 6 }[v]);
-}
-
-function getThreeWind(accNum){
-	const v = mod(accNum, 9);
-	if(v === 0){
-		return mod(divideFactor(accNum, 9), 9) || 9;
-	}
-	return [7, 2, 6, 1, 3, 9, 4, 8][v - 1] || 1;
-}
-
-function getFiveWind(accNum){
-	const v = mod(accNum, 29);
-	if(v === 0){
-		return mod(divideFactor(accNum, 29), 9) || 9;
-	}
-	const idx = v % 9 === 0 ? Math.floor(v / 9) : mod(v, 9);
-	return [1, 3, 5, 7, 9, 2, 4, 6, 8][idx - 1] || 1;
-}
-
-function getEightWind(accNum){
-	const v = mod(accNum, 9);
-	if(v === 0){
-		return mod(divideFactor(accNum, 9), 9) || 9;
-	}
-	const idx = v % 9 === 0 ? Math.floor(v / 9) : mod(v, 9);
-	return [2, 3, 4, 6, 7, 8, 9, 1][idx - 1] || 1;
+// 太乙十精(太乙本身之外的九位;《武经总要》后集卷十八、《太乙金镜式经》卷七;推法与各位来历见后端 kintaiyi config「太乙十精」)。
+// 积数以甲子为第一算;阴局取阳局对冲:九宫以十减之,十六神取对面一位。
+const doubleStay = (start, stays)=>rotateFrom(GONG16_ORDER, start).reduce((acc, g)=>acc.concat(stays.indexOf(g) >= 0 ? [g, g] : [g]), []);
+const JING_ORDER = {
+	tianhuang: doubleStay('申', '乾巽坤艮'),	// 天皇:起武德,四维重留一算
+	tianshi: rotateFrom(DI_ZHI, '寅'),	// 天时:起吕申,行十二支
+	wuxing: [1, 8, 3, 9, 7],	// 五行
+	kingfu: doubleStay('戌', '子卯午酉'),	// 帝符:起阴主,四正重留一算,二十算一周
+	taijun: ['子', '午', '卯', '酉'],	// 太尊
+	flybird: [1, 2, 3, 4, 5, 6, 7, 8, 9],	// 飞鸟
+	threewind: [3, 7, 2, 6, 1, 5, 9, 4, 8],
+	fivewind: [1, 3, 5, 7, 9, 2, 4, 6, 8],
+	eightwind: [2, 3, 4, 5, 6, 7, 8, 9, 1],
+};
+export function getJing(name, accNum, yin){
+	const order = JING_ORDER[name];
+	const v = order[mod(accNum - 1, order.length)];
+	if(!yin){ return v; }
+	return typeof v === 'number' ? 10 - v : GONG16_ORDER[(GONG16_ORDER.indexOf(v) + 8) % 16];
 }
 
 // 大游:按「年」算(对齐后端 bigyo_year),起七宫序 7,8,9,1,2,3,4,6(不入中5),36 年/宫;返回宫数。
 export function getBigYo(year){
 	const a = 12607 + year + (year < 0 ? 1 : 0);
-	return [7, 8, 9, 1, 2, 3, 4, 6][Math.floor((((a % 4320) % 288 + 288) % 288) / 36)];
+	return [7, 8, 9, 1, 2, 3, 4, 6][Math.floor(mod(a - 1, 288) / 36)];
 }
 
 // 小游:按「年」算(对齐后端 smyo_year),演纪上元积年 2637+年,起一宫序 1,2,3,4,6,7,8,9(不入中5),3 年/宫;返回宫数。
 export function getSmallYo(year){
 	const a = 2637 + year + (year < 0 ? 1 : 0);
-	return [1, 2, 3, 4, 6, 7, 8, 9][Math.floor((((a % 240) % 24 + 24) % 24) / 3)];
+	return [1, 2, 3, 4, 6, 7, 8, 9][Math.floor(mod(a - 1, 24) / 3)];
 }
 
 function normOptionSex(sex){
@@ -520,12 +475,10 @@ function calcJiyuan(style, accNum){
 	if(style !== 0 && style !== 1 && style !== 2){
 		return '';
 	}
-	let jiNum = accNum % 360 === 1 ? 1 : Math.floor((mod(accNum, 360) / 60) + 1);
-	let yuanNum = Math.floor(mod(mod(mod(accNum, 360), 72), 24) / 3) || 1;
-	if(jiNum > 6){ jiNum -= 6; }
-	if(yuanNum > 6){ yuanNum -= 6; }
+	// 六十算一纪、七十二算一元,三百六十算六纪五元一周
+	const nth = mod(accNum - 1, 360);
 	const cnum = '一二三四五六';
-	return `第${cnum[jiNum - 1] || '一'}纪第${cnum[yuanNum - 1] || '一'}元`;
+	return `第${cnum[Math.floor(nth / 60)]}纪第${cnum[Math.floor(nth / 72)]}元`;
 }
 
 // [择日宿主] 加性导出:改了 taiyiPalace 的调用方须同源重建 marks/palace16/branch12
@@ -554,9 +507,12 @@ export function buildPalaceMarks(pan){
 		{ label: '定大', palace: pan.setGeneralPalace },	// 与后端 _build_palace_marks 同一张表(曾缺这两项,本地布神表与用户所见不一)
 		{ label: '定参', palace: pan.setVGenPalace },
 		{ label: '五福', palace: pan.wufuPalace },
+		{ label: '天皇', palace: pan.tianhuang },
 		{ label: '帝符', palace: pan.kingfu },
+		{ label: '天时', palace: pan.tianshi },
 		{ label: '太尊', palace: pan.taijun },
 		{ label: '飞鸟', palace: pan.flybird },
+		{ label: '五行', palace: pan.wuxing },
 		{ label: '三风', palace: pan.threewindPalace },
 		{ label: '五风', palace: pan.fivewindPalace },
 		{ label: '八风', palace: pan.eightwindPalace },
@@ -645,9 +601,10 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 	// 五福/大游/小游按「年」算(与后端 _taiyi_year 同口径);三/五/八风仍随当前位积数。
 	const taiyiYear = taiyiYearOf(dateParts, nongli || {}, jopt);
 	const wufuNum = getWufu(taiyiYear);
-	const threewindNum = getThreeWind(accNum);
-	const fivewindNum = getFiveWind(accNum);
-	const eightwindNum = getEightWind(accNum);
+	const yin = yinYang === '阴';
+	const threewindNum = getJing('threewind', accNum, yin);
+	const fivewindNum = getJing('fivewind', accNum, yin);
+	const eightwindNum = getJing('eightwind', accNum, yin);
 	const bigyoNum = getBigYo(taiyiYear);
 	const smyoNum = getSmallYo(taiyiYear);
 
@@ -662,7 +619,7 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 		timeStr: dateParts.timeStr,
 		realSunTime: nongli ? (nongli.birth || '') : '',
 		lunarText: nongli ? `${nongli.year || ''}年${leapPrefix(nongli)}${nongli.month || ''}${nongli.day || ''}` : '',
-		jiedelta: nongli ? (nongli.jiedelta || '') : '',
+		jiedelta: jieqiDeltaText(nongli),
 		jieqi: currentJie,
 		ganzhi: gz,
 		accNum,
@@ -697,9 +654,12 @@ export function calcTaiyiPanFromKintaiyi(fields, nongli, options){
 		flyfu,
 		wufuNum,
 		wufuPalace: num2gong(wufuNum),
-		kingfu: getKingFu(accNum),
-		taijun: getTaiJun(accNum),
-		flybird: getFlyBird(accNum),
+		tianhuang: getJing('tianhuang', accNum, yin),
+		kingfu: getJing('kingfu', accNum, yin),
+		tianshi: getJing('tianshi', accNum, yin),
+		wuxing: num2gong(getJing('wuxing', accNum, yin)),
+		taijun: getJing('taijun', accNum, yin),
+		flybird: num2gong(getJing('flybird', accNum, yin)),
 		threewindNum,
 		threewindPalace: num2gong(threewindNum),
 		fivewindNum,
@@ -793,6 +753,7 @@ export function buildTaiyiSnapshotLines(pan){
 	lines.push(`君臣民基：${pan.kingbase}/${pan.officerbase}/${pan.pplbase}`);
 	lines.push(`四神/天乙/地乙/直符/飞符：${pan.fgd}/${pan.skyyi}/${pan.earthyi}/${pan.zhifu}/${pan.flyfu}`);
 	lines.push(`五福/帝符/太尊/飞鸟：${pan.wufuPalace}/${pan.kingfu}/${pan.taijun}/${pan.flybird}`);
+	if(pan.tianhuang){ lines.push(`天皇/天时/五行：${pan.tianhuang}/${pan.tianshi}/${pan.wuxing}`); }	// 旧存案的盘没有这三位
 	lines.push(`三风/五风/八风：${pan.threewindPalace}/${pan.fivewindPalace}/${pan.eightwindPalace}`);
 	lines.push(`大游/小游：${pan.bigyoPalace}/${pan.smyoPalace}`);
 	return lines;

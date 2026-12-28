@@ -66,4 +66,4 @@ export const ACE_KW = {
 	pentacles: { up: ['最吉之兆', '富足', '实利起点'], rev: ['得财之机', '物欲', '迟来之利'] },
 };
 
-export const PUBLIC_DOMAIN_ATTRIBUTION = '牌义源自 A.E. Waite《The Pictorial Key to the Tarot》(1911,公有领域)';
+export const PUBLIC_DOMAIN_ATTRIBUTION = '牌义源自 A.E. Waite《The Pictorial Key to the Tarot》(1911，公有领域)';

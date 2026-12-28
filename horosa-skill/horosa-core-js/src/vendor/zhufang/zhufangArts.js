@@ -19,7 +19,8 @@ export const ZHUFANG_PAGE_SETTINGS = definePageSettings('horosa.zhufang.settings
 	tab: { label: '当前页签', def: 'mayan', oneOf: ZHUFANG_TABS.map((t)=>t.key) },
 	mayanCorrelation: { label: '玛雅历·关联常数', def: 584283, oneOf: MAYAN_CORRELATIONS },
 	hdTrueNode: { label: '人类图·交点(真交点 / 平交点)', def: true },
-	spiritQuadrant: { label: '灵名字母·象限(1/4/7/10 · 2/5/8/11 · 3/6/9/12)', def: 1, oneOf: [1, 2, 3] },
+	spiritQuadrant: { label: '灵名字母·取哪四宫的宫头主星', def: 1, oneOf: [1, 2, 3] },
+	dreamView: { label: '十三月亮历·盘式', def: 'grid', oneOf: ['grid', 'wheel'] },
 });
 
 export const ZHUFANG_SNAPSHOT_SECTIONS = ['玛雅历', '十三月亮历', '人类图', '灵名字母'];
@@ -98,7 +99,7 @@ export function dreamspell(y, m, d){
 	const isFeb29 = m === 2 && d === 29;
 	if(feb29 && !isFeb29){ dayOfYear -= 1; }
 	let moonDate;
-	if(isFeb29){ moonDate = { special: '闰日(不计数)' }; }
+	if(isFeb29){ moonDate = { special: '闰日（不计数）' }; }
 	else if(dayOfYear >= 364){ moonDate = { special: '无时间日' }; }
 	else{ moonDate = { moon: Math.floor(dayOfYear / 28) + 1, day: dayOfYear % 28 + 1 }; }
 	return {
@@ -160,29 +161,29 @@ export function zhufangSnapshotLines(local, remote, settings){
 	out.push('[玛雅历]');
 	if(local && local.mayan){
 		const mm = local.mayan;
-		out.push(`长历 ${mm.longCountText}(关联常数 ${s.mayanCorrelation || 584283});卓尔金 ${mm.tzolkin.number} ${mm.tzolkin.name};哈布 ${mm.haab.day} ${mm.haab.name};九夜神 G${mm.lordOfNight};十三日组 ${mm.trecena.name} 第 ${mm.trecena.day} 日`);
+		out.push(`长历 ${mm.longCountText}(关联常数 ${s.mayanCorrelation || 584283})；卓尔金 ${mm.tzolkin.number} ${mm.tzolkin.name}；哈布 ${mm.haab.day} ${mm.haab.name}；九夜神 G${mm.lordOfNight}；十三日组 ${mm.trecena.name} 第 ${mm.trecena.day} 日`);
 	}else{ out.push('公元前日期不排玛雅历。'); }
 	out.push('[十三月亮历]');
 	if(local && local.dreamspell){
 		const ds = local.dreamspell;
-		out.push(`Kin ${ds.kin}:${ds.toneName}调性 ${ds.tone} · ${ds.sealName};波符 ${ds.wavespell.sealName};${ds.moonDate.special || `${ds.year} 年第 ${ds.moonDate.moon} 月第 ${ds.moonDate.day} 日`}`);
+		out.push(`Kin ${ds.kin}：${ds.toneName}调性 ${ds.tone} · ${ds.sealName}；波符 ${ds.wavespell.sealName}；${ds.moonDate.special || `${ds.year} 年第 ${ds.moonDate.moon} 月第 ${ds.moonDate.day} 日`}`);
 	}else{ out.push('公元前日期不排十三月亮历。'); }
 	out.push('[人类图]');
 	const hd = remote && remote.humanDesign;
 	if(hd){
 		out.push(`类型 ${HD_TYPE_CN[hd.type] || hd.type} · 内在权威 ${HD_AUTHORITY_CN[hd.authority] || hd.authority} · 人生角色 ${hd.profile.join('/')}(${hd.profile.map((x)=>HD_PROFILE_CN[x]).join(' / ')}) · ${HD_DEFINITION_CN[hd.definition] || ''}`);
-		out.push(`轮回交叉 ${hd.cross[0]}/${hd.cross[1]} | ${hd.cross[2]}/${hd.cross[3]};交点 ${hd.trueNode ? '真交点' : '平交点'}`);
-		out.push(`有定义中心:${hd.defined.map((c)=>HD_CENTER_CN[c] || c).join('、') || '无'}`);
-		out.push(`通道:${hd.channels.map((c)=>c.gates.join('-')).join('、') || '无'}`);
-		out.push(`个人(出生):${hd.personality.map((r)=>`${HD_POINT_CN[r.id] || r.id} ${r.gate}.${r.line}`).join(' · ')}`);
-		out.push(`设计(太阳前移 88°):${hd.design.map((r)=>`${HD_POINT_CN[r.id] || r.id} ${r.gate}.${r.line}`).join(' · ')}`);
+		out.push(`轮回交叉 ${hd.cross[0]}/${hd.cross[1]} | ${hd.cross[2]}/${hd.cross[3]}；交点 ${hd.trueNode ? '真交点' : '平交点'}`);
+		out.push(`有定义中心：${hd.defined.map((c)=>HD_CENTER_CN[c] || c).join('、') || '无'}`);
+		out.push(`通道：${hd.channels.map((c)=>c.gates.join('-')).join('、') || '无'}`);
+		out.push(`个人(出生)：${hd.personality.map((r)=>`${HD_POINT_CN[r.id] || r.id} ${r.gate}.${r.line}`).join(' · ')}`);
+		out.push(`设计(太阳前移 88°)：${hd.design.map((r)=>`${HD_POINT_CN[r.id] || r.id} ${r.gate}.${r.line}`).join(' · ')}`);
 	}else{ out.push('人类图未算出。'); }
 	out.push('[灵名字母]');
 	const sn = remote && remote.spiritNames;
 	if(sn){
-		out.push(`五要点:${sn.ibnEzra.map((r)=>`${SPIRIT_POINT_CN[r.id] || r.id} ${r.letter ? `${r.letter.glyph} ${r.letter.name}(${r.letter.index})` : '—'}`).join(';')}`);
+		out.push(`五要点：${sn.ibnEzra.map((r)=>`${SPIRIT_POINT_CN[r.id] || r.id} ${r.letter ? `${r.letter.glyph} ${r.letter.name}(${r.letter.index})` : '—'}`).join(';')}`);
 		out.push(`十一宫度数主星 ${PLANET_CN[sn.eleventh.almuten] || sn.eleventh.almuten}(${fmtLon(sn.eleventh.lon)})→ ${sn.eleventh.letter.glyph} ${sn.eleventh.letter.name}`);
-		out.push(`象限 ${sn.quadrant}:${sn.quadrantRows.map((r)=>`${r.house} 宫 ${PLANET_CN[r.almuten] || r.almuten}(${r.score} 分)→ ${r.letter.glyph} ${r.letter.name}`).join(';')}`);
+		out.push(`象限 ${sn.quadrant}：${sn.quadrantRows.map((r)=>`${r.house} 宫 ${PLANET_CN[r.almuten] || r.almuten}(${r.score} 分)→ ${r.letter.glyph} ${r.letter.name}`).join(';')}`);
 	}else{ out.push('灵名字母未算出。'); }
 	return out;
 }

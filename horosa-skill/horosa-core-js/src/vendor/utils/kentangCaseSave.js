@@ -61,7 +61,8 @@ function currentUserState(){
 	}catch(e){ return null; }
 }
 
-export function openKentangCaseDrawer({ dispatch, fields, module, label, payload }){
+// recordPatch(可选):盖在记录顶层上的几项 —— 不靠起课时刻的事盘(姓名)用它给自己的标题、性别,并清掉左栏的时间地点
+export function openKentangCaseDrawer({ dispatch, fields, module, label, payload, recordPatch }){
 	if(!dispatch || !module){
 		return;
 	}
@@ -90,6 +91,7 @@ export function openKentangCaseDrawer({ dispatch, fields, module, label, payload
 					...(payload || {}),
 				},
 				sourceModule: module,
+				...(recordPatch && typeof recordPatch === 'object' ? recordPatch : {}),
 			},
 		},
 	});

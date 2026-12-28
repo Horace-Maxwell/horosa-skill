@@ -457,7 +457,7 @@ def test_borrowed_chapters_read_through_to_their_home_book() -> None:
     tibetan = store.read_knowledge_entry({"domain": "mingother", "key": "dongya.tibetan"})
     assert (tibetan["domain"], tibetan["key"]) == ("dongya", "tibetan") and "DongyaHelpDoc.js" in tibetan["citation"]
     yanqin = store.read_knowledge_entry({"domain": "命·其他", "key": "演禽"})
-    assert yanqin["domain"] == "yanqin" and "全册 4 章" in yanqin["title"] and yanqin["via"]["key"] == "xianqin"
+    assert yanqin["domain"] == "yanqin" and "全册 3 章" in yanqin["title"] and yanqin["via"]["key"] == "xianqin"
 
 
 @pytest.mark.parametrize(("domain", "given", "key"), [
@@ -469,7 +469,7 @@ def test_borrowed_chapters_read_through_to_their_home_book() -> None:
     ("auxchart", "acg", "locastro"),  # 上游给这一章的别名
     ("germany", "Midpoint", "germany.midpoint"),
     ("cnyibu", "Jinkou", "jinkou"),  # v3.14.0 之前的键（方法名）
-    ("bazi", "排盘设置", "setup"),  # v3.14.0 之前的键（页签名）= 现在的章名
+    ("bazi", "排盘设置", "setup"),  # 旧章名（v3.18.0 改叫「把时间填准」）
     ("bazi", "格局", "geju"),  # 唯一包含
     ("yanqin", "overview", "xianqin"),
 ])
@@ -544,16 +544,16 @@ def test_option_tables_survive_as_well_formed_markdown_tables() -> None:
 V3140_CONTENT = {
     ("direction", "timelords"): ["轮主", "轨主", "年度分配", "月相四分", "月亮单度主", "月亮九年", "九分主", "匀速点", "发展年龄", "周日象限", "对数时标", "月亮日"],
     ("direction", "persiandirected"): ["周期律"],
-    ("auxchart", "transformchart"): ["变换", "宫位同转", "经典", "改进"],
+    ("auxchart", "transformchart"): ["变换", "宫位跟着转", "经典", "改进"],
     ("auxchart", "zodiacsystems"): ["十三星座", "银河黄道"],
     ("auxchart", "mundane"): ["周期表"],
     ("auxchart", "babylon"): ["天象实算"],
-    ("auxchart", "locastro"): ["日食路径"],
+    ("auxchart", "acglayers"): ["日食路径"],
     ("dongya", "tibetan"): ["藏历"], ("dongya", "zurkhai"): ["Zurkhai"], ("dongya", "sanmei"): ["算命学"],
     ("dongya", "ninestar"): ["九星气学"], ("dongya", "loshu"): ["洛书流年"], ("dongya", "iching"): ["易卦星盘"],
     ("zhufang", "mayan"): ["玛雅历"], ("zhufang", "dreamspell"): ["十三月亮历"], ("zhufang", "hd"): ["人类图"], ("zhufang", "spirit"): ["灵名字母"],
-    ("astro_manual", "rightpanel"): ["细节", "专题主星", "受孕期", "危机日", "人体对应"],
-    ("india", "tabs"): ["穿界"],
+    ("astro_manual", "details"): ["细节", "专题主星", "受孕期", "危机日", "人体对应"],
+    ("india", "timing"): ["穿界"],
     ("mingother", "cetian"): ["策天飞星"],
     ("guolao", "su28"): ["回归今宿", "开禧", "授时历"],  # 七政四余手册此前从没收过；词取自上游该章的卡片标题
 }
@@ -571,7 +571,8 @@ def test_the_direction_manual_is_one_chapter_per_technique() -> None:
     pack = _book_packs()["direction"]
     assert len(pack["categories"][0]["entries"]) == 33 and not pack.get("includes")
     assert {entry["source"]["file"] for entry in pack["categories"][0]["entries"]} == {
-        "components/help/direction/chaptersDirectional.js", "components/help/direction/chaptersTimelord.js"}
+        "components/help/direction/chaptersDirectional.js", "components/help/direction/chaptersTimelord.js",
+        "components/help/direction/chaptersProg.js", "components/help/direction/chaptersReturns.js"}   # 后两个文件：v3.18.0 拆出来的
     # 33 章的形状自 v3.14.0 起（之后的版本照此；不钉死版本号，重同步时不必改这里）
     assert tuple(int(x) for x in pack["source"]["upstream_app_version"].split(".")) >= (3, 14, 0)
 

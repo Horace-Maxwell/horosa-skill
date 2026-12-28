@@ -73,7 +73,7 @@ process.stdout.write(m.buildBaziHehunText(a, b, { selfName: '甲', otherName: '�
     done = run_node_esm(script, CORE / "vendor" / "utils" / "pairChineseData.js", json.dumps(people))
     expected = re.sub(r"^\[([^\]\n]+)\]", r"· \1", done.strip(), flags=re.M)
     assert _sections(_run(service, modes="bazi"))["八字合婚"].strip() == expected
-    assert "本人「甲」:庚午年" in expected and "对方「乙」:壬申年" in expected
+    assert "本人「甲」：庚午年" in expected and "对方「乙」：壬申年" in expected
 
 
 @pytest.mark.parametrize("person", [INNER, OUTER, {**OUTER, "time": "23:20", "lon": "87e36", "lat": "43n48"}, {**INNER, "date": "1984-02-04", "time": "22:50"}])

@@ -13,6 +13,3 @@ export const TIME_LORD_YEAR_TYPES = {
 };
 export const DEFAULT_TIME_LORD_YEAR = 'solar';
 
-export function timeLordYearDays(key){
-	return (TIME_LORD_YEAR_TYPES[key] || TIME_LORD_YEAR_TYPES[DEFAULT_TIME_LORD_YEAR]).days;
-}

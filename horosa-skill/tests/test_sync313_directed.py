@@ -206,7 +206,7 @@ def test_python_defaults_equal_the_vendored_tables(tmp_path: Path) -> None:
 
     js = json.loads(run_node_esm(
         "import * as D from './src/vendor/utils/directedFigures.js';"
-        "console.log(JSON.stringify({n: D.NEROMAN_DEFAULTS, b: D.BEZZA_DEFAULTS, j: D.JAY_DEFAULTS, m: D.MICHON_DEFAULTS, keys: D.DIRECTED_FIGURE_KEYS,"
+        "console.log(JSON.stringify({n: D.NEROMAN_DEFAULTS, b: D.BEZZA_DEFAULTS, j: D.JAY_DEFAULTS, m: D.MICHON_DEFAULTS, keys: Object.keys(D.DIRECTED_FIGURES),"
         " endpoints: Object.fromEntries(Object.entries(D.DIRECTED_FIGURES).map(([k, v]) => [k, v.endpoint]))}))",
         cwd=CORE_JS, timeout=60,
     ))
@@ -344,7 +344,7 @@ def test_settings_change_the_request_and_the_text() -> None:
     contacts = {name: _section(_scenario("bezzafigure", name)["upstream"]["text"], "推运图接触").count("\n| ") for name in ("default", "custom")}
     assert contacts["custom"] > contacts["default"]  # 接触窗 ±5° 比 ±1° 宽
     assert "| 36 |" in _scenario("jayprofection", "custom")["upstream"]["text"].split("[逐年小限]")[1].splitlines()[3]
-    assert "守护：水金互换;宫位：等宫(上升居第一宫正中);容许度 2.0°" in _scenario("michon", "custom")["upstream"]["text"]
+    assert "守护：水金互换；宫位：等宫(上升居第一宫正中)；容许度 2.0°" in _scenario("michon", "custom")["upstream"]["text"]
 
 
 def test_default_target_is_today_in_the_chart_zone(tmp_path: Path, frozen: None) -> None:

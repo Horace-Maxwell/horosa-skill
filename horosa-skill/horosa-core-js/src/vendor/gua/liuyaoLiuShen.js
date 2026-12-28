@@ -5,7 +5,7 @@ import { LIUSHEN_CYCLE, LIUSHEN_START } from './LiuYaoConst.js';
 
 // 六神取象(五行/静象/发动象)
 export const LIUSHEN_XIANG = {
-	青龙: { wuxing: '木', xiang: '吉庆、喜事、酒色、正财、端正、东方', fadong: '喜庆酒色财喜婚孕之吉(旺);酒色耗财(衰)' },
+	青龙: { wuxing: '木', xiang: '吉庆、喜事、酒色、正财、端正、东方', fadong: '喜庆酒色财喜婚孕之吉(旺)；酒色耗财(衰)' },
 	朱雀: { wuxing: '火', xiang: '口舌、文书、信息、官非、南方', fadong: '口舌是非、文书信息、官非词讼' },
 	勾陈: { wuxing: '土', xiang: '田土、房产、牵连、迟滞、中央', fadong: '田土房产、勾连牵缠、迟滞、牢狱之事' },
 	螣蛇: { wuxing: '土', xiang: '虚惊、怪异、缠绕、噩梦、变化、心绪不宁', fadong: '虚惊怪梦、忧疑缠绕、心神不宁、怪异' },

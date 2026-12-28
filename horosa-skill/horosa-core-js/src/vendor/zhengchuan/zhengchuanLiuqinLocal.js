@@ -290,7 +290,7 @@ export function calcXuanjiDongyao({ yearZhi, lunarMonth, lunarDay, hourZhi, isLe
 			{ label: '年上起月', detail: `${yearZhi} 上起正月${step > 0 ? '顺' : '逆'}数至 ${m} 月${leapNote ? `（${leapNote}）` : ''}`, value: ZHI[p1] },
 			{ label: '月上起日', detail: `${ZHI[p1]} 上起初一${step > 0 ? '顺' : '逆'}数至 ${dnum} 日`, value: ZHI[p2] },
 			{ label: '日上起时', detail: `${ZHI[p2]} 上起子时${step > 0 ? '顺' : '逆'}数至 ${hourZhi} 时`, value: gong },
-			{ label: '四象', detail: `${isDay ? '白天（卯–申）取天四象' : '昼夜（酉–寅）取地四象'}：${askHourZhi} 时逢「${env}」`, value: sixiang || '—' },
+			{ label: '四象', detail: `${isDay ? '白天（卯–申）取天四象' : '夜里（酉–寅）取地四象'}：${askHourZhi} 时逢「${env}」`, value: sixiang || '—' },
 			{ label: '动爻', detail: sixiang ? `${isDay ? '天' : '地'}四象「${sixiang}」配宫位「${gong}」` : '四象不可得', value: dongYao ? `${dongYao} 爻动` : '—' },
 		],
 	};

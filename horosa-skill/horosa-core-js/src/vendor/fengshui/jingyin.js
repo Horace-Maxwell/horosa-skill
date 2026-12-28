@@ -21,6 +21,6 @@ export function jingyin({ long = '乾', xiang = '甲', water = '坤' } = {}) {
 				? { text: `龙向水俱净${items[0].yy}·清纯为吉（阳见阳/阴见阴）`, jx: 'good' }
 				: { text: '阴阳驳杂·凶（宜龙向水同净）', jx: 'bad' }),
 		liuxiu: liuxiu.length ? { list: liuxiu, text: '六秀（艮丙巽辛兑丁）峰水到位，催官催贵' } : null,
-		note: '净阳:乾甲坤乙坎(子)癸申辰离(午)壬寅戌;净阴:艮丙巽辛震(卯)庚亥未兑(酉)丁巳丑;龙向水须同净',
+		note: '净阳：乾甲坤乙坎(子)癸申辰离(午)壬寅戌；净阴：艮丙巽辛震(卯)庚亥未兑(酉)丁巳丑；龙向水须同净',
 	};
 }

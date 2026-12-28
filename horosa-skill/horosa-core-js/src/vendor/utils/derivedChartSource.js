@@ -107,7 +107,21 @@ function castSourceKeys(src){
 export function castChartFor(chartWrap, castFields){
 	if(!chartWrap || typeof chartWrap !== 'object'){ return null; }
 	const k = castSourceKey(chartWrap);
-	return k && castSourceKeys(castFields).indexOf(k) >= 0 ? chartWrap : null;
+	return k && castSourceKeys(castFields).indexOf(k) >= 0 ? withHorizonDiurnal(chartWrap) : null;
+}
+
+// 占星的「区分判定」选了 5° 缓冲 / 视地平时,底盘的 isDiurnal 按那一档判(拂晓前后与真地平不同),后端另带 isDiurnalGeo = 真地平。
+// 那是占星一家的口径,起课定昼夜贵人不跟它走:底盘交给卜类时把昼夜换回真地平。没带这一项 = 两者相同,原样返回。
+const HORIZON_CHARTS = new WeakMap();
+export const chartHorizonDiurnal = (chart)=>(chart && typeof chart.isDiurnalGeo === 'boolean' ? chart.isDiurnalGeo : !!(chart && chart.isDiurnal));
+function withHorizonDiurnal(wrap){
+	const inner = wrap.chart || wrap;
+	if(chartHorizonDiurnal(inner) === !!inner.isDiurnal){ return wrap; }
+	if(!HORIZON_CHARTS.has(wrap)){
+		const fixed = { ...inner, isDiurnal: inner.isDiurnalGeo };
+		HORIZON_CHARTS.set(wrap, wrap.chart ? { ...wrap, chart: fixed } : fixed);
+	}
+	return HORIZON_CHARTS.get(wrap);
 }
 
 /** 起课取失败:屏上那份的签名与失败那次相同(同一课只改了设置)→ true 留存;换了起课时刻 / 地点 → false 清掉。 */

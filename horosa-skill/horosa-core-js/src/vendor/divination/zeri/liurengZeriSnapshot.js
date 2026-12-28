@@ -2,7 +2,7 @@
 // 追加段逐字成对(preflight 对偶锁);基底=六壬全文快照(LiuRengMain 同链),此处只拼择时态。
 import { liurengLeafSummary } from './liurengZeriConditionTypes.js';
 import { JOINER_CN } from './conditionTypes.js';
-import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriRowLength, zeriCancelledEmptyText } from './zeriExplainText.js';
 
 function treeLines(node, depth, index, out){
 	if(!node){
@@ -41,7 +41,7 @@ export function buildLiurengZeriSnapshotExtra({ cfg, geo, natal, tree, results, 
 		// 行格式 / 尾句 / 截断句字节不变;explainAt 由宿主传入(同步引擎直算 / 异步预取缓存),缺则只列清单。
 		appendZeriHitRows(lines, rows, {
 			cancelled,
-			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${r.durationMin}分)${r.keText ? ` ${r.keText}` : ''}${r.chuanText ? `·${r.chuanText}` : ''}`,
+			formatRow: (r, i)=>`${i + 1}. ${r.start} ~ ${r.end}(${zeriRowLength(r)})${r.keText ? ` ${r.keText}` : ''}${r.chuanText ? `·${r.chuanText}` : ''}`,
 			tail: (total, cap)=>`…共 ${total} 段(仅列前 ${cap})`,
 			truncated, truncatedText: '(扫描达上限截断,清单不完整)',
 			maxRows, explainRows, explainAt, uiTree: tree, leafSummary: liurengLeafSummary,

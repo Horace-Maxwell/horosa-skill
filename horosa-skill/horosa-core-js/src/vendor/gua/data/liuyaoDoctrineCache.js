@@ -30,6 +30,14 @@ export function getDoctrine(){ return _doctrine; }
 export function setDoctrine(d){ if(d){ _doctrine = d; } }
 
 // 按 askType 从 DOCTRINE 取【有界摘要】:总断门(纲领)top-N + 每命中门 top-N,硬上限 cap 条(防 token 膨胀),每条带出处。
+// 摘要只收断语本身:篇名(与出处同名、或以歌 / 赋 / 诀 / 法 / 论收尾)、「初爻」「足趾」这类空目、录入说明都不算
+export function isDoctrineVerdict(r){
+	const t = `${(r && r.text) || ''}`.trim();
+	if(!t || t === r.source || /录入|^今注者说明/.test(t)){ return false; }
+	if(/[。，、；：！？,]/.test(t)){ return true; }
+	return t.length > 5 && !/[歌赋诀法论]$/.test(t);
+}
+
 export function doctrineSummaryFor(askType, doctrine, opts){
 	const d = doctrine || _doctrine;
 	if(!d){ return []; }
@@ -41,7 +49,7 @@ export function doctrineSummaryFor(askType, doctrine, opts){
 	const hit = keys.filter((k) => k.indexOf('总断') < 0 && kws.some((w) => k.indexOf(w) >= 0));
 	const out = [];
 	const take = (k) => {
-		(d[k] || []).slice(0, perMen).forEach((r) => { if(r && r.text){ out.push({ men: k, source: r.source || '', text: r.text }); } });
+		(d[k] || []).filter(isDoctrineVerdict).slice(0, perMen).forEach((r) => { out.push({ men: k, source: r.source || '', text: r.text }); });
 	};
 	zong.forEach(take);
 	hit.forEach(take);

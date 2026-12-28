@@ -79,7 +79,7 @@ export const LOTS = {
 		night: ['asc', 'venus', 'saturn'],
 	},
 	childrenDor: {
-		id: 'childrenDor', cn: '子女点(通行式)', use: '子嗣(五宫,昼夜同式)', house: 5, reverseBySect: false,
+		id: 'childrenDor', cn: '子女点(通行式)', use: '子嗣(五宫，昼夜同式)', house: 5, reverseBySect: false,
 		day: ['asc', 'saturn', 'jupiter'],
 		night: ['asc', 'saturn', 'jupiter'],
 	},
@@ -111,7 +111,7 @@ export const LOTS = {
 		night: ['asc', 'ninthRuler', 'ninth'],
 	},
 	waterTravel: {
-		id: 'waterTravel', cn: '水路旅行点', use: '航海·水上行(专用式:巨蟹15°−土)', house: 9, reverseBySect: false,
+		id: 'waterTravel', cn: '水路旅行点', use: '航海·水上行(专用式：巨蟹15°−土)', house: 9, reverseBySect: false,
 		day: ['asc', 'cancer15', 'saturn'],
 		night: ['asc', 'cancer15', 'saturn'],
 	},
@@ -131,7 +131,7 @@ export const LOTS = {
 		night: ['asc', 'twelfthRuler', 'twelfth'],
 	},
 	realEstate: {
-		id: 'realEstate', cn: '地产点', use: '不动产·土地(四宫;昼夜方向诸家有互倒,此从土星主不动产式)', house: 4, reverseBySect: true,
+		id: 'realEstate', cn: '地产点', use: '不动产·土地(四宫；昼夜方向诸家有互倒，此从土星主不动产式)', house: 4, reverseBySect: true,
 		day: ['asc', 'saturn', 'moon'],
 		night: ['asc', 'moon', 'saturn'],
 	},
@@ -141,17 +141,17 @@ export const LOTS = {
 		night: ['asc', 'saturn', 'mars'],
 	},
 	fatherFire: {
-		id: 'fatherFire', cn: '父亲点(受焰替式)', use: '父(土在日光束下时改木−火式,昼夜不反)', house: 4, reverseBySect: false,
+		id: 'fatherFire', cn: '父亲点(受焰替式)', use: '父(土在日光束下时改木−火式，昼夜不反)', house: 4, reverseBySect: false,
 		day: ['asc', 'jupiter', 'mars'],
 		night: ['asc', 'jupiter', 'mars'],
 	},
 	marriagePaulusMen: {
-		id: 'marriagePaulusMen', cn: '婚姻点(男·金日式)', use: '婚姻(男方·金日传统,昼夜不反)', house: 7, reverseBySect: false,
+		id: 'marriagePaulusMen', cn: '婚姻点(男·金日式)', use: '婚姻(男方·金日传统，昼夜不反)', house: 7, reverseBySect: false,
 		day: ['asc', 'venus', 'sun'],
 		night: ['asc', 'venus', 'sun'],
 	},
 	marriagePaulusWomen: {
-		id: 'marriagePaulusWomen', cn: '婚姻点(女·火月式)', use: '婚姻(女方·火月传统,昼夜不反)', house: 7, reverseBySect: false,
+		id: 'marriagePaulusWomen', cn: '婚姻点(女·火月式)', use: '婚姻(女方·火月传统，昼夜不反)', house: 7, reverseBySect: false,
 		day: ['asc', 'mars', 'moon'],
 		night: ['asc', 'mars', 'moon'],
 	},

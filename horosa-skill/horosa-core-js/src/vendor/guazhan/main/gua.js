@@ -1,8 +1,10 @@
 // 六爻起卦:卦名与爻文字、由爻值成卦、按时间 / 按手录爻起卦
 // 从 GuaZhanMain.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
-import { getGua64, Gua64, ZiList, Gua8 } from '../../gua/GuaConst.js';
+import { getGua64, Gua64 } from '../../gua/GuaConst.js';
 import { littleEndian } from '../../gua/littleEndian.js';
 import * as AstroConst from '../../../constants/AstroConst.js';
+import { castByMeihua } from '../../gua/meihua/castBy.js';
+import { timeCastOpts } from './pageSettings.js';
 
 export function guaText(gua){
 	if(!gua){
@@ -31,31 +33,13 @@ export function guaFromYaoValues(values){
 	return (idx !== null && idx !== undefined && Gua64[idx]) ? Gua64[idx] : null;
 }
 
-// 时间起卦（梅花/时间确定式法）——纯函数，供 AI 挂载「起课时间」无头复用（与 genTimeGua 同口径）。
-export function buildTimeGua(nongli){
-	if(!nongli || !nongli.year || !nongli.time || nongli.monthInt === undefined || nongli.dayInt === undefined){
-		return null;
-	}
-	const y = ZiList.indexOf(('' + nongli.year).substr(1)) + 1;
-	const m = nongli.monthInt;
-	const d = nongli.dayInt;
-	const t = ZiList.indexOf(('' + nongli.time).substr(1)) + 1;
-	let up = (y + m + d) % 8 - 1; up = up < 0 ? 7 : up;
-	let down = (y + m + d + t) % 8 - 1; down = down < 0 ? 7 : down;
-	let cyao = (y + m + d + t) % 6 - 1; cyao = cyao < 0 ? 5 : cyao;
-	const upGua = Gua8[up];
-	const downGua = Gua8[down];
-	if(!upGua || !downGua){ return null; }
-	const yao = [0, 0, 0, 0, 0, 0].map(() => ({ value: -1, change: false, color: AstroConst.AstroColor.Stroke, name: null }));
-	for(let i = 0; i < downGua.value.length; i++){ yao[i].value = downGua.value[i]; }
-	for(let i = 0; i < upGua.value.length; i++){ yao[i + 3].value = upGua.value[i]; }
-	yao[cyao].change = true;
-	const gua = getGua64(littleEndian(yao.map((x) => x.value)));
-	const guaidx = gua ? gua.index : null;
-	if(guaidx !== null && Gua64[guaidx]){
-		for(let i = 0; i < yao.length; i++){ yao[i].name = Gua64[guaidx].yaoname[i]; }
-	}
-	return { yao, currentGua: guaidx, nongli };
+// 时间起卦(年月日时)——纯函数;页面的「时间卦」与 AI 挂载「起课时间」无头复用同一份。
+// opts = 从哪天换年 / 闰月 / 23 点后的日数;不给就读本机记住的那一套(页面与无头路径才会起出同一卦)。
+export function buildTimeGua(nongli, opts){
+	const r = castByMeihua('time', {}, nongli, opts || timeCastOpts());
+	if(r.error){ return null; }
+	const base = buildLinesGua(r.lines, r.moving, nongli);
+	return base ? { ...base, cast: r.cast } : null;
 }
 
 // 按爻起卦(用户亲手摇出 / 报出的六爻)——纯函数,与 buildTimeGua 同形产物;装配与 onManualCast 逐步相同

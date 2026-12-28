@@ -32,6 +32,27 @@ export function parseRules(cssText) {
   return out;
 }
 
+/** The custom properties a page declares on its own container (`.scope { --x: … }`, then the light twin), whatever else is nested
+ * in that rule — for boards whose inline attributes say var(--x). */
+export function scopeTokens(cssText, scope) {
+  const found = { base: {}, light: {} };
+  const stack = [];
+  let buf = '';
+  for (const ch of strip(cssText)) {
+    if (ch === '{') { stack.push(buf.trim()); buf = ''; continue; }
+    if (ch === ';' || ch === '}') {
+      const m = buf.trim().match(/^(--[\w-]+)\s*:\s*([\s\S]+)$/);
+      const sel = stack.length === 1 ? stack[0] : '';
+      if (m && sel.replace(LIGHT, '') === `.${scope}`) found[LIGHT.test(sel) ? 'light' : 'base'][m[1]] = m[2].replace(/\s*!important\s*$/, '').trim();
+      buf = '';
+      if (ch === '}') stack.pop();
+      continue;
+    }
+    buf += ch;
+  }
+  return { ...found.base, ...found.light };
+}
+
 /** svg markup drawn inside `.scope` → the same svg with the stylesheet's light-theme tokens and class rules inlined. */
 export function applyComponentCss(svgMarkup, cssText, scope) {
   const head = `.${scope}`;

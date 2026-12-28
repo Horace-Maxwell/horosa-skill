@@ -6,10 +6,11 @@
 // 🔴 本层只出常量，凡可由规则派生者一律派生、不硬编（如大定卦策 = 120 + 先天数×6）——
 //    硬编即失去「规则自证」，古籍印本之误将随之固化（诸表已见此类：某卦策印本与规则相左）。
 import { Gua8 } from '../../gua/GuaConst.js';
+import { XIANTIAN_NUM } from '../../gua/meihua/bagua.js';
 
 // ── 八卦正数 ─────────────────────────────────────────────
-// 先天正数 = Gua8 之序 +1（Gua8 本为先天序且 bottom-first，故零适配）
-export const XIANTIAN_NUM = Gua8.reduce((m, g, i) => { m[g.name] = i + 1; return m; }, {});
+// 先天正数与梅花易数同一份（gua/meihua/bagua）
+export { XIANTIAN_NUM };
 // 后天正数：坎1 坤2 震3 巽4 [5=寄宫] 乾6 兑7 艮8 离9 [10=寄宫]
 // 五与十无卦可配 → 为寄宫之槽，其所寄之卦有异说，见 JI_GONG_MODES。
 export const HOUTIAN_NUM = { 坎: 1, 坤: 2, 震: 3, 巽: 4, 乾: 6, 兑: 7, 艮: 8, 离: 9 };
@@ -62,14 +63,8 @@ export const JIEWEI_XIANGJIE = { 千: '十', 百: '零', 十: '千', 零: '百' 
 // ── 元会运世：1元=12会=360运=4320世=129600年 ────────────
 export const YUAN_HUI_YUN_SHI = { hui: 12, yun: 360, shi: 4320, nian: 129600 };
 
-// ── 卦气旺衰（三处所载一致）────────────────────────────
-export const GUA_QI_WANG = {
-	春: ['震', '巽'], 夏: ['离'], 秋: ['乾', '兑'], 冬: ['坎'], 四季: ['坤', '艮'],
-};
-export const GUA_QI_SHUAI = {
-	春: ['坤', '艮'], 夏: ['乾', '兑'], 秋: ['震', '巽'], 冬: ['离'], 四季: ['坎'],
-};
-export const SIJI_ZHI = ['辰', '戌', '丑', '未'];   // 四季月（坤艮旺、坎衰）
+// ── 卦气旺衰、体用生克、用互变次序：与梅花易数同一份 ──────
+export { GUA_QI_WANG, GUA_QI_SHUAI, SIJI_ZHI, TIYONG_SHENGKE, TIYONG_QINGZHONG } from '../../gua/meihua/shengke.js';
 
 // ── 大定卦策：120 + 先天数×6（由规则派生 —— 印本某卦之数与此规则相左，
 //    而余七卦皆合 → 以规则为准，不硬编印本之数）─────────────
@@ -101,22 +96,6 @@ export const SHIER_BIGUA = [
 	{ zhi: '戌', gua: '剥', xiao: '五阴' }, { zhi: '亥', gua: '坤', xiao: '六阴' },
 ];
 
-// ── 体用生克 ───────────────────────────────────────────
-export const TIYONG_SHENGKE = {
-	用生体: { label: '用生体', duan: '助力', ji: 2 },
-	体克用: { label: '体克用', duan: '阻力，费力可成', ji: 1 },
-	比和: { label: '比和', duan: '吉', ji: 2 },
-	体生用: { label: '体生用', duan: '耗损无成', ji: -1 },
-	用克体: { label: '用克体', duan: '破败大凶', ji: -2 },
-};
-
-// ── 体用四诀之「轻重次序」：用最紧 > 互次之 > 变又次之 ──────
-export const TIYONG_QINGZHONG = [
-	{ key: 'yong', label: '用卦', ying: '即应', zhong: 3 },
-	{ key: 'hu', label: '互卦', ying: '中间之应', zhong: 2 },
-	{ key: 'bian', label: '变卦', ying: '终应', zhong: 1 },
-];
-
 // ── 三要十应：三套名目并存（所载不同，故可切）──────────
 export const SHIYING_SETS = {
 	xinyifawei: {
@@ -144,9 +123,14 @@ export const SHIYING_SETS = {
 		label: '论事十大应·日辰秘文版',
 		items: [
 			{ key: 'xing', label: '行' }, { key: 'li', label: '立' }, { key: 'zuo', label: '坐' },
-			{ key: 'wo', label: '卧' }, { key: 'yu', label: '语' }, { key: 'mo', label: '默' },
+			{ key: 'wo', label: '卧' }, { key: 'dan', label: '担' }, { key: 'quan', label: '券' },
+			{ key: 'guotou', label: '裹头' }, { key: 'xianzu', label: '跣足' },
 			{ key: 'xi', label: '喜' }, { key: 'nu', label: '怒' },
-			{ key: 'de', label: '得' }, { key: 'shi', label: '失' },
+		],
+		// 名目照卷三「論事十大應」：一行、二立、三坐、四卧、五擔、六券、七裹頭、八跣足、九喜、十怒。
+		// legacy = 旧档可能录过的另外四个名目：有字才照旧名列出，不丢用户写下的内容
+		legacy: [
+			{ key: 'yu', label: '语' }, { key: 'mo', label: '默' }, { key: 'de', label: '得' }, { key: 'shi', label: '失' },
 		],
 	},
 };

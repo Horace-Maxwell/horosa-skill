@@ -67,6 +67,9 @@ const APP_UI_ONLY = new RegExp([
   // 断语回填弹窗 CaseVerdictModal、本机档案库 localcases、导航目录与三个 xq-ui 浮层；七政 / 星象 3D 的 services 只发请求。
   // 盘面一次都不渲染底栏、不发请求：桩掉后夹具图逐字节不变（v0.54.0-dev 实测）。
   '^components/common/QuickDockBar$', '^services/(qizheng|astro3d)$',
+  // v3.18.0：数算页的条文库、梅花起卦的笔画库、塔罗单牌详情、逐词注解、界面繁 / 英 / 日转换——盘面一律简体（enT2s 留着：后端直出的繁体字由它折成简体），画图时一次也不调。
+  '^components/shusuan/verseLibrary$', '^components/gua/meihua/strokesLazy$', '^components/tarot/CardDetail$', '^utils/plainGlossLazy$',
+  '^utils/scriptConvert/(?!enT2s$)',
 ].join('|'));
 const CSS_MODULES = /components\/sanshi\/SanShiUnitedMain\.less$/;
 // react-dom: only its server renderer is real (SSR'd boards). The client renderer is a stub — a board reaches it only for
@@ -74,7 +77,14 @@ const CSS_MODULES = /components\/sanshi\/SanShiUnitedMain\.less$/;
 // whose MessageChannel keeps any process that loads the bundle alive forever (the build's own kinds probe hung on it).
 const REAL_FOR_APP = /^(d3(-[a-z-]+)?|internmap|delaunator|robust-predicates|moment|react|react-dom\/server|scheduler|object-assign|lunar-javascript)(\/|$)/;
 
-function stubModule(pkg, importer) {
+// App modules the host (texts.js) answers for: the backend request and the saved-chart library. Everything else they export is a
+// no-op like any other stub; `globalThis.__horosaHost` is set only while a text call runs.
+const HOST_MODULES = {
+  'utils/request': 'export default (...a) => globalThis.__horosaHost.request(...a);',
+  'utils/localcharts': 'export const listLocalCharts = () => (globalThis.__horosaHost ? globalThis.__horosaHost.people : []);',
+};
+
+function stubModule(pkg, importer, skip = []) {
   const source = fs.readFileSync(importer, 'utf8');
   const names = new Set();
   const esc = pkg.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -87,7 +97,8 @@ function stubModule(pkg, importer) {
   }
   const proxy = 'const h={get:(t,k)=>k==="__esModule"?true:(k==="default"?p:(k===Symbol.toPrimitive?()=>"":p))};'
     + 'const p=new Proxy(function(){return p},Object.assign(h,{apply:()=>p,construct:()=>p}));';
-  return `${proxy}export default p;${[...names].sort().map((n) => `export const ${n}=p;`).join('')}`;
+  const own = skip.includes('default') ? '' : 'export default p;';
+  return `${proxy}${own}${[...names].filter((n) => !skip.includes(n)).sort().map((n) => `export const ${n}=p;`).join('')}`;
 }
 
 function arg(name) {
@@ -129,10 +140,17 @@ const plugin = {
     build.onResolve({ filter: /^\.\.?\// }, (a) => {
       if (!a.importer.startsWith(appPrefix)) return undefined;
       const rel = path.relative(path.join(stage, 'app'), path.resolve(path.dirname(a.importer), a.path)).split(path.sep).join('/');
+      if (HOST_MODULES[rel.replace(/\.js$/, '')]) {
+        return { path: `${a.path}::${path.relative(stage, a.importer)}`, namespace: 'stub', pluginData: { pkg: a.path, importer: a.importer, host: rel.replace(/\.js$/, '') } };
+      }
       if (!APP_UI_ONLY.test(rel.replace(/\.js$/, ''))) return undefined;
       return { path: `${a.path}::${path.relative(stage, a.importer)}`, namespace: 'stub', pluginData: { pkg: a.path, importer: a.importer } };
     });
-    build.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ contents: stubModule(a.pluginData.pkg, a.pluginData.importer), loader: 'js' }));
+    build.onLoad({ filter: /.*/, namespace: 'stub' }, ({ pluginData: { pkg, importer, host } }) => {
+      if (!host) return { contents: stubModule(pkg, importer), loader: 'js' };
+      const own = host === 'utils/request' ? ['default'] : ['listLocalCharts'];
+      return { contents: `${stubModule(pkg, importer, own)}${HOST_MODULES[host]}`, loader: 'js' };
+    });
     // the app's light-theme tokens (theme.mjs), baked in at build time
     build.onResolve({ filter: /^horosa-theme-tokens$/ }, () => ({ path: 'horosa-theme-tokens', namespace: 'theme' }));
     build.onLoad({ filter: /^horosa-theme-tokens$/, namespace: 'theme' }, () => ({ contents: JSON.stringify(theme.tokens), loader: 'json' }));
@@ -166,6 +184,28 @@ try {
   });
 } finally {
   fs.rmSync(stage, { recursive: true, force: true });
+}
+
+if (process.argv.includes('--analyze')) {
+  // 谁占了体积、是谁把它带进来的（包变大时先看这张表，再决定 APP_UI_ONLY 要不要加一条）
+  const out = Object.values(result.metafile.outputs)[0].inputs;
+  const importers = {};
+  for (const [file, meta] of Object.entries(result.metafile.inputs)) {
+    for (const dep of meta.imports) (importers[dep.path] = importers[dep.path] || []).push(file.replace(/^app\//, ''));
+  }
+  Object.entries(out).sort((x, y) => y[1].bytesInOutput - x[1].bytesInOutput).slice(0, 60)
+    .forEach(([file, meta]) => console.log(`${`${Math.round(meta.bytesInOutput / 1024)} KB`.padStart(9)}  ${file}  <- ${(importers[file] || []).slice(0, 4).join(', ')}`));
+  // --analyze <文件…>：从入口到这个文件的一条引用链
+  for (const want of process.argv.slice(process.argv.indexOf('--analyze') + 1).filter((x) => !x.startsWith('--') && x !== sourceRoot)) {
+    const from = { 'core/index.js': null }; const queue = ['core/index.js'];
+    while (queue.length && !(`app/${want}` in from)) {
+      const file = queue.shift();
+      for (const dep of (result.metafile.inputs[file] || { imports: [] }).imports) if (!(dep.path in from)) { from[dep.path] = file; queue.push(dep.path); }
+    }
+    const chain = []; for (let f = `app/${want}`; f; f = from[f]) chain.unshift(f.replace(/^app\//, ''));
+    console.log(`chain: ${chain.join(' -> ')}`);
+  }
+  process.exit(0);
 }
 
 const bundle = Buffer.from(result.outputFiles[0].contents);
@@ -236,13 +276,14 @@ function pdfFallbackTables() {
   };
   const charFallback = literal('PDF_CHAR_FALLBACK', '{', '}');
   const greekNames = literal('GREEK_NAMES', '[', ']');
+  const hebrewNames = literal('HEBREW_NAMES', '{', '}');
   const glyphFallback = JSON.parse(fs.readFileSync(path.join(appSrc, 'data', 'pdfGlyphFallback.json'), 'utf8'));
-  for (const [table, name] of [[charFallback, 'PDF_CHAR_FALLBACK'], [glyphFallback, 'pdfGlyphFallback.json']]) {
+  for (const [table, name] of [[charFallback, 'PDF_CHAR_FALLBACK'], [glyphFallback, 'pdfGlyphFallback.json'], [hebrewNames, 'HEBREW_NAMES']]) {
     if (!table || typeof table !== 'object' || Object.values(table).some((v) => typeof v !== 'string')) throw new Error(`app-charts: ${name} is not a {char: string} table`);
   }
   if (!Array.isArray(greekNames) || greekNames.length !== 25 || greekNames.some((v) => typeof v !== 'string')) throw new Error('app-charts: GREEK_NAMES is not the 25 letter names');
   const sorted = (table) => Object.fromEntries(Object.keys(table).sort((x, y) => x.codePointAt(0) - y.codePointAt(0)).map((k) => [k, table[k]]));
-  return { charFallback: sorted(charFallback), greekNames, glyphFallback: sorted(glyphFallback) };
+  return { charFallback: sorted(charFallback), greekNames, hebrewNames: sorted(hebrewNames), glyphFallback: sorted(glyphFallback) };
 }
 
 // kinds: load the fresh bundle once and ask it (keeps the manifest honest about what it can draw)
@@ -261,12 +302,13 @@ try {
   const pdf = pdfFallbackTables();
   rareCharsText = `${JSON.stringify({
     _comment: 'Generated by horosa-core-js/app-charts/build.mjs from the pinned 星阙 tree (utils/rareChars.js RARE_CHARS; '
-      + 'utils/aiExportPdfVector.js PDF_CHAR_FALLBACK / GREEK_NAMES; data/pdfGlyphFallback.json) — do not edit. '
+      + 'utils/aiExportPdfVector.js PDF_CHAR_FALLBACK / GREEK_NAMES / HEBREW_NAMES; data/pdfGlyphFallback.json) — do not edit. '
       + 'same = 通行写法, parts = 拆字; reports/rare_chars.py applies them (in pdfSafeText order) where no report font has the glyph.',
     upstream: 'utils/rareChars.js',
     chars,
     pdf_char_fallback: pdf.charFallback,
     greek_names: pdf.greekNames,
+    hebrew_names: pdf.hebrewNames,
     glyph_fallback: pdf.glyphFallback,
   }, null, 1)}\n`;
   manifest.rare_chars = {

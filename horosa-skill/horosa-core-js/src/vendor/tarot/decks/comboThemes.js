@@ -6,7 +6,7 @@ export const COMBO_THEMES = [
 	{
 		key: 'transform', theme: '重大转化/彻底了结', minHits: 4, guard: 'transform',
 		pool: [{ sid: 'death' }, { sid: 'the_tower' }, { sid: 'judgement' }, { sid: 'swords_10' }, { sid: 'swords_06' }, { sid: 'swords_04' }, { sid: 'swords_03' }, { sid: 'cups_10' }],
-		hint: '多张终结/转化牌同现——一段结构性了断与更替之征(须四张以上同现方论;绝不作死亡预言)。',
+		hint: '多张终结/转化牌同现——一段结构性了断与更替之征(须四张以上同现方论；绝不作死亡预言)。',
 	},
 	{
 		key: 'marriage', theme: '缔结/婚约之征', minHits: 2,
@@ -53,12 +53,12 @@ export const COMBO_THEMES = [
 	{
 		key: 'money_lack', theme: '资财吃紧之征', minHits: 2,
 		pool: [{ sid: 'pentacles_01', rev: true }, { sid: 'pentacles_02', rev: true }, { sid: 'pentacles_09', rev: true }, { sid: 'pentacles_10', rev: true }, { sid: 'pentacles_05' }],
-		hint: '钱币诸牌失位——入不敷出或周转承压,宜先止漏。',
+		hint: '钱币诸牌失位——入不敷出或周转承压，宜先止漏。',
 	},
 	{
 		key: 'vivid_dreams', theme: '梦扰之征', minHits: 2,
 		pool: [{ sid: 'the_moon' }, { sid: 'swords_09' }],
-		hint: '月与不寐同现——梦境纷纭、夜思过载;宜安神缓虑。',
+		hint: '月与不寐同现——梦境纷纭、夜思过载；宜安神缓虑。',
 	},
 	{
 		key: 'wish', theme: '许愿牌', minHits: 1,
@@ -68,13 +68,13 @@ export const COMBO_THEMES = [
 	{
 		key: 'bad_news', theme: '滞讯之征', minHits: 2,
 		pool: [{ sid: 'swords_08' }, { sid: 'swords_page' }, { sid: 'wands_08', rev: true }],
-		hint: '讯息受阻诸牌并见——消息延误或来讯不顺,勿急下断。',
+		hint: '讯息受阻诸牌并见——消息延误或来讯不顺，勿急下断。',
 	},
 ];
 
 export const COMBO_GUARD_NOTES = {
-	transform: '护栏:转化类征象只论「结构性了断与更替」,不作死亡/灾祸预言。',
-	health: '护栏:健康/孕育类征象仅为传统占验视角,非医疗建议;相关事宜请以医检为准。',
+	transform: '护栏：转化类征象只论「结构性了断与更替」，不作死亡/灾祸预言。',
+	health: '护栏：健康/孕育类征象仅为传统占验视角，非医疗建议；相关事宜请以医检为准。',
 };
 
 // 扫描 draws → 命中的征象列表。牌可复用于多条规则;每条规则内一张牌只计一次。

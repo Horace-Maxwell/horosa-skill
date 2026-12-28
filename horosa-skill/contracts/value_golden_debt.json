@@ -4,7 +4,6 @@
     "acgSection",
     "astroextra",
     "auxLabs",
-    "babylon",
     "baziGeju",
     "baziLocal",
     "calendarExtras",
@@ -64,9 +63,6 @@
   },
   "debt": [
     "guolaoStarDignity",
-    "mundaneHorary",
-    "mundaneNavanayaka",
-    "mundaneSolunar",
     "sanshiZiweiSihua",
     "taiyi",
     "ziweiExtras"

@@ -38,9 +38,9 @@ export function xiangXing(aHead, bHead) {
 	if (d === 0) { return { distance: 0, key: '命', meaning: XIANGXING_MEANING['命'] }; }
 	if (d === 9) { return { distance: 9, key: '業', meaning: XIANGXING_MEANING['業'] }; }
 	if (d === 18) { return { distance: 18, key: '胎', meaning: XIANGXING_MEANING['胎'] }; }
-	return { distance: d, key: null, meaning: '相性字(栄親友衰安壊危成)按距离精确对应表待纸本《宿曜经》核' };
+	return { distance: d, key: null, meaning: '命、业、胎三位以外只给距离，不配相性字' };
 }
 
 // ⚠️ 本命宿(朔日宿法):公历生日→旧历→取该旧历月朔日所对宿→自朔日宿按旧历日数前进——需朔日值宿锚,
 // 逐字锚表待纸本核 → 本子系统不自算本命宿,由调用方传入(或用户择宿),仅算三九/相性。
-export const BENMING_XIU_NOTE = '本命宿=旧历月朔日之宿顺数生日数;朔日值宿锚表待纸本《宿曜经》,本期由用户指定本命宿再算三九/相性。';
+export const BENMING_XIU_NOTE = '本命宿=旧历月朔日之宿顺数生日数；这里由你指定本命宿，再算三九与相性。';

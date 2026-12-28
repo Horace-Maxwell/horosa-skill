@@ -6,18 +6,18 @@ import * as AstroText from '../../constants/AstroText.js';
 import { DEFAULT_TIME_LORD_YEAR, TIME_LORD_YEAR_TYPES } from './timeLordYears.js';
 
 export const TIMELORD_METHODS = [
-	{ value: 'turn', label: '轮主', note: '一年一段,沿所选次序循环' },
-	{ value: 'orb', label: '轨主', note: '从出生时的行星时主起,一年一段' },
-	{ value: 'annual', label: '年度分配', note: '每个太阳返照一段,年主 = 当年小限主,子段按天数表分' },
-	{ value: 'quarters', label: '月相四分', note: '段长 = 小年 × 90 日,沿黄经序走,每轮起点后移三位' },
-	{ value: 'monomoiria', label: '月亮单度主', note: '从月亮所在度的单度主起,年数 = 迦勒底序位,合 28 年一轮' },
-	{ value: 'moonnine', label: '月亮九年', note: '从月亮所在座起逐座,每座 9 年' },
-	{ value: 'nineparts', label: '九分主', note: '上升点每走 1°06′40″ 换一段,段主取九分度主与三分子主' },
-	{ value: 'moving', label: '匀速点', note: '一个点从起始位置按黄道匀速前进,走到各点的相位位置记一件事' },
-	{ value: 'devages', label: '发展年龄', note: '十二段依次 2 到 13 年,合 90 年,把盘上各点换成年龄' },
-	{ value: 'diurnal', label: '周日象限', note: '移动点从上升起顺时针走,依次过 12、11 … 1 宫' },
-	{ value: 'lifetime', label: '对数时标', note: '盘面一周按对数时标换成一生,越早的年份占的弧越大;上升是起点,天顶与各星、宫头、座首为目标,同一位置只列一行' },
-	{ value: 'moondays', label: '月亮日', note: '第 3、7、40 日:月亮到达本命月加 30°、90°、180° 的时刻。改进档取离该日最近的那次到达(第 40 日约在生后第 41 天,是第二次到冲),经典档取第一次到达' },
+	{ value: 'turn', label: '轮主', note: '一年一段，沿所选次序循环' },
+	{ value: 'orb', label: '轨主', note: '从出生时的行星时主起，一年一段' },
+	{ value: 'annual', label: '年度分配', note: '每个太阳返照一段，年主 = 当年小限主，子段按天数表分' },
+	{ value: 'quarters', label: '月相四分', note: '段长 = 小年 × 90 日，沿黄经序走，每轮起点后移三位' },
+	{ value: 'monomoiria', label: '月亮单度主', note: '从月亮所在度的单度主起，年数 = 迦勒底序位，合 28 年一轮' },
+	{ value: 'moonnine', label: '月亮九年', note: '从月亮所在座起逐座，每座 9 年' },
+	{ value: 'nineparts', label: '九分主', note: '上升点每走 1°06′40″ 换一段，段主取九分度主与三分子主' },
+	{ value: 'moving', label: '匀速点', note: '一个点从起始位置按黄道匀速前进，走到各点的相位位置记一件事' },
+	{ value: 'devages', label: '发展年龄', note: '十二段依次 2 到 13 年，合 90 年，把盘上各点换成年龄' },
+	{ value: 'diurnal', label: '周日象限', note: '移动点从上升起顺时针走，依次过 12、11 … 1 宫' },
+	{ value: 'lifetime', label: '对数时标', note: '盘面一周按对数时标换成一生，越早的年份占的弧越大；上升是起点，天顶与各星、宫头、座首为目标，同一位置只列一行' },
+	{ value: 'moondays', label: '月亮日', note: '第 3、7、40 日：月亮到达本命月加 30°、90°、180° 的时刻。改进档取离该日最近的那次到达(第 40 日约在生后第 41 天，是第二次到冲)，经典档取第一次到达' },
 ];
 
 export const TIMELORD_DEFAULTS = {
@@ -142,7 +142,7 @@ export function timeLordAspectText(row){
 
 const NEXT_ROWS = 8;
 
-export const TIMELORD_POLAR_NOTE = '极圈内斜升不单调,上升时档不成立,已改按度数';
+export const TIMELORD_POLAR_NOTE = '极圈内斜升不单调，上升时档不成立，已改按度数';
 
 // 结果回显的键 → 设置字段,快照里写明这张表按什么口径算的
 const ECHO_FIELDS = {
@@ -191,26 +191,26 @@ export function buildTimeLordText(r){
 		lines.push('[当前时段]');
 		const row = index >= 0 ? r.rows[index] : null;
 		if(row){
-			lines.push(`${timeLordRowLord(row)},${n(row.startAge, 2)} 至 ${n(row.endAge, 2)} 岁,${dateOnly(row.start)} 至 ${dateOnly(row.end)}`);
+			lines.push(`${timeLordRowLord(row)}，${n(row.startAge, 2)} 至 ${n(row.endAge, 2)} 岁，${dateOnly(row.start)} 至 ${dateOnly(row.end)}`);
 			const subs = row.children || [];
-			if(subs.length){ lines.push(`子段：${subs.map((c)=>`${timeLordRowLord(c)} ${dateOnly(c.start)} 起`).join(';')}`); }
+			if(subs.length){ lines.push(`子段：${subs.map((c)=>`${timeLordRowLord(c)} ${dateOnly(c.start)} 起`).join('；')}`); }
 		}else{ lines.push('目标时刻不在列表范围内'); }
 		lines.push('');
 		lines.push('[后续]');
-		(r.pastEnd ? [] : r.rows.slice(index + 1, index + 1 + NEXT_ROWS)).forEach((next)=>{ lines.push(`${timeLordRowLord(next)}:${dateOnly(next.start)} 起,${n(next.startAge, 2)} 岁`); });
+		(r.pastEnd ? [] : r.rows.slice(index + 1, index + 1 + NEXT_ROWS)).forEach((next)=>{ lines.push(`${timeLordRowLord(next)}：${dateOnly(next.start)} 起，${n(next.startAge, 2)} 岁`); });
 	}else if(moonDays){
-		lines.push('三个时刻:');
+		lines.push('三个时刻：');
 		r.rows.forEach((row)=>{
 			const days = Number.isFinite(Number(row.afterDays)) ? Number(row.afterDays) : Number(row.age) * 365.2422;
-			lines.push(`第 ${row.day} 日:月亮到本命月加 ${row.arc}°,生后 ${n(days, 2)} 天,${dateOnly(row.date)}`);
+			lines.push(`第 ${row.day} 日：月亮到本命月加 ${row.arc}°，生后 ${n(days, 2)} 天，${dateOnly(row.date)}`);
 		});
 	}else{
 		lines.push('[当前时段]');
 		const last = index > 0 ? r.rows[index - 1] : (index < 0 ? r.rows[r.rows.length - 1] : null);
-		lines.push(last ? `最近一件：${timeLordEventName(last)} ${n(last.age, 2)} 岁,${dateOnly(last.date)}` : '目标时刻之前没有事件');
+		lines.push(last ? `最近一件：${timeLordEventName(last)} ${n(last.age, 2)} 岁，${dateOnly(last.date)}` : '目标时刻之前没有事件');
 		lines.push('');
 		lines.push('[后续]');
-		(index < 0 ? [] : r.rows.slice(index, index + NEXT_ROWS)).forEach((next)=>{ lines.push(`${timeLordEventName(next)}:${n(next.age, 2)} 岁,${dateOnly(next.date)}`); });
+		(index < 0 ? [] : r.rows.slice(index, index + NEXT_ROWS)).forEach((next)=>{ lines.push(`${timeLordEventName(next)}：${n(next.age, 2)} 岁，${dateOnly(next.date)}`); });
 	}
 	return lines.join('\n');
 }

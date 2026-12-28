@@ -31,17 +31,17 @@ export const COURT_AGE = {
 	page: '少年/未熟之人(约22岁以下)', knight: '青年/进取之人(约21-30)',
 	queen: '成年女性(约22以上)', king: '成年男性(约30以上)',
 };
-export const COURT_CHARACTER_NOTE = '指认以「性格」为先:同一人在不同情境可换牌;年龄与性别只是粗则。';
+export const COURT_CHARACTER_NOTE = '指认以「性格」为先：同一人在不同情境可换牌；年龄与性别只是粗则。';
 
 // 外貌色系(传统对照;伴牌花色可微调发色深浅)。
 export const COURT_APPEARANCE = {
-	wands: '发红/棕,眼蓝或灰', cups: '发棕,眼蓝或淡褐', swords: '发深,眼深', pentacles: '发黑,眼黑',
+	wands: '发红/棕，眼蓝或灰', cups: '发棕，眼蓝或淡褐', swords: '发深，眼深', pentacles: '发黑，眼黑',
 };
-export const COURT_APPEARANCE_NOTE = '旁伴小牌花色可微调:伴钱币趋深、伴权杖趋红。';
+export const COURT_APPEARANCE_NOTE = '旁伴小牌花色可微调：伴钱币趋深、伴权杖趋红。';
 
 // 骑士行旅对照(交通与天气意象)。
 export const KNIGHT_VEHICLE = {
-	wands: '陆路疾行;天意炎燥', cups: '水路舟行;天意潮润', swords: '飞航疾驰;天意风暴', pentacles: '班车慢行;天意阴稳',
+	wands: '陆路疾行；天意炎燥', cups: '水路舟行；天意潮润', swords: '飞航疾驰；天意风暴', pentacles: '班车慢行；天意阴稳',
 };
 
 // 伴牌触发式星座检测(传统条例的转述):宫廷牌 sid + 同阵伴牌 → 更笃定的星座指认。
@@ -82,7 +82,7 @@ export function courtSignDetect(draws){
 
 // 人物/事件双解 + 建议位/环境位特则(定局宫廷指认卡文案)。
 export const COURT_READING_RULES = [
-	'宫廷牌先作「人物解」(当事人/相关者/某种性格面),人物解不通再作「事件解」。',
-	'落在建议位:正位=宜采此牌作风行事;逆位=勿用此作风;亦可解为「该请教之人」。',
-	'落在环境位:指周遭之人或群体气氛正如何影响此事。',
+	'宫廷牌先作「人物解」(当事人/相关者/某种性格面)，人物解不通再作「事件解」。',
+	'落在建议位：正位=宜采此牌作风行事；逆位=勿用此作风；亦可解为「该请教之人」。',
+	'落在环境位：指周遭之人或群体气氛正如何影响此事。',
 ];

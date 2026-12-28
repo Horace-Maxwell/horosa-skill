@@ -28,6 +28,7 @@ PKG_ROOT = Path(__file__).resolve().parents[1]
 CORE_JS = PKG_ROOT / "horosa-core-js"
 FIXTURE = json.loads(gzip.decompress((PKG_ROOT / "tests" / "fixtures" / "app_charts_live.json.gz").read_bytes()))
 
+FACE = re.compile(r"scale\(\d\.\d{4} \d\.\d{4}\)")  # the app's 100 × 170 symbol face, scaled into a card
 needs_node = pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not on PATH")
 
 
@@ -91,18 +92,22 @@ def test_spread_shows_the_shipped_face_the_app_names_for_each_drawn_card() -> No
     svg = spec["app_svg"]
     hrefs = re.findall(r'<image href="([^"]+)"', svg)
     expected = _expected_hrefs(data["board_context"])
-    assert hrefs == expected and all(hrefs), "one picture per drawn card, in draw order, named by the app's cardImageUrl"
+    draws = data["board_context"]["draws"]
+    crossing = next(i for i, d in enumerate(draws) if d.get("crossed"))
+    on_top = expected[:crossing] + expected[crossing + 1:] + [expected[crossing]]  # 横置牌压在第 1 张上面，最后画
+    assert hrefs == on_top and all(hrefs), "one picture per drawn card, named by the app's cardImageUrl, the crossing card on top"
     assert all((app_charts.TAROT_ART_DIR / h.removeprefix("tarot-art/")).is_file() for h in hrefs)
     assert "凯尔特十字" in svg and "var(" not in svg
-    # 逆位：上游 v3.16.0 起只倒转牌面图案（.horosa-tarot-card-visual），中英牌名保持正向；凯尔特第 2 张（交叉牌）整张横置 90°。
-    # 负向对照：adapter 还按旧版读 .horosa-tarot-card-face 的 transform → 图不转（v3.16 bundle 下此条红过）。
-    reversed_ids = [h for h, d in zip(hrefs, data["board_context"]["draws"]) if d["isReversed"]]
-    assert reversed_ids, "fixture must contain a reversed card"
-    for href in reversed_ids:
-        assert re.search(r'rotate\(180\) translate\([^)]*\)"><image href="' + re.escape(href) + r'"[^>]*/></g>', svg), href
-    crossing = data["board_context"]["draws"][1]
-    assert re.search(r'rotate\(90\)[^>]*>(?:(?!</g>).)*' + re.escape(hrefs[1]), svg), "crossing card must lie across the first"
-    assert crossing["crossed"]
+    # 逆位：v3.18.0 的牌桌上牌名写在牌外，整张牌（连边框）倒转 180°；凯尔特第 2 张（交叉牌）整张横置 90°。
+    # 负向对照：adapter 不读 .is-reversed / .is-crossing → 图不转、不横 → 红。
+    turned = {m[1]: m[0] for m in re.finditer(r'<g transform="[^"]*rotate\(180\)[^"]*"><rect [^>]*/><image href="([^"]+)"', svg)}
+    assert set(turned) == {h for h, d in zip(expected, draws) if d["isReversed"]} and turned, "exactly the reversed cards are upside down"
+    across = re.findall(r'<g transform="[^"]*rotate\(90\)[^"]*">(?:<g [^>]*>)?<rect [^>]*/><image href="([^"]+)"', svg)
+    assert across == [expected[crossing]], "only the crossing card lies across the first"
+    # 牌位名 / 牌名 / 正逆在牌外，全部正着写
+    texts = re.findall(r">([^<>]+)</text>", svg)
+    named = [d["position"]["label"] for i, d in enumerate(draws) if i != crossing]  # 横置牌与第 1 张共用一格说明，app 不另写牌位名
+    assert not [label for label in named if label not in texts] and texts.count("逆位") == len(turned) and texts.count("横置") == 1
 
 
 @needs_node
@@ -110,7 +115,10 @@ def test_cards_without_a_picture_fall_back_to_the_named_symbol_face() -> None:
     """托特牌组上游没有牌面图；这次安装缺某张图时同样回落（app 的 <img onError> 回退）：符号 + 牌名，不留空框。"""
     thoth = _figure(FIXTURE["tarot_thoth"])
     assert thoth.get("renderer") == "app" and "<image" not in thoth["app_svg"]
-    assert thoth["app_svg"].count(f'font-family="{app_charts.OPTIONAL_GLYPH_SVG_FAMILY}"') >= len(FIXTURE["tarot_thoth"]["board_context"]["draws"])
+    draws = FIXTURE["tarot_thoth"]["board_context"]["draws"]
+    assert len(FACE.findall(thoth["app_svg"])) == len(draws), "every card shows the app's drawn symbol face"
+    texts = re.findall(r">([^<>]+)</text>", thoth["app_svg"])
+    assert not [d["position"]["label"] for d in draws if d["position"]["label"] not in texts]
     # RWS 缺一张图：只有那张退回符号牌面，其余照常
     data = FIXTURE["tarot"]
     hrefs = _expected_hrefs(data["board_context"])
@@ -118,8 +126,8 @@ def test_cards_without_a_picture_fall_back_to_the_named_symbol_face() -> None:
     art = {k: v for k, v in app_charts.tarot_art_sizes().items() if k != missing}
     result = _Client().render_app_charts([{"kind": "tarot", "data": {"board_context": data["board_context"]}, "options": {"art": art}}])[0]
     assert result["ok"]
-    assert re.findall(r'<image href="([^"]+)"', result["svg"]) == hrefs[1:]
-    assert "环绕(现状)" in result["svg"] and f'font-family="{app_charts.OPTIONAL_GLYPH_SVG_FAMILY}"' in result["svg"]
+    assert sorted(re.findall(r'<image href="([^"]+)"', result["svg"])) == sorted(hrefs[1:])
+    assert "环绕(现状)" in result["svg"] and len(FACE.findall(result["svg"])) == 1
 
 
 @needs_node

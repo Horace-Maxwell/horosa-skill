@@ -21,18 +21,10 @@
 // 故「数系」不是装饰：择周易数则参时方一层，择梅花则一概不参。两存而不代裁。
 // 五行生克之判尽在 tiYongShengKe 内（其自带 ELEM_OF 与生/克），此处不另造一套 —— 两套必漂。
 import { tiYongShengKe } from './guiceDuanfa.js';
+import { FANG_WEI } from '../../gua/meihua/bagua.js';
 
-/** 后天八卦方位 —— 占者所坐立之方，配卦 */
-export const FANG_WEI = [
-	{ key: 'S', label: '南', gua: '离' },
-	{ key: 'N', label: '北', gua: '坎' },
-	{ key: 'E', label: '东', gua: '震' },
-	{ key: 'W', label: '西', gua: '兑' },
-	{ key: 'SE', label: '东南', gua: '巽' },
-	{ key: 'SW', label: '西南', gua: '坤' },
-	{ key: 'NW', label: '西北', gua: '乾' },
-	{ key: 'NE', label: '东北', gua: '艮' },
-];
+/** 后天八卦方位 —— 占者所坐立之方，配卦（与梅花易数同一份） */
+export { FANG_WEI };
 export const FANG_BY_KEY = FANG_WEI.reduce((m, f) => { m[f.key] = f; return m; }, {});
 
 /** 🔴 时方神煞之名目 —— 有名而无表（其表载于另一辑本），故只出名、不出断 */
@@ -69,7 +61,7 @@ export function shiFang({ tiGua, fangKey, shuXi, shenSha } = {}) {
 		shenSha: shenSha ? {
 			names: SHI_FANG_SHEN_SHA_NAMES.slice(),
 			missing: true,
-			note: '古籍只出其名目与一则占例，其表载于另一辑本 —— 取法无从复原，本轮标缺不臆补',
+			note: '古籍只列名目与一则占例，其表在另一辑本，取法无从复原',
 		} : null,
 	};
 }

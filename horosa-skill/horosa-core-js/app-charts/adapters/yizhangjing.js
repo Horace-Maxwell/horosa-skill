@@ -10,7 +10,7 @@ import { DOMParser } from 'linkedom';
 import YiZhangJingMain from '@horosa-app/components/yizhangjing/YiZhangJingMain.js';
 import { cnxText as tx, cnxWidth } from './cnxkit.js';
 
-const GOLD = 'var(--horosa-gold, #9a6a25)';
+const GOLD = 'var(--horosa-gold-ink, #7a541c)';
 const MUTED = 'var(--horosa-muted, #8894a6)';
 const SOFT = 'var(--horosa-text-soft, #5c6a80)';
 const goldSoft = (a) => `rgba(var(--horosa-gold-rgb, 154, 106, 37), ${a})`;

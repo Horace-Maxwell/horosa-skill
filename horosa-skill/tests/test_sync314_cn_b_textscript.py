@@ -48,6 +48,6 @@ def test_coma_berenices_keeps_the_empress_hou() -> None:
 
 def test_rule_table_records_the_upstream_release_it_was_read_at() -> None:
     doc = json.loads(resources.files("horosa_skill.textscript.data").joinpath("horosa_char_rules.json").read_text(encoding="utf-8"))
-    assert doc["upstream"]["release"] == "v3.14.0" and doc["upstream"]["commit"] == "e55c3a66"
+    assert doc["upstream"]["release"] == "v3.18.0" and doc["upstream"]["commit"] == "66a0d6d0"
     assert doc["rules"]["历"]["words"]["藏历年"] == "藏曆年"
     assert doc["rules"]["后"]["words"]["后发座"] == doc["rules"]["发"]["words"]["后发座"] == "后髮座"

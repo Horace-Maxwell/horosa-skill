@@ -4,7 +4,7 @@
 export const SOLUNAR_TYPES = [
 	{ key: 'capsolar', cn: 'Capsolar（太阳入恒星摩羯）', body: 'sun', target: 270, approx: '01-14', span: '年主盘 · 强 12 个月(首季最强)', weightIdx: 0 },
 	{ key: 'arisolar', cn: 'Arisolar（太阳入恒星白羊）', body: 'sun', target: 0, approx: '04-14', span: '其后约 3 个月(收束/定时器)', weightIdx: 1 },
-	{ key: 'cansolar', cn: 'Cansolar（太阳入恒星巨蟹）', body: 'sun', target: 90, approx: '07-16', span: '次强(约 ¾ 力),前 3 个月', weightIdx: 2 },
+	{ key: 'cansolar', cn: 'Cansolar（太阳入恒星巨蟹）', body: 'sun', target: 90, approx: '07-16', span: '次强(约 ¾ 力)，前 3 个月', weightIdx: 2 },
 	{ key: 'libsolar', cn: 'Libsolar（太阳入恒星天秤）', body: 'sun', target: 180, approx: '10-17', span: '其后约 3 个月(收束/定时器)', weightIdx: 3 },
 	{ key: 'caplunar', cn: 'Caplunar（月入恒星摩羯）', body: 'moon', target: 270, approx: null, span: '月主盘 · 4 周(首周最强)', weightIdx: 0 },
 	{ key: 'arilunar', cn: 'Arilunar（月入恒星白羊）', body: 'moon', target: 0, approx: null, span: '实务约 1 周', weightIdx: 1 },

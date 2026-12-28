@@ -18,7 +18,7 @@ import { buildYearSystem129SnapshotText } from '../vendor/astroextra/yearSystem1
 import { buildAgePointSnapshotFromResult } from '../vendor/astroextra/AstroAgePoint.js';
 import { buildDistributionsSnapshotFromResult } from '../vendor/astroextra/AstroDistributions.js';
 import { directedFigureOptsFromSettings, snapshotText as directedFigureSnapshotText } from '../vendor/astroextra/AstroDirectedFigures.js';
-import { DIRECTED_FIGURE_KEYS, directedFigureRequestFields } from '../vendor/utils/directedFigures.js';
+import { DIRECTED_FIGURES, directedFigureRequestFields } from '../vendor/utils/directedFigures.js';
 
 const BUILDERS = {
   balbillus: buildBalbillusSnapshotText,
@@ -60,7 +60,7 @@ export function runProgExtra(payload) {
   const options = input.options && typeof input.options === 'object' ? input.options : {};
   const fromResult = FROM_RESULT_BUILDERS[technique];
   const result = input.result && typeof input.result === 'object' ? input.result : {};
-  const directed = DIRECTED_FIGURE_KEYS.includes(technique);
+  const directed = Object.prototype.hasOwnProperty.call(DIRECTED_FIGURES, technique);
   const builder = directed
     ? (chart) => directedFigureSnapshotText(technique, chart, result)
     : (fromResult ? (chart, opts) => fromResult(chart, result, opts) : BUILDERS[technique]);

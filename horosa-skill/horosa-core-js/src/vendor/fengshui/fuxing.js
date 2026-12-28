@@ -32,7 +32,7 @@ export function fuxing({ benGua = '坎', qiFrom = 'xiang', waters = {} } = {}) {
 	const heFa = registered.length > 0 && registered.every((p)=>p.verdictJx === 'good');
 	return {
 		available: true, benGua, startGua, qiFrom, palaces, heFa,
-		note: '辅星翻卦(与八宅大游年同源);来水宜贪巨武辅(吉星)方、去水宜禄文廉破(凶星)方',
+		note: '辅星翻卦(与八宅大游年同源)；来水宜贪巨武辅(吉星)方、去水宜禄文廉破(凶星)方',
 	};
 }
 

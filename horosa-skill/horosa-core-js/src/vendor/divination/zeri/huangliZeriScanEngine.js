@@ -83,14 +83,14 @@ export async function scanHuangli({ cfg, tree, onProgress, signal, limits }){
 	const w0 = parseDateStr(cfg && cfg.startDate);
 	const w1 = parseDateStr(cfg && cfg.endDate);
 	if(!w0 || !w1){
-		const err = new Error('时间范围无效:须给起止日期');
+		const err = new Error('时间范围无效：须给起止日期');
 		err.code = 'invalid_range';
 		throw err;
 	}
 	const o0 = ymdToOrd(w0.y, w0.m, w0.d);
 	const o1 = ymdToOrd(w1.y, w1.m, w1.d);
 	if(!(o1 >= o0)){
-		const err = new Error('时间范围无效:结束须不早于起始');
+		const err = new Error('时间范围无效：结束须不早于起始');
 		err.code = 'invalid_range';
 		throw err;
 	}

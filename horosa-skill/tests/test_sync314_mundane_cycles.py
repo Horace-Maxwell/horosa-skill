@@ -33,7 +33,7 @@ from horosa_skill.service import HorosaSkillService
 PKG_ROOT = Path(__file__).resolve().parents[1]
 VENDOR = PKG_ROOT / "horosa-core-js" / "src" / "vendor"
 FIX = json.loads((Path(__file__).parent / "fixtures" / "sync314_mundane_live.json").read_text(encoding="utf-8"))
-CYCLES = {**MUNDANE, "mundaneType": "cycles"}
+CYCLES = {**MUNDANE, "mundaneType": "cycles", "date": "2025-03-20", "time": "17:01:41"}
 ENDPOINT = "/astroextra/mundanecycles"
 
 
@@ -70,7 +70,6 @@ def test_cycle_table_section_is_registered_as_a_conditional_cycles_card() -> Non
     preset = AI_EXPORT_PRESET_SECTIONS["mundane"]
     assert preset.index("世运周期表") == preset.index("行星周期") + 1  # 上游 presets.js：紧随「行星周期」
     assert "世运周期表" in AI_EXPORT_OPTIONAL_SECTIONS["mundane"]  # 只在 cycles 盘型成段 → 条件段双登记
-    assert "世运周期表" in HorosaSkillService._MUNDANE_TYPE_CARDS["cycles"]
     assert ENDPOINT in __import__("horosa_skill.service.endpoints", fromlist=["x"])._PYTHON_CHART_ENDPOINTS
 
 
@@ -127,7 +126,7 @@ def test_default_cycle_table_request_is_chart_params_plus_target_and_fields(tmp_
     assert env.ok, env.error
     (req,) = client.requests(ENDPOINT)
     # 上游 MundaneCycleTables.body()：chartParams(盘) + targetDate / targetTime（盘面日期时刻）+ mundaneCycleRequestFields(缺省设置)。
-    assert (req["date"], req["time"]) == ("2025-03-20", "17:01:41")  # 入宫盘时刻（桩 /jieqi/year 的春分）
+    assert (req["date"], req["time"]) == ("2025-03-20", "17:01:41")  # 起课时刻
     assert (req["targetDate"], req["targetTime"]) == (req["date"], req["time"])
     assert (req["zone"], req["lat"], req["lon"], req["hsys"]) == ("+08:00", "31n13", "121e28", 0)
     assert req["tradition"] is False and req["predictive"] is False
@@ -135,7 +134,7 @@ def test_default_cycle_table_request_is_chart_params_plus_target_and_fields(tmp_
     # 没给年份不带 startYear / endYear（后端以盘面年份为中心）；世运专属键不许漏进请求体。
     assert not {"startYear", "endYear", "mundaneType", "cycleTable", "year", "ingressTerm", "bbSet", "bbHarm"} & set(req)
     body = _section(env.data["snapshot_text"], "世运周期表")
-    assert body[:2] == ["表：大中小合(木土、火土、火木的真实地心合,标出换三分性的一合)", "合：大合(木土)"]
+    assert body[:2] == ["表：大中小合(木土、火土、火木的真实地心合，标出换三分性的一合)", "合：大合(木土)"]
     # 行 = 后端 rows 逐行（夹具是真实响应的前 8 行）：三重合 / 换三分性标志同上游 test_great_conjunctions_of_the_last_century。
     assert [line for line in body if line.startswith("1961-02")] == ["1961-02-19 摩羯 25.20°"]
     assert [line for line in body if line.startswith("1980-12")] == ["1980-12-31 天秤 9.50° 换三分性"]
@@ -265,7 +264,8 @@ from test_local_js_tools import make_service, requires_chart, requires_current_r
 
 
 def _live(tmp_path, **extra):
-    env = make_service(tmp_path).run_tool("mundane", {**CYCLES, "hsys": 1, **extra}, save_result=False)
+    # 夹具在 2025 春分那一刻（17:01:29）录：v3.18.0 起行星周期按给的 date / time 起盘，不再改用入宫时刻
+    env = make_service(tmp_path).run_tool("mundane", {**CYCLES, "time": "17:01:29", "hsys": 1, **extra}, save_result=False)
     assert env.ok, env.error
     return env
 
@@ -281,7 +281,7 @@ def _live_rows(tmp_path, **extra) -> list[str]:
 @requires_current_runtime_contract
 def test_live_great_conjunctions_match_published_dates_and_longitudes(tmp_path) -> None:
     rows = _live_rows(tmp_path)
-    assert rows[:2] == ["表：大中小合(木土、火土、火木的真实地心合,标出换三分性的一合)", "合：大合(木土)"]
+    assert rows[:2] == ["表：大中小合(木土、火土、火木的真实地心合，标出换三分性的一合)", "合：大合(木土)"]
     signs = ["白羊", "金牛", "双子", "巨蟹", "狮子", "处女", "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼"]
     # (日期, 星座, 公布的座内度°′, 标志)：日期与标志 = 上游 test_great_conjunctions_of_the_last_century / test_element_change_is_flagged；
     # 黄经 = 公布星历值（度分），引擎值须在 0.02° 内。
@@ -307,9 +307,9 @@ def test_live_great_conjunctions_match_published_dates_and_longitudes(tmp_path) 
 @requires_current_runtime_contract
 def test_live_year_tables_match_the_upstream_fixed_samples_for_1701(tmp_path) -> None:
     """上游 test_thousands_row_fixed_sample / test_world_year_row_fixed_sample（手算值）：1701 年。"""
-    thousands = _live_rows(tmp_path, year=1701, cycleTable="thousands")
+    thousands = _live_rows(tmp_path, year=1701, date="1701-03-20", cycleTable="thousands")
     assert thousands[1] == "1701 千年主 火 转主 土 季摄 火"
-    world = _live_rows(tmp_path, year=1701, cycleTable="worldYears")
+    world = _live_rows(tmp_path, year=1701, date="1701-03-20", cycleTable="worldYears")
     # worldYear 184802 · 世主 Mars · dirYear 122.0 → 狮子 2.00° · profYear 60.0 → 双子 0.00° · 法达三级 Mars · 季摄 Sun · 颤动 7.45°。
     assert world[1] == "1701 世界年 184802 世主 火 方向 狮子 2.00° 小限 双子 0.00° 法达 火 中 火 小 火 季摄 日 颤动 7.45°"
     # 起始年是入参：盘面年份 2025、起始年 1701 → 首行年份随之（行多时快照取目标年前后，1701 起 40 行里靠后的 12 行）。

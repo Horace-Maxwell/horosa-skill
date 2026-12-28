@@ -178,13 +178,16 @@ export function zhaiduan({
 	}
 
 	// ── 总断（形气为主）──
+	// 外局、内局一项都没填时合参无从谈起:0 合 0 违不能当「内外皆吉」
+	const anyInput = waiRows.length || ge.length || neiXiongN || neiRows.some((r)=>r.gong);
 	const verdict = !pan
 		? { text: '未排盘——请先设向首与元运（客星只作用，不能单独定吉凶）', jx: 'neutral' }
-		: (quad ? { text: `${quad.text}（外局合 ${waiOk} 违 ${waiBad}；内局合 ${neiOk} 违 ${neiBad}）`, jx: quad.jx }
+		: (quad && anyInput ? { text: `${quad.text}（外局合 ${waiOk} 违 ${waiBad}；内局合 ${neiOk} 违 ${neiBad}）`, jx: quad.jx }
 			: { text: '未登记内外六事，无从合参', jx: 'neutral' });
 
 	return {
 		available: true, yun, xiangShan: xiangShan || null, hasPan: !!pan, isCity,
+		stars: pan ? pan.map((p)=>({ gong: p.gong, shan: p.shan, xiang: p.xiang })) : [],
 		ge, xiongGeAll: XIONGGE_10,
 		waiRows, qiao, waiJuKinds: WAI_JU_6, waiYao: WAI_LIUSHI_YAO, zhaiXing8: ZHAI_XING_8,
 		neiRows, neiJuNote: NEI_JU_NOTE,

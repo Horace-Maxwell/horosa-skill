@@ -34,8 +34,8 @@ export const EGYPT_DECAN_NAMINGS = {
 export const EGYPT_DECAN_NAMING_DEFAULT = 'egypt';
 
 export const EGYPT_PETOSIRIS_MODS = {
-	29: { key: 29, label: '29 分区', note: '以太阴月 29 日为模;残缺抄本多见此式。' },
-	30: { key: 30, label: '30 分区', note: '以整 30 日为模;与民用历整月同步的一式。' },
+	29: { key: 29, label: '29 分区', note: '以太阴月 29 日为模；残缺抄本多见此式。' },
+	30: { key: 30, label: '30 分区', note: '以整 30 日为模；与民用历整月同步的一式。' },
 };
 export const EGYPT_PETOSIRIS_MOD_DEFAULT = 29;
 
@@ -43,47 +43,47 @@ export const EGYPT_PETOSIRIS_MOD_DEFAULT = 29;
 export const EGYPT_SCHOOL_AXES = [
 	{
 		key: 'decanRuler', label: '旬主星制', width: 168,
-		note: '三十六旬各由一星主之,主星怎么派有两制。',
+		note: '三十六旬各由一星主之，主星怎么派有两制。',
 		options: Object.keys(EGYPT_DECAN_RULER_SYSTEMS).map((k) => ({
 			value: k, label: EGYPT_DECAN_RULER_SYSTEMS[k].label, note: EGYPT_DECAN_RULER_SYSTEMS[k].note,
 		})),
 	},
 	{
 		key: 'decanAnchor', label: '旬序锚定', width: 168,
-		note: '「第几旬」从哪一旬起数 —— 黄道序自白羊起,恒星序自天狼所主之旬起。',
+		note: '「第几旬」从哪一旬起数 —— 黄道序自白羊起，恒星序自天狼所主之旬起。',
 		options: Object.keys(EGYPT_DECAN_ANCHORS).map((k) => ({
 			value: k, label: EGYPT_DECAN_ANCHORS[k].label, note: EGYPT_DECAN_ANCHORS[k].note,
 		})),
 	},
 	{
 		key: 'decanNaming', label: '旬名录传统', width: 168,
-		note: '同一旬在三套名本中各有其名;此轴只决定主显名,另两名恒作副名并列,不改任何计算。',
+		note: '同一旬在三套名本中各有其名；此轴只决定主显名，另两名恒作副名并列，不改任何计算。',
 		options: Object.keys(EGYPT_DECAN_NAMINGS).map((k) => ({
 			value: k, label: EGYPT_DECAN_NAMINGS[k].label, note: EGYPT_DECAN_NAMINGS[k].note,
 		})),
 	},
 	{
 		key: 'starClock', label: '星钟法', width: 176,
-		note: '夜十二时以星授时,记「升起」抑或记「上中天」,两法网格互异。',
+		note: '夜十二时以星授时，记「升起」抑或记「上中天」，两法网格互异。',
 		options: Object.keys(EGYPT_STAR_CLOCKS).map((k) => ({
 			value: k, label: EGYPT_STAR_CLOCKS[k].label, note: EGYPT_STAR_CLOCKS[k].note,
 		})),
 	},
 	{
 		key: 'calendarAnchor', label: '历法锚点', width: 184,
-		note: '民用历游移无闰,绝对日期全看纪元锚点;换锚点则同一日的埃及年月日随之改变。',
+		note: '民用历游移无闰，绝对日期全看纪元锚点；换锚点则同一日的埃及年月日随之改变。',
 		options: Object.keys(EGYPT_CALENDAR_ANCHORS).map((k) => ({
 			value: k, label: EGYPT_CALENDAR_ANCHORS[k].label, note: EGYPT_CALENDAR_ANCHORS[k].note,
 		})),
 	},
 	{
 		key: 'petosirisMod', label: 'Petosiris 模数', width: 160,
-		note: '数字占取余的模数;两式并存。',
+		note: '数字占取余的模数；两式并存。',
 		options: [29, 30].map((k) => ({ value: k, label: EGYPT_PETOSIRIS_MODS[k].label, note: EGYPT_PETOSIRIS_MODS[k].note })),
 	},
 	{
 		key: 'godEdition', label: '众神版本', width: 168,
-		note: '现代通俗「埃及众神星座」的日期分段,各读物略有出入。',
+		note: '现代通俗「埃及众神星座」的日期分段，各读物略有出入。',
 		options: Object.keys(EGYPT_GOD_EDITIONS).map((k) => ({
 			value: k, label: EGYPT_GOD_EDITIONS[k].label, note: EGYPT_GOD_EDITIONS[k].note,
 		})),
@@ -165,6 +165,7 @@ export function egyptPointsFrom(chartObj){
  * 兼容面:老/异构调用方传 {year,month,day} 或日期串时仍走格里历换算。
  */
 export function egyptBirthJD(chartObj){
+	if(chartObj && chartObj.chart && chartObj.chart.positionsOnly){ return null; }   // 组合盘没有自己的出生日,不拿第一个人的来写
 	const cd = (chartObj && chartObj.chart && chartObj.chart.date) || null;
 	// ① 首选:世界时 JD + 时区偏移 → 当地日 0h(与排盘同一时刻源,无二次换算误差)
 	if(cd && Number.isFinite(Number(cd.jd))){

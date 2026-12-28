@@ -437,7 +437,6 @@ def test_sixyao_coin_values_are_read_with_moving_lines() -> None:
         {"lines": [{"value": 9, "change": False}, *[{"value": 1}] * 5]},
         {"gua_code": "1111010"},
         {"gua_code": "1234"},
-        {"numbers": [3, 5]},
         {"changed_code": "111111"},
         {"lines": [{"value": 1}] * 6, "gua_code": "000000"},
     ],
@@ -446,6 +445,27 @@ def test_sixyao_unusable_cast_input_is_refused(payload: dict[str, Any]) -> None:
     with pytest.raises(ToolValidationError) as caught:
         resolve_sixyao_cast(payload)
     assert caught.value.code in {"tool.sixyao_invalid_lines", "tool.sixyao_invalid_cast"}
+
+
+@pytest.mark.parametrize(("given", "method", "nums"), [
+    ({"numbers": 27}, "baoshu", [27]), ({"numbers": [3, 8]}, "baoshu", [3, 8]), ({"numbers": [8, 8, 6]}, "mi", [8, 8, 6]),
+    ({"numbers": [3, 5, 2], "castMethod": "dice"}, "dice", [3, 5, 2]),
+])
+def test_sixyao_reported_numbers_pick_their_method(given: dict[str, Any], method: str, nums: list[int]) -> None:
+    """报数的简写：一两个数 = 报数，三个 = 上卦、下卦、动爻；掷骰写明 castMethod。负向对照：三个数也按 baoshu → 第三行红。"""
+    cast = resolve_sixyao_cast(given)
+    assert (cast["method"], cast["castInput"]) == (method, {"nums": nums})
+
+
+@pytest.mark.parametrize("given", [
+    {"numbers": [3, 8], "gua_code": "111111"}, {"numbers": [1, 2, 3, 4]}, {"numbers": [0, 3]}, {"numbers": [3], "castMethod": "zizhan"},
+    {"castMethod": "zizhan"}, {"castMethod": "fangwei", "castInput": {"where": "东"}}, {"castMethod": "yarrow", "castInput": {"nums": [3]}},
+])
+def test_sixyao_numbers_that_cannot_be_used_are_refused(given: dict[str, Any]) -> None:
+    """两种起卦法都给、数的个数或正负不对、起法缺内容、内容的键不认识：都报错，不改用蓍草随机起一卦。"""
+    with pytest.raises(ToolValidationError) as caught:
+        resolve_sixyao_cast(given)
+    assert caught.value.code == "tool.sixyao_invalid_cast"
 
 
 def test_sixyao_names_go_to_the_engine_table_with_a_traditional_fallback() -> None:
@@ -504,7 +524,7 @@ def test_hecan_tools_accept_a_comma_string_and_chinese_names() -> None:
 
     from horosa_skill.schemas.tools.facades import HecanInput
 
-    assert HecanInput.model_validate({"query": "q", "tools": "八字、紫微斗数,horosa_cn_qimen"}).tools == ["bazi_birth", "ziwei_birth", "qimen"]
+    assert HecanInput.model_validate({"query": "q", "tools": "八字、紫微斗数，horosa_cn_qimen"}).tools == ["bazi_birth", "ziwei_birth", "qimen"]
     with pytest.raises(ValidationError) as caught:
         HecanInput.model_validate({"query": "q", "tools": ["bazi_brth"]})
     assert "bazi_birth" in str(caught.value)

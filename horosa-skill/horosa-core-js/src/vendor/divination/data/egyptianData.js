@@ -125,13 +125,13 @@ export const EGYPT_DECAN_RULER_SYSTEMS = {
 		key: 'chaldean',
 		label: '迦勒底外貌',
 		column: '面主',
-		note: '自白羊 I 起以♂为首、沿迦勒底序逐旬循环;西方传统主流。双鱼III 与白羊I 同为♂ 属固有特征。',
+		note: '自白羊 I 起以♂为首、沿迦勒底序逐旬循环；西方传统主流。双鱼III 与白羊I 同为♂ 属固有特征。',
 	},
 	triplicity: {
 		key: 'triplicity',
 		label: '三分性旬星',
 		column: '旬主',
-		note: '每宫三旬主星取同三分性三座之庙主,自本宫起依序;印度 drekkāṇa 同源。',
+		note: '每宫三旬主星取同三分性三座之庙主，自本宫起依序；印度 drekkāṇa 同源。',
 	},
 };
 export const EGYPT_DECAN_RULER_DEFAULT = 'chaldean';
@@ -155,13 +155,13 @@ export const EGYPT_DECAN_ANCHORS = {
 		key: 'greek',
 		label: '希腊化回归',
 		column: '旬序',
-		note: '第 1 旬对齐白羊 0°–10°,自此每 10° 一旬顺数至双鱼;后世一切旬/外貌占星的基准。',
+		note: '第 1 旬对齐白羊 0°–10°，自此每 10° 一旬顺数至双鱼；后世一切旬/外貌占星的基准。',
 	},
 	ancient: {
 		key: 'ancient',
 		label: '古代恒星',
 		column: '原位',
-		note: '序列以天狼(Sothis)为原位第 1,按岁差回推约当 0°巨蟹;此为埃及本土授时序,与回归锚定并存。',
+		note: '序列以天狼(Sothis)为原位第 1，按岁差回推约当 0°巨蟹；此为埃及本土授时序，与回归锚定并存。',
 	},
 };
 export const EGYPT_DECAN_ANCHOR_DEFAULT = 'greek';
@@ -187,8 +187,8 @@ export function decansOrderedBy(anchor){
 
 export const EGYPT_PLANET_NAMES = [
 	{ id: 'Mercury', cn: '水星', egyptName: 'Sebegu / sbgw',                            literal: '与 Set 相关',       note: '有时归 Set' },
-	{ id: 'Venus',   cn: '金星', egyptName: 'Seba-djai(「渡越之星」)/ 关联 Benu',     literal: '渡越者 / 晨星',     note: '晨昏星;Benu=贝努鸟/不死鸟' },
-	{ id: 'Mars',    cn: '火星', egyptName: 'Hor-Desher(「红色荷鲁斯」)',              literal: '红荷鲁斯',          note: '又作 Sekded-ef-em-khetkhet「逆行而旅者」,指其留逆' },
+	{ id: 'Venus',   cn: '金星', egyptName: 'Seba-djai(「渡越之星」)/ 关联 Benu',     literal: '渡越者 / 晨星',     note: '晨昏星；Benu=贝努鸟/不死鸟' },
+	{ id: 'Mars',    cn: '火星', egyptName: 'Hor-Desher(「红色荷鲁斯」)',              literal: '红荷鲁斯',          note: '又作 Sekded-ef-em-khetkhet「逆行而旅者」，指其留逆' },
 	{ id: 'Jupiter', cn: '木星', egyptName: 'Hor-wepesh-tawy / Hor-up-sheta',          literal: '分判两地的荷鲁斯 / 开秘荷鲁斯', note: '' },
 	{ id: 'Saturn',  cn: '土星', egyptName: 'Hor-ka-pet(Ḥr-kꜣ-pt)',                  literal: '天之公牛荷鲁斯',    note: '' },
 ];
@@ -196,7 +196,7 @@ export const EGYPT_PLANET_NAMES = [
 export const EGYPT_STAR_NAMES = [
 	{ cn: '天狼星 Sirius',    egyptName: 'Sopdet(spdt)/ Sothis',  literal: '女神',          note: '新年/泛滥标志' },
 	{ cn: '猎户座 Orion',     egyptName: 'Sah(sꜣḥ)',              literal: '关联 Osiris',   note: '旬 #6–9 与之相关' },
-	{ cn: '北斗/大熊 Ursa Major', egyptName: 'Meskhetiu(msḫtjw)', literal: '公牛前腿/锛',   note: '拱极星,非旬星' },
+	{ cn: '北斗/大熊 Ursa Major', egyptName: 'Meskhetiu(msḫtjw)', literal: '公牛前腿/锛',   note: '拱极星，非旬星' },
 ];
 
 /* ============================================================
@@ -264,21 +264,21 @@ export const EGYPT_CALENDAR_ANCHORS = {
 		label: '公元 139 年重合点',
 		jd: julianCalendarJDN(139, 7, 20) - 0.5,
 		civilYearLabel: '重合纪年',
-		note: '古代记述所载的 Sothic 重合:该年 1 Thoth 与天狼偕日升同日(儒略历 7 月 20 日)。旬星—民用历对照最常以此为准。',
+		note: '古代记述所载的 Sothic 重合：该年 1 Thoth 与天狼偕日升同日(儒略历 7 月 20 日)。旬星—民用历对照最常以此为准。',
 	},
 	nabonassar: {
 		key: 'nabonassar',
 		label: '那波那萨尔纪元',
 		jd: julianCalendarJDN(-746, 2, 26) - 0.5,
 		civilYearLabel: '那波那萨尔年',
-		note: '希腊化天文历表通用起点(儒略历前 747 年 2 月 26 日);古代星历表与占星文献的年数多以此计。',
+		note: '希腊化天文历表通用起点(儒略历前 747 年 2 月 26 日)；古代星历表与占星文献的年数多以此计。',
 	},
 	philip: {
 		key: 'philip',
 		label: '腓力纪元',
 		jd: julianCalendarJDN(-323, 11, 12) - 0.5,
 		civilYearLabel: '腓力年',
-		note: '亚历山大身后的历表纪元(儒略历前 324 年 11 月 12 日);部分希腊化星表以此为起算。',
+		note: '亚历山大身后的历表纪元(儒略历前 324 年 11 月 12 日)；部分希腊化星表以此为起算。',
 	},
 };
 export const EGYPT_CALENDAR_ANCHOR_DEFAULT = 'ce139';
@@ -404,7 +404,7 @@ export function diagonalStar(decadeCol /*1..36*/, nightHour /*1..12*/){
 	return ((decadeCol + (12 - nightHour) - 1) % 36 + 36) % 36 + 1;
 }
 
-export const DIAGONAL_NOTE = '对角星钟:夜里依次升起 12 颗旬星标记夜 12 时;每过 10 天进下一列,同一旬星沿对角线移动(故名)。各墓本网格数值互异,此处按理想对角推移派生展示规律(具体墓本三元组待核)。';
+export const DIAGONAL_NOTE = '对角星钟：夜里依次升起 12 颗旬星标记夜 12 时；每过 10 天进下一列，同一旬星沿对角线移动(故名)。各墓本网格数值互异，此处按理想对角推移派生展示规律(具体墓本三元组待核)。';
 
 // 过中天法(晚期星钟):记的不是「升起」而是「上中天」的星。
 // 同一颗星自升起到上中天约隔 6 个夜时 → 理想化即在升起序上整体位移 6 位。
@@ -413,7 +413,7 @@ export const STAR_CLOCK_TRANSIT_OFFSET = 6;
 export function transitStar(decadeCol /*1..36*/, nightHour /*1..12*/){
 	return diagonalStar(decadeCol, nightHour - STAR_CLOCK_TRANSIT_OFFSET);
 }
-export const TRANSIT_NOTE = '过中天星钟:晚期星表改记每夜时「上中天」之星(而非升起之星),观测以坐姿人形为基准分位。较升起法整体后移约 6 时位,故同一网格所标星号与对角(升起)表不同。具体墓本数值待核,此处仅按理想位移示其与升起表的定量关系。';
+export const TRANSIT_NOTE = '过中天星钟：晚期星表改记每夜时「上中天」之星(而非升起之星)，观测以坐姿人形为基准分位。较升起法整体后移约 6 时位，故同一网格所标星号与对角(升起)表不同。具体墓本数值待核，此处仅按理想位移示其与升起表的定量关系。';
 
 export const EGYPT_STAR_CLOCKS = {
 	diagonal: { key: 'diagonal', label: '对角星钟(升起法)', fn: diagonalStar, note: DIAGONAL_NOTE, column: '升起之星' },
@@ -451,7 +451,7 @@ export function decanBodyPart(signId, decanInSign){
 // 逐旬护符表(greek 旬序为 key);仅可确证项填实,余标「待核」
 // stone 宝石 / plant 草木 / disease 主管疾病(疾病随宫部位推定,标注「按部位」者为派生)
 export const HERMES_TALISMAN = {
-	12: { stone: '绿碧玉 / 血石(green jasper / heliotrope)', plant: '待核', disease: '胃/消化(Chnoumis 狮首蛇身护符,传世实物最丰富)', confirmed: true },
+	12: { stone: '绿碧玉 / 血石(green jasper / heliotrope)', plant: '待核', disease: '胃/消化(Chnoumis 狮首蛇身护符，传世实物最丰富)', confirmed: true },
 	// 其余 35 旬:宝石/草木逐项待核(抄本差异大,不臆造);疾病按宫 melothesia 部位推定
 };
 
@@ -536,7 +536,7 @@ export function petosirisVerdict(remainder, modulo /*29|30*/){
 	const upper = remainder < half;            // 上半区
 	const within = upper ? remainder : (remainder - half);
 	const tier = within < half / 3 ? '大' : (within < (2 * half) / 3 ? '中' : '小');
-	return { life: upper, label: `${upper ? '生/吉' : '死/凶'}(${tier})`, note: '分区边界各抄本不同,精确档位待核(择本)。' };
+	return { life: upper, label: `${upper ? '生/吉' : '死/凶'}(${tier})`, note: '分区边界各抄本不同，精确档位待核(择本)。' };
 }
 
 /* ============================================================
@@ -550,7 +550,7 @@ export function petosirisVerdict(remainder, modulo /*29|30*/){
 
 export const HEMEROLOGY_PARTS = ['晨', '午', '暮'];
 export const HEMEROLOGY_MARKS = { good: '吉(nfr)', neutral: '平', bad: '凶' };
-export const HEMEROLOGY_NOTE = '逐日判语据神话事件(如荷鲁斯与赛特之战、诸神诞辰)投射到日;吉凶分布含太阴月周期(≈29.6 天)与民用历周期,疑含大陵五(Algol≈2.85 天)变光周期。逐日全表残损,需据原始抄本誊录,本页只示结构与图例(逐日数据待核)。';
+export const HEMEROLOGY_NOTE = '逐日判语据神话事件(如荷鲁斯与赛特之战、诸神诞辰)投射到日；吉凶分布含太阴月周期(≈29.6 天)与民用历周期，疑含大陵五(Algol≈2.85 天)变光周期。逐日全表残损，需据原始抄本誊录，本页只示结构与图例(逐日数据待核)。';
 
 /* ============================================================
  * E3:占星地理(行星 ↔ 地理对应;世运盘地理叠加)
@@ -569,18 +569,18 @@ export const CHOROGRAPHY_QUARTERS = [
 
 // 星座 → 代表地域(浓缩选列,举要)。完整原典更细 → 标注为「举要」。
 export const CHOROGRAPHY_REGIONS = {
-	aries:       '不列颠、高卢、日耳曼尼亚;(中)叙利亚-巴勒斯坦、犹地亚',
-	taurus:      '帕提亚、米底、波斯;(中)基克拉泽斯、塞浦路斯、小亚海岸',
-	gemini:      '亚美尼亚、许尔卡尼亚;昔兰尼加、下埃及',
-	cancer:      '努米底亚、迦太基、阿非利加;比提尼亚、弗里吉亚',
-	leo:         '意大利、西西里、阿普利亚;腓尼基、迦勒底',
-	virgo:       '美索不达米亚、巴比伦尼亚、亚述;希腊、阿凯亚、克里特',
-	libra:       '巴克特里亚、Serica(丝国);(中)埃及底比斯绿洲一带',
-	scorpio:     '毛里塔尼亚、Gaetulia;叙利亚、卡帕多奇亚',
-	sagittarius: '提尔列尼亚、凯尔特、西班牙;阿拉伯福地',
-	capricorn:   '印度、Ariana、Gedrosia;色雷斯、马其顿、伊利里亚',
-	aquarius:    'Sauromatica、Sogdiana;阿拉伯、中埃及',
-	pisces:      'Phazania、Garamantica;吕底亚、奇里乞亚、潘菲利亚;红海-印度方向',
+	aries:       '不列颠、高卢、日耳曼尼亚；(中)叙利亚-巴勒斯坦、犹地亚',
+	taurus:      '帕提亚、米底、波斯；(中)基克拉泽斯、塞浦路斯、小亚海岸',
+	gemini:      '亚美尼亚、许尔卡尼亚；昔兰尼加、下埃及',
+	cancer:      '努米底亚、迦太基、阿非利加；比提尼亚、弗里吉亚',
+	leo:         '意大利、西西里、阿普利亚；腓尼基、迦勒底',
+	virgo:       '美索不达米亚、巴比伦尼亚、亚述；希腊、阿凯亚、克里特',
+	libra:       '巴克特里亚、Serica(丝国)；(中)埃及底比斯绿洲一带',
+	scorpio:     '毛里塔尼亚、Gaetulia；叙利亚、卡帕多奇亚',
+	sagittarius: '提尔列尼亚、凯尔特、西班牙；阿拉伯福地',
+	capricorn:   '印度、Ariana、Gedrosia；色雷斯、马其顿、伊利里亚',
+	aquarius:    'Sauromatica、Sogdiana；阿拉伯、中埃及',
+	pisces:      'Phazania、Garamantica；吕底亚、奇里乞亚、潘菲利亚；红海-印度方向',
 };
 
 export default EGYPT_DECANS;

@@ -1,25 +1,11 @@
 // 金口诀基础常量表(五行生克、月将、贵神起法、五子遁、神煞名序、五行配色)
 // 从 JinKouCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 
-// 五行配色统一对齐八字模块的品牌色板(--horosa-bazi-*)，全 app 一套色。
-// 金口诀主盘走 SVG presentation 属性(attr fill)，CSS 变量在此不解析，故落为对应 hex；
-// 主盘底色随暗黑模式翻深，浅色板的水/木/火会过暗不可读 → 按主题在 access 时取浅/深板(Proxy)，
-// 主盘重绘时即解析当前主题，明暗皆可读。
-const JINKOU_ELEMENT_COLOR_LIGHT = { '木': '#237a45', '火': '#c72d22', '土': '#7a4f2a', '金': '#5e6266', '水': '#275fc7' };   // 金 = --horosa-bazi-metal 亮色值(旧 #e0892a 亮底 2.4:1)
+import { WUXING_HEX, wuxingPalette } from '../../constants/wuxingColors.js';
 
-const JINKOU_ELEMENT_COLOR_DARK = { '木': '#66c486', '火': '#ff5f50', '土': '#c08a4c', '金': '#aab9c9', '水': '#5f8fff' };
-
-function jinKouElementPalette(){
-	try {
-		if(typeof document !== 'undefined' && document.documentElement && document.documentElement.getAttribute('data-horosa-appearance') === 'dark'){
-			return JINKOU_ELEMENT_COLOR_DARK;
-		}
-	} catch(e){ /* 非浏览器环境(测试)走浅色板 */ }
-	return JINKOU_ELEMENT_COLOR_LIGHT;
-}
-
-export const JinKouElementColor = new Proxy(JINKOU_ELEMENT_COLOR_LIGHT, {
-	get: function(target, key){ return jinKouElementPalette()[key]; },
+// 五行配色 = 全站五行色(constants/wuxingColors.js)。主盘走 svg 的 fill 属性且要进导出图片,取当前主题的实值;每次重画现取。
+export const JinKouElementColor = new Proxy(WUXING_HEX.light, {
+	get: (target, key)=>wuxingPalette()[key],
 });
 
 export const JinKouWuXingOrder = ['木', '火', '土', '金', '水'];

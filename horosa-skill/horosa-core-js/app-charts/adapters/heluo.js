@@ -1,287 +1,233 @@
-// 河洛理数 — the app's center board (HeLuoMain.renderCenter(m), layouts/app/16-zhengchuan-heluo.less .horosa-heluo-* +
-// 10-huangji-wuzhao.less .horosa-huangji-info-*) is HTML. m is the page's getModel() product; the run's result carries all of
-// it — the skill's tools/heluo.js returns the same chart / dayun / judge / solarTerm the text was built from, plus a
-// board_context with the two things only the board reads (年柱纳音, chartExtras) — so renderCenter runs with the app's own code
-// (SSR on a bare instance, nothing re-derived here) and the markup is laid out as SVG with the stylesheet's numbers.
-// The board is one long scrolling column (≈ 760 × 2400 px); on paper it is split along the app's own cards, one figure each
-// (options.part): detail = toolbar + 起卦详情, xian / hou = the 先天 / 后天 卦 cards (爻画 + 纳甲六亲世应 + 元堂, name / verdict /
-// 元堂 / 卦气 / gist / 互覆 / 理数 tags, then the 元堂爻辞 block), daxian = the 大限 table. Interactive bits are dropped: the
-// 「经文」 expand button, the drill-down ▾ column and the heading's 「点行看爻辞、点▾看流年」 hint.
-import { createElement, Fragment } from 'react';
+// 河洛理数 — the app's center column (HeLuoMain.render → HeLuoViews.HeLuoCenter inside StageParts.Stage, shusuan.less /
+// luckTable.less `.shus-*`) is HTML. m is the page's getModel() product; the run's result carries all of it — the skill's
+// tools/heluo.js returns the same chart / dayun / judge / solarTerm the text was built from, plus a board_context with the two
+// things only the board reads (年柱纳音, chartExtras) — so the app's own component renders (SSR, nothing re-derived here) and
+// the markup is laid out as SVG with the stylesheet's numbers.
+// The column is one long page; on paper it is split along the app's own sections, one figure each (options.part): detail =
+// the 先天 / 后天 / 天数 / 地数 strip + 四柱 + 起卦详情, xian / hou = the 先天卦 / 后天卦 sections (爻画 + 纳甲六亲世应 + 元堂, the
+// facts beside it, then 卦义 … 爻辞推命), daxian = the twelve 大限 heads of the 大限与流年 table (the ~80 yearly rows are in the
+// report's own table). Buttons and the 流月 / 流日 drill-down are not drawn.
+import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DOMParser } from 'linkedom';
 import HeLuoMain from '@horosa-app/components/shusuan/HeLuoMain.js';
-import { cnxText as tx, cnxWidth, CNX } from './cnxkit.js';
+import { HeLuoCenter } from '@horosa-app/components/shusuan/HeLuoViews.js';
+import { cnxText as tx, cnxWidth } from './cnxkit.js';
 
-// colours as the page resolves them (the page sits in .horosa-astro-redesign, which maps --horosa-text-secondary to
-// --horosa-text-soft; the card tokens come from the .horosa-huangji-redesign scope returned as themeScope)
 const C = {
   text: 'var(--horosa-text, #1f1f1f)',
-  secondary: 'var(--horosa-text-soft, #888)',
-  soft: 'var(--horosa-text-soft, #aaa)',
+  soft: 'var(--horosa-text-soft, #888)',
+  muted: 'var(--horosa-muted, #999)',
   accent: 'var(--horosa-accent, #c9a86a)',
   accentStrong: 'var(--horosa-accent-strong, #b07d20)',
-  accentSoft: 'var(--horosa-accent-soft, rgba(201, 168, 106, 0.18))',
-  surface: 'var(--horosa-surface, rgba(148, 163, 184, 0.12))',
-  borderSoft: 'var(--horosa-border-soft, rgba(148, 163, 184, 0.28))',
-  onAccent: 'var(--horosa-on-accent, #fff)',
+  line: 'var(--horosa-border-soft, rgba(107, 92, 66, 0.13))',
+  lineStrong: 'var(--horosa-border-strong, rgba(107, 92, 66, 0.28))',
+  panel: 'var(--horosa-panel-soft, rgba(245, 240, 231, 0.8))',
+  ji: 'var(--horosa-jx-ji, #156b39)',
+  xiong: 'var(--horosa-jx-xiong, #c0392b)',
 };
-const W = 768; // .horosa-heluo-center at a 760 px card width: padding 4 px each side
-const CARD_X = 4;
-const CARD_W = 760;
-const X0 = CARD_X + 13; // card border 1 + padding 12
-const INNER = CARD_W - 26;
+const W = 768;
+const X0 = 24; // .shus-body padding 18 24
+const INNER = W - X0 * 2;
 const NO_LINE_START = /[。，、；：？！」』）》〉】,.;:?!)\]]/;
 
-const cls = (el) => (el && el.getAttribute('class')) || '';
-const has = (el, name) => cls(el).split(/\s+/).includes(name);
+const cls = (el) => ` ${(el && el.getAttribute && el.getAttribute('class')) || ''} `;
+const has = (el, name) => cls(el).includes(` ${name} `);
 const txt = (el) => (el ? el.textContent : '');
-const own = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('');
 
-// browser line breaking for CJK text: any character may start a line except closing punctuation (it hangs instead);
-// `first` is the room left on the first line (an inline pill before the text), `width` the room on the others
-function wrap(text, size, width, first = width) {
-  const lines = [];
-  let line = '';
-  let room = first;
-  for (const ch of [...`${text}`]) {
-    if (line && cnxWidth(line + ch, size) > room && !NO_LINE_START.test(ch)) {
-      lines.push(line);
-      line = '';
-      room = width;
-    }
-    line += ch;
+// inline text with the colours its spans carry: [{ ch, color, weight }] — `.shus-tags` children sit 16 px apart
+function runs(el, color = C.text, weight = 400) {
+  const out = [];
+  const walk = (node, c, w) => {
+    // ・ → ·: the report's text font has no U+30FB, and one missing character would switch the whole line to another font
+    if (node.nodeType === 3) { for (const ch of node.textContent.replace(/・/g, ' · ')) out.push({ ch, c, w }); return; }
+    if (node.nodeType !== 1) return;
+    const nc = has(node, 'shus-ji') ? C.ji : has(node, 'shus-xiong') ? C.xiong
+      : (has(node, 'shus-ping') || has(node, 'shus-quiet') || has(node, 'is-bad') || has(node, 'shus-lead-year')) ? C.soft
+        : has(node, 'shus-lead-age') ? C.accentStrong : c;
+    const nw = node.tagName === 'B' || node.tagName === 'STRONG' ? 600 : w;
+    const kids = [...node.childNodes];
+    kids.forEach((kid, i) => {
+      if (i && has(node, 'shus-tags')) out.push({ ch: '\u3000', c: nc, w: nw });
+      walk(kid, nc, nw);
+    });
+  };
+  walk(el, color, weight);
+  return out;
+}
+
+// browser line breaking for CJK text: any character may start a line except closing punctuation (it hangs instead)
+function wrap(chars, size, width) {
+  const lines = [[]];
+  let used = 0;
+  for (const it of chars) {
+    if (it.ch === '\n') { lines.push([]); used = 0; continue; }
+    const w = cnxWidth(it.ch, size);
+    if (used && used + w > width && !NO_LINE_START.test(it.ch)) { lines.push([]); used = 0; }
+    lines[lines.length - 1].push(it);
+    used += w;
   }
-  if (line || !lines.length) lines.push(line);
   return lines;
 }
 
-function card(out, y, h) {
-  out.push(`<rect x="${CARD_X + 0.5}" y="${y + 0.5}" width="${CARD_W - 1}" height="${h - 1}" rx="7" fill="${CNX.cardBg}" stroke="${CNX.line}" stroke-width="1"/>`);
+function drawLine(out, line, x, y, size) {
+  let at = x;
+  for (let i = 0; i < line.length;) {
+    let j = i;
+    while (j < line.length && line[j].c === line[i].c && line[j].w === line[i].w) j += 1;
+    const s = line.slice(i, j).map((it) => it.ch).join('');
+    const lead = s.length - s.trimStart().length;
+    out.push(tx(at + cnxWidth(s.slice(0, lead), size), y, s.trim(), size, line[i].c, line[i].w, 'start'));
+    at += cnxWidth(s, size);
+    i = j;
+  }
 }
 
-// .horosa-huangji-info-heading: 16 px 700 in a 23 px line box, 8 px below
-function heading(out, y, text) {
-  out.push(tx(X0, y + 11.5, text, 16, CNX.text, 700, 'start'));
-  return 23 + 7;
+function paragraph(out, chars, x, y, size, lh, width) {
+  const lines = wrap(chars, size, width);
+  lines.forEach((line, i) => drawLine(out, line, x, y + (i + 0.5) * lh, size));
+  return lines.length * lh;
 }
 
-// inline pill (b) of the 爻辞 blocks: 12 px 600, line box 20.4, padding 0 8, radius 4, margin-right 8
-function pill(out, x, cy, text) {
-  const w = cnxWidth(text, 12) + 16;
-  out.push(`<rect x="${x}" y="${cy - 10.2}" width="${w}" height="20.4" rx="4" fill="${C.accentSoft}" stroke="none"/>`);
-  out.push(tx(x + w / 2, cy, text, 12, C.accentStrong, 600));
-  return w + 8;
+const rule = (out, x, y, w, color = C.line) => out.push(`<line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}" stroke="${color}" stroke-width="1"/>`);
+
+// .shus-facts: dt 13 px (minmax(min(96px, 40%), 148px)) | gap 20 | dd 14 px, both on a 1.7 line, padding 5 0, a hairline between
+function facts(out, dl, x, y, width) {
+  if (!dl) return 0;
+  const dtW = Math.min(148, Math.max(96, width * 0.205));
+  let at = y;
+  const rows = [...dl.children];
+  rows.forEach((row, i) => {
+    out.push(tx(x, at + 5 + 11.9, txt(row.querySelector('dt')), 13, C.soft, 400, 'start'));
+    const h = paragraph(out, runs(row.querySelector('dd')), x + dtW + 20, at + 5, 14, 23.8, width - dtW - 20);
+    at += 10 + h;
+    if (i < rows.length - 1) { rule(out, x, at + 0.5, width); at += 1; }
+  });
+  return at - y;
 }
 
-// .horosa-heluo-verdict: 12 px 600, padding 1 7, radius 10, surface background
-function verdict(out, x, cy, text) {
-  if (!text) return 0;
-  const w = cnxWidth(text, 12) + 14;
-  out.push(`<rect x="${x}" y="${cy - 8}" width="${w}" height="16" rx="8" fill="${C.surface}" stroke="none"/>`);
-  out.push(tx(x + w / 2, cy, text, 12, C.accentStrong, 600));
-  return w;
+// .shus-sec-head: h3 16 px 600 on a 1.6 line; the quiet note at the right edge; 8 px below
+function secHead(out, sec, y) {
+  out.push(tx(X0, y + 12.8, txt(sec.querySelector('h3')), 16, C.text, 600, 'start'));
+  const note = sec.querySelector('.shus-sec-head .shus-quiet');
+  if (note) out.push(tx(W - X0, y + 14.2, txt(note), 13, C.muted, 400, 'end'));
+  return 25.6 + 8;
+}
+
+// .shus-grid: rounded hairline frame on the soft panel, cells parted by hairlines
+function grid(out, y, h, cols) {
+  out.push(`<rect x="${X0 + 0.5}" y="${y + 0.5}" width="${INNER - 1}" height="${h - 1}" rx="10" fill="${C.panel}" stroke="${C.line}" stroke-width="1"/>`);
+  for (let i = 1; i < cols; i += 1) {
+    const x = X0 + (INNER / cols) * i;
+    out.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y + h}" stroke="${C.line}" stroke-width="1"/>`);
+  }
 }
 
 function partDetail(doc, out) {
-  // toolbar: part 16 px 700 accent-strong and sub 12 px on one baseline (flex align-items: baseline), gap 14
-  const part = txt(doc.querySelector('.horosa-heluo-part'));
-  const sub = txt(doc.querySelector('.horosa-heluo-sub'));
-  const base = 4 + 6 + 17; // padding-top 6, baseline of a 16 px line in its 23 px box
-  out.push(tx(CARD_X, base - 0.35 * 16, part, 16, C.accentStrong, 700, 'start'));
-  out.push(tx(CARD_X + cnxWidth(part, 16) + 14, base - 0.35 * 12, sub, 12, C.secondary, 400, 'start'));
-  const top = 4 + 39;
-  const el = doc.querySelector('.horosa-huangji-info-card');
-  const inner = [];
-  let y = top + 13 + heading(inner, top + 13, txt(el.querySelector('.horosa-huangji-info-heading')));
-  // rows: grid 32% | 1fr, gap 8; label 12 px muted (line 17.4), value 13 px 700 (line 18.85, pre-line), padding 5 0
-  const labelW = INNER * 0.32;
-  for (const row of el.querySelectorAll('.horosa-huangji-info-row')) {
-    const value = txt(row.querySelector('strong'));
-    const lines = value.split('\n').flatMap((l) => wrap(l, 13, INNER - labelW - 8));
-    inner.push(tx(X0, y + 5 + 8.7, txt(row.querySelector('span')), 12, CNX.muted, 400, 'start'));
-    lines.forEach((l, i) => inner.push(tx(X0 + labelW + 8, y + 5 + 9.4 + i * 18.85, l, 13, CNX.text, 700, 'start')));
-    y += 10 + Math.max(17.4, lines.length * 18.85);
-  }
-  const h = y - top + 12;
-  card(out, top, h);
-  out.push(...inner);
-  return top + h;
-}
-
-function yaoRows(out, guaEl, top) {
-  // .horosa-heluo-gua: 6 rows (20.5 px, gap 3), each padding 2 5: 纳甲 56 px right-aligned 12 px | 60 × 8 bar | 爻位 11 px
-  [...guaEl.querySelectorAll('.horosa-heluo-yaorow')].forEach((row, i) => {
-    const y = top + i * 23.5;
-    if (cls(row).includes('is-yuan')) {
-      out.push(`<rect x="${X0}" y="${y}" width="198" height="20.5" rx="4" fill="${C.accentSoft}" stroke="${C.accent}" stroke-width="1"/>`);
-    }
-    const najia = row.querySelector('.horosa-heluo-najia');
-    const sy = najia.querySelector('.horosa-heluo-shiying');
-    const right = X0 + 5 + 56;
-    if (sy) {
-      const mark = sy.textContent.trim();
-      out.push(tx(right, y + 10.25, mark, 12, C.accentStrong, 700, 'end'));
-      out.push(tx(right - cnxWidth(` ${mark}`, 12), y + 10.25, own(najia), 12, C.secondary, 400, 'end'));
-    } else out.push(tx(right, y + 10.25, own(najia), 12, C.secondary, 400, 'end'));
-    const bx = X0 + 5 + 56 + 8;
-    const bar = row.querySelector('.horosa-heluo-bar');
-    if (cls(bar).includes('yang')) out.push(`<rect x="${bx}" y="${y + 6.25}" width="60" height="8" rx="2" fill="${C.text}" stroke="none"/>`);
-    else {
-      out.push(`<rect x="${bx}" y="${y + 6.25}" width="26" height="8" rx="2" fill="${C.text}" stroke="none"/>`);
-      out.push(`<rect x="${bx + 34}" y="${y + 6.25}" width="26" height="8" rx="2" fill="${C.text}" stroke="none"/>`);
-    }
-    out.push(tx(bx + 60 + 8, y + 10.25, txt(row.querySelector('.horosa-heluo-yaolabel')), 11, C.soft, 400, 'start'));
+  let y = 14;
+  out.push(tx(X0, y + 14, txt(doc.querySelector('.shus-head h2')), 20, C.text, 600, 'start'));
+  y += 28 + 14;
+  rule(out, 0, y + 0.5, W);
+  y += 1 + 18;
+  const [strip, pillars] = doc.querySelectorAll('.shus-body > .shus-grid');
+  // 先天卦 / 后天卦 / 天数 / 地数: label 12 px, value 16 px 600; cell padding 10 14 11
+  grid(out, y, 65, 4);
+  [...strip.children].forEach((cell, i) => {
+    const x = X0 + (INNER / 4) * i + 14;
+    out.push(tx(x, y + 10 + 9.6, txt(cell.querySelector('.shus-cell-label')), 12, C.soft, 400, 'start'));
+    drawLine(out, runs(cell.querySelector('.shus-cell-value'), C.text, 600), x, y + 10 + 19.2 + 1 + 12, 16);
   });
-  return 6 * 20.5 + 5 * 3;
-}
-
-function tags(out, el, x, top, width) {
-  // flex-wrap, gap 5; tag 11 px, padding 1 7, border 1, radius 9, 19 px tall
-  const none = el.querySelector('.horosa-heluo-tag-none');
-  if (none) {
-    out.push(tx(x, top + 8.5, none.textContent, 12, C.soft, 400, 'start'));
-    return 17;
-  }
-  let cx = x;
-  let row = 0;
-  for (const tag of el.querySelectorAll('.horosa-heluo-tag')) {
-    const c = cls(tag);
-    const text = tag.textContent;
-    const w = cnxWidth(text, 11) + 16;
-    if (cx > x && cx + w > x + width) { cx = x; row += 1; }
-    const y = top + row * 24;
-    const rel = c.includes('is-rel');
-    const fan = c.includes('is-fan');
-    const fill = rel ? C.accent : (fan ? 'none' : C.accentSoft);
-    const stroke = rel ? 'none' : C.accent;
-    out.push(`<g${fan ? ' opacity="0.82"' : ''}><rect x="${cx + 0.5}" y="${y + 0.5}" width="${w - 1}" height="18" rx="9" fill="${fill}" stroke="${stroke}" stroke-width="1"${fan ? ' stroke-dasharray="3,2"' : ''}/>`
-      + `${tx(cx + w / 2, y + 9.5, text, 11, rel ? C.onAccent : C.accentStrong, rel ? 600 : 400)}</g>`);
-    cx += w + 5;
-  }
-  return (row + 1) * 19 + row * 5;
-}
-
-function yaoci(out, el, top) {
-  if (!el) return 0;
-  if (!has(el, 'horosa-heluo-yaoci')) {
-    // （空爻·无条文）: a lone .horosa-heluo-yaoci-detail line
-    out.push(tx(X0, top + 13.65, el.textContent, 14, C.text, 400, 'start'));
-    return 27.3;
-  }
-  let y = top;
-  const head = el.querySelector('.horosa-heluo-yaoci-head');
-  // head: 14 px 700 accent-strong (20 px line) — 卦 · 爻, verdict pill (margin-left 8), relation in 12 px 600
-  const name = own(head).trim();
-  let hx = X0;
-  out.push(tx(hx, y + 10, name, 14, C.accentStrong, 700, 'start'));
-  hx += cnxWidth(name, 14) + 8;
-  const v = head.querySelector('.horosa-heluo-verdict');
-  hx += verdict(out, hx, y + 10, v ? v.textContent : '');
-  const rel = head.querySelector('.horosa-heluo-yaoci-rel');
-  if (rel) out.push(tx(hx, y + 10, rel.textContent, 12, C.accentStrong, 600, 'start'));
-  y += 20;
-  for (const block of [...el.children].slice(1)) {
-    const b = block.querySelector('b');
-    const label = b ? b.textContent : '';
-    const body = own(block);
-    y += 10;
-    if (has(block, 'horosa-heluo-yaoci-yaoci')) {
-      // boxed: padding 8 12, surface, 3 px accent-soft left rule, radius 6
-      const lines = wrap(body, 14, INNER - 27, INNER - 27 - (cnxWidth(label, 12) + 24));
-      const h = 16 + lines.length * 27.3;
-      out.push(`<rect x="${X0}" y="${y}" width="${INNER}" height="${h}" rx="6" fill="${C.surface}" stroke="none"/>`);
-      out.push(`<rect x="${X0}" y="${y}" width="3" height="${h}" fill="${C.accentSoft}" stroke="none"/>`);
-      const lx = X0 + 15;
-      const off = pill(out, lx, y + 8 + 13.65, label);
-      lines.forEach((l, i) => out.push(tx(i ? lx : lx + off, y + 8 + 13.65 + i * 27.3, l, 14, C.text, 400, 'start')));
-      y += h;
-      continue;
-    }
-    // 摘要 / 诗歌 (white-space: pre-line) / 易经爻辞推命 (secondary colour): 14 px, line-height 27.3, pill inline first
-    const color = has(block, 'horosa-heluo-yaoci-simple') ? C.secondary : C.text;
-    const off = cnxWidth(label, 12) + 24;
-    const lines = [];
-    body.split('\n').forEach((part, i) => {
-      const room = i === 0 ? INNER - off : INNER;
-      wrap(part, 14, INNER, room).forEach((l, j) => lines.push({ text: l, x: i === 0 && j === 0 ? X0 + off : X0 }));
+  y += 65 + 14;
+  // 四柱: label 12 px over the 干支 in 28 px, one colour per character by element, centred
+  grid(out, y, 81, 4);
+  [...pillars.children].forEach((cell, i) => {
+    const cx = X0 + (INNER / 4) * (i + 0.5);
+    out.push(tx(cx, y + 10 + 9.6, txt(cell.querySelector('.shus-cell-label')), 12, C.soft));
+    const chars = [...cell.querySelectorAll('strong i')];
+    if (!chars.length) out.push(tx(cx, y + 48, txt(cell.querySelector('strong')), 28, C.text, 600));
+    chars.forEach((c, k) => {
+      const color = (/color:\s*([^;]+)/.exec(c.getAttribute('style') || '') || [])[1] || C.text;
+      out.push(tx(cx + (k - (chars.length - 1) / 2) * 30, y + 10 + 19.2 + 19.6, c.textContent, 28, color, 600));
     });
-    pill(out, X0, y + 13.65, label);
-    lines.forEach((l, i) => out.push(tx(l.x, y + 13.65 + i * 27.3, l.text, 14, color, 400, 'start')));
-    y += lines.length * 27.3;
-  }
-  return y - top;
+  });
+  y += 81 + 28;
+  const sec = doc.querySelector('.shus-body > .shus-sec');
+  y += secHead(out, sec, y);
+  return y + facts(out, sec.querySelector('.shus-facts'), X0, y, INNER);
+}
+
+// .shus-yaos: rows 28 px high — 纳甲六亲 (世 / 应 darker) right-aligned | 96 × 7 bar | 爻名, 14 px gaps, 300 px wide; 元堂 in accent
+function yaoRows(out, el, x, y) {
+  const side = (300 - 96 - 28) / 2;
+  [...el.children].forEach((row, i) => {
+    const cy = y + i * 28 + 14;
+    const yuan = has(row, 'is-yuan');
+    const [najia, bar, name] = row.children;
+    const mark = najia.querySelector('em');
+    let right = x + side;
+    if (mark) {
+      out.push(tx(right, cy, txt(mark), 13, yuan ? C.accentStrong : C.text, 400, 'end'));
+      right -= cnxWidth(`${txt(mark)} `, 13);
+    }
+    out.push(tx(right, cy, txt(najia.querySelector('span')), 13, yuan ? C.accentStrong : C.soft, 400, 'end'));
+    const bx = x + side + 14;
+    const fill = yuan ? C.accent : C.text;
+    if (has(bar, 'is-yang')) out.push(`<rect x="${bx}" y="${cy - 3.5}" width="96" height="7" fill="${fill}" stroke="none"/>`);
+    else for (const dx of [0, 96 * 0.57]) out.push(`<rect x="${bx + dx}" y="${cy - 3.5}" width="${96 * 0.43}" height="7" fill="${fill}" stroke="none"/>`);
+    out.push(tx(bx + 96 + 14, cy, txt(name), 13, yuan ? C.accentStrong : C.soft, 400, 'start'));
+  });
+  return 6 * 28;
 }
 
 function partGua(doc, out, index) {
-  const el = doc.querySelectorAll('.horosa-heluo-guacard')[index];
-  const top = 4;
+  const sec = doc.querySelectorAll('.shus-body > .shus-sec')[index];
+  let y = 14 + secHead(out, sec, 14);
+  const [gua, meta] = sec.querySelectorAll('.shus-grid > .shus-cell');
+  const half = INNER / 2;
   const inner = [];
-  let y = top + 13 + heading(inner, top + 13, txt(el.querySelector('.horosa-huangji-info-heading')));
-  const headTop = y;
-  const guaH = yaoRows(inner, el.querySelector('.horosa-heluo-gua'), headTop);
-  // meta column: 198 px gua + 20 px gap → x + 218, 516 px wide
-  const mx = X0 + 218;
-  const mw = INNER - 218;
-  const meta = el.querySelector('.horosa-heluo-guameta');
-  const nameEl = meta.querySelector('.horosa-heluo-guaname');
-  const name = own(nameEl);
-  inner.push(tx(mx, headTop + 12, name, 17, C.text, 700, 'start'));
-  const v = nameEl.querySelector('.horosa-heluo-verdict');
-  verdict(inner, mx + cnxWidth(name, 17) + 8, headTop + 14, v ? v.textContent : '');
-  let my = headTop + 24;
-  const line = (sel, size, color, weight, mt, lh) => {
-    const node = meta.querySelector(sel);
-    if (!node) return;
-    my += mt;
-    wrap(node.textContent, size, mw).forEach((l) => { inner.push(tx(mx, my + lh / 2, l, size, color, weight, 'start')); my += lh; });
-  };
-  line('.horosa-heluo-yuanyao', 13, C.secondary, 400, 3, 19);
-  line('.horosa-heluo-wangshuai', 12, C.accentStrong, 600, 3, 17);
-  line('.horosa-heluo-gist', 13, C.soft, 400, 4, 19);
-  line('.horosa-heluo-dui', 12, C.secondary, 400, 5, 17);
-  my += 6;
-  my += tags(inner, meta.querySelector('.horosa-heluo-tags'), mx, my, mw);
-  y = Math.max(headTop + guaH, my);
-  const yc = [...el.children].find((c) => has(c, 'horosa-heluo-yaoci') || has(c, 'horosa-heluo-yaoci-detail'));
-  if (yc) y += 12 + yaoci(inner, yc, y + 12);
-  const h = y - top + 12;
-  card(out, top, h);
+  drawLine(inner, runs(gua.querySelector('.shus-gua-name'), C.text, 600), X0 + 14, y + 10 + 14, 18);
+  const left = 10 + 28 + 10 + yaoRows(inner, gua.querySelector('.shus-yaos'), X0 + 14, y + 10 + 28 + 10) + 11;
+  const right = 10 + facts(inner, meta.querySelector('.shus-facts'), X0 + half + 14, y + 10, half - 28) + 11;
+  const h = Math.max(left, right);
+  grid(out, y, h, 2);
   out.push(...inner);
-  return top + h;
+  y += h + 6;
+  const paras = [...sec.children].find((el) => has(el, 'shus-facts'));
+  if (paras) return y + facts(out, paras, X0, y, INNER);
+  const none = [...sec.children].find((el) => has(el, 'shus-quiet'));
+  return y + (none ? paragraph(out, runs(none, C.muted), X0, y, 13, 22, INNER) : 0);
 }
 
+// the 大限 heads: 先天 / 后天 + ages + years | 卦 | 动爻 | 吉凶 | the line's text with 阳9 / 阴6 at the right edge
 function partDaxian(doc, out) {
-  const cards = [...doc.querySelectorAll('.horosa-huangji-info-card')].filter((c) => !has(c, 'horosa-heluo-guacard'));
-  const el = cards[cards.length - 1];
-  const top = 4;
-  const inner = [];
-  const title = txt(el.querySelector('.horosa-huangji-info-heading')).replace(/\s*·\s*点行.*$/, '');
-  let y = top + 13 + heading(inner, top + 13, title);
-  // table: border-collapse, 1 px border-soft; th surface / secondary / 500, td text; 13 px, padding 6 10, rows 31.5 px.
-  // The browser's auto layout gave 年龄 160 / 卦 195 / 动爻 125.5 / 阴阳·吉凶 205.6 (+ 47 for the ▾ column, dropped);
-  // the four columns keep those proportions across the card.
-  const table = el.querySelector('table');
-  const head = [...table.querySelectorAll('thead th')].map(txt).filter((t) => t.trim());
-  const rows = [...table.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].filter((td) => !cls(td).includes('arrowcell')).map(txt));
-  const prop = [160.1, 194.9, 125.5, 205.6];
-  const total = prop.reduce((a, b) => a + b, 0);
-  const widths = head.map((_h, i) => (prop[i] || prop[prop.length - 1]) * INNER / total);
-  const rowH = 31.5;
-  const xs = widths.reduce((acc, w) => [...acc, acc[acc.length - 1] + w], [X0]);
-  [head, ...rows].forEach((cells, r) => {
-    const ry = y + r * rowH;
-    if (r === 0) inner.push(`<rect x="${X0}" y="${ry}" width="${INNER}" height="${rowH}" fill="${C.surface}" stroke="none"/>`);
-    cells.forEach((cell, i) => inner.push(tx(xs[i] + 10, ry + rowH / 2, cell, 13, r === 0 ? C.secondary : C.text, r === 0 ? 500 : 400, 'start')));
-  });
-  const th = (rows.length + 1) * rowH;
-  for (let r = 0; r <= rows.length + 1; r += 1) inner.push(`<line x1="${X0}" y1="${y + r * rowH}" x2="${X0 + INNER}" y2="${y + r * rowH}" stroke="${C.borderSoft}" stroke-width="1"/>`);
-  xs.forEach((x) => inner.push(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y + th}" stroke="${C.borderSoft}" stroke-width="1"/>`));
-  y += th;
-  const h = y - top + 12;
-  card(out, top, h);
-  out.push(...inner);
-  return top + h;
+  const secs = doc.querySelectorAll('.shus-body > .shus-sec');
+  let y = 14 + secHead(out, secs[secs.length - 1], 14);
+  const col = { lead: X0, gua: X0 + 216, yao: X0 + 290, ji: X0 + 338, text: X0 + 372 };
+  const textW = W - X0 - 40 - col.text;
+  const cell = (row, name) => row.querySelector(`.shus-c-${name}`);
+  rule(out, X0, y + 0.5, INNER, C.lineStrong);
+  y += 1;
+  for (const row of doc.querySelectorAll('.shus-lt-row.is-step')) {
+    const mid = y + 7 + 11.9;
+    const lead = cell(row, 'lead').querySelector('.shus-lt-btn') || cell(row, 'lead');
+    let x = col.lead;
+    for (const part of lead.children) {
+      const size = part.tagName === 'B' ? 16 : (has(part, 'shus-lead-year') ? 13 : 14);
+      const line = runs({ nodeType: 1, childNodes: [part], getAttribute: () => '', tagName: 'DIV' });
+      drawLine(out, line, x, mid, size);
+      x += cnxWidth(part.textContent, size) + 9;
+    }
+    drawLine(out, runs(cell(row, 'gua')), col.gua, mid, 14);
+    drawLine(out, runs(cell(row, 'yao')), col.yao, mid, 14);
+    drawLine(out, runs(cell(row, 'ji')), col.ji, mid, 14);
+    const [verse, year] = cell(row, 'text').children;
+    out.push(tx(W - X0, mid, txt(year), 13, C.soft, 400, 'end'));
+    const h = paragraph(out, runs(verse), col.text, y + 7, 13, 23.8, textW);
+    y += 7 + Math.max(h, 23.8) + 4;
+    rule(out, X0, y + 0.5, INNER);
+    y += 1;
+  }
+  return y;
 }
 
 export function renderHeluo(data, options = {}) {
@@ -296,24 +242,26 @@ export function renderHeluo(data, options = {}) {
   for (const key of ['ziShuMode', 'jiGongMode', 'zhiZunEnabled', 'pureGanKunVariant', 'liunianStep2', 'huangdiOffset']) {
     if (norm[key] !== undefined) opts[key] = norm[key];
   }
+  // the page tells 先天 from 后天 steps by object identity (dy.xian.indexOf(step)); the result went through JSON, so give the
+  // three lists the same objects back
+  const dy = { ...h.dayun, all: [...h.dayun.xian, ...h.dayun.hou] };
   const m = {
     fourPillars: h.fourPillars, monthZhi: h.monthZhi, hourZhi: h.hourZhi, birthYear: h.birthYear, gender: h.gender,
-    chart: h.chart, dy: h.dayun, jg: h.judge, st: h.solarTerm, nayin: ctx.nayin, extras: ctx.extras, opts,
+    chart: h.chart, dy, jg: h.judge, st: h.solarTerm, nayin: ctx.nayin, extras: ctx.extras, opts,
   };
   const view = Object.create(HeLuoMain.prototype);
-  view.state = { daxianKey: '', openYao: '', liunianKey: '', liuyueKey: '', yearForMonth: null, monthForDay: null, openJing: '' };
   view.props = { slot: 'center', quHuaGong: norm.quHuaGong, opts };
-  const html = renderToStaticMarkup(createElement(Fragment, null, view.renderCenter(m)));
+  const html = renderToStaticMarkup(createElement(HeLuoCenter, { m, najia: (name) => view.najia(name), jieQi: () => '' }));
   const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, 'text/html');
   const out = [];
   const part = options.part || 'detail';
   let bottom;
   if (part === 'detail') bottom = partDetail(doc, out);
-  else if (part === 'xian') bottom = partGua(doc, out, 0);
-  else if (part === 'hou') bottom = partGua(doc, out, 1);
+  else if (part === 'xian') bottom = partGua(doc, out, 1);
+  else if (part === 'hou') bottom = partGua(doc, out, 2);
   else if (part === 'daxian') bottom = partDaxian(doc, out);
   else throw new Error(`heluo: unknown part ${part}`);
-  const H = Math.ceil(bottom + 4);
+  const H = Math.ceil(bottom + 14);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join('')}</svg>`;
   return { svg, width: W, height: H, themeScope: 'horosa-astro-redesign horosa-huangji-redesign' };
 }

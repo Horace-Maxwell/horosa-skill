@@ -89,4 +89,8 @@ include = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# 一条测试卡过 30 分钟就打印所有线程停在哪一行并退出：v0.58.1-dev 首推时 windows-smoke 卡死 38 分钟，只看得到「被取消」。
+# 最慢的一条（121 个技法各出 PDF + DOCX）在模拟的 ARM lane 上约 6 分钟。
+faulthandler_timeout = 1800
+faulthandler_exit_on_timeout = true
 pythonpath = ["src"]

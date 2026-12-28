@@ -137,7 +137,7 @@ bundled Node headless 引擎 `horosa-core-js`），每个技法输出统一 enve
   `agent_guidance.required` 在 stderr；两节里每条命令由 `tests/test_skill_shell_contract.py` 对到 Click 命令树。四家客户端
   先读的薄镜像（`GEMINI.md` / `.github/copilot-instructions.md` / `.windsurf/rules/` / `.clinerules/`，各 ≤ 30 行）只许
   指针 + 闸门 + 读盘 + `setup --client`，`verify_docs_sync.check_agent_mirrors` 锁；不加 Roo（不在 Works-with 矩阵）。
-- **引教义必带出处**（v0.28.0）：口径/流派/方法论先 `knowledge_read`（36 域，逐条 citation 落到
+- **引教义必带出处**（v0.28.0）：口径/流派/方法论先 `knowledge_read`（38 域，逐条 citation 落到
   上游组件文件），没有的按通则推理并明说无出处；多技法互证走 `horosa_hecan`——它产**模板**不产
   终稿，分歧必须披露不许平均（铁律在模板 instructions 里，不靠自觉）。**合参（v0.50.0）**：选技法只有 `engine/hecan_select.py` 一份
   （闸门与服务共用）——没点名按意图类缺省配一对（`IntentClass.hecan_pair`，披露），择日不配对；`tools` 可混写 run_id（复用存档、不重算）；
@@ -207,8 +207,9 @@ runner 不打 ken、`data.route.local=true`、`compute_sources` 标 `local_route
 - **三式合一（v0.40.0 起）**：Python 只取数（一份三式 nongli + 展示真太阳时 + `/chart` hsys 1 + 奇门/太乙 runner），
   整段快照由 vendored 上游 `buildSanShiUnitedSnapshotText`（`tools/sanshiUnited.js` 按上游 `performRecalcByNongli` 装配）产出；
   六壬层用 SanShiUnitedMain 自带三函数、占时取奇门盘时柱（随 `timeAlg`），不再另起 `/liureng/gods` 子盘。
-- **复合型**：mundane（`/jieqi/year` seedOnly 求入宫时刻 → 该时刻 `/chart`，输入是 年+入宫节气+地点；上游 v3.11
-  右栏 25 张卡由 Python 取数后喂 JS `tools/mundaneCards.js` 调 vendored 卡 builder，3 张需 UI 状态的登记为可选段）、
+- **复合型**：mundane（**盘种定时刻**：入宫 / 之前最近的朔望或日月食 / 恒星入境 / 地区建置 / 问事时刻，Python 求出那一刻再起 `/chart`；
+  正文整份由 JS `tools/mundaneCards.js` 调上游 `buildMundaneAiSnapshotParts` 出，每个盘种必出哪些段钉在
+  `tests/test_sync311_mundane_election.py::MUST_HAVE`）、
   sanshiunited、extrareturns（Python 循环逐体拉 `/astroextra/planetreturn` 拼段）。**请求型 builder 一律归
   Python——JS 层不发 HTTP。**
 - **纯 headless JS**：tongshefa（无 ken 引擎）。headless 对齐：卦的五行取**京房本宫**
@@ -249,7 +250,7 @@ runner 不打 ken、`data.route.local=true`、`compute_sources` 标 `local_route
 ### 4.3 知识包与上游同步守卫
 
 **知识包（v0.28.0 起，v0.35.0 收紧）**：方法论手册域由 `scripts/gen_knowledge_packs.py` 从上游 HelpDoc 收割
-（32 域/304 条，逐条带出处；幂等 = generated_at 取上游 commit 时间；**正文读上游 HEAD blob、不读工作区**，
+（33 域/360 条，逐条带出处；幂等 = generated_at 取上游 commit 时间；**正文读上游 HEAD blob、不读工作区**，
 出处与正文同源）；store 按 schema `horosa.knowledge.helpdoc.v1` 自动发现，**新增域零代码**。
 **上游每一册 `*HelpDoc.js` 要么进 `HELPDOC_DOMAINS`、要么进 `EXCLUDED_HELPDOCS`（逐册写理由），
 第三种状态生成器直接 FAIL**——同步新技法时把它的手册一并收进来（v0.35.0 之前六册已上架技法的手册三个版本
@@ -333,7 +334,7 @@ zhengchuan 的动态 JSON import 属性，都是这么被抹掉又被测试抓�
 恰好解析到后者 → 静默 `undefined`。一律 `import_redirect` 钉死。
 ⚠️ 「已 vendored」≠「是当前的」——查依赖要查新模块 import 的**具体符号**，不是查文件在不在。
 🔴 **transform 的正则不许跨注释（v0.57.0-dev）。** 动态 import 前的 webpack 注释只按单个块注释匹配（`_ONE_BLOCK_COMMENT`），不用 `.*?` 加 re.S：同一文件连写几个带注释的懒加载器时，会从第一个注释吞到后一个的 `*/`（v3.17.0 scriptMode.js 丢了三行）。重打 app-charts 包后把新旧 bundle 在 `app_charts_live.json.gz` 上逐张渲染比对：上游给标题包一层 i18n `<span>`，只取裸文本节点的 adapter 会整行画空，标记断言照绿（小成图板头）。
-🔴 **喂 app 组件不只是喂 `chart`（v0.56.0-dev）。** app 组件还会读 `this.fields.*`（紫微中宫的姓名读 `fields.name`）；adapter 传空 `fields` 时组件静默退回占位值（「匿名」）。新加或复核一个 adapter：把它画的组件读的 `fields.*` 逐个列出来，盘面要印的就从报告入参传进请求（`app_charts.plan` 的 `subject_name`）。批量排盘（`scripts/gen_chart_dataset.py`）同理不能信「跑完了」：新 worktree 没有 `horosa-core-js/node_modules`，每一格都会失败；脚本先排一格探路、整年全失败就停，不许写出空文件（已存在的年文件会被跳过，空文件等于把坏结果锁死）。
+🔴 **喂 app 组件不只是喂 `chart`（v0.56.0-dev）。** app 组件还会读 `this.fields.*`（紫微中宫的姓名读 `fields.name`）；adapter 传空 `fields` 时组件静默退回占位值（「匿名」），写死的缺省同样（`timeAlg: 0` → 按钟表时间起的盘，图上写「真太阳时」；runner 把实际档位留在 `board_context.timeAlg`，v0.58.1-dev，`test_figure_time_basis.py`）。新加或复核一个 adapter：把它画的组件读的 `fields.*` 逐个列出来，盘面要印的就从报告入参传进请求（`app_charts.plan` 的 `subject_name`）。批量排盘（`scripts/gen_chart_dataset.py`）同理不能信「跑完了」：新 worktree 没有 `horosa-core-js/node_modules`，每一格都会失败；脚本先排一格探路、整年全失败就停，不许写出空文件（已存在的年文件会被跳过，空文件等于把坏结果锁死）。
 🔴 **re-vendor 管不到 skill 自己写的那一层（v0.55.0-dev）。** `fetch*` 在 revendor 时整个剥掉，请求体在 Python 里组：上游给后端请求加键
 （v3.16.1 `fetchTaiyiPan` 的 `pillars` / `clock` / `zone`）不会随 vendor 进来，离线回放也不红（回放键只取选定字段）——每次同步把后端 diff 里
 新读的请求键列一遍，逐个在 skill 的请求组装里找到出处。词表校验锚在 vendored 表上，上游**删掉**的选项值 / 轴会让同一个入参从合法变成报错：
@@ -635,6 +636,15 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 修了就退役偏离（注释里「重抽时必须保留」会变成误导）；③ 派生键（`<x>zeri` 之类）换了基底，用「命中时刻在未来」的盘跑一次 live，
 看基底有没有只在过去时刻才出的条件段（印度择日 [过运×大运联动]）。
 
+🔴 **跟没跟上，以「直接跑上游的代码、逐段比」为准（v0.58.1-dev）。** 端口审计只看得见名字，看不见三样：写在页面组件里的请求缺省值、住在组件里的正文拼装函数、
+上游在 Java 里对结果的再加工。`tests/upstream_run.mjs` 在 node 里直接跑上游模块，`test_upstream_mount_parity.py` / `test_upstream_page_parity.py`
+拿两边对同一张盘的正文逐段比（要起 vendored 实例；怎么跑见 OPERATIONS「直接跑上游的代码，逐段对照」）。规矩：
+- 页面与「AI 挂载」不一致时跟页面；上游自己的 bug 只上报，不偏离也不跟着崩。容许的差别写在 `tests/app_mount.py` 的名单里，每条带理由。
+- 正文能由上游原函数出的就 vendor 原函数，别再手抄 Python；手抄一次，上游改一次就落后一次。
+- 上游每个设置项都要在指引或入参说明里出现过（`test_upstream_options_are_told.py`）；对得上缺省不等于开关是活的，`app_mount.py --every` 把每个值各拨一次。
+- 端口审计的结论写证据：哪条对照跑过它、还是逐字件、还是只撞了名字；没跑到的逐个看新旧代码再下结论。
+- 比新旧盘图包时要用旧包的**真拷贝**：软链接会被 node 还原成真路径，两边其实都在用新包，33 张图「全同」就是这么来的。
+
 **并行同步的合并纪律（v0.51.0-dev）**：不要擅自大规模并行派 agent（额度是用户的，断了所有批同时停在半途；v3.14.0 同步十二批全数
 因 429 半途而废）；默认集成者串行做。确需多批时：`vendor_manifest.json` 冲突一律三方 JSON 合并（以 merge-base 判谁删了条目，
 文本合并会把被删的条目加回来）；「两边都留」解冲突后立即 `ast.parse` 每个改过的 Python 文件（冲突块边界跨语句时会吞掉 `]` / `}`）；
@@ -703,7 +713,7 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
   （对上游 READ-ONLY）。脚本拷的是上游**工作树**、把 HEAD sha 写进 `contracts/upstream_python_requirements.txt` 首行；上游 HEAD 有未推送提交时 pin 不能前移（`--write-state` 的 `pin_to_record` 拒写），首行要改回记录的 pin（`test_requirements_provenance_header_names_the_recorded_upstream_pin`，v0.47.0）。**顶层共享件必须显式补**：上游把子逻辑上提为 vendor 根级单文件时（如
   v3.5.0 全年份域的 `Horosa-Web/vendor/kin_year_domain.py`，被 16 个 ken/神数 引擎懒 import），逐引擎
   目录枚举的 sync 清单会漏它 → 重同步后**域外（BC/远期）请求静默 500**。守卫 =
-  `verify_vendor_runtime_sources.py` 断言该文件 + vendored aiExport `AI_EXPORT_SETTINGS_VERSION` **等于** `MIRRORED_UPSTREAM_AIEXPORT_VERSION`（今 65）。
+  `verify_vendor_runtime_sources.py` 断言该文件 + vendored aiExport `AI_EXPORT_SETTINGS_VERSION` **等于** `MIRRORED_UPSTREAM_AIEXPORT_VERSION`。
   上游 v3.12.0 起 `aiExport.js` / `aiAnalysisContext.js` 是**门面 + 同名目录**（版本号与预设段在 `aiExport/presets.js`）：读源码的脚本与测试
   一律读「本文件 + 该目录」（`scripts/_upstream_preset.read_aiexport_source`，测试里 `read_facade_source`），只读门面会读不到实现。
   vendored 的 `aiExport/` 整棵进 `verify_upstream_sync.SENTINEL_TREES` 逐文件比对（v0.46.1）——sync 脚本每加一条 rsync，守卫同一提交里加同一棵树。
@@ -836,6 +846,14 @@ vendored JS 差分测试。**后端把算法挪到前端**（v3.13.0 删 `yearsy
 检索库里存什么字形就按原词 / 简 / 繁三种查。**猜测性的路由规则（「X 的出生时间」= 名人）一律放在所有点名技法之后、`not selected` 才走**。
 **schema 里标可不填的字段，要有一条不填的用例打到后端**：`nongli_time` 缺 `lat` 曾回 HTTP 500。后端回了 HTTP 错误码 = 它在运行，
 恢复话术说「查入参」，不说「没起来」。条件段没触发就不出现（名单在 `absent_conditional_sections`），「未返回」只留给真失败。
+
+🔴 **给了却没用上，一定要说（v0.58.1-dev）。** 自由对象（`options`、条件树、筛选）里的键和值不过 schema，最容易无声失效。三种情形各有去处：
+读不懂 → 报错并列出可用值（`tool.<技法>_invalid_option` / `tool.invalid_option`）；写法不同但认得出（「唐朝」→「唐」、「或」→ `any`）→ 按库里的写法用并说明；
+读得懂但本技法不用（给本命盘传 `datetime`、拼错的 `options` 键）→ `service/api/option_notes.py` 加一条说明。绝不取缺省值当作用户选的。
+只给了细项、没给主项（风水只写某派的 `laiLong`）不算给过主项。
+
+**起盘时刻、历法各在入口说清（v0.58.1-dev）。** 一个技法有几种盘就有几个时刻，判读段要取**那一种盘**的时刻（世俗盘十种，`MUST_HAVE` 钉每种必出的段）；
+`ad: -1` 是公元前；出生晚于起课就没有行年，要说明而不是照给；多行所问先并成一行，否则正文里会多出一个伪段（`ONE_LINE_KEYS`）。
 
 ## 6. 打包不变量（offline runtime packaging — 每条都咬过人）
 
@@ -1164,7 +1182,8 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
    🔴 **不要 `for g in scripts/verify_*.py` 裸跑全部脚本**（v0.38.1 发布后本机误跑过一次）：`verify_runtime_live.py` 是**真 lane**（下载 ~730 MB、
    起服务），`verify_matrix_digests.py` 需要 publish job 的输入。门禁的本机镜像只有 `run_ci_gates.py`；本机跑 lane 要显式传参、自己决定。
    `run_ci_gates.py` 不含 JS selfcheck（ci.yml 另一步 `npm test`）：改了 `horosa-core-js` 工具行为的提交同时跑 `(cd horosa-core-js && npm test)`
-   （v0.53.0-dev：真随机提交只跑了 pytest，两条旧 selfcheck 红着进了提交）。
+   （v0.53.0-dev：真随机提交只跑了 pytest，两条旧 selfcheck 红着进了提交）。门禁的 `HOROSA_SOURCE_ROOT` 不设（自取一份）或指向**没装 node_modules** 的检出
+   （v0.58.1-dev：装过的那份让 3 条用例本机绿、CI 红）；用 `run_upstream` 的用例必须标 `@needs_upstream_run`，漏标当场失败（`tests/test_skip_tags.py`）。
 1. venv 坏了先修（miniconda symlink 触 macOS library-validation on `pydantic_core`）：
    `uv venv --clear --python-preference only-managed --python 3.12 && uv sync`（uv-managed CPython 无
    library-validation）。
@@ -1444,7 +1463,7 @@ A global stability pass hardened these; keep them true when you touch the releva
   CLI/tool_run/dispatch 不丢——服务读、文档写、样例带而 schema 没声明的键，MCP 用户会静默拿到另一张盘
   （PR #17 性别、神数五支性别/地点、`showPdBounds`……共 63 例）。守卫 `tests/test_mcp_flat_surface_keys.py`
   （样例载荷原始键 ⊆ 广告签名）；反向由 `verify_schema_knob_wiring` 管。枚举参数的描述与表锁步
-  （`test_house_system_docs.py`：hsys 1=Alcabitus、3=Placidus）。
+  （`test_house_system_docs.py`：hsys 1=Alcabitius、3=Placidus）。
   ② `__signature__`（校验层）永远声明全模型字段——瘦它 = 静默丢键；
   `tools/list` 的瘦身只在注册后重写 `Tool.parameters`（`surfaces/mcp_schema.py`：域核心 + 推运目标 + 工具自有
   字段 + 闸门三键 + `request`）。硬预算全量 ≤256 KB / 精简 ≤30 KB（`verify_mcp_list_budget.py` 棘轮只降不升）；
@@ -1713,7 +1732,7 @@ A global stability pass hardened these; keep them true when you touch the releva
     ⑧位图用 RGB 底 + RGBA 画笔（半透明要混合）；`<title>` / `<desc>` 规整时剔除；正文字体缺字形的符号走报告补字字体链。⑤颜色一律按 app **亮色主题令牌**解析（构建时从 `layouts/app/*.less`
     抽，`app-charts/theme.mjs`）——`var()` 的回退值有的是暗色（六壬底色 #090b0e），不能拿来当亮色；⑥读 app 代码、写 adapter 一律对照
     **pin 住的上游**（本机 Horosa-Public 常超前，引了 pin 上没有的文件会打包失败）。
-    下结论「结果里没有某数据」前先 dump 一份真实结果（v0.44.0 把太乙误列进未做清单）。 **app-text 通道（v0.53.0-dev）**：上游只在页面 / React 树里的正文函数经报告盘图 bundle 跑（`adapters/texts.js` → `cli app-text` → `run_app_texts`；Python 取数、上游函数出正文：盘面细节全表、量化盘汉堡要素 / 时间层）；bundle 不可用 = 段不出 + warnings；新登记要真 bundle 用例。
+    下结论「结果里没有某数据」前先 dump 一份真实结果（v0.44.0 把太乙误列进未做清单）。 **app-text 通道（v0.53.0-dev）**：上游只在页面 / React 树里的正文函数经报告盘图 bundle 跑（`adapters/texts.js` → `cli app-text` → `run_app_texts`；Python 取数、上游函数出正文：盘面细节全表、量化盘汉堡要素 / 时间层）；bundle 不可用 = 段不出 + warnings；新登记要真 bundle 用例。 往返会话里**写也要在超时里**，且对面要把没答完的请求收完才许退（上游 Promise.all 一样失败就不等其余；v0.58.1-dev：Windows 管道几 KB 就堵死，`test_hosted_app_text.py`）。
   - **报告骨架（v0.45.0，全部技法共用；v0.51.0-dev 审计 O-09 起解读在盘面之前）**：封面基本信息 + 「关键设置」（技法卡里的结果敏感口径，人读规则同附录）→ 核心结论 / 总览摘要
     （AI，STORM 式 lead）→ 「AI 解读」部分（注明不是引擎输出、依据后附盘面；起盘依据 / 正文解读 / 建议 / 不确定处与限制）→ 完整盘面（盘图 + 导出段，
     标题前印段号 `E{n}`，n = 导出段序号，与报告模板 `cite_id` 同号）→ 附录。以前解读排在盘面之后：星盘 35 页里解读从第 33 页开始。排盘报告（style=chart）不变。PDF 里 AI 文字的 `[E3]` 链到该段（只链报告里真有的段号，
@@ -2023,6 +2042,10 @@ A global stability pass hardened these; keep them true when you touch the releva
   「CI 上走另一支」不是 `[host]` skip 的理由——v0.50.0 那 8 条红里 4 条是产品缺陷。疑似平台分支时推前在 Linux 容器里跑受影响的用例
   （维护机是 colima：`/private/tmp` 不共享，把 `git ls-files` 打 tar 管道进容器）。
 
+- **假后端只给输入，不给结论（v0.58.1-dev）。** 夹具顺手造出被测的那一段，skill 少产出它时测试照绿。`assert a or b` 先想哪一半恒真。
+  重写 JSON 夹具不许 `sort_keys`（按键序输出的正文全变样）；`ruff --fix` 只对刚改的那个文件跑（整棵树跑过一次，删掉十几处转出口的导入）。
+  一条金标用例在第一个工具就断，会藏住后面工具的差别：重录后整表再跑一遍。
+
 ### 9.5.2 macOS 绿 ≠ Windows 绿：本机就能抓的那几类（v0.50.0-dev，windows-smoke 13 红）
 
 本机全绿、main CI 的 windows-smoke 红 13 条，七个原因里五个本机就能看见。写代码 / 写测试时按下面办，守卫在 `tests/test_windows_portability.py`。
@@ -2100,7 +2123,7 @@ A global stability pass hardened these; keep them true when you touch the releva
 `service/birth_time.py::apply` 在导出契约挂上之前过滤快照再重解析：八字去时柱 / 命宫 / 身宫 / 小运 / 五行力量 / 格局·用神 / 盲派结构、起运注「约数」；
 西洋只留起盘信息 / 星与虚点 / 相位 / 行星 / 月宿 / 12分度 / 主宰星链 / 埃及历，**整块**删四轴与阿拉伯点（◆ 小节、`主体：` 块、带宫位标记的点名小标题，
 只删标题会让下面的行挂到上一块下），去 `(10th; 1R)` 宫位标记，落宫 / 入垣宫 / 地平坐标 / 分值列抹成 —，日夜三分注「须白天 / 夜间出生」。
-略去的段保留段名 + 一行说明（否则导出契约补「本次计算未返回」占位，像引擎没给）。结果挂 `data.birth_time`（技法卡同挂）+ 中英告警。其余本命技法抛
+头段上游每多一行都要重看（v3.18.0 的「四轴：」漏出过正午硬算的上升；`test_no_angle_survives_in_the_real_text` 逐行扫真盘面，v0.58.1-dev）；略去的段保留段名 + 一行说明（否则导出契约补「本次计算未返回」占位，像引擎没给）。结果挂 `data.birth_time`（技法卡同挂）+ 中英告警。其余本命技法抛
 `tool.time_unknown`（`refusal_text` 按族说还能用什么，`must_ask_user`）；**缺 time 仍是缺**，照旧要问。离线样例过滤看不出漏网——改过滤器必须对
 vendored 实例实跑 chart / germany 读一遍正文（2026-11-20 第一次实跑查出六类漏网）。
 

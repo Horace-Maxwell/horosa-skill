@@ -3,21 +3,6 @@
     "_comment": "Documented false positives for the dead-key check, each with a reason. Ratcheted: the verifier FAILS if an exemption is no longer needed, so this list can only shrink. Never add one to silence a finding you have not actually traced to a consumer.",
     "dead_key": [
       {
-        "tool": "babylon.js",
-        "key": "solstice",
-        "reason": "同一个 opts 包喂两个引擎：buildHoroscope 不读它，紧接着的 buildBabylonSnapshotText 读（babylonAiSnapshot.js:113 用它选「春分白羊 8°/10°」）。已逐行核实有消费方。"
-      },
-      {
-        "tool": "babylon.js",
-        "key": "schemeCn",
-        "reason": "同上：babylonAiSnapshot.js:113 用它打派系显示名；buildHoroscope 不读。"
-      },
-      {
-        "tool": "babylon.js",
-        "key": "ephemerisSource",
-        "reason": "同上：同一 opts 包紧接着喂 buildBabylonSnapshotText，babylonAiSnapshot.js:120 用它选 [数理星历] 木星阶梯/锯齿函数（systemA/systemB）；buildHoroscope 不读。已逐行核实有消费方。"
-      },
-      {
         "tool": "sanshiUnited.js",
         "key": "nianMing",
         "reason": "上游同构（SanShiUnitedMain.js:3805-3807）：同一个 liureng 对象既喂 LiuRengMain 的 buildLiuRengReferenceBundle / buildLiuRengSnapshotText（二者不读 nianMing），也喂 buildSanShiUnitedSnapshotText（:1461 读 liureng.nianMing 出【起盘信息】年命行）。已逐行核实有消费方。"
@@ -35,31 +20,6 @@
         "arg": 0,
         "keys": [
           "chart"
-        ]
-      }
-    ],
-    "babylon.js": [
-      {
-        "callee": "buildHoroscope",
-        "module": "../vendor/babylon/horoscope.js",
-        "line": 83,
-        "arg": 2,
-        "via_local": "opts",
-        "keys": [
-          "ephemerisSource",
-          "schemeCn",
-          "solstice"
-        ]
-      },
-      {
-        "callee": "buildBabylonSnapshotText",
-        "module": "../vendor/utils/babylonAiSnapshot.js",
-        "line": 95,
-        "arg": 1,
-        "keys": [
-          "ephemDigest",
-          "lons",
-          "skyTables"
         ]
       }
     ],
@@ -125,9 +85,22 @@
     ],
     "calendarExtras.js": [
       {
+        "callee": "buildNongliSnapshotText",
+        "module": "../vendor/calendar/NongLiMain.js",
+        "line": 54,
+        "arg": 0,
+        "keys": [
+          "date",
+          "dateSelected",
+          "days",
+          "lon",
+          "yearGua"
+        ]
+      },
+      {
         "callee": "buildTongshuSnapshotText",
         "module": "../vendor/calendar/tongshuSnapshot.js",
-        "line": 67,
+        "line": 83,
         "arg": 0,
         "via_local": "settings",
         "keys": [
@@ -137,7 +110,7 @@
       {
         "callee": "buildYearAuspicious",
         "module": "../vendor/calendar/yearAuspicious.js",
-        "line": 87,
+        "line": 104,
         "arg": 1,
         "keys": [
           "events",
@@ -147,7 +120,7 @@
       {
         "callee": "personBazi",
         "module": "../vendor/calendar/riziEngine.js",
-        "line": 111,
+        "line": 128,
         "arg": 0,
         "keys": [
           "after23NewDay",
@@ -160,7 +133,7 @@
       {
         "callee": "buildPersonalizedDates",
         "module": "../vendor/calendar/riziEngine.js",
-        "line": 126,
+        "line": 143,
         "arg": 0,
         "keys": [
           "event",
@@ -172,7 +145,7 @@
       {
         "callee": "buildRiziSnapshotText",
         "module": "../vendor/calendar/riziSnapshot.js",
-        "line": 132,
+        "line": 149,
         "arg": 0,
         "keys": [
           "event",
@@ -262,7 +235,7 @@
       {
         "callee": "runElection",
         "module": "../vendor/divination/election/electionEngine.js",
-        "line": 166,
+        "line": 167,
         "arg": 4,
         "via_local": "opts",
         "keys": [
@@ -278,7 +251,7 @@
       {
         "callee": "runElection",
         "module": "../vendor/divination/election/electionEngine.js",
-        "line": 223,
+        "line": 224,
         "arg": 4,
         "via_local": "opts",
         "keys": [
@@ -290,13 +263,22 @@
           "tradeSide",
           "westSchool"
         ]
+      },
+      {
+        "callee": "buildElectionSnapshot",
+        "module": "../vendor/divination/election/electionSnapshot.js",
+        "line": 225,
+        "arg": 1,
+        "keys": [
+          "chart"
+        ]
       }
     ],
     "feigong.js": [
       {
         "callee": "resolveQiZhi",
         "module": "../vendor/feigong/feigongJu.js",
-        "line": 21,
+        "line": 22,
         "arg": 0,
         "keys": [
           "hourZhi",
@@ -309,7 +291,7 @@
       {
         "callee": "buildJu",
         "module": "../vendor/feigong/feigongJu.js",
-        "line": 42,
+        "line": 43,
         "arg": 0,
         "keys": [
           "dayGan",
@@ -320,7 +302,7 @@
       {
         "callee": "buildFeiGongSnapshotText",
         "module": "../vendor/feigong/feigongSnapshot.js",
-        "line": 46,
+        "line": 47,
         "arg": 1,
         "via_local": "opts",
         "keys": [
@@ -337,7 +319,7 @@
       {
         "callee": "computeLiqi",
         "module": "../vendor/fengshui/liqiWorkspace/compute.js",
-        "line": 413,
+        "line": 415,
         "arg": 2,
         "keys": [
           "geo"
@@ -348,7 +330,7 @@
       {
         "callee": "qiGua",
         "module": "../vendor/guice/core/guiceQiGua.js",
-        "line": 46,
+        "line": 55,
         "arg": 1,
         "via_local": "castInput",
         "keys": [
@@ -361,7 +343,7 @@
       {
         "callee": "buildGuicePan",
         "module": "../vendor/guice/core/guicePan.js",
-        "line": 52,
+        "line": 61,
         "arg": 0,
         "keys": [
           "ctx",
@@ -373,7 +355,7 @@
       {
         "callee": "buildGuiceSnapshotText",
         "module": "../vendor/guice/guiceSnapshot.js",
-        "line": 59,
+        "line": 68,
         "arg": 1,
         "keys": [
           "timeLines"
@@ -430,6 +412,7 @@
         "line": 198,
         "arg": 5,
         "keys": [
+          "birthMonthSeq",
           "limitChildBase",
           "limitYearBoundary"
         ]
@@ -523,10 +506,11 @@
       {
         "callee": "buildSnapshotText",
         "module": "../vendor/heluo/heluoLocal.js",
-        "line": 166,
+        "line": 167,
         "arg": 3,
         "keys": [
           "birthYear",
+          "detail",
           "monthZhi",
           "opts"
         ]
@@ -534,7 +518,7 @@
       {
         "callee": "buildSnapshotText",
         "module": "../vendor/heluo/heluoLocal.js",
-        "line": 166,
+        "line": 167,
         "arg": 3,
         "nested_under": "opts",
         "via_local": "hlOpts",
@@ -552,7 +536,7 @@
       {
         "callee": "runHorary",
         "module": "../vendor/divination/horary/horaryEngine.js",
-        "line": 109,
+        "line": 111,
         "arg": 2,
         "via_local": "opts",
         "keys": [
@@ -564,7 +548,7 @@
       {
         "callee": "buildHorarySnapshot",
         "module": "../vendor/divination/horary/horarySnapshot.js",
-        "line": 113,
+        "line": 115,
         "arg": 2,
         "via_local": "opts3",
         "keys": [
@@ -577,7 +561,7 @@
       {
         "callee": "getYueJiang",
         "module": "../vendor/jinkou/calc/basics.js",
-        "line": 146,
+        "line": 151,
         "arg": 0,
         "keys": [
           "nongli"
@@ -588,7 +572,7 @@
       {
         "callee": "buildLingqiSnapshotText",
         "module": "../vendor/lingqi/lingqiSnapshot.js",
-        "line": 62,
+        "line": 63,
         "arg": 0,
         "keys": [
           "category",
@@ -604,7 +588,7 @@
       {
         "callee": "drawLingqian",
         "module": "../vendor/lingqian/core/lingqianCast.js",
-        "line": 48,
+        "line": 49,
         "arg": 1,
         "keys": [
           "count",
@@ -614,7 +598,7 @@
       {
         "callee": "buildLingqianSnapshotText",
         "module": "../vendor/lingqian/lingqianSnapshot.js",
-        "line": 58,
+        "line": 59,
         "arg": 0,
         "keys": [
           "category",
@@ -631,9 +615,27 @@
     ],
     "liureng.js": [
       {
+        "callee": "birthAfterCast",
+        "module": "../vendor/liureng/main/birthRunYear.js",
+        "line": 224,
+        "arg": 0,
+        "keys": [
+          "date"
+        ]
+      },
+      {
+        "callee": "birthAfterCast",
+        "module": "../vendor/liureng/main/birthRunYear.js",
+        "line": 224,
+        "arg": 1,
+        "keys": [
+          "date"
+        ]
+      },
+      {
         "callee": "resolveDisplayRunYear",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 214,
+        "line": 235,
         "arg": 1,
         "via_local": "birthF",
         "keys": [
@@ -644,7 +646,7 @@
       {
         "callee": "resolveDisplayRunYear",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 214,
+        "line": 235,
         "arg": 2,
         "via_local": "guaF",
         "keys": [
@@ -654,7 +656,7 @@
       {
         "callee": "buildLocalBaziResult",
         "module": "../vendor/bazi/baziLunarLocal.js",
-        "line": 218,
+        "line": 239,
         "arg": 0,
         "keys": [
           "date",
@@ -666,7 +668,7 @@
       {
         "callee": "liurengBenmingXingnian",
         "module": "../vendor/liureng/main/panData.js",
-        "line": 221,
+        "line": 242,
         "arg": 0,
         "via_local": "birthF",
         "keys": [
@@ -677,25 +679,16 @@
       {
         "callee": "getSolarYearFromField",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 240,
+        "line": 261,
         "arg": 0,
         "keys": [
           "value"
         ]
       },
       {
-        "callee": "liurengBenmingXingnian",
-        "module": "../vendor/liureng/main/panData.js",
-        "line": 247,
-        "arg": 0,
-        "keys": [
-          "date"
-        ]
-      },
-      {
         "callee": "buildLiuRengCastOverride",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 258,
+        "line": 285,
         "arg": 1,
         "via_local": "fullCastOpts",
         "keys": [
@@ -707,7 +700,7 @@
       {
         "callee": "buildLiuRengSnapshotText",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 281,
+        "line": 308,
         "arg": 0,
         "via_local": "params",
         "keys": [
@@ -722,7 +715,7 @@
       {
         "callee": "buildLiuRengSnapshotText",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 281,
+        "line": 308,
         "arg": 7,
         "keys": [
           "castOverride"
@@ -731,9 +724,48 @@
     ],
     "liuyao.js": [
       {
+        "callee": "normalizeMeihuaSettings",
+        "module": "../vendor/gua/meihua/settings.js",
+        "line": 94,
+        "arg": 0,
+        "keys": [
+          "multiDong",
+          "tiRule",
+          "ziShi"
+        ]
+      },
+      {
+        "callee": "normalizeMeihuaState",
+        "module": "../vendor/gua/meihua/state.js",
+        "line": 95,
+        "arg": 0,
+        "keys": [
+          "settings"
+        ]
+      },
+      {
+        "callee": "castByMeihua",
+        "module": "../vendor/gua/meihua/castBy.js",
+        "line": 107,
+        "arg": 1,
+        "keys": [
+          "strokes"
+        ]
+      },
+      {
+        "callee": "castInfo",
+        "module": "../vendor/gua/meihua/castBy.js",
+        "line": 110,
+        "arg": 2,
+        "keys": [
+          "input",
+          "steps"
+        ]
+      },
+      {
         "callee": "setOption",
         "module": "../vendor/gua/liuyaoSchools.js",
-        "line": 81,
+        "line": 178,
         "arg": 2,
         "keys": [
           "on"
@@ -742,7 +774,7 @@
       {
         "callee": "buildLocalBaziResult",
         "module": "../vendor/bazi/baziLunarLocal.js",
-        "line": 114,
+        "line": 215,
         "arg": 0,
         "keys": [
           "after23NewDay",
@@ -753,13 +785,26 @@
           "timeAlg",
           "zone"
         ]
+      },
+      {
+        "callee": "buildTimeGua",
+        "module": "../vendor/guazhan/main/gua.js",
+        "line": 383,
+        "arg": 1,
+        "via_local": "timeOpts",
+        "keys": [
+          "dayRoll",
+          "leapMonth",
+          "yearBoundary",
+          "ziShi"
+        ]
       }
     ],
     "mundaneCards.js": [
       {
         "callee": "mundaneCycleRequestFields",
         "module": "../vendor/utils/mundaneCycles.js",
-        "line": 146,
+        "line": 138,
         "arg": 1,
         "keys": [
           "endYear",
@@ -856,7 +901,7 @@
       {
         "callee": "explainQimenAt",
         "module": "../vendor/divination/zeri/qimenScanEngine.js",
-        "line": 40,
+        "line": 42,
         "arg": 0,
         "keys": [
           "geoParams",
@@ -868,7 +913,7 @@
       {
         "callee": "buildQimenZeriSnapshotExtra",
         "module": "../vendor/divination/zeri/qimenZeriSnapshot.js",
-        "line": 43,
+        "line": 45,
         "arg": 0,
         "keys": [
           "cfg",
@@ -883,7 +928,7 @@
       {
         "callee": "scanQimen",
         "module": "../vendor/divination/zeri/qimenScanEngine.js",
-        "line": 110,
+        "line": 112,
         "arg": 0,
         "keys": [
           "cfg",
@@ -1036,7 +1081,7 @@
       {
         "callee": "buildSuzhanSnapshotText",
         "module": "../vendor/suzhan/SuZhanMain.js",
-        "line": 49,
+        "line": 47,
         "arg": 1,
         "via_local": "fields",
         "keys": [
@@ -1052,7 +1097,7 @@
       {
         "callee": "suzhanAscRaModeOf",
         "module": "../vendor/suzhan/SuZhanMain.js",
-        "line": 56,
+        "line": 54,
         "arg": 0,
         "via_local": "fields",
         "keys": [
@@ -1070,7 +1115,7 @@
       {
         "callee": "resolveDrawnInput",
         "module": "../vendor/tarot/engine/manualDraw.js",
-        "line": 147,
+        "line": 149,
         "arg": 3,
         "via_local": "settings",
         "keys": [
@@ -1080,7 +1125,7 @@
       {
         "callee": "resolveSettings",
         "module": "../vendor/tarot/engine/reading.js",
-        "line": 149,
+        "line": 151,
         "arg": 1,
         "via_local": "settings",
         "keys": [
@@ -1090,7 +1135,7 @@
       {
         "callee": "drawnFits",
         "module": "../vendor/tarot/engine/manualDraw.js",
-        "line": 153,
+        "line": 155,
         "arg": 3,
         "via_local": "settings",
         "keys": [
@@ -1100,11 +1145,21 @@
       {
         "callee": "buildReading",
         "module": "../vendor/tarot/engine/reading.js",
-        "line": 157,
+        "line": 159,
         "arg": 3,
         "via_local": "settings",
         "keys": [
           "question"
+        ]
+      },
+      {
+        "callee": "buildReadingText",
+        "module": "../vendor/tarot/engine/reportText.js",
+        "line": 169,
+        "arg": 2,
+        "keys": [
+          "clarifier",
+          "timeLines"
         ]
       }
     ],
@@ -1112,7 +1167,7 @@
       {
         "callee": "buildTianxingSnapshot",
         "module": "../vendor/divination/zeri/tianxingSnapshot.js",
-        "line": 120,
+        "line": 46,
         "arg": 3,
         "via_local": "ctx",
         "keys": [
@@ -1169,7 +1224,7 @@
       {
         "callee": "qiGuaManual",
         "module": "../vendor/xiaochengtu/xiaochengtuQiGua.js",
-        "line": 33,
+        "line": 34,
         "arg": 0,
         "keys": [
           "dongYaos",
@@ -1180,7 +1235,7 @@
       {
         "callee": "qiGuaByNumbers",
         "module": "../vendor/xiaochengtu/xiaochengtuQiGua.js",
-        "line": 35,
+        "line": 36,
         "arg": 0,
         "keys": [
           "dongYaos",
@@ -1192,7 +1247,7 @@
       {
         "callee": "qiGuaByStock",
         "module": "../vendor/xiaochengtu/xiaochengtuQiGua.js",
-        "line": 38,
+        "line": 39,
         "arg": 0,
         "keys": [
           "close",
@@ -1202,7 +1257,7 @@
       {
         "callee": "buildXiaoChengTuSnapshotText",
         "module": "../vendor/xiaochengtu/xiaochengtuSnapshot.js",
-        "line": 54,
+        "line": 55,
         "arg": 2,
         "keys": [
           "askEvent",
@@ -1217,7 +1272,7 @@
       {
         "callee": "qiKe",
         "module": "../vendor/xiaoliuren/xiaoliurenKe.js",
-        "line": 28,
+        "line": 31,
         "arg": 0,
         "keys": [
           "d",
@@ -1229,9 +1284,10 @@
       {
         "callee": "buildXiaoLiuRenSnapshotText",
         "module": "../vendor/xiaoliuren/xiaoliurenSnapshot.js",
-        "line": 32,
+        "line": 35,
         "arg": 2,
         "keys": [
+          "numsFrom",
           "showOneThree",
           "timeLines"
         ]
@@ -1368,7 +1424,7 @@
       {
         "callee": "conditionSummaryText",
         "module": "../vendor/divination/zeri/conditionGlyph.js",
-        "line": 43,
+        "line": 44,
         "arg": 0,
         "keys": [
           "params",
@@ -1376,11 +1432,72 @@
         ]
       }
     ],
+    "zeriMoment.js": [
+      {
+        "callee": "buildZeriRowExplainLines",
+        "module": "../vendor/divination/zeri/zeriExplainText.js",
+        "line": 57,
+        "arg": 0,
+        "keys": [
+          "tree"
+        ]
+      }
+    ],
+    "zeriSegments.js": [
+      {
+        "callee": "runScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 20,
+        "arg": 0,
+        "keys": [
+          "base",
+          "tree"
+        ]
+      },
+      {
+        "callee": "runScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 20,
+        "arg": 0,
+        "nested_under": "base",
+        "via_local": "window",
+        "keys": [
+          "endDate",
+          "endTime",
+          "startDate",
+          "startTime"
+        ]
+      },
+      {
+        "callee": "runSegmentedRemoteScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 22,
+        "arg": 0,
+        "keys": [
+          "fetchFn",
+          "payload"
+        ]
+      },
+      {
+        "callee": "runSegmentedRemoteScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 22,
+        "arg": 0,
+        "nested_under": "payload",
+        "via_local": "window",
+        "keys": [
+          "endDate",
+          "endTime",
+          "startDate",
+          "startTime"
+        ]
+      }
+    ],
     "zhengchuan.js": [
       {
         "callee": "calcXinyi",
         "module": "../vendor/zhengchuan/zhengchuanXinyiLocal.js",
-        "line": 32,
+        "line": 34,
         "arg": 0,
         "keys": [
           "gender",
@@ -1395,7 +1512,7 @@
       {
         "callee": "calcTieban",
         "module": "../vendor/zhengchuan/zhengchuanTiebanLocal.js",
-        "line": 52,
+        "line": 54,
         "arg": 0,
         "keys": [
           "askGz",
@@ -1412,7 +1529,7 @@
       {
         "callee": "calcShaozi",
         "module": "../vendor/zhengchuan/zhengchuanShaoziLocal.js",
-        "line": 55,
+        "line": 57,
         "arg": 0,
         "keys": [
           "fatherAge",
@@ -1428,7 +1545,7 @@
       {
         "callee": "calcLiuqin",
         "module": "../vendor/zhengchuan/zhengchuanLiuqinLocal.js",
-        "line": 60,
+        "line": 62,
         "arg": 0,
         "keys": [
           "askHourZhi",
@@ -1446,7 +1563,7 @@
       {
         "callee": "buildLocalBaziResult",
         "module": "../vendor/bazi/baziLunarLocal.js",
-        "line": 80,
+        "line": 82,
         "arg": 0,
         "keys": [
           "after23NewDay",
@@ -1462,7 +1579,7 @@
       {
         "callee": "dadingDeathYear",
         "module": "../vendor/zhengchuan/zhengchuanDadingLocal.js",
-        "line": 91,
+        "line": 93,
         "arg": 0,
         "via_local": "dInput",
         "keys": [
@@ -1471,6 +1588,16 @@
           "pillars",
           "suijun",
           "xiaoyun"
+        ]
+      },
+      {
+        "callee": "buildZhengChuanSnapshotText",
+        "module": "../vendor/zhengchuan/zhengchuanSnapshot.js",
+        "line": 106,
+        "arg": 0,
+        "keys": [
+          "_birthYear",
+          "_pillars"
         ]
       }
     ],
@@ -1530,7 +1657,7 @@
       {
         "callee": "calcZiwei",
         "module": "../vendor/ziwei/ZiweiCalc.js",
-        "line": 223,
+        "line": 236,
         "arg": 0,
         "via_local": "birth",
         "keys": [
@@ -1548,7 +1675,7 @@
       {
         "callee": "calcZiwei",
         "module": "../vendor/ziwei/ZiweiCalc.js",
-        "line": 223,
+        "line": 236,
         "arg": 1,
         "via_local": "opts",
         "keys": [
@@ -1563,7 +1690,7 @@
       {
         "callee": "buildZiWeiSnapshotText",
         "module": "../vendor/ziwei/ziweiSnapshotText.js",
-        "line": 240,
+        "line": 253,
         "arg": 0,
         "keys": [
           "period"
@@ -1572,7 +1699,7 @@
       {
         "callee": "buildZiWeiSnapshotText",
         "module": "../vendor/ziwei/ziweiSnapshotText.js",
-        "line": 240,
+        "line": 253,
         "arg": 1,
         "via_local": "result",
         "keys": [

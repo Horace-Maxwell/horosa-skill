@@ -4,12 +4,12 @@
 AstroPrenatalSyzygy.js / astroProgSnapshot.js / astroAiSnapshot.js / AstroExtraCommon.js，Horosa-Public 9b74714b）
 逐字抽出、只替换 request/fetchChart/Date 三个 I/O 口，在**同一份**裁剪后的真实响应（vendored v3.11.1+ chart 服务实抓）
 与冻结时钟上跑出的原样文本。Python 移植（engine/astroextra_snapshots.py）必须与之逐字节相等——
-两个场景一起覆盖：回归/恒星(raman)黄道、北/南半球东/西经、新月/满月取度、行运表截到 60 行 / 不列行运、
+两个场景一起覆盖：回归/恒星(raman)黄道、北/南半球东/西经、新月/满月取度、列 / 不列行运、
 区间与逐日双截断、有/无年龄行、synodic / sidereal 小推运月长。
 """
 from __future__ import annotations
 
-from skips import upstream_source  # 上游拆文件后读「门面 + 子模块」全集（v3.15.0）
+from skips import needs_upstream_run, run_upstream, upstream_source  # 上游拆文件后读「门面 + 子模块」全集（v3.15.0）
 import copy
 import json
 import os
@@ -41,6 +41,23 @@ NEW_TOOLS = ("ephemeris", "returntimeline", "prenatalsyzygy", "prog")
 
 def _sc(name: str) -> dict:
     return copy.deepcopy(FIX["scenarios"][name])
+
+
+def _write_fixture() -> None:
+    """上游改了这几个 builder 时重生金标（录好的回包不动）：
+    HOROSA_SOURCE_ROOT=… uv run python -c "import sys; sys.path[:0]=['tests']; import test_sync311_newtools as t; t._write_fixture()" """
+    gold = run_upstream("newtools", FIX)
+    for name, scenario in FIX["scenarios"].items():
+        scenario["golden"] = gold[name]
+    path = Path(__file__).parent / "fixtures" / "sync311_newtools_live.json"
+    path.write_text(json.dumps(FIX, ensure_ascii=False), encoding="utf-8", newline="\n")
+
+
+@needs_upstream_run
+def test_the_goldens_are_what_upstream_prints_today() -> None:
+    """金标 = 上游页面模块当场跑出来的正文。上游改了 builder → 红：先看差在哪、移植，再用 _write_fixture 重生。
+    负向对照（实跑）：夹具里把一处「顺行」改回「Direct」→ 红。"""
+    assert run_upstream("newtools", FIX) == {name: scenario["golden"] for name, scenario in FIX["scenarios"].items()}
 
 
 # ─────────────────────────── builder 逐字节 = 上游 JS 金标 ───────────────────────────
@@ -108,8 +125,8 @@ def test_prog_and_vedicprog_variants_differ_only_in_the_variant_literals() -> No
                 line = "INTRO"
             elif line == f"| 点 | {v['posCol']} |":
                 line = "| 点 | POS |"
-            elif line == f"| 点 | {v['posCol']} | 速度 |":
-                line = "| 点 | POS | 速度 |"
+            elif line == f"| 点 | {v['posCol']} | 速度（°/日） |":
+                line = "| 点 | POS | 速度（°/日） |"
             if not line.startswith(("二次推运:", "恒星推运：", "读法：")):
                 out.append(line)
         return out
@@ -138,7 +155,8 @@ def test_js_number_semantics_are_mirrored_not_approximated() -> None:
     assert A.fmt_num(0.125, 2) == "0.13"
     assert A.fmt_num(2.5, 0) == "3"
     assert A.fmt_num(1.005, 2) == "1.00"  # 1.005 的 double 略小于 1.005 → 两边都是 1.00
-    assert A.fmt_num(-0.001, 2) == "-0.00"  # toFixed 对负数保留符号
+    assert A.fmt_num(-0.001, 2) == "0.00"  # v3.18.0 起舍入成 0 的负数不带负号
+    assert A.fmt_num(-0.006, 2) == "-0.01"
     assert A.fmt_num(None, 2) == "0.00"  # Number(null) === 0
     assert A.fmt_num(A._UNDEFINED, 2) == "-"  # Number(undefined) → NaN → '-'
     # 后端入座行没有 sign/signlon：fmtDegree 退到 signName(undefined)='-' + Number(lon)%30（上游页面同样显示）
@@ -243,9 +261,7 @@ def test_service_runners_reproduce_the_upstream_goldens(tmp_path: Path, frozen: 
     # 上游 v3.15.0 起「留」的方向由速率变号定 = 真值；skill 原样转交（v0.40.0 起的方向纠正已撤，不再有 directionUpstream）
     assert [s["direction"] for s in stations] == [row["direction"] for row in sc["station_truth"]]
     assert not any("directionUpstream" in s for s in stations)
-    # 这两份样本各有一张表超过正文的 60 行（上游 cap），要说清列到哪一天；除此之外不该有任何警告。
-    over = [key for key in ("ingresses", "transitAspects") if len(eph.data["ephemeris"][key]) > 60]
-    assert len(over) == len(eph.warnings) >= 1 and all("只列到" in note for note in eph.warnings)
+    assert not eph.warnings   # v3.18.0 起各表列全，不再有「只列到」的提示
 
 
 def test_request_bodies_mirror_the_upstream_page_requests(tmp_path: Path, frozen: None) -> None:
@@ -388,20 +404,7 @@ from test_local_js_tools import make_service, requires_chart, requires_current_r
 # live 比对仍把停滞行单独拿出来：星体、方向、位置逐字节相等，时刻差 ≤ 10 s（取到分钟后跨机器理应逐字相同，窗口留作余量）；
 # 其余全文照旧逐字节比。引擎漂移由那些行把关：退回 Moshier 时约一半月相时刻、四成月亮入座时刻按秒变。
 _STATION_TABLE_TITLE = "留与顺逆转向："
-# v3.13.0 后端（astropy 时间格式化）：取整进位到 24 时的时刻连日期一并进到次日，不再写「D 24:00:00」——上游自家测试注明
-# 「旧实现会写出 '24:00:00'；新实现进位到次日，只这一种差别」。金标是旧后端回包上跑出的，live 比对时把金标里这种写法按同一规则进位。
-_MIDNIGHT_24 = re.compile(r"(-?\d{4,6})-(\d{2})-(\d{2}) 24:00:00")
-
-
-def _carry_24h(text: str) -> str:
-    from datetime import date, timedelta
-
-    def carry(m: re.Match) -> str:
-        nxt = date(int(m.group(1)), int(m.group(2)), int(m.group(3))) + timedelta(days=1)
-        return f"{nxt:%Y-%m-%d} 00:00:00"
-
-    return _MIDNIGHT_24.sub(carry, text)
-_STATION_DIRECTIONS = ("Direct", "Retrograde")
+_STATION_DIRECTIONS = ("顺行", "逆行")
 _STATION_ROW = "| <station> |"
 _STATION_TIME = re.compile(r"\| (\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2}):(\d{2})")
 _STATION_TIME_SLACK_S = 10
@@ -436,26 +439,6 @@ def _assert_same_stations(got: list[tuple[int, str, str, str]], want: list[tuple
     assert all(abs(d) <= _STATION_TIME_SLACK_S for _, d in drift), f"停滞时刻超出噪声窗口（秒）：{drift}"
 
 
-# 逆行退回上一座：上游恒写当日 0 点的采样时刻（最多晚一天，位置离交界还差一截），v0.58.0 起这里校到分秒
-# （predictive._exact_retrograde_ingresses）。金标仍是上游原文，只有这种行按「更正后」比，其余逐字。
-_INGRESS_ROW = re.compile(r"^\| (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) \| (\S+) \| (\S+) \| (\S+) (\d+\.\d+)° \|$")
-
-
-def _lift_corrected_ingresses(got: str, want: str) -> tuple[str, str, int]:
-    """逐行对：金标是「0 点 + 15°–29.98°」的入座行，且我们给的是同星同座、早不过一天、贴着 30° 的时刻 → 两边都换成占位行。"""
-    left, right, fixed = got.split("\n"), want.split("\n"), 0
-    for at, (mine, theirs) in enumerate(zip(left, right)):
-        ours, golden = _INGRESS_ROW.match(mine), _INGRESS_ROW.match(theirs)
-        if mine == theirs or not ours or not golden or not golden.group(1).endswith("00:00:00") or not 15.0 < float(golden.group(5)) < 29.99:
-            continue
-        earlier = datetime.fromisoformat(golden.group(1)) - datetime.fromisoformat(ours.group(1))
-        assert ours.group(2, 3, 4) == golden.group(2, 3, 4) and 0 < earlier.total_seconds() < 86400, (mine, theirs)
-        assert float(ours.group(5)) >= 29.99, mine
-        left[at] = right[at] = "| <corrected ingress> |"
-        fixed += 1
-    return "\n".join(left), "\n".join(right), fixed
-
-
 @requires_current_runtime_contract
 @requires_chart
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -473,11 +456,9 @@ def test_live_chart_service_reproduces_the_upstream_goldens(tmp_path: Path, froz
         _assert_clean(result)
         got, want = result.data["snapshot_text"], sc["golden"][golden_key]
         if tool == "ephemeris":
-            want = _carry_24h(want)  # 24 时进位同 v3.13.0 后端
             (got, got_rows), (want, want_rows) = _lift_station_rows(got), _lift_station_rows(want)
             assert want_rows, "金标里应有停滞行"
             _assert_same_stations(got_rows, want_rows)
-            got, want, _fixed = _lift_corrected_ingresses(got, want)
         assert got == want, tool
 
 
@@ -492,25 +473,25 @@ def test_station_rows_are_lifted_out_and_nothing_else() -> None:
         assert len(changed) == len(rows) and all(a == _STATION_ROW for b, a in zip(before, after) if b != a), name
         assert all(c.split(" | ")[2] in _STATION_DIRECTIONS for c in changed), name
     # 其它表里的同名单词不受影响：只认停滞表；时刻认不出的停滞行留在全文里逐字节比
-    assert _lift_station_rows("x | y | Direct | z") == ("x | y | Direct | z", [])
-    odd = f"{_STATION_TABLE_TITLE}\n| — | 冥 | Direct | 摩羯 1.00° |"
+    assert _lift_station_rows("x | y | 顺行 | z") == ("x | y | 顺行 | z", [])
+    odd = f"{_STATION_TABLE_TITLE}\n| — | 冥 | 顺行 | 摩羯 1.00° |"
     assert _lift_station_rows(odd) == (odd, [])
     # 取整进位写出的 24:00:00 = 次日 00:00:00；跨日的时刻差照样按秒算
-    (_, (a,)) = _lift_station_rows(f"{_STATION_TABLE_TITLE}\n| 2025-01-01 24:00:00 | 冥 | Direct | 摩羯 1.00° |")
-    (_, (b,)) = _lift_station_rows(f"{_STATION_TABLE_TITLE}\n| 2025-01-02 00:00:03 | 冥 | Direct | 摩羯 1.00° |")
-    assert b[0] - a[0] == 3 and a[1:] == b[1:] and a[2] == "Direct"
+    (_, (a,)) = _lift_station_rows(f"{_STATION_TABLE_TITLE}\n| 2025-01-01 24:00:00 | 冥 | 顺行 | 摩羯 1.00° |")
+    (_, (b,)) = _lift_station_rows(f"{_STATION_TABLE_TITLE}\n| 2025-01-02 00:00:03 | 冥 | 顺行 | 摩羯 1.00° |")
+    assert b[0] - a[0] == 3 and a[1:] == b[1:] and a[2] == "顺行"
 
 
 def test_station_comparison_tolerates_the_noise_window_only() -> None:
-    row = (1000, "冥", "Direct", "摩羯 1.00°")
+    row = (1000, "冥", "顺行", "摩羯 1.00°")
     _assert_same_stations([(1000 + _STATION_TIME_SLACK_S, *row[1:])], [row])
     _assert_same_stations([(1000 - 1, *row[1:])], [row])
     with pytest.raises(AssertionError, match="噪声窗口"):
         _assert_same_stations([(1000 + _STATION_TIME_SLACK_S + 1, *row[1:])], [row])
     with pytest.raises(AssertionError, match="星体 / 方向 / 位置"):
-        _assert_same_stations([(1000, "冥", "Direct", "摩羯 1.01°")], [row])
+        _assert_same_stations([(1000, "冥", "顺行", "摩羯 1.01°")], [row])
     with pytest.raises(AssertionError, match="星体 / 方向 / 位置"):
-        _assert_same_stations([(1000, "冥", "Retrograde", "摩羯 1.00°")], [row])  # 纠正后方向是确定的，翻了就红
+        _assert_same_stations([(1000, "冥", "逆行", "摩羯 1.00°")], [row])  # 纠正后方向是确定的，翻了就红
     with pytest.raises(AssertionError, match="星体 / 方向 / 位置"):
         _assert_same_stations([row, row], [row])
 

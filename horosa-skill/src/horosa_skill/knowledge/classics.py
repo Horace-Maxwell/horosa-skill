@@ -14,7 +14,7 @@ from typing import Any
 
 from horosa_skill.errors import ToolTransportError, ToolValidationError, bilingual
 from horosa_skill.knowledge import retrieval
-from horosa_skill.textscript import TRADITIONAL, convert, fold_to_simplified
+from horosa_skill.textscript import TRADITIONAL, fold_to_simplified, to_traditional
 
 DOMAIN = "classics"
 LABEL = "典籍 · 古籍原文"
@@ -47,7 +47,7 @@ def spellings(word: str) -> list[str]:
     """同一个词在库里可能的写法：原样、简体、繁体，加上术语自己的异写（羊刃 / 阳刃）。库里繁简混存，只搜一种会漏掉大半。"""
     simplified = fold_to_simplified(word)
     bases = [word, simplified, *(simplified.replace(one, other) for one, other in retrieval._VARIANT_OF.items() if one in simplified)]
-    return list(dict.fromkeys(form for base in bases for form in (base, convert(base, TRADITIONAL)) if form))
+    return list(dict.fromkeys(form for base in bases for form in (base, to_traditional(base, TRADITIONAL)) if form))
 
 
 def asked_for(query: str) -> bool:

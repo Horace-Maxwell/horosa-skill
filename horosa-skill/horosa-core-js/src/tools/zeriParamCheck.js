@@ -9,7 +9,10 @@
 //   - 值是某个选项的 value → 照用；
 //   - 不是 value、但唯一等于某个选项的 label（「阴遁」→「阴」）→ 读成该 value，并回一条说明；
 //   - 其余 → 按字段报错，列出这个字段的可选值（黄历用事另给「是不是指」的建议，不替用户选）。
+// 树先经 zeriTree.readConditionTree 读成上游工作台的形状（组内连法、缺省参数）。
 // 只查 select / multiselect；数字框、日期、自由文本不在此列（各条件自己的 validate 照旧在 compile 里跑）。
+
+import { readConditionTree } from './zeriTree.js';
 
 // 黄历用事：日常说法 → 通书用事词（只作「是不是指」提示，绝不自动替换；取不在选项里的项自动丢掉）。
 const EVERYDAY_TERMS = {
@@ -64,9 +67,9 @@ export function exampleTree(registry) {
     const params = { ...(spec.defaults || {}) };
     let problem = 'x';
     try { problem = typeof spec.validate === 'function' ? spec.validate(params) : ''; } catch (e) { problem = 'x'; }
-    if (!problem) return { kind: 'group', joiner: 'all', children: [{ type, params }] };
+    if (!problem) return { op: 'all', conditions: [{ type, params }] };
   }
-  return { kind: 'group', joiner: 'all', children: [] };
+  return { op: 'all', conditions: [] };
 }
 
 export function checkConditionValues(registry, tree) {
@@ -75,13 +78,15 @@ export function checkConditionValues(registry, tree) {
   const structural = [];
   if (Array.isArray(tree)) {
     structural.push({ path: 'conditions', problem: 'flat_array',
-      message: '条件树的根要是一个组 {kind:"group", joiner:"all"|"any", children:[…]}，不是数组' });
+      message: '条件树的根要是一个组 {"op":"all"|"any"|"xor","conditions":[…]}，不是数组' });
     return { tree, notes, invalid, structural, example: exampleTree(registry) };
   }
+  const read = readConditionTree(registry, tree);
+  structural.push(...read.problems);
   const walk = (node, path) => {
     if (!node || typeof node !== 'object') return node;
     if (node.kind === 'group' || Array.isArray(node.children)) {
-      return { ...node, children: (node.children || []).map((child, i) => walk(child, `${path}.children[${i}]`)) };
+      return { ...node, children: (node.children || []).map((child, i) => walk(child, `${path}[${i}]`)) };
     }
     if (!node.type) {
       structural.push({ path, problem: 'missing_type', message: `${path} 这片叶子没有 type（条件类键）` });
@@ -140,7 +145,7 @@ export function checkConditionValues(registry, tree) {
     }
     return { ...node, params };
   };
-  const out = walk(tree, 'conditions');
+  const out = walk(read.tree, 'conditions');
   return { tree: out, notes, invalid, structural, ...(structural.length ? { example: exampleTree(registry) } : {}) };
 }
 

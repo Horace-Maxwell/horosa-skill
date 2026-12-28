@@ -6,6 +6,9 @@ import * as LRConst from '../../liureng/LRConst.js';
 // 该链不被任何 headless 导出调用；真被调到时构造即抛明确错误，而不是被 try/catch 吞掉的 ReferenceError。
 class DateTime { constructor(){ throw new Error('headless stub: components/comp/DateTime is not vendored'); } }
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
+import { extractGanZi } from '../../utils/runYear.js';
+
+export { extractGanZi, JiaZiList, calcRunYearLocal, getSolarYearFromField, birthAfterCast, runYearOfAge, runYearByDates, resolveDisplayRunYear } from '../../utils/runYear.js';
 
 // 签名数组逐元素严格相等(引用/值);用于 render 内派生缓存命中判定(只多算、绝不少算)。
 export function sameLRSigArr(a, b){
@@ -115,24 +118,6 @@ export function appendMapSection(lines, title, obj){
 	lines.push('');
 }
 
-export function extractGanZi(text){
-	const raw = `${text || ''}`.trim();
-	if(raw.length < 2){
-		return '';
-	}
-	if(LRConst.GanList.indexOf(raw.substr(0, 1)) >= 0 && LRConst.ZiList.indexOf(raw.substr(1, 1)) >= 0){
-		return raw.substr(0, 2);
-	}
-	for(let i=0; i<raw.length - 1; i++){
-		const gan = raw.substr(i, 1);
-		const zi = raw.substr(i + 1, 1);
-		if(LRConst.GanList.indexOf(gan) >= 0 && LRConst.ZiList.indexOf(zi) >= 0){
-			return gan + zi;
-		}
-	}
-	return '';
-}
-
 export function extractBranch(text){
 	const raw = `${text || ''}`;
 	const match = raw.match(/[子丑寅卯辰巳午未申酉戌亥]/);
@@ -170,134 +155,6 @@ export function resolveGuaYearGanZi(liureng){
 		}
 	}
 	return '';
-}
-
-export const JiaZiList = (()=>{
-	const list = [];
-	for(let i=0; i<60; i++){
-		list.push(`${LRConst.GanList[i % 10]}${LRConst.ZiList[i % 12]}`);
-	}
-	return list;
-})();
-
-function buildRunYearList(startGanZi, delta){
-	const list = [];
-	let idx = JiaZiList.indexOf(startGanZi);
-	if(idx < 0){
-		return list;
-	}
-	for(let i=0; i<60; i++){
-		list.push(JiaZiList[idx]);
-		idx = (idx + delta + 60) % 60;
-	}
-	return list;
-}
-
-export const MaleRunYearList = buildRunYearList('丙寅', 1);
-export const FemaleRunYearList = buildRunYearList('壬申', -1);
-
-function resolveCycleYear(ganzi, approxYear){
-	const idx = JiaZiList.indexOf(ganzi);
-	if(idx < 0){
-		return approxYear;
-	}
-	const base = 1984 + idx;
-	const k = Math.floor((approxYear - base) / 60);
-	const c1 = base + k * 60;
-	const c2 = c1 + 60;
-	return Math.abs(c2 - approxYear) < Math.abs(c1 - approxYear) ? c2 : c1;
-}
-
-export function calcRunYearLocal(birthGanZi, guaGanZi, gender, birthYear, guaYear){
-	const bIdx = JiaZiList.indexOf(extractGanZi(birthGanZi));
-	const gIdx = JiaZiList.indexOf(extractGanZi(guaGanZi));
-	if(bIdx < 0 || gIdx < 0){
-		return null;
-	}
-	const ageCycle = (gIdx - bIdx + 60) % 60;
-	let age = ageCycle;
-	if(Number.isFinite(birthYear) && Number.isFinite(guaYear)){
-		const bSolar = resolveCycleYear(JiaZiList[bIdx], birthYear);
-		const gSolar = resolveCycleYear(JiaZiList[gIdx], guaYear);
-		const diff = gSolar - bSolar;
-		if(diff >= 0){
-			age = diff;
-		}
-	}
-	const male = `${gender}` !== '0';
-	const yearList = male ? MaleRunYearList : FemaleRunYearList;
-	return {
-		age,
-		ageCycle,
-		year: yearList[ageCycle] || '',
-	};
-}
-
-export function getSolarYearFromField(field){
-	if(!field || !field.value){
-		return NaN;
-	}
-	const dt = field.value;
-	const y = Number(dt.year);
-	if(!Number.isFinite(y)){
-		return NaN;
-	}
-	const ad = Number(dt.ad || 1);
-	return ad >= 0 ? y : -y;
-}
-
-function buildFallbackRunYearByYearDiff(birth, guaFields){
-	const birthYear = getSolarYearFromField(birth && birth.date ? birth.date : null);
-	const guaYear = getSolarYearFromField(guaFields && guaFields.date ? guaFields.date : null);
-	if(!Number.isFinite(birthYear) || !Number.isFinite(guaYear) || guaYear < birthYear){
-		return null;
-	}
-	const genderVal = birth && birth.gender ? birth.gender.value : 1;
-	const age = guaYear - birthYear;
-	const ageCycle = ((age % 60) + 60) % 60;
-	const yearList = `${genderVal}` === '0' ? FemaleRunYearList : MaleRunYearList;
-	return {
-		age: age,
-		ageCycle: ageCycle,
-		year: yearList[ageCycle] || '',
-	};
-}
-
-// export 供金标直测:此函数是「页面显示对、AI 挂载错」的分水岭——render 侧一直
-// 过它校正,快照侧曾裸拍。金标锚死其校正语义+快照侧收口在位,两路径同构不许再散。
-export function resolveDisplayRunYear(runyear, birth, guaFields){
-	const fallback = buildFallbackRunYearByYearDiff(birth, guaFields);
-	if(!fallback){
-		return runyear;
-	}
-	const currAge = runyear && runyear.age !== undefined && runyear.age !== null ? Number(runyear.age) : NaN;
-	const currAgeCycle = runyear && runyear.ageCycle !== undefined && runyear.ageCycle !== null ? Number(runyear.ageCycle) : NaN;
-	const currYear = runyear && runyear.year ? `${runyear.year}` : '';
-	const ageDelta = Number.isFinite(currAge) ? Math.abs(currAge - fallback.age) : NaN;
-	const cycleDelta = Number.isFinite(currAgeCycle)
-		? Math.min(Math.abs(currAgeCycle - fallback.ageCycle), 60 - Math.abs(currAgeCycle - fallback.ageCycle))
-		: NaN;
-	const hardMismatch = (Number.isFinite(ageDelta) && ageDelta >= 2)
-		|| (Number.isFinite(cycleDelta) && cycleDelta >= 2);
-	const sameAgeYearMismatch = Number.isFinite(currAge)
-		&& currAge === fallback.age
-		&& currYear !== ''
-		&& fallback.year !== ''
-		&& currYear !== fallback.year;
-	const useFallback = !runyear
-		|| !Number.isFinite(currAge)
-		|| (currAge === 0 && fallback.age > 0)
-		|| currYear === ''
-		|| (currYear === '丙寅' && fallback.age > 0)
-		|| hardMismatch
-		|| sameAgeYearMismatch;
-	if(!useFallback){
-		return runyear;
-	}
-	return {
-		...(runyear || {}),
-		...fallback,
-	};
 }
 
 export function buildMetaRows(obj){

@@ -29,6 +29,28 @@ export function parseFieldsDateTime(fields){
 	};
 }
 
+// 起盘地与时区:快照题头用;没有的项不写
+export function placeOfFields(fields){
+	const v = (k)=>(fields && fields[k] && fields[k].value !== undefined && fields[k].value !== null ? `${fields[k].value}` : '');
+	return { zone: v('zone'), lon: v('lon'), lat: v('lat') };
+}
+export function placeSnapshotLines(place){
+	const p = place || {};
+	return [p.zone ? `时区：${p.zone}` : '', p.lon && p.lat ? `经纬度：${p.lon} ${p.lat}` : ''].filter(Boolean);
+}
+
+// 一张盘自己的时刻与地点(后端回显在 params 里):判读快照只写所问与口径,没有这几行就不知道是哪一刻的盘。缺的不写
+export function castSnapshotLines(chartObj){
+	const p = (chartObj && chartObj.params) || {};
+	return [p.birth ? `时间：${p.birth}` : ''].filter(Boolean).concat(placeSnapshotLines({ zone: p.zone, lon: p.lon, lat: p.lat }));
+}
+
+// 同上三行,从起盘 fields 取(没有整张盘回包、只有各点换算的页用)
+export function fieldsSnapshotLines(fields){
+	const at = parseFieldsDateTime(fields);
+	return at ? [`时间：${at.date} ${at.time}`].concat(placeSnapshotLines(placeOfFields(fields))) : [];
+}
+
 // 同上,另带时区与全局日界 / 晚子时缺省(起盘请求参数用);date / time 的值缺也回 null。
 export function parseFieldsDateTimeWithDayBoundary(fields){
 	if(!fields || !fields.date || !fields.time || !fields.date.value || !fields.time.value){

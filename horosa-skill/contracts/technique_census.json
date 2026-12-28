@@ -1,6 +1,6 @@
 {
  "_comment": "技法登记普查（审计 A-1 第 0 期 / PF-21）：一个技法散在几十张表里，新增 / 改名时漏一张没人知道。",
- "tables": 63,
+ "tables": 65,
  "techniques": {
   "acg": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -354,13 +354,15 @@
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.intents:CANDIDATE_NOTES",
+   "engine.registry:STRONG_RECEPTION_DEFAULT_TOOLS",
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.calendar_ics:CALENDAR_TOOLS",
-   "reports.calendar_ics:_EXTRACTORS"
+   "reports.calendar_ics:_EXTRACTORS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "ephemeris": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -496,6 +498,7 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
+   "service.api.option_notes:_READS_DATETIME",
    "true_random:ENTROPY_BYTES"
   ],
   "germany": [
@@ -564,6 +567,7 @@
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
    "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
@@ -642,11 +646,13 @@
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.intents:CANDIDATE_NOTES",
+   "engine.registry:STRONG_RECEPTION_DEFAULT_TOOLS",
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
-   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS"
+   "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "huangli": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -799,7 +805,8 @@
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
-   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS"
+   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "keypoints": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -843,6 +850,7 @@
   "lingqi": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
    "agent_guidance:TOOL_GUIDANCE",
    "cn_vocab:CN_VOCABULARIES",
    "decisions.surfaces.routing:_FAMILY_OF",
@@ -853,6 +861,7 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
+   "service.api.option_notes:_READS_DATETIME",
    "true_random:ENTROPY_BYTES"
   ],
   "lingqian": [
@@ -975,6 +984,7 @@
    "agent_guidance:TOOL_GUIDANCE",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.registry:ASTRO_CHART_FAMILY_TOOLS",
+   "engine.registry:STRONG_RECEPTION_DEFAULT_TOOLS",
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
@@ -1063,6 +1073,7 @@
    "engine.time_roles:TIME_ROLES",
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
    "exports.contract:_EXPORT_TECHNIQUE_OVERRIDES",
+   "service.api.option_notes:_READS_DATETIME",
    "service.birth_time:_CHART_REFUSE"
   ],
   "persiandirected": [
@@ -1077,6 +1088,7 @@
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
+   "service.api.option_notes:_READS_DATETIME",
    "service.birth_time:_CHART_REFUSE",
    "service:_PREDICTIVE_METHOD_NOTES"
   ],
@@ -1130,6 +1142,7 @@
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.aux_charts:AUX_TOOLS",
+   "service.api.option_notes:_READS_DATETIME",
    "service.birth_time:_CHART_REFUSE",
    "service:_PREDICTIVE_METHOD_NOTES"
   ],
@@ -1182,7 +1195,8 @@
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
-   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS"
+   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "qimenzeri": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -1200,7 +1214,8 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.calendar_ics:CALENDAR_TOOLS",
    "reports.calendar_ics:ZERI_TOOLS",
-   "reports.calendar_ics:_EXTRACTORS"
+   "reports.calendar_ics:_EXTRACTORS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "qizhengelection": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -1317,7 +1332,8 @@
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "exports.registry:READING_PRIORITY",
-   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS"
+   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "sanshizeri": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -1370,7 +1386,9 @@
   "sixyao": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
    "agent_guidance.catalog:TOOL_SYNONYMS",
+   "agent_guidance.contracts:_EXTRA_OPTIONS_DOC",
    "agent_guidance:TOOL_GUIDANCE",
+   "cn_vocab:CN_VOCABULARIES",
    "decisions.surfaces.routing:_FAMILY_OF",
    "engine.intents:CANDIDATE_NOTES",
    "engine.time_roles:TIME_ROLES",
@@ -1457,7 +1475,8 @@
    "exports.contract:TOOL_EXPORT_TECHNIQUE_MAP",
    "exports.registry:AI_EXPORT_OPTIONAL_SECTIONS",
    "exports.registry:AI_EXPORT_PRESET_SECTIONS",
-   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS"
+   "reports.technique_card:_DAY_BOUNDARY_DEFAULT_TOOLS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "taiyizeri": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",
@@ -1489,6 +1508,7 @@
    "exports.registry:AI_EXPORT_SECTION_MIGRATION_KEYS",
    "reports.app_charts:_APP_ONLY_PAYLOADS",
    "reports.figures:_APP_ONLY",
+   "service.api.option_notes:_READS_DATETIME",
    "true_random:ENTROPY_BYTES"
   ],
   "tianxing": [
@@ -1505,7 +1525,8 @@
    "reports.aux_charts:AUX_TOOLS",
    "reports.calendar_ics:CALENDAR_TOOLS",
    "reports.calendar_ics:ZERI_TOOLS",
-   "reports.calendar_ics:_EXTRACTORS"
+   "reports.calendar_ics:_EXTRACTORS",
+   "service.api.option_notes:_QUIET_OPTIONS"
   ],
   "tieban": [
    "agent_guidance.catalog:TOOL_DEFINITIONS",

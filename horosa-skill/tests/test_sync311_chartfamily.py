@@ -47,8 +47,6 @@ from horosa_skill.service import (
     _dice_chart_aspect_lines,
     _dice_chart_object_lines,
     _fixed_star_orb_params,
-    _germany_house_frames_lines,
-    _germany_rectify_lines,
 )
 from horosa_skill.testing_payloads import build_sample_payloads
 from horosa_skill.time_basis import build_time_basis_line, time_basis_label
@@ -84,8 +82,8 @@ def _sections(text: str) -> dict[str, list[str]]:
         ({"params": {"hsys": "0"}, "chart": {"hsys": "Whole Sign"}}, None, "0", True, "整宫制"),
         ({"params": {}, "chart": {"hsys": "Whole Sign"}}, None, "0", True, "整宫制"),
         ({"params": {}, "chart": {"hsys": "整宫制"}}, None, "0", True, "整宫制"),
-        ({"params": {"hsys": 1}, "chart": {"hsys": "Alcabitius"}}, None, "1", False, "Alcabitus"),
-        ({"params": {}, "chart": {"hsys": "Alcabitius"}}, None, "1", False, "Alcabitus"),
+        ({"params": {"hsys": 1}, "chart": {"hsys": "Alcabitius"}}, None, "1", False, "Alcabitius"),
+        ({"params": {}, "chart": {"hsys": "Alcabitius"}}, None, "1", False, "Alcabitius"),
         ({"params": {"hsys": 24}, "chart": {"hsys": "Fortuna_Whole"}}, None, "24", False, "福点整宫制"),
         ({"params": {}, "chart": {"hsys": "Fortuna_Whole"}}, None, None, False, "Fortuna_Whole"),
         ({"params": {}, "chart": {"hsys": "福点整宫制"}}, None, "24", False, "福点整宫制"),
@@ -236,7 +234,7 @@ def test_dispositor_section_carries_whole_sign_ruler_table_per_upstream_jest() -
     dispositor = secs["主宰星链"]
     calibre = dispositor.index(RULER_CALIBRE_LINE)
     assert calibre > 0 and "整宫制" in dispositor[calibre] and "nR" in dispositor[calibre] and "[分宫制宫神星表]" in dispositor[calibre]
-    assert dispositor[calibre + 1] == "◆ 整宫制宫主表(wholeSignRulers)" == WHOLE_SIGN_RULERS_HEAD
+    assert dispositor[calibre + 1] == "◆ 整宫制宫主表" == WHOLE_SIGN_RULERS_HEAD
     assert dispositor[calibre + 2] == "| 宫 | 整宫星座 | 宫主 | 宫主落宫(整宫) | 宫主落座 |"
     rows = dispositor[calibre + 4:]
     assert len(rows) == 12
@@ -245,7 +243,7 @@ def test_dispositor_section_carries_whole_sign_ruler_table_per_upstream_jest() -
     assert "houseRows" not in "\n".join(dispositor)
     # 夹具宫头只给 1/4/7/10 四宫 → 分宫表 4 行；整宫表恒 12 行（两表不同源）
     house_system = secs["分宫制宫神星表"]
-    assert re.fullmatch(r"◆ 当前分宫制(\(.+\))?宫神星表\(houseRows\)", house_system[0])
+    assert re.fullmatch(r"◆ 当前分宫制(\(.+\))?宫神星表", house_system[0])
     assert house_system[1] == "| 宫 | 宫头座 | 宫主 | 宫主落宫 | 宫主落座 |"
     assert len(house_system[3:]) == 4
     # 段序：紧随 [主宰星链]（aiExportSectionSemantics.test.js「preset 九键皆含且紧随主宰星链」的快照侧对应）
@@ -257,18 +255,18 @@ def test_house_system_section_collapses_for_asc_whole_sign_only() -> None:
     """astroClassicalSnapshot.test.js「#79 上升整宫制盘(params.hsys=0) 折叠成一行；福点整宫制(24) 不折叠」。"""
     whole = _sections(_build_astro_snapshot_text({}, _full_chart(hsys="0")))
     assert whole["分宫制宫神星表"] == [HOUSE_SYSTEM_RULERS_COLLAPSED]
-    assert HOUSE_SYSTEM_RULERS_COLLAPSED == "当前分宫制即整宫制：宫神星表与[主宰星链]段「◆ 整宫制宫主表(wholeSignRulers)」逐行相同，不再重复列出。"
-    assert "◆ 整宫制宫主表(wholeSignRulers)" in whole["主宰星链"]
+    assert HOUSE_SYSTEM_RULERS_COLLAPSED == "当前分宫制即整宫制：宫神星表与[主宰星链]段「◆ 整宫制宫主表」逐行相同，不再重复列出。"
+    assert "◆ 整宫制宫主表" in whole["主宰星链"]
     fortuna = _sections(_build_astro_snapshot_text({}, _full_chart(hsys=24)))["分宫制宫神星表"]
-    assert fortuna[0] == "◆ 当前分宫制(福点整宫制)宫神星表(houseRows)"
+    assert fortuna[0] == "◆ 当前分宫制(福点整宫制)宫神星表"
     assert len(fortuna) > 3
 
 
 def test_baseline_fixture_split_tables_per_upstream_fact_equivalence() -> None:
-    """astroV2FactEquivalence.test.js §7：基线 echo 'Alcabitius' → 表头 Alcabitus；火星（双鱼、后端缺 house）整宫落第九宫、分宫落宫空位。"""
+    """astroV2FactEquivalence.test.js §7：基线回显 Alcabitius → 表头同名；火星（双鱼、后端缺 house）整宫落第九宫、分宫落宫空位。"""
     chart_obj = {**json.loads(FIXTURE.read_text(encoding="utf-8")), "_natalExtras": {"主宰星链": "日：日 → 金"}}
     secs = _sections(_build_astro_snapshot_text({}, chart_obj))
-    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(Alcabitus)宫神星表(houseRows)"
+    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(Alcabitius)宫神星表"
     ws_rows = [row.split(" | ") for row in secs["主宰星链"] if row.startswith("| ") and "宫主" not in row and "---" not in row]
     hs_rows = [row.split(" | ") for row in secs["分宫制宫神星表"][3:]]
     assert [r[3] for r in ws_rows if r[2] == "火"] == ["第九宫", "第九宫"]
@@ -293,23 +291,23 @@ def test_base_info_marks_derived_chart_houses_as_whole_from_transformed_asc() ->
     chart_obj = _full_chart(hsys=1)
     chart_obj["chart"] = {**chart_obj["chart"], "zodiacal": "Tropical", "hsys": "Alcabitus"}
     plain = _sections(_build_astro_snapshot_text({"hsys": 1}, chart_obj))
-    assert "回归黄道，Alcabitus" in plain["起盘信息"]
+    assert "回归黄道，Alcabitius" in plain["起盘信息"]
     derived = json.loads(json.dumps(chart_obj))
     derived["chart"]["houses"] = [{**house, "hsysDerived": "wholeFromAsc"} for house in derived["chart"]["houses"]]
     secs = _sections(_build_astro_snapshot_text({"hsys": 1}, derived))
     assert "回归黄道，整宫(变换后上升)" in secs["起盘信息"]
     assert "回归黄道，整宫(变换后上升)" in secs["信息"]
-    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(整宫(变换后上升))宫神星表(houseRows)"
+    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(整宫(变换后上升))宫神星表"
 
 
 # ─────────────────────────── timeBasisLine.js ───────────────────────────
 def test_time_basis_line_matches_upstream_contract() -> None:
     """snapshotTimeBasis.contract.test.js「单行格式」三例逐字。"""
     assert build_time_basis_line(time_alg=0) == "时间基准：真太阳时(经度+均时差校正)；晚子时归次日：否；23 点换日：否"
-    assert build_time_basis_line() == "时间基准：钟表时(按输入钟面时刻,无真太阳时校正)；晚子时归次日：否；23 点换日：否"
+    assert build_time_basis_line() == "时间基准：钟表时(按输入钟面时刻，无真太阳时校正)；晚子时归次日：否；23 点换日：否"
     assert (
         build_time_basis_line(time_alg="2", late_zi_hour_use_next_day=1, after23_new_day="1", zone="+08:00")
-        == "时间基准：春分定卯时(尚无独立换算,按钟表时刻)；晚子时归次日：是；23 点换日：是；时区：+08:00"  # v3.11.2 timeBasisLine.js:5 标签
+        == "时间基准：春分定卯时(尚无独立换算，按钟表时刻)；晚子时归次日：是；23 点换日：是；时区：+08:00"  # v3.11.2 timeBasisLine.js:5 标签
     )
     assert "钟表时" in time_basis_label(1)
 
@@ -318,7 +316,7 @@ def test_chart_start_info_carries_time_basis_line_but_info_section_does_not() ->
     """astroAiSnapshot.js:442-445 / 1696：只有整盘快照的 [起盘信息] 带 withTimeBasis（timeAlg 1 = 钟表时）；[信息] 复用同函数不带。"""
     secs = _sections(_build_astro_snapshot_text({"lateZiHourUseNextDay": 0, "after23NewDay": 1}, _full_chart()))
     basis = [line for line in secs["起盘信息"] if line.startswith("时间基准：")]
-    assert basis == ["时间基准：钟表时(按输入钟面时刻,无真太阳时校正)；晚子时归次日：否；23 点换日：是"]
+    assert basis == ["时间基准：钟表时(按输入钟面时刻，无真太阳时校正)；晚子时归次日：否；23 点换日：是"]
     assert not [line for line in secs["信息"] if line.startswith("时间基准：")]
 
 
@@ -391,7 +389,7 @@ def test_js_extras_failure_keeps_python_ruler_tables_and_warns(tmp_path) -> None
     assert result.ok is True, result.error
     secs = _sections(result.data["snapshot_text"])
     assert secs["主宰星链"][0] == RULER_CALIBRE_LINE
-    assert secs["分宫制宫神星表"][0].startswith("◆ 当前分宫制(Alcabitus)宫神星表")
+    assert secs["分宫制宫神星表"][0].startswith("◆ 当前分宫制(Alcabitius)宫神星表")
     assert "12分度" not in secs
     assert any("astro natal extras" in warning for warning in result.warnings), result.warnings
 
@@ -421,8 +419,8 @@ def test_presets_place_new_sections_at_upstream_positions() -> None:
     assert AI_EXPORT_PRESET_SECTIONS["otherbu"][-2:] == ["骰子盘相位", "天象盘相位"]
     germany = AI_EXPORT_PRESET_SECTIONS["germany"]
     # v3.13.0 presets.js（aiExport v59/v60）：[赤纬接触] 插在六宫框落宫与校时预览之间；v3.15.0（v67/v68）[行运接触]/[图形星历]
-    # 紧随校时预览、在 [中点坐标]/[公式求解] 之前。
-    assert germany[germany.index("中点列表") + 1: germany.index("中点列表") + 7] == ["六宫框落宫", "赤纬接触", "校时预览", "行运接触", "图形星历", "中点坐标"]
+    # 紧随校时预览、在 [中点坐标]/[公式求解] 之前；v3.18.0（v74）两段之间再插 [叠盘接触]/[次限推运接触]。
+    assert germany[germany.index("中点列表") + 1: germany.index("中点列表") + 9] == ["六宫框落宫", "赤纬接触", "校时预览", "行运接触", "叠盘接触", "次限推运接触", "图形星历", "中点坐标"]
     assert AI_EXPORT_PRESET_SECTIONS["jieqi"][:2] == ["节气盘参数", "二十四节气"]
     # 条件段双登记（AGENTS §5.5）
     for key, titles in {
@@ -456,7 +454,7 @@ def _relative_payload(mode: int, **extra) -> dict:
 def test_relative_header_prints_house_system_and_zodiac_labels() -> None:
     """[Q-255/T-238·AS-22⑪]（AstroRelative.js:151-159）：出人话标签，此前直出数字「宫制：1」「黄道：0」。"""
     head = _sections(_build_relative_snapshot_text(_relative_payload(0, hsys=1), {}))["关系起盘信息"]
-    assert "宫制：Alcabitus" in head and "黄道：回归黄道" in head
+    assert "宫制：Alcabitius" in head and "黄道：回归黄道" in head
     sidereal = _sections(_build_relative_snapshot_text(_relative_payload(0, zodiacal=1, siderealAyanamsa="lahiri"), {}))["关系起盘信息"]
     assert "黄道：恒星黄道·Lahiri / Chitrapaksha" in sidereal and "宫制：整宫制" in sidereal
     bare_sidereal = _sections(_build_relative_snapshot_text(_relative_payload(0, zodiacal=1), {}))["关系起盘信息"]
@@ -578,40 +576,6 @@ def _equal_cusps(first: float) -> list[float]:
     return [((first + i * 30) % 360 + 360) % 360 for i in range(12)]
 
 
-def test_house_frames_table_per_upstream_jest() -> None:
-    """germanyHamburgSnapshot.test.js「六宫框全框×全点表」：placements 缺则按 cusps 定宫；无 frames → 空。"""
-    result = {"houseFrames": {"frames": {
-        "meridian": {"cusps": _equal_cusps(0), "placements": {"Sun": 1, "Moon": 4, "MC": 10, "Asc": 1}},
-        "sun": {"cusps": _equal_cusps(280)},
-        "earth": {"cusps": _equal_cusps(180), "placements": {"Sun": 7}},
-    }}}
-    lines = _germany_house_frames_lines(result, _GERMANY_PTS)
-    assert lines[0].startswith("（子午局=东点 1 宫头·天顶 10 宫头赤道分宫")
-    assert lines[1] == "| 点 | 子午局 | 太阳局 | 地球局 |"
-    assert "| 日 | 1 | 4 | 7 |" in lines
-    assert "| 月 | 4 | 7 | 10 |" in lines
-    assert _germany_house_frames_lines({}, _GERMANY_PTS) == []
-
-
-def test_rectify_preview_per_upstream_jest() -> None:
-    """germanyHamburgSnapshot.test.js「校时预览」：出生 1990-01-01，事件 2000-01-01 ≈ 10 年 → Naibod 弧 ≈ 9.85°；
-    MC 270+9.85 vs 木星 280 → 90°盘角距 0.15 命中；末行命中合计。无事件不产段。"""
-    birth = {"date": "1990/01/01", "time": "12:00:00"}
-    assert _germany_rectify_lines(birth, [], _GERMANY_PTS) == []
-    points = [*_GERMANY_PTS, {"id": "Jupiter", "lon": 280.0}]
-    lines = _germany_rectify_lines(birth, [{"label": "升职", "date": "2000-01-01", "type": "career"}], points)
-    # v3.13.0 buildRectifySection：太阳弧缺省标签 Naibod → 均日弧（盘基 dialBaseDegText(90) = '90°'）。
-    assert lines[0] == "（已录事件推进 MC/Asc 看是否触动本命因子，只预览不改盘；盘基 90°·容许 1°·太阳弧 均日弧；1°MC≈4 分钟出生时间）"
-    assert lines[1] == "| 事件 | 类型 | 日期 | 弧° | 命中(轴→本命因子·角距) |"
-    row = next(line for line in lines if line.startswith("| 升职 |"))
-    assert re.match(r"^\| 升职 \| 事业 \| 2000-01-01 \| 9\.8\d \| .*MC→木·0\.1\d°", row), row
-    # 值级：(3651.5 天 / 365.2422) × 0.9856473 = 9.85397…° → '9.85'；七个等距命中（MC/Asc × 日/月/木 + …）按角距升序
-    assert "| 9.85 |" in row
-    assert re.fullmatch(r"命中合计：\d+", lines[-1])
-    unnamed = _germany_rectify_lines(birth, [{"date": "not-a-date"}], points)
-    assert "| 事件1 | 其他 | — | — | 无命中 |" in unnamed and unnamed[-1] == "命中合计：0"
-
-
 class _GermanyCaptureClient(_CaptureClient):
     def call(self, endpoint: str, payload: dict) -> dict:
         out = super().call(endpoint, payload)
@@ -659,8 +623,8 @@ def test_jieqi_snapshot_24_terms_table_full_charts_and_3d_pointer() -> None:
     table = secs["二十四节气"]
     assert table[:2] == ["| 节气 | 交节时刻 | 年柱 | 月柱 | 日柱 | 时柱 |", "| --- | --- | --- | --- | --- | --- |"]
     assert "| 立春 | 2028-02-04 15:31:25 | 戊申 | 乙丑 | 己未 | 壬申 |" in table
-    # [Q-224/T-180] 未拉到的分至盘明示（行落在当时的末段 = [二十四节气]）
-    assert table[-1] == "说明：夏至的星盘 / 宿盘尚未拉取（打开对应页签后再导出即纳入）。"
+    # 上游 v3.18.0 删掉了「夏至的星盘 / 宿盘尚未拉取」那句界面话：没拉到的分至盘就是没有那两段（起盘失败另进 warnings）
+    assert table[-1].startswith("| 春分 |") and "尚未拉取" not in "\n".join(sum(secs.values(), []))
     # [Q-446/T-409] 星盘段 = 全口径无头整盘；3D 段 = 一行指引
     star = secs["春分星盘"]
     assert star[0] == "· 起盘信息" and "· 相位" in star and "· 主宰星链" in star
@@ -761,7 +725,7 @@ def test_live_derived_chart_label_and_whole_sign_table_round_trip_backend_nr(tmp
     assert result.ok is True, result.error
     secs = _sections(result.data["snapshot_text"])
     assert any(line.endswith("，整宫(变换后上升)") for line in secs["起盘信息"]), secs["起盘信息"]
-    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(整宫(变换后上升))宫神星表(houseRows)"
+    assert secs["分宫制宫神星表"][0] == "◆ 当前分宫制(整宫(变换后上升))宫神星表"
     names = {"Sun": "日", "Moon": "月", "Mercury": "水", "Venus": "金", "Mars": "火", "Jupiter": "木", "Saturn": "土"}
     head = secs["主宰星链"].index(WHOLE_SIGN_RULERS_HEAD)
     ws_rows = _table_rows(secs["主宰星链"], head + 3)
@@ -782,7 +746,7 @@ def test_live_polar_placidus_fallback_label(tmp_path) -> None:
     payload = {**build_sample_payloads()["chart"], "hsys": 3, "lat": "78n13", "gpsLat": 78.2167}
     result = _live_service(tmp_path).run_tool("chart", payload, save_result=False)
     assert result.ok is True, result.error
-    assert _sections(result.data["snapshot_text"])["分宫制宫神星表"][0] == "◆ 当前分宫制(Placidus→回退Porphyry)宫神星表(houseRows)"
+    assert _sections(result.data["snapshot_text"])["分宫制宫神星表"][0] == "◆ 当前分宫制(Placidus→回退Porphyry)宫神星表"
 
 
 @requires_current_runtime_contract

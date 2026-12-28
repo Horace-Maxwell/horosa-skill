@@ -1,4 +1,5 @@
 import { leapPrefix } from '../utils/lunarText.js';
+import { jieqiDeltaText } from '../utils/jieqiDelta.js';
 import {
 	TAIYI_STYLE_OPTIONS,
 	TAIYI_ACCUM_OPTIONS,
@@ -12,9 +13,10 @@ import {
 	getTaiyiAccumLabel,
 } from './core/TaiYiCore.js';
 
-import buildLocalBaziResult from '../bazi/baziLunarLocal.js';
+import buildLocalBaziResult, { buildLocalNongliLite, attachClockTimes } from '../bazi/baziLunarLocal.js';
+import { zeriLocalFastEnabled } from '../utils/perfFlags.js';
 
-import { parseFieldsDateTime, parseDateTimeText } from '../utils/fieldsDateTime.js';
+import { parseFieldsDateTime, parseDateTimeText, placeOfFields, placeSnapshotLines } from '../utils/fieldsDateTime.js';
 
 export const STYLE_OPTIONS = [
 	...TAIYI_STYLE_OPTIONS.slice(),
@@ -149,7 +151,7 @@ export function buildTaiyiBaziLocal(fields, options){
 		return null;
 	}
 	try{
-		return buildLocalBaziResult({
+		const params = {
 			date: fields.date.value.format('YYYY-MM-DD'),
 			time: fields.time.value.format('HH:mm:ss'),
 			zone: fields.zone ? fields.zone.value : undefined,
@@ -164,7 +166,14 @@ export function buildTaiyiBaziLocal(fields, options){
 			lateZiHourUseNextDay: options ? options.lateZiHourUseNextDay : undefined,
 			// 太乙只读四柱与农历(显示行),不读大运 / 流年 / 小运:不算运限(择日扫描每刻一盘,此前 97% 耗时在这)
 			withoutLuck: true,
-		});
+		};
+		// 四柱、农历与钟面 / 真太阳时两行与整份八字同源同值;五行力量、格局用神、起运这些太乙不读,不算
+		if(zeriLocalFastEnabled()){
+			const lite = buildLocalNongliLite(params);
+			attachClockTimes(lite.bazi.nongli, params);
+			return lite;
+		}
+		return buildLocalBaziResult(params);
 	}catch(e){
 		return null;
 	}
@@ -203,7 +212,7 @@ function applyNongliDisplay(pan, nongli, baziLocal, options){
 		// 真太阳时 与 直接时间 都稳定显示(与所选时间基准无关);随基准变的只是四柱/计算基准 —— 和八字一致
 		realSunTime: (baziNongli && safeText(baziNongli.solarTime)) || (nongli && safeText(nongli.birth)) || pan.realSunTime,
 		clockTime: (baziNongli && safeText(baziNongli.clockTime)) || pan.clockTime,
-		jiedelta: (baziNongli && safeText(baziNongli.jiedelta)) || (nongli && safeText(nongli.jiedelta)) || pan.jiedelta,
+		jiedelta: (baziNongli && safeText(baziNongli.jiedelta)) || jieqiDeltaText(nongli) || pan.jiedelta,
 		ganzhi: {
 			...displayPillars(nongli, baziLocal, pan, options),
 			minute: (pan.ganzhi && pan.ganzhi.minute) || '',
@@ -223,9 +232,10 @@ function withDisplayPillars(nongli, baziLocal, options){
 	return Object.keys(patch).length ? { ...(nongli || {}), ...patch } : nongli;
 }
 
-export function calcTaiyi(fields, nongli, options){
+// sameMoment(可不传):调用方已按同一时刻、同一口径起好的四柱与农历(择日逐刻扫描),传了就不再起一次
+export function calcTaiyi(fields, nongli, options, sameMoment){
 	const opt = options || {};
-	const baziLocal = buildTaiyiBaziLocal(fields, opt);
+	const baziLocal = sameMoment || buildTaiyiBaziLocal(fields, opt);
 	const pan = calcTaiyiPanFromKintaiyi(fields, withDisplayPillars(nongli, baziLocal, opt), opt);
 	if(!pan){
 		return null;
@@ -238,6 +248,7 @@ export function calcTaiyi(fields, nongli, options){
 	return applyNongliDisplay({
 		...pan,
 		clockTime: pan.clockTime || clockFallback,
+		place: placeOfFields(fields),
 		options: buildOptions(opt, pan, nongli),
 		palaces: normalizePalaces(pan.palace16),
 	}, nongli, baziLocal, opt);
@@ -289,6 +300,7 @@ export function buildTaiyiSnapshotText(pan){
 	const lines = [];
 	lines.push('[起盘信息]');
 	lines.push(`日期：${pan.dateStr} ${pan.timeStr}`);
+	lines.push(...placeSnapshotLines(pan.place));
 	if(pan.realSunTime){
 		lines.push(`真太阳时：${pan.realSunTime}`);
 	}

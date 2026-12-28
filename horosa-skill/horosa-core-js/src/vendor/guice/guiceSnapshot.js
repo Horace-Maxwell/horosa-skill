@@ -1,6 +1,8 @@
 // 皇极轨策 · AI 快照（v2 呈现层：[段头] + GFM 表）。
 // 🔴 段头须与 aiExport 之段表逐字一致，否则严格切片零命中 → 整盘兜底（名实不符）。
 import { guiceSchoolLabel } from './guiceSchools.js';
+import { oneLineText } from '../utils/oneLineText.js';
+import { QI_GUA_FA } from './core/guiceQiGua.js';
 
 const T = (head, rows) => (rows && rows.length ? `${head}\n${rows.join('\n')}` : '');
 const tbl = (cols, rows) => [
@@ -17,8 +19,8 @@ export function buildGuiceSnapshotText(pan, opts) {
 	const fang = pan.shiFang;
 
 	out.push(T('[占事直断]', tbl(['项', '值'], [
-		['占事', askEvent || '（未录）'],
-		['起卦法', gua.fa || '—'],
+		['占事', oneLineText(askEvent) || '（未录）'],
+		['起卦法', (QI_GUA_FA.find((f)=>f.key === gua.fa) || {}).label || gua.faLabel || '—'],
 		['本卦', `${gua.name || `${gua.up}上${gua.lo}下`}　${gua.dongYao} 爻动`],
 		['变卦', pan.bianName || '—'],
 		['体用', duan && duan.tiYong ? `体 ${duan.tiYong.tiGua}／用 ${duan.tiYong.yongGua} —— ${duan.tiYong.key}：${duan.tiYong.duan}` : '—'],
@@ -26,9 +28,9 @@ export function buildGuiceSnapshotText(pan, opts) {
 		['流派', guiceSchoolLabel(settings.school)],	// 出显示名(曾直出 default/meihua/custom 键名)
 	])));
 
-	if (gua.steps && gua.steps.length) {
-		out.push(T('[起卦]', [...timeLines, ...tbl(['步骤', '依据', '所得'], gua.steps.map((s) => [s.label, s.detail, s.value]))]));
-	}
+	// 没留起卦步骤的旧存档也写起卦时刻
+	const steps = gua.steps && gua.steps.length ? tbl(['步骤', '依据', '所得'], gua.steps.map((s) => [s.label, s.detail, s.value])) : [];
+	if (steps.length || timeLines.length) { out.push(T('[起卦]', [...timeLines, ...steps])); }
 
 	out.push(T('[演数]', tbl(['项', '值'], [
 		['身数', yan.body],

@@ -928,12 +928,12 @@ def check_compact_surface_count() -> None:
 
 
 def knowledge_truth() -> dict[str, int]:
-    """知识库计数的唯一真值：store 实际加载的 bundle（域）+ helpdoc 条目（手册 = 除八字断语库外的 helpdoc 域）。"""
+    """知识库计数的唯一真值：store 实际加载的 bundle（域）+ helpdoc 条目（手册 = 上游操作手册那些域；八字断语库、梅花参考表各有自己的生成器）。"""
     from horosa_skill.knowledge.store import load_knowledge_bundles
 
     bundles = load_knowledge_bundles()
     helpdoc = {k: b for k, b in bundles.items() if b.get("schema") == "horosa.knowledge.helpdoc.v1"}
-    manuals = {k: b for k, b in helpdoc.items() if k != "bazi_pithy"}
+    manuals = {k: b for k, b in helpdoc.items() if k not in ("bazi_pithy", "meihua")}
 
     def entries(bundle: dict) -> int:
         return sum(len(cat.get("entries") or []) for cat in bundle.get("categories") or [])
@@ -953,13 +953,13 @@ KNOWLEDGE_CLAIMS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("README.md", r"\| (\d+) 域（hover 知识", ("domains",)),
     ("README.md", r"覆盖 (\d+) 域", ("domains",)),
     ("README.md", r"(\d+) 份技法操作手册", ("manual_domains",)),
-    ("README.md", r"八字断语库[^共]{0,12}共 (\d+) 条", ("total_entries",)),
+    ("README.md", r"梅花易数参考表[^共]{0,3}共 (\d+) 条", ("total_entries",)),
     ("README.md", r"\| 知识库 \| (\d+) 域；技法操作手册 (\d+) 条", ("domains", "manual_entries")),
     ("README_EN.md", r"(\d+) domains", ("domains",)),
     ("README_EN.md", r"(\d+)-domain knowledge base\*\* \((\d+) cited entries", ("domains", "total_entries")),
     ("README_EN.md", r"(\d+) manual entries", ("manual_entries",)),
     ("README_EN.md", r"(\d+) technique operation manuals", ("manual_domains",)),
-    ("README_EN.md", r"bazi pithy corpus \((\d+) entries", ("total_entries",)),
+    ("README_EN.md", r"梅花易数 reference tables \((\d+) entries", ("total_entries",)),
     ("AGENTS.md", r"`knowledge_read`（(\d+) 域", ("domains",)),
     ("README_EN.md", r"badge/knowledge-(\d+)%20domains", ("domains",)),
     ("AGENTS.md", r"（(\d+) 域/(\d+) 条，逐条带出处", ("manual_domains", "manual_entries")),

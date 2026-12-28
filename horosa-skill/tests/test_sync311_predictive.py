@@ -149,9 +149,9 @@ _SATURN_RETURNS = {  # vendored astroextra.compute_planet_return 真实响应（
         {"which": 1, "date": "2020-02-03", "time": "16:54:41",
          "passes": [{"date": "2020-02-03", "time": "16:54:41", "pass": 1, "retrograde": False}]},
         {"which": 2, "date": "2049-03-16", "time": "02:12:19", "passes": [
-            {"date": "2049-03-16", "pass": 1, "retrograde": False},
-            {"date": "2049-06-29", "pass": 2, "retrograde": True},
-            {"date": "2049-12-11", "pass": 3, "retrograde": False}]},
+            {"date": "2049-03-16", "time": "02:12:19", "pass": 1, "retrograde": False},
+            {"date": "2049-06-29", "time": "11:12:10", "pass": 2, "retrograde": True},
+            {"date": "2049-12-11", "time": "22:09:39", "pass": 3, "retrograde": False}]},
     ],
     "natalLon": 295.321,
     "body": "Saturn",
@@ -164,7 +164,7 @@ def test_extrareturns_lists_every_retrograde_pass_times_and_natal_lon(tmp_path) 
     body = _section(result.data["snapshot_text"], "多重回归")
     assert body.splitlines()[0] == (
         "土星返照（≈29.5 年）：第1回 2020-02-03，第2回 2049-03-16/2049-06-29(逆)/2049-12-11；"
-        "时刻：第1回 16:54:41，第2回 02:12:19；本命黄经 295.3°"
+        "时刻：第1回 16:54:41，第2回 02:12:19/11:12:10/22:09:39；本命黄经 295.3°"
     )
     # 上游导出取 5 回（与组件 count=5 对齐；旧实现 4 回）。
     assert {p["count"] for p in client.payloads("/astroextra/planetreturn")} == {5}
@@ -180,13 +180,13 @@ def _persian_digest(hits: list[dict]) -> str:
 
 
 def test_persian_hits_match_upstream_js_execution() -> None:
-    # 权威：上游 components/astro/AstroPersianDirected.js buildPersianHits（v3.11.1+）在 node + moment 2.30 下原样执行，
+    # 权威：上游 components/astro/AstroPersianDirected.js buildPersianHits（v3.18.0）在 node 里原样执行（tests/upstream_run.mjs），
     # 输入 tests/fixtures/chart_1998_predictive.json；旧 Python 端口按整数日截断以外的口径算日期，40% 行差 1 天。
     chart = json.loads((_FIXTURES / "chart_1998_predictive.json").read_text(encoding="utf-8"))
     for (rate, years, direction), (count, digest) in {
-        ("persian", 90, "direct"): (570, "e597c672f53f7f526be6c92bea60328b1384514b01de4e42429164b845760cf6"),
-        ("prophected", 120, "converse"): (23520, "497813ef96b1e4117e5a67947fa09398e7cf68cc40669806b54ec0e958cca7fe"),
-        ("naibod", 200, "direct"): (1269, "fb805c121f5a6cae9ff51172eb0cb9284aa21384d8b40da36cc3aa34327315f7"),
+        ("persian", 90, "direct"): (570, "6ece2bd8cbf9bace3c9e731b01a6f55d8911b033630ca7ba26d98f79eb94050c"),
+        ("prophected", 120, "converse"): (23520, "cb85ab6c6e99e9beb288bed1eebbd6037e55f312125bf4186e14ec8573f5d957"),
+        ("naibod", 200, "direct"): (1269, "5e8d2a0f7b1c1e0c372673ddbc4d6f84ef1c5b823fe09f5cd9b18a8619957bac"),
     }.items():
         hits = S._build_persian_hits(chart, rate, years, direction)
         assert (len(hits), _persian_digest(hits)) == (count, digest), (rate, years, direction)
@@ -203,7 +203,7 @@ def test_persiandirected_options_drive_main_table_and_near_hits() -> None:
     )
     body = _section(text, "波斯向运（Persian Directed）")
     assert body.splitlines()[0] == (
-        "黄经象征向运(Prophected 30°/年)：所有行星/点按此速率逆向(Converse)推进,本命宫头不动；下表为向运星触及本命的应期。"
+        "黄经象征向运(Profected 30°/年)：所有行星/点按此速率逆向(Converse)推进，本命宫头不动；下表为向运星触及本命的应期。"
     )
     main_rows = [ln for ln in body.split("◆")[0].splitlines() if ln.startswith("| ") and "---" not in ln and "年龄" not in ln]
     assert len(main_rows) == 480  # max(200, maxYears×4)
@@ -292,7 +292,7 @@ def test_vedicprog_mirrors_upstream_prog_builder(tmp_path) -> None:
     ]
     table = _section(text, "时段盘配置 二次推运位置")
     assert table.splitlines()[:3] == ["| 点 | 恒星推运位置 |", "| --- | --- |", "| 日 | 双子 0.54° |"]
-    assert "◆ 小推运 推运位置\n推运时刻：1998-04-18 19:05:32\n月长算法：恒星月每年\n| 点 | 恒星推运位置 | 速度 |" in table
+    assert "◆ 小推运 推运位置\n推运时刻：1998-04-18 19:05:32\n月长算法：恒星月每年\n| 点 | 恒星推运位置 | 速度（°/日） |" in table
     assert "| 日 | 双子 0.54° | 0.9567 |" in table
     assert "◆ 二次推运 与本命相位\n| 推运点 | 相位 | 本命点 | 误差 |\n| --- | --- | --- | --- |\n| 日 | 0º | 金 | 0.401 |" in table
     bad = _service(tmp_path, RecordingClient()).run_tool("vedicprog", {**BIRTH, "minorVariant": "lunar"}, save_result=False)
@@ -310,7 +310,10 @@ def test_planetaryarc_defaults_to_tomorrow_now_and_puts_table_under_aspects(tmp_
     # 上游 todayStr() = 明天此刻（[Q-174/T-114]）；旧实现缺省成出生日。
     assert sent["datetime"].startswith(tomorrow)
     text = result.data["snapshot_text"]
-    assert _section(text, "行星弧（Planetary Arc）") == "行星弧(默认月亮弧)：以所选天体的二次推运移动量为弧推进全盘，看向运星对本命的相位。"
+    assert _section(text, "行星弧（Planetary Arc）").splitlines() == [
+        "行星弧：以所选天体的二次推运移动量为弧推进全盘，看向运星对本命的相位。",
+        "弧源：月亮", "推运时间：x", "推运时区：+08:00", "相位容许度：1", "月交点逆行：否",
+    ]
     assert _section(text, "相位").splitlines() == ["| 向运星 | 相位 | 本命星 | 误差 |", "| --- | --- | --- | --- |", "| 金 | 135º | 火 | 0.404 |"]
 
 
@@ -374,7 +377,7 @@ def test_profection_emits_summary_section_at_upstream_position(tmp_path) -> None
     # [起盘信息] = 上游 buildSetupLines（推运时间/时区/经纬度/步进/容许度/月交点逆行）。
     assert _section(text, "起盘信息").splitlines() == [
         "推运时间：2026-07-12 12:00:00", "推运时区：+08:00", "推运经纬度：121e28 31n13",
-        "时间步进：y", "相位容许度：1", "月交点逆行：否",
+        "时间步进：年", "相位容许度：1", "月交点逆行：否",
     ]
     bad = service.run_tool("profection", {**BIRTH, "profStart": "venus"}, save_result=False)
     assert bad.ok is False and bad.error.code == "tool.predictive_invalid_option"
@@ -568,13 +571,13 @@ def test_lifespan_section_prints_method_candidates_medical_and_states() -> None:
     }
     body = S._build_natal_extra_sections({"lifespan": lifespan})["寿命格局"].splitlines()
     assert body[4:] == [
-        "取主法：dorotheus",
+        "取主法：多罗修斯",
         "朔/望月：望月(冲)",
         "生命主候选：",
         # lifespanName = msg（AstroTxtMsg 单字名，astroAiSnapshot.js:1106-1117），不是长名「太阳/木星」。
-        "日 第9宫·投射·rank=1·选定为生命主",
+        "日 第9宫·投射·权重1·选定为生命主",
         "月 第4宫·非投射·第4宫非释放位",
-        "寿主星细节：经exaltation；果宫",  # VIA_DIG 表无 exaltation 键 → 原样（上游同）
+        "寿主星细节：经擢升；果宫",
         "医疗危机：六宫双鱼；六宫主 木",
         "生命主部位：手臂、肩、肺",
         "备注：医疗危机 v1：6 宫 + 生命主受凶星硬相位 + 身体部位提示；非宿命论判断，仅供研究参考。",

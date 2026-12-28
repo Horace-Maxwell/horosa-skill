@@ -4,7 +4,7 @@
 // 某家起盘失败:样本不弃,该家条件全部判否+actual 注记(定案:勿静默吞);plateKey=三家
 // 拼接 `L#..‖Q#..‖T#..`(任一家变盘即分行;失败家段为 FAIL 常量,保折叠正确性)。
 import { computeLiurengScanPan, liurengPlateKeyOf, liurengKeyMaskOf } from './liurengZeriScanEngine.js';
-import { computeQimenScanPan, qimenPlateKeyOf, qimenKeyMaskOf, buildQimenScanSeeds } from './qimenScanEngine.js';
+import { computeQimenScanPan, qimenPlateKeyOf, qimenStateKeyOf, qimenKeyMaskOf, buildQimenScanSeeds } from './qimenScanEngine.js';
 import { computeTaiyiScanPan, taiyiPlateKeyOf } from './taiyiZeriScanEngine.js';
 import { SANSHI_CONDITION_TYPES, makeSanshiZeriEvalCtx } from './sanshiZeriConditionTypes.js';
 import { splitSanshiOptions } from './sanshiOptionSplit.js';
@@ -48,8 +48,8 @@ export function computeSanshiScanPan(scanCtx, geoParams, options, dateStr, timeS
 		return null;	// 三家全失败=样本跳过(外壳契约)
 	}
 	if(scanCtx && scanCtx.natal && out.liureng){ out.liureng._natal = scanCtx.natal; }
-	// 候选公历年:六壬家行年支按候选年现算(ctx.xingnian();独立六壬择日同修)
-	if(out.liureng){ out.liureng._candY = leadingYearOf(dateStr); }
+	// 候选那天:行年要看用事人那时出生了没有(与六壬择日同)
+	if(out.liureng){ out.liureng._candY = leadingYearOf(dateStr); out.liureng._candDay = dateStr; }
 	return out;
 }
 
@@ -96,6 +96,11 @@ export function plateKeyOf(pan, mask){
 	const Q = fams.qm ? seg(pan.qimen, qimenPlateKeyOf, m.qm || null) : 'SKIP';
 	const T = fams.ty ? seg(pan.taiyi, taiyiPlateKeyOf) : 'SKIP';
 	return `L${L}‖Q${Q}‖T${T}`;
+}
+
+// 一刻的完整状态(见 hourlyScanEngine 的 stateKeyOf):奇门那一段带上四柱、昼夜与第几刻
+export function stateKeyOf(pan){
+	return `L${pan.liureng ? liurengPlateKeyOf(pan.liureng, null) : ''}‖Q${pan.qimen ? qimenStateKeyOf(pan.qimen) : ''}‖T${pan.taiyi ? taiyiPlateKeyOf(pan.taiyi) : ''}`;
 }
 
 // 三式树 → 家级+位级掩码:按前缀收集叶、剥前缀成各家树形喂同一 keyMaskOf(单源零第二
@@ -157,6 +162,7 @@ const engine = makeHourlyScanEngine({
 		return computeSanshiScanPan(scanCtx, geoParams, o, dateStr, timeStr);
 	},
 	plateKeyOf,
+	stateKeyOf,
 	keyMaskOf: ({ tree })=>sanshiKeyMaskOf(tree),
 	evaluateTree: (tree, pan, explain)=>evaluateSanshiTree(tree, pan, null, explain),
 	rowExtras,

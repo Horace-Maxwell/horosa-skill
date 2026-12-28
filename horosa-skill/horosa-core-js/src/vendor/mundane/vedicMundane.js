@@ -34,11 +34,11 @@ export const NAVANAYAKA_OFFICES = [
 	{ key: 'nirasadhipati', cn: '干主', cnVariant: '堡主', event: 'ingress_270', yearOffset: 1, eventCn: '太阳入恒星摩羯（属本年度，公历落次年 1 月）', domain: '金属、宝石、矿、干货（堡变体=要塞）' },
 ];
 export const NAVANAYAKA_NOTES = [
-	'日月为王相之吉星;火星为常任军帅本色。',
+	'日月为王相之吉星；火星为常任军帅本色。',
 	'同一行星兼王与相 → 全年统治者受困、火盗之灾。一星可兼数职。',
-	'吉星(木金水)任职 → 该领域佳;凶星(土火日)任职 → 歉收/灾难倾向。',
-	'价主为日 → 物价跌;为月/水 → 涨。汁主为月 → 油糖涨;为日 → 跌。',
-	'九主属后世历书传统(非出自某一原典);完整历书另有约 21 子职,此处只列九主。',
+	'吉星(木金水)任职 → 该领域佳；凶星(土火日)任职 → 歉收/灾难倾向。',
+	'价主为日 → 物价跌；为月/水 → 涨。汁主为月 → 油糖涨；为日 → 跌。',
+	'九主属后世历书传统(非出自某一原典)；完整历书另有约 21 子职，此处只列九主。',
 ];
 
 // 事件目标恒星黄经(参宿区起点=第 6 宿起度 66°40′)。
@@ -121,10 +121,10 @@ export function kpSubLordAt(sidLon){
 	return { nakIdx, starLord: starLord.key, subLord: VIMSHOTTARI_SEQ[(nakIdx % 9 + 8) % 9].key, subIndex: nakIdx * 9 + 8 };
 }
 export const KP_NOTES = [
-	'层级:座 → 宿主(场域) → 副主(定成败) → 子副。',
-	'宫始副主示该宫事组 → 许诺;示其否定组 → 否决。应期在示因星之大/子/孙期。',
-	'示因四步:居宫星之宿主 → 居宫星 → 宫主之宿主 → 宫主。合相容 3°20′。',
-	'世运用法系现代移植(机制套至国家/事件/入境/会合盘),非原典官方口径。',
+	'层级：座 → 宿主(场域) → 副主(定成败) → 子副。',
+	'宫始副主示该宫事组 → 许诺；示其否定组 → 否决。应期在示因星之大/子/孙期。',
+	'示因四步：居宫星之宿主 → 居宫星 → 宫主之宿主 → 宫主。合相容 3°20′。',
+	'世运用法系现代移植(机制套至国家/事件/入境/会合盘)，非原典官方口径。',
 ];
 
 // ── L5 二十七宿(要点宿标注;第 28 宿仅入七潮盘,不入 Vimshottari/KP)──
@@ -134,8 +134,8 @@ export const NAK_KEYPOINTS = {
 };
 
 // ── L6 天气与农业 ──
-export const GARBHA_CONST = { gestationDays: 195, note: '云之孕:自月入水云受孕之宿起观(约 11–12 月,日在射手);孕期固定 195 日,月回受孕宿之日降雨——白半孕→黑半产,正午孕→午夜产,间隔皆 195 日。' };
-export const GARBHA_OMENS = { good: '孕兆吉:柔风、日月白晕、浓黑云、虹、雷电;吉星会照 → 丰沛好雨。', bad: '凶星与日/月同度 → 冰雹烈雷。' };
+export const GARBHA_CONST = { gestationDays: 195, note: '云之孕：自月入水云受孕之宿起观(约 11–12 月，日在射手)；孕期固定 195 日，月回受孕宿之日降雨——白半孕→黑半产，正午孕→午夜产，间隔皆 195 日。' };
+export const GARBHA_OMENS = { good: '孕兆吉：柔风、日月白晕、浓黑云、虹、雷电；吉星会照 → 丰沛好雨。', bad: '凶星与日/月同度 → 冰雹烈雷。' };
 export function garbhaDeliveryDate(conceptionDateStr){
 	const ms = civilWallMsOfStr(String(conceptionDateStr).trim());   // 民用历墙钟轴(时区无关)
 	if(isNaN(ms)){ return null; }
@@ -161,12 +161,12 @@ export function buildSaptaNadi(){
 	}
 	return cols;
 }
-export const SAPTA_NADI_READING = '水性主星(金水月木)聚雨潮列 → 好季风;聚风/热列 → 旱。';
+export const SAPTA_NADI_READING = '水性主星(金水月木)聚雨潮列 → 好季风；聚风/热列 → 旱。';
 
 // 物价(古籍仅给金例+通则,不扩表):
 export const ARGHA_RULES = {
 	commodities: [{ cn: '金', signs: ['aries', 'capricorn'] }],
-	rule: '火/土行于商品座之第 3/6/10/11 宫(自商品座起数) → 该商品涨;新/满月日逢凶兆(食/彗/晕/异象) → 物价涨,他日 → 主战;歉收(孕败/旱) → 价高。',
+	rule: '火/土行于商品座之第 3/6/10/11 宫(自商品座起数) → 该商品涨；新/满月日逢凶兆(食/彗/晕/异象) → 物价涨，他日 → 主战；歉收(孕败/旱) → 价高。',
 };
 
 // ── L7 过境/分野 ──
@@ -180,15 +180,15 @@ export const TRANSIT_RULES = [
 ];
 export const ECLIPSE_VEDIC_RULES = [
 	'受影响地 = 食所在宿/座的龟形分野。',
-	'14 日内两食 → 暗杀/战争之兆。日食影响约 1 小时 1 年;及食前后 6 个月与食路所经国。',
-	'彗星:可见几日 → 应验几月,越 3 周起效。',
+	'14 日内两食 → 暗杀/战争之兆。日食影响约 1 小时 1 年；及食前后 6 个月与食路所经国。',
+	'彗星：可见几日 → 应验几月，越 3 周起效。',
 ];
 // 龟形分野(现代座级表,古籍仅给数例——只录已给,余不臆造;沿用中性数据政策)。
 export const KURMA_MODERN = [
 	{ sign: 'aries', region: '英伦' }, { sign: 'gemini', region: '北美' }, { sign: 'virgo', region: '南亚次大陆' },
 	{ sign: 'libra', region: '日本列岛' }, { sign: 'aquarius', region: '俄地' },
 ];
-export const KURMA_DISCLAIMER = '龟形分野系传统占星学术参考(27 宿九组自中心向四方辐射+现代座级增补),多源各有出入,非任何现实地缘断言;座级表仅录古籍已给数例。';
+export const KURMA_DISCLAIMER = '龟形分野系传统占星学术参考(27 宿九组自中心向四方辐射+现代座级增补)，多源各有出入，非任何现实地缘断言；座级表仅录古籍已给数例。';
 
 // Muntha(年进一座):建国上升座 + 盘龄 mod 12。
 const SIGN_KEYS_V = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];

@@ -51,7 +51,7 @@ export const ELECTION_PARAM_SPEC = [
 			{ value: 'paulus', label: '金日/火月式（Paulus·昼夜不反）' },
 		] },
 	{ key: 'querentGender', group: '点', label: '婚点视角', type: 'select', default: 'male',
-		hint: '当事人视角,仅作用于婚姻点公式的男/女式选取。',
+		hint: '当事人视角，仅作用于婚姻点公式的男/女式选取。',
 		options: [ { value: 'male', label: '男方' }, { value: 'female', label: '女方' } ] },
 	{ key: 'erosConstruction', group: '点', label: '爱欲/必然构造', type: 'select', default: 'paulus',
 		options: [
@@ -69,10 +69,10 @@ export const ELECTION_PARAM_SPEC = [
 	//   「交点承火星后」是中世纪拉丁传本的读法,保留为变体。本项只作用于夜生盘;昼生盘二交点恒在七曜之末,不受此项影响。
 	{ key: 'firdariaNightOrder', group: '合参', label: '法达夜生交点位', type: 'select', default: 'nodes_end',
 		options: [
-			{ value: 'nodes_end', label: '交点缀七曜末（原序;默认）' },
+			{ value: 'nodes_end', label: '交点缀七曜末（原序；默认）' },
 			{ value: 'nodes_after_mars', label: '交点承火星后（拉丁传本）' },
 		],
-		hint: '仅作用于夜生盘;昼生盘二交点恒在七曜之末。' },
+		hint: '仅作用于夜生盘；昼生盘二交点恒在七曜之末。' },
 	{ key: 'zrLot', group: '合参', label: 'ZR 起算点', type: 'select', default: 'fortune',
 		options: [ { value: 'fortune', label: '福点（身体/境遇）' }, { value: 'spirit', label: '精神点（事业/行动）' } ] },
 	{ key: 'pdTimeKey', group: '合参', label: '主限时间钥匙', type: 'select', default: 'Ptolemy',
@@ -82,7 +82,7 @@ export const ELECTION_PARAM_SPEC = [
 			{ value: 'Ptolemy', label: '1°=1年' }, { value: 'Naibod', label: '0°59′08″（日均行）' },
 			{ value: 'Cardano', label: '0°59′12″（Cardano）' }, { value: 'TrueSolarArc', label: '真太阳弧（逐年实弧）' },
 		],
-		hint: '主限弧几度折一年:只影响「合参」页的主限命中;要先选本命盘、再点「拉主限命中」才用得上。' },
+		hint: '主限弧几度折一年：只影响「合参」页的主限命中；要先选本命盘、再点「拉主限命中」才用得上。' },
 ];
 
 export const ELECTION_PARAM_BY_KEY = {};

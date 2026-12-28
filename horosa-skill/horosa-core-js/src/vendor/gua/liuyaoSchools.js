@@ -48,12 +48,12 @@ export const LIUYAO_PRESETS = {
 	// 「卜筮正宗」预设覆盖集与缺省逐项相同(60/60 样本 0 差异)→ 通用即卜筮正宗口径,
 	// 标签写明;bushi 档保留键(旧记录 / 快照 school=bushi 仍解析、结果与通用逐字同)但不再单列在选择器里(hidden)。
 	default: { label: '通用（卜筮正宗口径）', overrides: {} },
-	zengshan: { label: '增删卜易(野鹤)', overrides: { guashen: false, fushen: 'missing', shensha: { on: false }, changshengUse: 'four' }, note: '重用神旺衰、删繁就简、弃卦身、几弃神煞;长生只取生旺墓绝' },
+	zengshan: { label: '增删卜易(野鹤)', overrides: { guashen: false, fushen: 'missing', shensha: { on: false }, changshengUse: 'four' }, note: '重用神旺衰、删繁就简、弃卦身、几弃神煞；长生只取生旺墓绝' },
 	bushi: { label: '卜筮正宗（＝通用）', hidden: true, overrides: { guashen: true, shensha: { on: true, set: DEFAULT_SHENSHA_SET.slice() } }, note: '重卦身、用神生克、神煞中等(与通用缺省逐项相同)' },
 	yiyin: { label: '易隐', overrides: { guashen: true, fushen: 'all', shensha: { on: true, set: DEFAULT_SHENSHA_SET.concat(['文昌']) }, shenshaEx: { on: true, set: null } }, note: '重卦身、逐爻全标飞伏、神煞极繁' },
-	xinpai: { label: '邵伟华新派', overrides: { guashen: false, shensha: { on: false }, askType: 'self', changshengUse: 'four' }, note: '先世爻旺衰再定喜忌、弱化神煞、不用卦身;附旺衰量化' },
+	xinpai: { label: '邵伟华新派', overrides: { guashen: false, shensha: { on: false }, askType: 'self', changshengUse: 'four' }, note: '先世爻旺衰再定喜忌、弱化神煞、不用卦身；附旺衰量化' },
 	mangpai: { label: '盲派', overrides: { bianyaoScope: 'blind', guashen: false, shensha: { on: false } }, note: '重象、扩大变爻作用范围(变爻可作用本卦他爻)' },
-	tianji: { label: '断易天机(古法)', overrides: { guashen: true, shishen: 'standard', fushen: 'all', shensha: { on: true, set: DEFAULT_SHENSHA_SET.slice() }, shenshaEx: { on: true, set: null }, yueLiushen: true, changshengUse: 'full12', tianshiSchool: 'ancient', gufa: true, doctrine: true }, note: '火珠林古法:全神煞+飞伏生克+卦身世身并用+月建六神+十六变升降三限' },
+	tianji: { label: '断易天机(古法)', overrides: { guashen: true, shishen: 'standard', fushen: 'all', shensha: { on: true, set: DEFAULT_SHENSHA_SET.slice() }, shenshaEx: { on: true, set: null }, yueLiushen: true, changshengUse: 'full12', tianshiSchool: 'ancient', gufa: true, doctrine: true }, note: '火珠林古法：全神煞+飞伏生克+卦身世身并用+月建六神+十六变升降三限' },
 };
 
 export const LIUYAO_SCHOOL_OPTIONS = Object.keys(LIUYAO_PRESETS).filter((k) => !LIUYAO_PRESETS[k].hidden).map((k) => ({ value: k, label: LIUYAO_PRESETS[k].label }));

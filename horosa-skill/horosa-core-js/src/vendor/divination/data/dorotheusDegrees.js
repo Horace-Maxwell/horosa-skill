@@ -9,14 +9,6 @@ export const ABORTION_DANGER_DEGREES = {
 	capricorn: [[1, 15]], aquarius: [[20, 30]],
 };
 
-export function isAbortionDangerDegree(signId, deg){
-	const rule = ABORTION_DANGER_DEGREES[signId];
-	if(!rule) return false;
-	if(rule === 'all') return true;
-	const d = ((deg % 30) + 30) % 30;
-	return rule.some((seg) => d >= seg[0] && d < seg[1]);
-}
-
 // Ch37–40 医疗手术宜忌（看上升/月亮所落星座）
 export const MEDICAL_ELECTION = {
 	exorcism: { // 驱邪

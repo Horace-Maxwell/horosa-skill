@@ -53,7 +53,54 @@ def _trigram_vocab(field: str) -> Vocabulary:
     return V(field, TRIGRAM, labels={name: name for name in TRIGRAM})
 
 
+# 六爻起卦法。摇钱 / 蓍草 / 以时之外，其余十八法要填 castInput（上游 v3.18.0：六爻页「其他起卦法」+ 梅花各法，键 = qigua.js CAST_FA）。
+SIXYAO_CAST_INPUTS: dict[str, tuple[str, dict[str, Any]]] = {
+    "baoshu": ("报数（一或两个数）", {"nums": [3, 8]}),
+    "mi": ("三数：上卦、下卦、动爻", {"nums": [8, 8, 6]}),
+    "number": ("一串数字（如手机号）", {"number": "13800138000"}),
+    "zizhan": ("字占：2–3 字按康熙笔画（可给 strokes），1 字给左右两半画数，4–10 字给每字声调 tones，11 字以上数字数", {"text": "西林"}),
+    "cezi": ("测字：前后两字各自的画数", {"nums": [7, 8]}),
+    "jiashu": ("年月日时再加一个数", {"extra": 9, "extraLabel": "姓的笔画"}),
+    "wushu": ("看见几件东西", {"count": 5}),
+    "shengyin": ("听见几声", {"count": 3}),
+    "sound": ("先后两次听见的声数", {"nums": [2, 5]}),
+    "duanfa": ("见物：东西属哪一卦、在哪一方", {"wu": "乾", "fang": "东南", "thing": "老人"}),
+    "dongwu": ("看见动物：属哪一卦、从哪一方来", {"wu": "离", "fang": "南", "thing": "雉"}),
+    "fangwei": ("动静从哪一方来", {"fang": "东"}),
+    "zhangchi": ("量得几丈几尺", {"zhang": 1, "chi": 8}),
+    "chicun": ("量得几尺几寸", {"chi": 3, "cun": 5}),
+    "weiren": ("为别人占：从来人身上取到的数", {"count": 4}),
+    "ziji": ("为自己占：取到的数", {"count": 4}),
+    "jingwu": ("静物初成之时（屋宅、树木、器物）", {"kind": "屋宅"}),
+    "dice": ("掷骰三次：前两次 1–8，第三次 1–6", {"nums": [3, 5, 2]}),
+}
+# 梅花易数十八占（meihua.topic；键与名 = vendored gua/meihua/data/shibazhan.js）
+MEIHUA_TOPICS: dict[str, str] = {
+    "tianshi": "天时", "renshi": "人事", "jiazhai": "家宅", "wushe": "屋舍", "hunyin": "婚姻", "shengchan": "生产", "yinshi": "饮食", "qiumou": "求谋", "qiuming": "求名",
+    "qiucai": "求财", "jiaoyi": "交易", "chuxing": "出行", "xingren": "行人", "yejian": "谒见", "shiwu": "失物", "jibing": "疾病", "guansong": "官讼", "fenmu": "坟墓",
+}
+_SIXYAO_CAST_ALIASES: dict[str, tuple[str, ...]] = {
+    "baoshu": ("报数", "报数起卦", "卦数"), "mi": ("三数", "米卦", "报三个数"), "number": ("数字", "数字起卦"), "zizhan": ("字占", "写字"),
+    "cezi": ("测字", "测字两数"), "jiashu": ("加数", "年月日时加数"), "wushu": ("物数",), "shengyin": ("声音", "声数"), "sound": ("两次声音",),
+    "duanfa": ("端法", "见物"), "dongwu": ("动物", "占动物"), "fangwei": ("方位", "方位外应"), "zhangchi": ("丈尺",), "chicun": ("尺寸",),
+    "weiren": ("为人占",), "ziji": ("自己占",), "jingwu": ("静物", "占静物"), "dice": ("掷骰", "骰子"),
+}
+
+
 CN_VOCABULARIES: dict[str, dict[str, Vocabulary]] = {
+    "sixyao": {
+        "castMethod": V("castMethod", {"yarrow": ("蓍草", "大衍", "大衍蓍草"), "coins": ("摇钱", "三钱", "铜钱", "摇卦"),
+                                       "time": ("以时起卦", "时间起卦", "占时", "时间", "年月日时", "梅花时间"), **_SIXYAO_CAST_ALIASES},
+                        labels={"yarrow": "大衍蓍草（缺省，真随机）", "coins": "三钱（真随机）", "time": "以时起卦（年月日时）",
+                                **{key: label for key, (label, _example) in SIXYAO_CAST_INPUTS.items()}}),
+        # gua/meihua/castNumbers.js：YEAR_BOUNDARIES / LEAP_MODES / DAY_ROLLS（时间起卦三项，v3.18.0）
+        "timeYear": V("timeYear", {"lichun": ("立春",), "lunar": ("正月初一", "农历年")}, labels={"lichun": "立春换年（缺省）", "lunar": "正月初一换年"}),
+        "timeLeap": V("timeLeap", {"same": ("按本月",), "half": ("过半算下月",)}, labels={"same": "闰月按本月数（缺省）", "half": "闰月过十五算下一个月"}),
+        "timeDayRoll": V("timeDayRoll", {"none": ("不进位",), "follow": ("跟随换日",)}, labels={"none": "23 点后仍算当日（缺省）", "follow": "跟随 after23NewDay"}),
+    },
+    "guice": {
+        "timeYear": V("timeYear", {"lichun": ("立春",), "lunar": ("正月初一", "农历年")}, labels={"lichun": "立春换年（缺省）", "lunar": "正月初一换年"}),
+    },
     "xiaoliuren": {
         # xiaoliuren.js `input.school === 'dao' ? 'dao' : 'main'`
         "school": V("school", {"main": ("主流", "主流六宫", "六宫", "小六壬"), "dao": ("道家", "道门", "道门九宫", "九宫", "道")},
@@ -177,7 +224,8 @@ CN_VOCABULARIES: dict[str, dict[str, Vocabulary]] = {
                                  "hakata": ("非洲南部",), "greek": ("希腊",)},
                      labels={"european_classical": "欧洲古典（缺省）", "european_planetary": "欧洲行星", "european_modern": "欧洲现代",
                              "arabic_raml": "阿拉伯 raml", "india_ramal": "印度 ramal", "sikidy": "sikidy", "hakata": "hakata", "greek": "希腊"}),
-        "readingScope": V("readingScope", {"L1": (), "L2": (), "L3": ()}, labels={"L1": "L1", "L2": "L2", "L3": "L3（缺省）"}),
+        "readingScope": V("readingScope", {"L0": ("仅判官",), "L1": ("三图",), "L2": ("盾牌",), "L3": ("十二宫",), "L4": ("占星定局",)},
+                          labels={"L0": "L0 仅判官", "L1": "L1 三图（证、判）", "L2": "L2 盾牌全局", "L3": "L3 十二宫（缺省）", "L4": "L4 占星定局"}),
         "zodiacSystem": V("zodiacSystem", {"classical": ("古典",), "planetary": ("行星",), "planetary_alt": ("行星乙", "行星归属乙")}, labels={"classical": "古典（缺省）", "planetary": "行星", "planetary_alt": "行星归属·乙（另一传本表）"}),
     },
 }

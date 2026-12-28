@@ -9,6 +9,7 @@ from horosa_skill.memory import artifact_io
 from horosa_skill.reports.question import analyze_question
 from horosa_skill.config import Settings
 from horosa_skill.exports.parser import parse_export_content
+from horosa_skill.exports.registry import AI_EXPORT_SETTINGS_VERSION
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.errors import ToolTransportError, ToolValidationError
 from horosa_skill.knowledge import build_knowledge_registry
@@ -1104,9 +1105,8 @@ def test_primary_direction_exports_tables_and_pdchart_positions(tmp_path) -> Non
 
     pdchart_result = service.run_tool("pdchart", payloads["pdchart"], save_result=False)
     pdchart_text = pdchart_result.data["snapshot_text"]
-    assert "本命盘星与虚点" in pdchart_text
-    assert "主限法盘星体表格" in pdchart_text
-    assert "| 星体/虚点 | 位置 | 宫位 | 速度 |" in pdchart_text
+    assert "[本命盘配置]" in pdchart_text and "[主限法盘配置]" in pdchart_text   # v3.18.0：另两段自拟的重复表撤掉，同一批点位只在这两段里出一次
+    assert "本命盘星与虚点" not in pdchart_text and "主限法盘星体表格" not in pdchart_text
     assert "主限法盘相位" in pdchart_text
 
 
@@ -1184,24 +1184,7 @@ def test_germany_uranian_snapshot_has_full_sections(tmp_path) -> None:
     text = result.data["snapshot_text"]
     for header in ("行星", "TNP星体", "90°中点盘", "行星图", "映点", "中点列表"):
         assert header in text, header
-    assert "Cupido" in text or "Hades" in text  # TNP 渲染
-
-
-def test_uranian_dial_math_matches_upstream() -> None:
-    # 移植自 星阙 utils/uranianDial.js 的纯函数校验。
-    from horosa_skill.service import _dial_antiscion, _dial_mid, _dial_planetary_pictures
-
-    assert abs(_dial_antiscion(15.0) - 165.0) < 1e-9  # 15°白羊 回照 → 165
-    assert abs(_dial_mid(10.0, 20.0) - 15.0) < 1e-9
-    assert abs(_dial_mid(350.0, 10.0) - 0.0) < 1e-9  # 跨 0° 近中点 = 0，非 180
-    pts = [
-        {"id": "Sun", "lon": 0.0},
-        {"id": "Moon", "lon": 90.0},
-        {"id": "Asc", "lon": 0.0},
-        {"id": "MC", "lon": 90.0},
-    ]
-    pics = _dial_planetary_pictures(pts, 90.0, 1.0)
-    assert pics, "Sun+Moon−Asc=MC 应命中一张行星图"
+    assert "| 丘比特 | 3˚金牛30分 |" in text and "| 哈迪斯 | 42.00° |" in text  # 虚星出中文名；折叠位 = 黄经模 90
 
 
 def test_guolao_limit_table_matches_upstream_algorithm() -> None:
@@ -2692,11 +2675,14 @@ def test_tianxing_splits_by_month_and_stitches(tmp_path) -> None:
         return original(endpoint, payload)
 
     service.client.call = spy  # type: ignore[method-assign]
-    result = service.run_tool("tianxing", build_sample_payloads()["tianxing"], save_result=False)
+    result = service.run_tool("tianxing", {**build_sample_payloads()["tianxing"], "endDate": "2028-05-20"}, save_result=False)
     assert result.ok is True, result.error
-    assert len(calls) == 2, "跨月窗口必须切成多段请求"
+    # 上游 scanOrchestrator：按自然月切，段界收在月首 0 点；「到 23:59」= 到这一天完（次日 0 点）；起止精确到秒（v3.18.0）
+    assert [(c["startDate"], c["startTime"], c["endDate"], c["endTime"], c["precision"]) for c in calls] == [
+        ("2028/04/01", "00:00:00", "2028/05/01", "00:00:00", "second"), ("2028/05/01", "00:00:00", "2028/05/21", "00:00:00", "second")]
     assert result.data["stats"]["segments"] == 2
-    assert result.data["hit_count"] == len(result.data["intervals"]) == 2
+    # 桩两段回同一行：重叶的合并成一行（真后端的跨月区间就是这样拼起来的）
+    assert result.data["hit_count"] == len(result.data["intervals"]) == 1
 
 
 def test_tianxing_fails_loudly_on_electionscan_error_envelope(tmp_path) -> None:
@@ -3034,14 +3020,14 @@ def test_qizhengelection_fails_loudly_on_error_envelope(tmp_path) -> None:
 
 
 def test_qimenzeri_carries_qimen_sections_plus_three(tmp_path) -> None:
-    """21 段 = 奇门 18 + 择日 3（v13：奇门侧多了条件段 日家占方）；八宫克应 是 default-off，
+    """22 段 = 奇门 18 + 择日 3 + 单时判读（v13：奇门侧多了条件段 日家占方）；八宫克应 是 default-off，
     既不该被检出也不该记为缺段。段表仍由 qimen 的 preset spread 派生 —— 单一真值源不变。"""
     service = _zeri_service(tmp_path)
     result = service.run_tool("qimenzeri", build_sample_payloads()["qimenzeri"], save_result=False)
     assert result.ok is True, result.error
     export = result.data["export_snapshot"]
     assert export["technique"]["key"] == "qimenzeri"
-    assert len(export["technique"]["preset_sections"]) == 21
+    assert len(export["technique"]["preset_sections"]) == 22
     assert "日家占方（古籍金函系）" in export["technique"]["preset_sections"]
     for title in ("择日搜索配置", "择日条件", "命中时辰"):
         assert title in export["section_titles_detected"], title
@@ -3206,7 +3192,7 @@ def test_tianxing_forwards_top_level_classical_options(tmp_path) -> None:
     service.client.call = spy  # type: ignore[method-assign]
     # termsVariant 用规范值（v0.50.0 起古典口径键过词表：旧的 "ptolemy" 不是任何一档，现在会被拒，见 test_western_vocab）。
     payload = {**build_sample_payloads()["tianxing"], "combustOrb": 15, "termsVariant": 1,
-               "siderealAyanamsa": "fagan_bradley", "precision": "minute"}
+               "siderealAyanamsa": "fagan_bradley"}
     assert service.run_tool("tianxing", payload, save_result=False).ok is True
     assert sent, "没有发出扫描请求"
     first = sent[0]
@@ -3214,7 +3200,6 @@ def test_tianxing_forwards_top_level_classical_options(tmp_path) -> None:
     assert first["termsVariant"] == 1, "顶层 termsVariant 被丢了"
     # 快照会把 siderealAyanamsa 印出来，所以它必须真的进请求，否则输出在声称一个没用上的设置
     assert first["siderealAyanamsa"] == "fagan_bradley", "siderealAyanamsa 没进请求，但快照会印它"
-    assert first["precision"] == "minute", "precision 是个文档化了却没接线的死旋钮"
 
 
 def test_tianxing_options_dict_wins_over_top_level(tmp_path) -> None:
@@ -3275,14 +3260,14 @@ def test_tianxing_stitch_failure_is_not_reported_as_zero_hits(tmp_path) -> None:
 
     class StitchBroken(FakeJsClient):
         def run(self, tool_name: str, payload: dict) -> dict:
-            if tool_name == "tianxing" and str(payload.get("action")) == "stitch":
-                return {"data": {"ok": False, "error": {"code": "stitch_failed", "message": "boom"}}}
+            if tool_name == "zeri_segments" and str(payload.get("action")) == "finish":
+                return {"data": {"ok": False, "error": {"code": "finish_failed", "message": "boom"}}}
             return super().run(tool_name, payload)
 
     service.js_client = StitchBroken()
     result = service.run_tool("tianxing", build_sample_payloads()["tianxing"], save_result=False)
     assert result.ok is False, "缝合失败会变成一个看起来完全合理的「零命中」"
-    assert result.error.code == "tool.tianxing_stitch_failed"
+    assert result.error.code == "tool.tianxing_finish_failed"
 
 
 def test_tianxing_rejects_unparseable_inverted_and_oversized_windows(tmp_path) -> None:
@@ -3326,7 +3311,7 @@ def test_technique_card_rides_every_technique_response_and_survives_response_vie
     assert card["schema"] == "horosa.skill.technique_card.v1"
     assert card["tool"] == "tarot"
     assert card["technique"]["key"] == "tarot"
-    assert card["versions"]["skill"] and card["versions"]["export_settings"] == 18
+    assert card["versions"]["skill"] and card["versions"]["export_settings"] == AI_EXPORT_SETTINGS_VERSION
     assert card["refs"]["run_id"] == result.memory_ref.run_id
 
     slim = service.run_tool("tarot", {**payload, "response_view": "titles"}, save_result=False)

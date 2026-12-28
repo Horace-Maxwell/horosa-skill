@@ -27,14 +27,14 @@ export const DEFAULT_YANQIN_SETTINGS = {
 
 // 7 预设(只列与 default 不同项;其余继承 default;参筹已并入江西派、hidden,选择器列 6 档)。note 为左栏悬浮说明。分组见 PRESET_GROUPS。
 export const YANQIN_PRESETS = {
-	chibenli:   { label: '池本理《禽星易见》', group: '主流', overrides: {}, note: '江西派宗本·四库著录;翻禽=我/倒将=彼,时日禽彼我公用,不载活曜' },
+	chibenli:   { label: '池本理《禽星易见》', group: '主流', overrides: {}, note: '江西派宗本·四库著录；翻禽=我/倒将=彼，时日禽彼我公用，不载活曜' },
 	// 参筹秘书与江西派在本软件已实现的开关范围内同口径(覆盖项逐项相同)→ 并入江西派;canchou 键保留(旧记录 / 快照 school=canchou 仍解析、结果与江西派逐字同)但不再单列(hidden)
-	canchou:    { label: '参筹秘书(＝江西派)', group: '主流', hidden: true, overrides: { huoYaoVariant: 'fanqin', sansuo: 'fanqin' }, note: '与江西派同口径(活曜番禽、翻禽倒将);已并入「江西派」' },
-	guangdong:  { label: '广东派(邵义德)', group: '主流', overrides: { sansuo: 'suobo', huoYaoVariant: 'off' }, note: '重三传锁泊、略活曜番禽;占卜主流' },
-	jiangxi:    { label: '江西派(翻禽倒将)', group: '主流', overrides: { huoYaoVariant: 'fanqin', sansuo: 'fanqin' }, note: '详活曜番禽、略三传锁泊;翻禽倒将判吉凶(参筹秘书 · 汪三益同此口径)' },
-	fenghuang:  { label: '凤凰演禽(现代占课)', group: '主流', overrides: { woBi: 'shi', huoYaoVariant: 'fanqin', sansuo: 'both' }, note: '时禽=我/翻禽=彼(与池本理相反);完整三传四课+锁泊,不立命宫' },
-	chenbingyu: { label: '陈炳聿/赖公禽星术', group: '主流', overrides: { woBi: 'daoWo', huoYaoVariant: 'fanqin' }, note: '池本理一系翻禽倒将;番禽=彼正将、到将=我正将、时禽=我副将、活曜=我本身' },
-	wangfu:     { label: '汪绂双池派(重配五行)', group: '变体', overrides: { qinWuxing: 'wangfu' }, note: '演宿翻禽:年月日时禽取池本理口诀,惟禽星五行重配(亢火/牛木坐实,余26宿待校);占断生克按重配' },
+	canchou:    { label: '参筹秘书(＝江西派)', group: '主流', hidden: true, overrides: { huoYaoVariant: 'fanqin', sansuo: 'fanqin' }, note: '与江西派同口径(活曜番禽、翻禽倒将)；已并入「江西派」' },
+	guangdong:  { label: '广东派(邵义德)', group: '主流', overrides: { sansuo: 'suobo', huoYaoVariant: 'off' }, note: '重三传锁泊、略活曜番禽；占卜主流' },
+	jiangxi:    { label: '江西派(翻禽倒将)', group: '主流', overrides: { huoYaoVariant: 'fanqin', sansuo: 'fanqin' }, note: '详活曜番禽、略三传锁泊；翻禽倒将判吉凶(参筹秘书 · 汪三益同此口径)' },
+	fenghuang:  { label: '凤凰演禽(现代占课)', group: '主流', overrides: { woBi: 'shi', huoYaoVariant: 'fanqin', sansuo: 'both' }, note: '时禽=我/翻禽=彼(与池本理相反)；完整三传四课+锁泊，不立命宫' },
+	chenbingyu: { label: '陈炳聿/赖公禽星术', group: '主流', overrides: { woBi: 'daoWo', huoYaoVariant: 'fanqin' }, note: '池本理一系翻禽倒将；番禽=彼正将、到将=我正将、时禽=我副将、活曜=我本身' },
+	wangfu:     { label: '汪绂双池派(重配五行)', group: '变体', overrides: { qinWuxing: 'wangfu' }, note: '演宿翻禽：年月日时禽取池本理口诀，惟禽星五行重配(亢改火、牛改木，其余照七政)；占断生克按重配' },
 };
 // 左栏预设分组(主流派 / 变体流派)。王肯堂积年、钟林晃分禽算法待校未入预设;拆字/宿曜为独立子系统。
 export const PRESET_GROUPS = [
@@ -97,7 +97,7 @@ export const YANQIN_OPTION_META = [
 		{ value: 'both', label: '三传+翻禽并用' }, { value: 'suobo', label: '重三传锁泊(粤)' }, { value: 'fanqin', label: '重翻禽倒将(赣)' },
 	] },
 	{ key: 'qinWuxing', label: '二十八禽五行', options: [
-		{ value: 'std', label: '常规七政' }, { value: 'wangfu', label: '汪绂重配(亢火牛木·余待校)' },
+		{ value: 'std', label: '常规七政' }, { value: 'wangfu', label: '汪绂重配(亢火、牛木，余照七政)' },
 	] },
 ];
 
@@ -110,9 +110,9 @@ export function yanqinSwitchValues(key) {
 
 // 占卜页「断法重心」提示句(页面与快照同一份;只改提示与子页签初始选中,不改判语)
 export const SANSUO_NOTE = {
-	both: '断法重心:三传四课 + 翻禽倒将 + 锁泊 并用。',
-	suobo: '断法重心:广东派 —— 重三传锁泊(飞伏得地失位为主)。',
-	fanqin: '断法重心:江西派 —— 重翻禽倒将(我彼禽胜负为主)。',
+	both: '断法重心：三传四课 + 翻禽倒将 + 锁泊 并用。',
+	suobo: '断法重心：广东派 —— 重三传锁泊(飞伏得地失位为主)。',
+	fanqin: '断法重心：江西派 —— 重翻禽倒将(我彼禽胜负为主)。',
 };
 
 // 按一张盘临时指定的演法口径(挂载齿轮 / 无头覆盖):先套流派预设,再逐项盖开关 —— 与左栏「选流派 → 改开关」同一条路(setOption 判自定义)。

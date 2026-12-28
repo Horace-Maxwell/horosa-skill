@@ -5,6 +5,7 @@
 // 本命 astro 快照路径与挂载 astrochart 分支显式开;germany/mundane/indiachart/jieqi/relative 等嵌套
 // 消费方缺省 falsy=零输出零字节(嵌套段头爆炸半径钉死,per-key 负向锁看死)。
 import * as AstroConst from '../../constants/AstroConst.js';
+import { AstroMsgCN } from '../../constants/AstroText.js';
 import { SIGNS } from '../divination/data/signs.js';
 import { houseNum as dcHouseNum, signOf as dcSignOf } from './dispositorChain.js';
 import { KLIMATA, SIGN_CN, PLANET_CN, THEMA_MUNDI, parseSignDegree } from '../divination/data/hellenisticData.js';
@@ -12,7 +13,11 @@ import { termRulerForVariant } from '../divination/engine/almuten.js';
 
 // ─────────────────────────── 通用小工具 ───────────────────────────
 
-const planetCn = (id)=>PLANET_CN[id] || id || '-';
+// 七政单字;四轴、交点、映点、小行星等照全站名表。庙主表给的是小写英文(saturn),先还原首字母
+const planetCn = (id)=>{
+	const k = `${id || ''}`;
+	return PLANET_CN[k] || PLANET_CN[k.charAt(0).toUpperCase() + k.slice(1)] || AstroMsgCN[k] || k || '-';
+};
 const signCnOf = (s)=>(s && SIGNS[String(s).toLowerCase()] && SIGNS[String(s).toLowerCase()].cn) || s || '-';
 
 // ─────────────────────────── G19 派生宫 · 转宫(自 AstroDerivedHouses 抽出,只移不改) ───────────────────────────
@@ -422,7 +427,7 @@ export function computeEminence(chartObj){
 
 	// 朔望(日月会合)边界:若日月同宫(新月)则两光合一,显赫判读降级提示。
 	const sameSign = emSignOf(sun) && emSignOf(sun) === emSignOf(moon);
-	const note = sameSign ? '日月同座(近朔)·两光合一,显赫判读宜降级看待。' : '';
+	const note = sameSign ? '日月同座(近朔)·两光合一，显赫判读宜降级看待。' : '';
 
 	return { ok: true, rows, total, level, levelColor, isDay, note };
 }
@@ -442,9 +447,9 @@ export function themaPositions(){
 
 // 三条含义(第一性原理),组件 <li> 与快照同源。
 export const THEMA_MUNDI_BULLETS = [
-	'庙位由来:各星置于本垣(土摩羯/木射手/火天蝎/日狮/金天秤/水处女/月巨蟹),范式盘即「庙=第一性原理」之图解。',
-	'相位语义:从巨蟹(上升)起整宫,与各星所成相位(三分/六分吉、四分/对分挑战)奠定相位本义。',
-	'坏宫由来:自上升 2/6/8/12 宫(与上升不成主相位=背离)由范式盘几何推出,故为「衰宫」。',
+	'庙位由来：各星置于本垣(土摩羯/木射手/火天蝎/日狮/金天秤/水处女/月巨蟹)，范式盘即「庙=第一性原理」之图解。',
+	'相位语义：从巨蟹(上升)起整宫，与各星所成相位(三分/六分吉、四分/对分挑战)奠定相位本义。',
+	'坏宫由来：自上升 2/6/8/12 宫(与上升不成主相位=背离)由范式盘几何推出，故为「衰宫」。',
 ];
 
 // ─────────────────────────── 快照行构建(供 buildAstroSnapshotContent opt-in 消费) ───────────────────────────
@@ -455,7 +460,7 @@ export function buildDerivedHousesSnapshotLines(chartObj){
 	const { rows, isWhole } = deriveDerivedHouseRows(chartObj, 1);
 	if(!rows.some((r)=>r.sign || (r.planets && r.planets.length))){ return []; }
 	const lines = [];
-	lines.push(`转宫法:以任一原宫作第 1 宫可派生十二宫话题(如以田宅 4 宫为命=父母之事盘)。下表为本命基准(原 1 宫为命)。${isWhole ? '' : '　※ 转宫为整宫制技法,当前非整宫制下仅作话题参考。'}`);
+	lines.push(`转宫法：以任一原宫作第 1 宫可派生十二宫话题(如以田宅 4 宫为命=父母之事盘)。下表为本命基准(原 1 宫为命)。${isWhole ? '' : '　※ 转宫为整宫制技法，当前非整宫制下仅作话题参考。'}`);
 	lines.push('| 宫·话题 | 星座 | 落星 | 宫主 |');
 	lines.push('| --- | --- | --- | --- |');
 	rows.forEach((r)=>{
@@ -474,7 +479,7 @@ export function buildKlimataSnapshotLines(chartObj, fields){
 	const band = bands[curIdx];
 	const lines = [];
 	if(band){
-		lines.push(`出生纬度 ${Math.abs(latDeg).toFixed(2)}°${latDeg < 0 ? 'S' : 'N'},归入第 ${band.n} 气候带（${band.cityCn}·最长昼 ${band.longestDay}h·巨蟹至射手上升时度 ${band.valens}）。`);
+		lines.push(`出生纬度 ${Math.abs(latDeg).toFixed(2)}°${latDeg < 0 ? 'S' : 'N'}，归入第 ${band.n} 气候带（${band.cityCn}·最长昼 ${band.longestDay}h·巨蟹至射手上升时度 ${band.valens}）。`);
 	}
 	const ascs = obliqueAscensions(latDeg);
 	lines.push('| 星座 | 上升时度 | 折恒星时 |');
@@ -482,7 +487,7 @@ export function buildKlimataSnapshotLines(chartObj, fields){
 	ascs.forEach((asc, i)=>{
 		lines.push(`| ${SIGN_CN[i]} | ${asc.toFixed(2)}° | ${toSiderealHour(asc).toFixed(2)}h |`);
 	});
-	lines.push(`斜升时度按闭式(ε≈${OBLIQUITY}°)计,各座之和恒 360 时度,15 时度折 1 恒星小时。`);
+	lines.push(`斜升时度按闭式(ε≈${OBLIQUITY}°)计，各座之和恒 360 时度，15 时度折 1 恒星小时。`);
 	return lines;
 }
 
@@ -585,7 +590,7 @@ export function buildEminenceSnapshotLines(chartObj, predOpts){
 	const data = computeEminence(chartObj);
 	if(!data.ok){ return []; }
 	const lines = [];
-	lines.push(`${data.isDay ? '昼生盘(区间光体=日)' : '夜生盘(区间光体=月)'}。五指标各 0-2 分(现代计分便于横向比较,非典籍原文权重)。`);
+	lines.push(`${data.isDay ? '昼生盘(区间光体=日)' : '夜生盘(区间光体=月)'}。五指标各 0-2 分(现代计分便于横向比较，非典籍原文权重)。`);
 	lines.push('| 指标 | 满足要素 | 小分 |');
 	lines.push('| --- | --- | --- |');
 	data.rows.forEach((r)=>{
@@ -597,14 +602,14 @@ export function buildEminenceSnapshotLines(chartObj, predOpts){
 	const pred = computePredominator(chartObj, predOpts);
 	if(pred.ok){
 		const fx = (pred.winner === AstroConst.SUN ? pred.sunFactors : pred.moonFactors).join('·') || '判据全空(按区分光体)';
-		lines.push(`主宰光体(predominator):${pred.winner === AstroConst.SUN ? '太阳' : '月亮'}(日 ${pred.sunScore} 分 / 月 ${pred.moonScore} 分;${fx}${pred.dynamical ? ';动力学分区加权' : ''})。庙主=${planetCn(pred.domicileMaster) || '—'}${pred.boundMaster ? `,界主=${planetCn(pred.boundMaster)}` : ''};当前判法=${pred.method === 'bound' ? '界主派' : '庙主派'} → 主宰主星 ${planetCn(pred.master) || '—'}。`);
+		lines.push(`主宰光体(predominator)：${pred.winner === AstroConst.SUN ? '太阳' : '月亮'}(日 ${pred.sunScore} 分 / 月 ${pred.moonScore} 分；${fx}${pred.dynamical ? '；动力学分区加权' : ''})。庙主=${planetCn(pred.domicileMaster) || '—'}${pred.boundMaster ? `，界主=${planetCn(pred.boundMaster)}` : ''}；当前判法=${pred.method === 'bound' ? '界主派' : '庙主派'} → 主宰主星 ${planetCn(pred.master) || '—'}。`);
 	}
 	// 七射线分布(灵学推算;默认 off 零增行)+祝融星行(响应有 vulcan 字段才显)。
 	const rw = predOpts && predOpts.rayWeighting;
 	if(rw === 'equal' || rw === 'weighted'){
 		const rays = computeSevenRays(chartObj, rw);
 		if(rays){
-			lines.push(`七射线分布(${rw === 'weighted' ? '加权' : '等权'} · 灵学体系推算):` +
+			lines.push(`七射线分布(${rw === 'weighted' ? '加权' : '等权'} · 灵学体系推算)：` +
 				rays.totals.map((v, i) => `${i + 1}·${RAY_NAMES_CN[i]} ${v}`).join('／') + '。');
 		}
 	}
@@ -613,7 +618,7 @@ export function buildEminenceSnapshotLines(chartObj, predOpts){
 		const mtxt = (v.method === 'baker' || v.method === 'baker(fallback)') ? '水星系推算' : '轨道根数法';
 		const SIGNS_EN = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 		const signCn = SIGN_CN[SIGNS_EN.indexOf(v.sign)] || v.sign;
-		lines.push(`祝融星(推算行星·${mtxt}):${signCn} ${Math.round(v.signlon * 100) / 100}˚(距日 ${v.distToSun}˚)。`);
+		lines.push(`祝融星(推算行星·${mtxt})：${signCn} ${Math.round(v.signlon * 100) / 100}˚(距日 ${v.distToSun}˚)。`);
 	}
 	return lines;
 }
@@ -621,9 +626,9 @@ export function buildEminenceSnapshotLines(chartObj, predOpts){
 // [古典·世界范式盘]:固定范式盘(恒定教义,默认关段)——七政范式位 + 三条第一性原理。
 export function buildThemaMundiSnapshotLines(){
 	const lines = [];
-	lines.push('希腊化占星范式盘:上升 15°巨蟹,七政各居本垣中点 15°。非天文实算,示尊贵/相位/宫位语义之第一性原理。');
+	lines.push('希腊化占星范式盘：上升 15°巨蟹，七政各居本垣中点 15°。非天文实算，示尊贵/相位/宫位语义之第一性原理。');
 	const posText = themaPositions().map((p)=>`${planetCn(p.planetEn)}${SIGN_CN[p.signIndex]}${p.deg}°`).join('　');
-	if(posText){ lines.push(`七政范式位:${posText}`); }
+	if(posText){ lines.push(`七政范式位：${posText}`); }
 	THEMA_MUNDI_BULLETS.forEach((b)=>lines.push(`· ${b}`));
 	return lines;
 }

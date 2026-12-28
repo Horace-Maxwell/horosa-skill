@@ -111,22 +111,22 @@ export function buildReading(deckId, spreadType, seed, settings){
 	if(spread.firstReversal){
 		if(!eff.reversals){
 			draws = [];
-			firstReversal = { error: '此占法以「第一张逆位牌」为讯息载体,须先在左栏开启逆位。' };
+			firstReversal = { error: '此占法以「第一张逆位牌」为讯息载体，须先在左栏开启逆位。' };
 		}else{
 			let hit = -1;
 			for(let i = 0; i < order.length; i++){ if(reversed[i]){ hit = i; break; } }
 			if(hit < 0){
 				draws = [];
-				firstReversal = { error: '整副皆正位——此次没有逆位讯息,可视为能量通畅,或换个问题再占。' };
+				firstReversal = { error: '整副皆正位——此次没有逆位讯息，可视为能量通畅，或换个问题再占。' };
 			}else{
 				draws = [{ position: spread.positions[0], cardId: order[hit], isReversed: true, card: resolve(order[hit]) }];
 				consumed = hit + 1;
 				const count = hit + 1;
 				const level = count <= 2 ? '强而活跃' : count <= 5 ? '中等在场' : count <= 10 ? '深藏无意识' : '意义有限';
-				const note = count <= 2 ? '前两张即现逆位:此议题能量很强、当前非常活跃。'
-					: count <= 5 ? '数张内现逆位:议题在场,可正常展开解读。'
-					: count <= 10 ? '翻过五张方见逆位:内容深藏于无意识,或机会窗尚远。'
-					: '翻过十张才见逆位:此问当下意义不大——改日再问,或换个问法。';
+				const note = count <= 2 ? '前两张即现逆位：此议题能量很强、当前非常活跃。'
+					: count <= 5 ? '数张内现逆位：议题在场，可正常展开解读。'
+					: count <= 10 ? '翻过五张方见逆位：内容深藏于无意识，或机会窗尚远。'
+					: '翻过十张才见逆位：此问当下意义不大——改日再问，或换个问法。';
 				firstReversal = { count, level, note, questions: spread.questions || [] };
 			}
 		}
@@ -213,7 +213,7 @@ export function buildReading(deckId, spreadType, seed, settings){
 		settings: eff,
 		significator: sigCard ? { sid: sigCard.sid, cardId: sigCard.id, card: sigCard } : null,
 		draws,
-		summary: synthesize(draws, eff.suitElementSwap),
+		summary: synthesize(draws, eff.suitElementSwap, eff.courtZodiacSystem),
 		lenormand,
 		ook,
 		firstReversal,

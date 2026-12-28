@@ -76,6 +76,7 @@ const NAKSHATRAS = [
 ];
 
 function normalizeDegree(value){
+	if(value === null || value === undefined || value === ''){ return null; }   // 缺数据 ≠ 0°:Number(null) 是 0,曾据此排出一套假大运
 	let num = Number(value);
 	if(!Number.isFinite(num)){
 		return null;
@@ -259,12 +260,12 @@ export function formatDuration(years){
 	const y = Math.floor(totalMonths / 12);
 	const m = totalMonths % 12;
 	if(y && m){
-		return `${y}年${m}月`;
+		return `${y}年${m}个月`;
 	}
 	if(y){
 		return `${y}年`;
 	}
-	return `${m}月`;
+	return `${m}个月`;   // 写「个月」:「10月」会被读成(也会被译成)十月份
 }
 
 export function formatAge(years){

@@ -188,5 +188,5 @@ def test_huanglizeri_nine_star_condition_judges_by_the_day_zibai(tmp_path: Path)
     # 手算：06-29 三碧 → 06-30 二黑 → 07-01 一白 → 07-02 九紫 → 07-03 八白（阴遁逆行）；lunar 旧口径 07-01 是六白。
     assert [_hand_day_star(dt.date(2020, 6, 29) + dt.timedelta(days=i)) for i in range(5)] == [3, 2, 1, 9, 8]
     new, old = hits("一"), hits("六")
-    assert new.startswith("1. 2020-07-01(1天)") and "实际 九星:一白水 ✓" in new and "\n2. " not in new, new
+    assert new.startswith("1. 2020-07-01 周三(1天) ") and "实际 九星:一白水 ✓" in new and "\n2. " not in new, new
     assert old.strip() == "(尚未择吉或无命中)", old   # 旧口径那天的星，五天里零命中

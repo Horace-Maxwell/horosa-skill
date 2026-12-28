@@ -11,13 +11,22 @@ function stepsTable(steps) {
 	return tbl(['步骤', '取值', '依据'], steps.map((s) => [s.label, s.output !== undefined ? s.output : s.value, s.table || s.detail || '']));
 }
 
+// 四柱:流派引擎有的回传四柱数组、有的回传分开的四项;宿主另挂了的以宿主为准
+const pillarsText = (r) => {
+	const i = r.input || {};
+	const four = [r._pillars, i.pillars, [i.yearGz, i.monthGz, i.dayGz, i.hourGz]].find((l) => Array.isArray(l) && l.length === 4 && l.every(Boolean));
+	return four ? four.join(' ') : '';
+};
+// 生年:年柱所在的那一年(虚岁一岁),逐年条文按它对公历年
+const birthRow = (r) => (Number(r._birthYear) > 0 ? [['生年', r._birthYear]] : []);
+
 /** 铁板神数 */
 export function buildTiebanSnapshot(r, verses = {}) {
 	if (!r || !r.benming) return '';
 	const b = r.benming;
 	const out = [];
 	out.push(T('[起盘信息]', tbl(['项', '值'], [
-		['流派', '铁板神数'], ['四柱', (r.input.pillars || []).join(' ')],
+		['流派', '铁板神数'], ['四柱', pillarsText(r)], ...birthRow(r),
 		['性别', r.input.gender], ['农历', `${r.input.lunarMonth}月${r.input.lunarDay}日${r.input.isLeapMonth ? '（闰）' : ''}`],
 		['求测时辰', r.input.askGz],
 	])));
@@ -48,7 +57,7 @@ export function buildShaoziSnapshot(r, verses = {}) {
 	if (!r || !r.xianTian) return '';
 	const out = [];
 	out.push(T('[起盘信息]', tbl(['项', '值'], [
-		['流派', '邵子神数'], ['四柱', (r.input.pillars || []).join(' ')],
+		['流派', '邵子神数'], ['四柱', pillarsText(r)], ...birthRow(r),
 		['性别', r.input.gender], ['农历', `${r.input.lunarMonth}月${r.input.lunarDay}日${r.input.isLeapMonth ? '（闰）' : ''}`],
 		['父生我时年龄', r.input.fatherAge], ['母生我时年龄', r.input.motherAge],
 	])));
@@ -86,7 +95,7 @@ export function buildDadingSnapshot(r) {
 	//    更分不清是自流年推得、还是用户手订。故摊明所推之年与未起运之实。
 	const d = r.derived || {};
 	out.push(T('[起盘信息]', tbl(['项', '值'], [
-		['流派', '大定神数'], ['四柱', (r.input.pillars || []).join(' ')],
+		['流派', '大定神数'], ['四柱', pillarsText(r)], ...birthRow(r),
 		['所推之年', d.year ? `${d.year}` : '（未择 —— 三运且取本命月/时/年柱代之）'],
 		['大运／小运／岁君', `${r.input.dayun} ／ ${r.input.xiaoyun} ／ ${r.input.suijun}`],
 		['虚岁', r.input.age],
@@ -103,6 +112,10 @@ export function buildDadingSnapshot(r) {
 				r.month.scan.map((x) => [`${x.monthNo}月`, x.gz, `${x.sum}×${x.mul}=${x.prod}`, x.r45, x.tripled, x.r12, x.exhausted ? '尽' : '']))));
 		}
 	}
+	if (Array.isArray(r.years) && r.years.length) {
+		out.push(T('[逐年总表]', tbl(['年', '虚岁', '岁君', '大运', '小运', '七位策积', '余45', '余12', '尽'],
+			r.years.map((x) => [x.year, x.age, x.suijun, x.dayun || '未起', x.xiaoyun, x.sum, x.r45, x.exhausted ? '' : x.r12, x.exhausted ? '尽' : '']))));
+	}
 	return out.filter(Boolean).join('\n\n');
 }
 
@@ -111,7 +124,7 @@ export function buildLiuqinSnapshot(r) {
 	if (!r || !r.shengxiao) return '';
 	const out = [];
 	out.push(T('[起盘信息]', tbl(['项', '值'], [
-		['流派', '六亲属相姓氏断'], ['四柱', (r.input.pillars || []).join(' ')],
+		['流派', '六亲属相姓氏断'], ['四柱', pillarsText(r)], ...birthRow(r),
 		['性别', Number(r.input.gender) === 0 ? '坤造' : '乾造'],   // 0=女,其余=男(未知档按男排,与八字/六亲/铁板同口径)
 		['农历', `${r.input.lunarMonth}月${r.input.lunarDay}日${r.input.isLeapMonth ? '（闰）' : ''}`],
 	])));

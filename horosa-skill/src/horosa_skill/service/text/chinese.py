@@ -8,7 +8,6 @@ from typing import Any
 
 from horosa_skill.engine import astro_snapshot as _astro_snap
 from horosa_skill.service import _clock
-from horosa_skill.civil_calendar import _month_day_label, _year_month_key
 from horosa_skill.errors import bilingual
 from horosa_skill.service._common import (
     _chart_at_moment_date_fields,
@@ -109,12 +108,12 @@ def _build_guolao_limit_lines(chart: dict[str, Any], payload: dict[str, Any]) ->
 
 
 def _moira_transit_moment(payload: dict[str, Any], now: datetime | None = None) -> tuple[str, str]:
-    """流年盘时刻：显式 moiraTransitDate/Time，缺省 = 当前日期（按出生时区）正午。`now`（带时区）= 按那一刻算「当前」
-    （报告补算 Moira 盘时钉回原结果起盘的那一刻，流年与正文同一年同一天）。"""
+    """流年盘时刻（上游 paramsWithMoiraTransit）：给了日期没给时刻 = 那天 12:00；没给日期 = 此刻（按出生时区的日期与钟点）。
+    `now`（带时区）= 按那一刻算「此刻」（报告补算 Moira 盘时钉回原结果起盘的那一刻，流年与正文同一时刻）。"""
     date = f"{payload.get('moiraTransitDate') or ''}".strip().replace("/", "-")
-    time_text = f"{payload.get('moiraTransitTime') or ''}".strip() or "12:00:00"
+    time_text = f"{payload.get('moiraTransitTime') or ''}".strip()
     if date:
-        return date, time_text
+        return date, time_text or "12:00:00"
     zone = f"{payload.get('zone') or ''}".strip()
     offset = timedelta(0)
     m = re.match(r"^([+-])(\d{1,2})(?::?(\d{2}))?$", zone)
@@ -124,7 +123,7 @@ def _moira_transit_moment(payload: dict[str, Any], now: datetime | None = None) 
     elif re.fullmatch(r"-?\d{1,2}(\.\d+)?", zone):
         offset = timedelta(hours=float(zone))
     moment = (now.astimezone(timezone.utc) if now is not None else _clock.now(timezone.utc)) + offset
-    return moment.strftime("%Y-%m-%d"), time_text
+    return moment.strftime("%Y-%m-%d"), time_text or moment.strftime("%H:%M:%S")
 
 
 def _swap_guolao_node_ids_deep(value: Any) -> Any:
@@ -165,7 +164,7 @@ _GUOLAO_LIFE_MODE_NAMES = {"yumao": "日出安命", "cotrans": "赤黄转换", "
 def _guolao_warn_missing_life_master(response: Any, life_mode: str) -> None:
     """命度法非「占星上升」时，上游命度 = Java BaZi.genLifeMasterDeg 算出的命度点 LifeMasterDeg74（ChartController.java:96，
     日出安命/遇卯/赤黄转换/自定命宫各有专算法）。本仓 /chart 走 Python 排盘服务，响应里没有这个点，runner 先向 Java /chart 取点
-    （_guolao_attach_life_master）；仍缺（Java 不可用 / 两端盘面不一致）时上游消费方（lifeDegree / localLifeObject /
+    （_guolao_attach_java_layer）；仍缺（Java 不可用 / 两端盘面不一致）时上游消费方（lifeDegree / localLifeObject /
     QizhengMoiraRuleService.firstPresent）对缺点的回退序是「命度点 → 上升 → 太阳」，于是命度落回上升点。结果照出（与上游缺点时同形），
     但必须说出来：[起盘信息] 印的是所选命度法，数是上升的。"""
     mode = f"{life_mode or 'asc'}".strip() or "asc"
@@ -314,20 +313,24 @@ def _gua_code_lines(gua_code: Any, changed_code: Any) -> list[dict[str, Any]]:
 _COIN_VALUES = {6: (0, True, "老阴（动）"), 7: (1, False, "少阳"), 8: (0, False, "少阴"), 9: (1, True, "老阳（动）")}
 _SIXYAO_EXPECTED = (
     ("lines：六爻（自下而上）每爻 value 0 阴 / 1 阳（动爻 change=true），或铜钱值 6 老阴动 / 7 少阳 / 8 少阴 / 9 老阳动；"
-     "或 gua_code：六位 0/1（初→上，1 阳）或卦名（火天大有 / 大有 / 乾）；都不给 = 软件真随机起卦（castMethod=time 则以时起卦）"),
+     "或 gua_code：六位 0/1（初→上，1 阳）或卦名（火天大有 / 大有 / 乾）；都不给 = 软件真随机起卦（castMethod=time 则以时起卦，报数等起法给 castMethod + castInput）"),
     ("lines: six lines bottom to top, value 0 yin / 1 yang (moving: change=true) or coin values 6 old yin (moving) / 7 young yang / "
-     "8 young yin / 9 old yang (moving); or gua_code: six 0/1 digits (bottom to top, 1 = yang) or a hexagram name; give neither to cast by time"),
+     "8 young yin / 9 old yang (moving); or gua_code: six 0/1 digits (bottom to top, 1 = yang) or a hexagram name; give neither for a true-random cast (castMethod=time casts by the moment; number casts take castMethod + castInput)"),
 )
 
 
-def _sixyao_issue(field: str, got: Any, zh: str, en: str) -> Any:
+# castInput 里可给可不给的键（例子之外）
+_SIXYAO_CAST_OPTIONAL = {"zizhan": frozenset({"strokes", "tones", "shu"}), "fangwei": frozenset({"hourNum"}), "weiren": frozenset({"qu"}), "ziji": frozenset({"qu"})}
+
+
+def _sixyao_issue(field: str, got: Any, zh: str, en: str, *, example: Any = "111101", ask_user: bool = False) -> Any:
     from horosa_skill.input_normalization import field_issues_error
 
     # lines 的问题沿用旧码 tool.sixyao_invalid_lines；gua_code / changed_code / numbers 用 tool.sixyao_invalid_cast。
     code = "tool.sixyao_invalid_lines" if field.startswith("lines") else "tool.sixyao_invalid_cast"
     return field_issues_error(tool_name="sixyao", issues=[{
         "field": field, "code": code, "got": got if isinstance(got, (str, int, float, bool, type(None))) else repr(got),
-        "expected": bilingual(*_SIXYAO_EXPECTED), "example": "111101", "ask_user": False, "message": bilingual(zh, en),
+        "expected": bilingual(*_SIXYAO_EXPECTED), "example": example, "ask_user": ask_user, "message": bilingual(zh, en),
     }])
 
 
@@ -337,11 +340,24 @@ def resolve_sixyao_cast(payload: dict[str, Any]) -> dict[str, Any]:
     都不给（无 lines / gua_code）时按 castMethod 起：yarrow 大衍蓍草（缺省，同上游 castRandomCase 代摇缺省）/ coins 三钱 —— 系统随机源真随机；
     time = 以时起卦（buildTimeGua，同刻同卦）。
 
-    lines 与 gua_code 同时给 → 以 lines 为准（旧口径），两者不一致时报错；`numbers`（报数起卦）引擎没有这条路 → 报错。"""
-    if payload.get("numbers") not in (None, "", []):
-        raise _sixyao_issue("numbers", payload.get("numbers"),
-                            "六爻引擎没有报数起卦：请改用 lines（六爻）或 gua_code（六位码 / 卦名），都不给就由软件真随机起卦（castMethod=time 则按时间起卦）。",
-                            "The six-line engine has no number casting: use lines or gua_code instead; give neither for a true-random cast (castMethod=time casts by the moment).")
+    lines 与 gua_code 同时给 → 以 lines 为准（旧口径），两者不一致时报错。
+    报数等十八法（v3.18.0）：castMethod + castInput；`numbers` 是报数的简写（一两个 = baoshu，三个 = mi；掷骰等配 castMethod 用）。"""
+    from horosa_skill.cn_vocab import SIXYAO_CAST_INPUTS
+
+    numbers = payload.get("numbers")
+    if numbers not in (None, "", []):
+        nums = numbers if isinstance(numbers, list) else [numbers]
+        for name in ("lines", "gua_code", "castInput"):
+            if payload.get(name) not in (None, "", [], {}):
+                raise _sixyao_issue("numbers", numbers, f"numbers（报数）和 {name} 都给了，只能用一种起卦法。",
+                                    f"Both numbers and {name} were given; use one way of casting.")
+        if not all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in nums) or not 1 <= len(nums) <= 3:
+            raise _sixyao_issue("numbers", numbers, "numbers 要一到三个正整数：一两个 = 报数，三个 = 上卦、下卦、动爻。",
+                                "numbers takes one to three positive integers: one or two = reported numbers, three = upper, lower and moving line.")
+        method = payload.get("castMethod") or ("mi" if len(nums) == 3 else "baoshu")
+        if "nums" not in SIXYAO_CAST_INPUTS.get(method, ("", {}))[1]:
+            raise _sixyao_issue("castMethod", method, f"numbers 用不到 castMethod={method} 上。", f"numbers does not apply to castMethod={method}.")
+        return {"method": method, "lines": [], "castInput": {"nums": nums}, "notes": []}
     raw_lines = payload.get("lines")
     notes: list[str] = []
     if raw_lines not in (None, [], ""):
@@ -383,16 +399,29 @@ def resolve_sixyao_cast(payload: dict[str, Any]) -> dict[str, Any]:
         if isinstance(code, str) and len(code.strip()) == 6 and set(code.strip()) <= {"0", "1"} and code.strip() != _derive_gua_code(lines):
             raise _sixyao_issue("gua_code", code, f"gua_code={code} 与 lines 排出的卦 {_derive_gua_code(lines)} 不一致。",
                                 f"gua_code={code} disagrees with the hexagram the lines give ({_derive_gua_code(lines)}).")
-        return {"method": "manual", "lines": lines, "notes": notes}
+        method = payload.get("castMethod")
+        # 六爻怎么来的（随卦记进 [梅花体用]「起法」）：摇卦 / 蓍草得来的照记；按 6 / 7 / 8 / 9 给的 = 逐爻四态；其余 = 直接选卦
+        return {"method": "manual", "lines": lines, "label": method if method in ("yarrow", "coins") else ("four" if coin_used else None), "notes": notes}
     code = payload.get("gua_code")
     changed = payload.get("changed_code")
     if code in (None, ""):
         if changed not in (None, ""):
             raise _sixyao_issue("changed_code", changed, "只给了变卦 changed_code、没给本卦 gua_code。", "changed_code was given without gua_code.")
         method = payload.get("castMethod") or "yarrow"
-        if method not in ("yarrow", "coins", "time"):
-            raise _sixyao_issue("castMethod", method, "castMethod 只认 yarrow（大衍蓍草，缺省）/ coins（三钱）/ time（以时起卦）。",
-                                "castMethod must be yarrow (default) / coins / time.")
+        cast_input = payload.get("castInput")
+        if method in SIXYAO_CAST_INPUTS:
+            label, example = SIXYAO_CAST_INPUTS[method]
+            if not isinstance(cast_input, dict) or not cast_input:
+                raise _sixyao_issue("castInput", cast_input, f"castMethod={method}（{label}）要在 castInput 里给用户报出的内容，如 {example}。",
+                                    f"castMethod={method} needs castInput with what the user reported, e.g. {example}.", example=example, ask_user=True)
+            unknown = sorted(set(cast_input) - set(example) - _SIXYAO_CAST_OPTIONAL.get(method, frozenset()))
+            if unknown:
+                raise _sixyao_issue("castInput", ", ".join(unknown), f"castMethod={method} 不认 castInput 的 {'、'.join(unknown)}；形如 {example}。",
+                                    f"castMethod={method} does not take castInput {', '.join(unknown)}; shape: {example}.", example=example)
+            return {"method": method, "lines": [], "castInput": cast_input, "notes": notes}
+        if cast_input not in (None, {}):
+            raise _sixyao_issue("castInput", ", ".join(map(str, cast_input)), f"castMethod={method} 不用填 castInput；报数、字占等要写明 castMethod。",
+                                f"castMethod={method} takes no castInput; name the method (baoshu, zizhan …).")
         return {"method": method, "lines": [], "notes": notes}
     text = f"{code}".strip().replace(" ", "")
     changed_text = f"{changed}".strip().replace(" ", "") if changed not in (None, "") else ""
@@ -700,7 +729,7 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
     """上游 JieQiChartsMain.js:880-933 buildJieQiSnapshotText（整年快照）。
 
     [节气盘参数] → [二十四节气]（全年交节时刻+四柱；种子行由 `_attach_jieqi_year_extras` 取自 Java /jieqi/year）
-    → 未拉取分至盘的说明行 → 逐节气 [X星盘]（buildAstroSnapshotContent 全口径无头整盘，Q-446/T-409）/ [X宿盘] /
+    → 逐节气 [X星盘]（buildAstroSnapshotContent 全口径无头整盘，Q-446/T-409）/ [X宿盘] /
     [X3D盘]（与 [X星盘] 同一盘数据的三维视图 → 一行指引，不整盘重复）。
     """
     charts = response.get("charts") if isinstance(response, dict) else {}
@@ -710,21 +739,19 @@ def _build_jieqi_snapshot_text(payload: dict[str, Any], response: dict[str, Any]
         f"年份：{payload.get('year', '—')}",
         f"时区：{payload.get('zone', '—')}",
         f"经纬度：{payload.get('lon', '—')} {payload.get('lat', '—')}",
-        "说明：以下包含二分二至（春分、夏至、秋分、冬至）的星盘与宿盘专用导出。",
     ]
+    if got := [title for title in jieqis if charts.get(title)]:
+        meta_lines.append(f"说明：以下包含{'、'.join(got)}的星盘与宿盘。")
     sections: list[tuple[str, list[str]]] = [("节气盘参数", meta_lines)]
     rows24 = _build_jieqi24_table_lines(response.get("_jieqi24Seed") if isinstance(response, dict) else None)
     if rows24:
         sections.append(("二十四节气", rows24))
     if wuyun := (response.get("_wuyun") if isinstance(response, dict) else None):
         sections.append(("五运六气", wuyun.split("\n")[1:]))
-    # [Q-224/T-180] 分至盘未拉到时明示未纳入（上游句式逐字；行落在当时的末段——有 [二十四节气] 则随它，否则随参数段）。
-    missing = [title for title in jieqis if not charts.get(title)]
-    if payload.get("seedOnly"):
-        # 只要节气表（问「立春是几点」）：没起盘就别写「以下包含二分二至的星盘」「打开对应页签」。
-        meta_lines[-1] = "说明：这次只列二十四节气的交节时刻与四柱，没有起节气盘（要盘请传 jieqis，如 [\"春分\"]）。"
-    elif missing:
-        sections[-1][1].append(f"说明：{'、'.join(missing)}的星盘 / 宿盘尚未拉取（打开对应页签后再导出即纳入）。")
+    if payload.get("seedOnly"):   # 只要节气表（问「立春是几点」）
+        meta_lines.append("说明：这次只列二十四节气的交节时刻与四柱，没有起节气盘（要盘请传 jieqis，如 [\"春分\"]）。")
+    elif missing := [title for title in jieqis if not charts.get(title)]:
+        _degrade("jieqi_year charts missing: %s", missing, note=f"{'、'.join(missing)}的星盘没有取到，正文只写取到的。")
     rendered: list[tuple[str, str]] = [(title, _join_lines(lines)) for title, lines in sections]
     inert: set[str] = set()
     for title in jieqis:
@@ -831,136 +858,26 @@ def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any
     return _render_snapshot_text([("起盘信息", _join_lines(lines))])
 
 
-_CALENDAR_WEEK_CN = {0: "星期日", 1: "星期一", 2: "星期二", 3: "星期三", 4: "星期四", 5: "星期五", 6: "星期六"}
-
-
 def _build_calendar_month_snapshot_text(payload: dict[str, Any], response: dict[str, Any]) -> str:
-    """黄历/万年历快照：起盘信息 / 当月月历(GFM 表) / 选中日详情(可选) / 方法说明。
+    """黄历页聚合正文：四个子页各自的正文都由上游函数排（tools/calendarExtras.js），这里只按上游聚合的样子拼起来。
 
-    月历行只收与 days[0] 同月的项（days 可能带下月补位）；字段均后端真值直引，不重算。
-    """
-    days = response.get("days") if isinstance(response.get("days"), list) else []
-    prev_days = response.get("prevDays") if isinstance(response.get("prevDays"), list) else []
-
-    # 年月 / 月日按日期串解析（dateStrSafe.yearMonthKey / monthDayLabel）——[:7] / [5:10] 按位置切，公元前 / 五位年切错位。
-    def month_of(d: dict[str, Any]) -> str:
-        return _year_month_key(str(d.get("birth") or ""))
-
-    def day_of(d: dict[str, Any]) -> str:
-        return _month_day_label(str(d.get("birth") or ""))
-
-    # 上游 st.date.format('YYYY-MM')（DateTime：`${ad * year}-${MM}`，公元前带负号、年不补零）
-    query_date = f"{payload.get('date') or ''}".strip()
-    query_month = ""
-    if re.match(r"^-?\d{1,6}[-/]\d{1,2}[-/]\d{1,2}", query_date):
-        query_month = _chart_at_moment_date_fields(query_date)["date"].rsplit("/", 1)[0].replace("/", "-")
-    query_month = query_month or query_date[:7] or (month_of(days[0]) if days else "")
-    info_lines: list[str] = []
-    if query_month:
-        info_lines.append(f"查询月份：{query_month}")
-    if payload.get("zone"):
-        info_lines.append(f"时区：{payload.get('zone')}")
-    if payload.get("lon"):
-        info_lines.append(f"历算经度：{payload.get('lon')}")
-
-    sections: list[tuple[str, str]] = [("起盘信息", _join_lines(info_lines))]
-
-    table_lines: list[str] = []
-    if days:
-        cur_month = month_of(days[0])
-        rows = [d for d in days if isinstance(d, dict) and month_of(d) == cur_month]
-        if rows:
-            table_lines.append("| 公历 | 星期 | 农历 | 日干支 | 节气/朔望 |")
-            table_lines.append("| --- | --- | --- | --- | --- |")
-            for d in rows:
-                nl = str(d.get("day") or "")
-                if d.get("dayInt") == 1:
-                    nl = f"{'闰' if d.get('leap') else ''}{d.get('month') or ''}{d.get('day') or ''}"
-                notes: list[str] = []
-                if d.get("jieqi"):
-                    notes.append(f"{d.get('jieqi')} {d.get('jieqiTime') or ''}".strip())
-                if d.get("moonTime"):
-                    mt = "朔" if d.get("dayInt") == 1 else ("望" if d.get("dayInt") == 15 else "月相")
-                    notes.append(f"{mt} {d.get('moonTime')}".strip())
-                week = _CALENDAR_WEEK_CN.get(d.get("dayOfWeek"), "")
-                table_lines.append(f"| {day_of(d)} | {week} | {nl} | {d.get('dayGanZi') or ''} | {'；'.join(notes)} |")
-    sections.append(("当月月历", _join_lines(table_lines) or "无"))
-
-    # 选中日详情：payload.day 指定公历日，从当月/补位项中按 birth 前缀匹配。
-    selected_day = str(payload.get("day") or "").strip()
-    if selected_day:
-        sel = next(
-            (d for d in [*days, *prev_days] if isinstance(d, dict) and str(d.get("birth") or "").startswith(selected_day)),
-            None,
-        )
-        detail_lines: list[str] = []
-        if sel:
-            week = _CALENDAR_WEEK_CN.get(sel.get("dayOfWeek"), "")
-            detail_lines.append(f"公历：{str(sel.get('birth') or '').split(' ')[0]} {week}".strip())
-            sel_month = f"{'闰' if sel.get('leap') else ''}{sel.get('month') or ''}"
-            detail_lines.append(f"农历：{sel.get('year') or ''}年{sel_month}{sel.get('day') or ''}")
-            if sel.get("yearNaying"):
-                detail_lines.append(f"年纳音：{sel.get('yearNaying')}")
-            detail_lines.append(
-                f"干支：{sel.get('yearJieqi') or ''}年 {sel.get('monthGanZi') or ''}月 {sel.get('dayGanZi') or ''}日 {sel.get('time') or ''}时"
-            )
-            jiehou = [v for v in (sel.get("jiedelta"), sel.get("chef")) if v]
-            if jiehou:
-                detail_lines.append(f"节候：{'，'.join(jiehou)}")
-            if sel.get("jieqi"):
-                jdn_note = f"（jdn {sel.get('jieqiJdn')}）" if sel.get("jieqiJdn") else ""
-                detail_lines.append(f"节气：{sel.get('jieqi')} {sel.get('jieqiTime') or ''}{jdn_note}")
-            if sel.get("moonTime"):
-                mt = "朔月" if sel.get("dayInt") == 1 else ("望月" if sel.get("dayInt") == 15 else "月相")
-                jdn_note = f"（jdn {sel.get('moonJdn')}）" if sel.get("moonJdn") else ""
-                detail_lines.append(f"{mt}：{sel.get('date') or ''} {sel.get('moonTime') or ''}{jdn_note}")
-            if sel.get("qimengYearGua"):
-                detail_lines.append(f"奇门年卦：{sel.get('qimengYearGua')}")
-        sections.append(("选中日详情", _join_lines(detail_lines) or f"未在返回月历中找到 {selected_day}"))
-
-    sections.append(
-        (
-            "方法说明",
-            _join_lines(
-                [
-                    "月干支：以当天正午12点是否已跨节气决定归属月。",
-                    "年柱口径：干支年以节气（立春）为界；农历年月日以朔望月与置闰为准，两者并列显示。",
-                    "节气/朔望时刻为该历算经度下的真时刻；jdn 为对应儒略日数。",
-                ]
-            ),
-        )
-    )
-    text = _render_snapshot_text(sections)
-    # 子模块段块（老黄历 8 段 / 通书择日 / 日子馆 2 段）按上游段序插在 [选中日详情] 与 [方法说明] 之间。
-    # 文本已由 vendored builder 带好各自的 `[段名]` 段头，故不进 sections 列表（那会被再包一层段头），
-    # 而是在渲染完成后按 [方法说明] 的位置整块拼进去。
-    #
-    # v3.9.2 [E-6] 聚合导出**子源标签**：整行 `【农历】/【老黄历】/【通书择日】/【日子馆】` 是来源分界
-    # 而非内容段（上游 CALENDAR_SUB_SOURCE_LABELS + extractCalendarContent：每个子模块文本前冠一行标签，
-    # 经 parseSectionTitleLine 归一为段名）。skill 同形：农历标签置顶（NongLi 主 tab 内容之前）；
-    # 老黄历/通书择日/日子馆标签由 calendar_extras 的分块边界插入。标签必须进 preset，
-    # 否则用户自定义段时标签行会被过滤删掉、同名段无法分辨来源（上游原话）。
-    text = f"【农历】\n{text}"
-    extras = response.get("_calendarExtras")
-    if isinstance(extras, str) and extras.strip():
-        block = extras.strip()
-        # 老黄历块以 [今日宜忌] 起、通书块以 [通书择日] 起、日子馆块以 [日子馆·个性化择日] 起——
-        # 在各自块首插入子源标签行（缺块则该标签自然不出，与上游「未挂载子 tab 被跳过」同形）。
-        for marker, label in (
-            ("[今日宜忌]", "【老黄历】"),
-            ("[通书择日]", "【通书择日】"),
-            ("[日子馆·个性化择日]", "【日子馆】"),
-        ):
-            at = block.find(marker)
-            if at >= 0:
-                block = f"{block[:at]}{label}\n{block[at:]}"
-        marker = "[方法说明]"
-        at = text.find(marker)
+    上游 extractCalendarContent：每个子页前冠一行来源标签 `【农历】/【老黄历】/【通书择日】/【日子馆】`（整行经 parseSectionTitleLine
+    归一为段名，必须进 preset，否则用户自定义段时被删、同名段分不出来源）。四个子页各有一段 [方法说明]：同名段只留一段，
+    别家的那几行冠上来源并进来。"""
+    extras = response.get("_calendarExtras") if isinstance(response.get("_calendarExtras"), dict) else {}
+    text = f"【农历】\n{extras.get('nongli') or ''}".strip()
+    if payload.get("day") and not extras.get("selected"):
+        text = text.replace("\n[方法说明]", f"\n[选中日详情]\n未在返回月历中找到 {payload.get('day')}\n\n[方法说明]", 1)
+    block = f"{extras.get('text') or ''}".strip()
+    # 老黄历块以 [今日宜忌] 起、通书块以 [通书择日] 起、日子馆块以 [日子馆·个性化择日] 起；缺块则标签自然不出（上游：没打开的子页跳过）。
+    for marker, label in (("[今日宜忌]", "【老黄历】"), ("[通书择日]", "【通书择日】"), ("[日子馆·个性化择日]", "【日子馆】")):
+        at = block.find(marker)
         if at >= 0:
-            text = f"{text[:at]}{block}\n\n{text[at:]}"
-        else:
-            text = f"{text}\n\n{block}"
-    return text
+            block = f"{block[:at]}{label}\n{block[at:]}"
+    if block:
+        head, marker, tail = text.partition("[方法说明]")
+        text = f"{head}{block}\n\n{marker}{tail}"
+    return "\n".join([text, *(extras.get("methods") or [])])
 
 
 def _build_gua_lookup_snapshot_text(tool_name: str, payload: dict[str, Any], response: dict[str, Any]) -> str:

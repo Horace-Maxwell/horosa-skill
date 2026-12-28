@@ -217,7 +217,7 @@ def test_long_listings_and_narrow_tables_flow_in_columns_with_reading_order(tmp_
 def test_settings_and_basis_read_like_text_not_machine_values() -> None:
     assert source._setting_text("tradition", False) == "否" and source._setting_text("predictive", True) == "是"
     assert source._setting_text("after23NewDay", 1) == "是" and source._setting_text("timeAlg", 0) == "真太阳时"
-    # 宫制 / 黄道 / 性别不在附录重复：技法卡是请求口径，巴比伦（恒星黄道、无宫）卡上却是回归黄道 / Alcabitus；实际值看正文。
+    # 宫制 / 黄道 / 性别不在附录重复：技法卡是请求口径，巴比伦（恒星黄道、无宫）卡上却是回归黄道 / Alcabitius；实际值看正文。
     assert source._setting_text("hsys", 1) is None and source._setting_text("zodiacal", 0) is None
     assert source._setting_text("gender", True) is None
     # 没有人读码表的枚举不印（贵人法 2、流派 donggong、主限法 core_alchabitius）。

@@ -161,6 +161,7 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "topicId": "用事（37 类；也认中文名，认不出报 tool.invalid_option）：" + " ".join(f"{k}={cn}" for k, cn in ELECTION_TOPICS),
             "school": "择日流派 5 档：" + " ".join(f"{k}={cn}" for k, cn in ELECTION_SCHOOLS)
             + "；未显式给 hsys 时宫制随流派（hellenistic/modern_revival=0、persian=1、renaissance=2、modern_main=0）。",
+            "options": "判读层覆写 {键: 值}（首项 = 缺省；流派会改其中几项）：" + ELECTION_PARAMS,
             "判读全局层": f"顶层古典键 {JUDGE_GLOBAL_KEYS} 进判读全局层（流派口径之下、options 之上）。",
         }
     if tool_name == "guolao_chart":
@@ -175,7 +176,7 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             + "；taraDasha/akkg 为展示体系，不下发后端。",
             "panelBasis": "右栏取盘（只在画分盘 chartnum≠1 时有区别）：display 跟显示盘（缺省）| time_d1 出生时刻量（月相 / 年月主 / 至点赤纬 / Panchaka 上升）取本命 D1、其余跟显示盘 | "
             "d1 再加 KP / 卡拉卡 / 星战 / 补救 / 敌友 / 燃烧也取本命 D1；快照相应段写「取盘：…」",
-            "indiaSchool": "流派 6 档（进 [起盘信息] 流派行；未给 indiaAyanamsa/indiaHsys 时补该派预设）："
+            "indiaSchool": "流派 6 档（进 [起盘信息] 流派行；未给 indiaAyanamsa / indiaHsys / dashaSystem 时补该派预设，jaimini 的大运是 chara）："
             + "；".join(f"{k}={label}（{ayan}/hsys {hsys}）" for k, label, ayan, hsys in INDIA_SCHOOLS),
         }
     if tool_name == "mundane":
@@ -183,7 +184,7 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "mundaneRuleset": "规则集 4 档（缺省 modern）：" + " ".join(f"{k}={label}" for k, label in MUNDANE_RULESETS)
             + "；进快照首段的「规则集」行，右栏卡片段（年盘概要等）、[定局·年主/盘主]（界/三分变体定年主累分）与 [地理分野]"
             + "（数据集：托勒密古典 / 古典+中世纪 / 现代综合）均随该规则集（上游 describeMundaneVictor / describeChorography）。",
-            "mundaneType=cycles": "行星周期盘型（上游 v3.14.0）：在入宫底盘之外加产 [木土纪元] / [大年时代] / [世运周期表] / [Barbault 聚散指数]。"
+            "mundaneType=cycles": "行星周期盘型：在 date + time 那一刻起盘（只给 year 则取入宫时刻），产 [木土纪元] / [大年时代] / [世运周期表] / [Barbault 聚散指数]。"
             "[世运周期表] 一次列一张表：cycleTable 选表（14 张，缺省 conjunctions 大中小合），各表只认自己的选项——"
             "conjunctions: conjKind + cycleVariant（仅大合）；meanConjunctions: meanTable；turns: flood + cycleYear；"
             "firdaria: firdariaLevel + firdariaYears + cycleYear + cycleVariant（仅小档）；profections: profRate + profBase + cycleVariant（非天顶起点）；"
@@ -192,9 +193,12 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             "年表（thousands / worldYears / dawr / era / revolution）只认 cycleStartYear；不给则以盘面年份为准。"
             "给了对所选表不起作用的键 → 不下发并在 warnings 点名；值认不出 → tool.mundane_invalid_setting（列可选值）。"
             "[Barbault 聚散指数]：bbSet 慢星组合 + bbHarm 谐波（1–12，缺省 1）。这些键在别的盘型下不起作用（warnings 说明）。",
-            "mundaneType=region": "地区盘：底盘换成 regionKey 指定的预置建置盘（vendored regionCharts.js：london_1066 / philadelphia_1776 / "
+            "mundaneType=region": "地区盘：在 regionKey 指定的建置时刻与地点起盘（不给 regionKey = 以 date / time / 地点为建置；vendored regionCharts.js：london_1066 / philadelphia_1776 / "
             "paris_1792，多候选时刻用 regionCandidate），快照 = [地区盘] 头 → [世俗宫义] → [定局·年主/盘主] → [地理分野] → "
-            "[地区盘推运]（盘龄 = year − 建置年：小限 + 法达）→ [地区盘·12世俗宫]/[时刻校正] 等卡 → 盘面正文；不出入宫盘诸段。",
+            "[地区盘推运]（盘龄 = 目标年 − 建置年：小限 + 法达）→ [地区盘·12世俗宫]/[时刻校正] 等卡 → 盘面正文。目标年：regionTargetYear > year > 起课那年 / 今年。",
+            "mundaneType": "盘种决定在哪一刻起盘，正文都从那张盘来：ingress 某年节气入宫（缺省）| newmoon / fullmoon / solecl / lunecl = date + time 之前"
+            "最近的一次（只给 year：新满月取那年入宫前最近一次，日月食取那年入宫起第一次，warnings 写明取了哪一刻）| solunar 恒星派入境、vedicmundane 吠陀入境 = year | "
+            "cycles = date + time | mundanehorary 世运卜卦 = 问事时刻（date / time / 地点必填）| region 建置时刻。",
         }
     if tool_name == "relative":
         return {
@@ -278,6 +282,18 @@ def _static_doc(tool_name: str) -> dict[str, str]:
             + "。发展年龄按星座分段（tlDevBasis=sign）时两档算法同值，tlVariant 不下发。南北交随 westNodeType（平 / 真交点）。",
         }
     return {}
+
+
+# 引擎 ELECTION_PARAM_SPEC 全表（tests/test_zeri_options.py 对 vendored 表逐项锚定）
+ELECTION_PARAMS = (
+    "termsVariant 界系 0=埃及界/1=托勒密界校勘本/2=托勒密界经典传本/3=迦勒底界；tripSystem 三分制 dorothean/ptolemaic；"
+    "orbProfile 容许度档 modern=现代宽轨/moiety=古典光半径和/sign=整宫紧轨；"
+    "vocMode 空亡 classic/by_orb/by_sign_perfect/by_sign_orb/kenodromia/exempt4；bodySet 用星 modern10=含三王星/classical7=七曜为纲；"
+    "mansionAnchor 28 宿锚点 equal_aries0=白羊 0° 均分/sheratan=实星锚；marriageTradition 婚姻点 valens=金土式/paulus=金日·火月式；"
+    "querentGender 婚点视角 male/female；erosConstruction 爱欲·必然点 paulus=金水式/valens=福精神对式；"
+    "lotsReversal 点位昼夜反转 classic=按区分反转/schmidt=外层不反转；firdariaNightOrder 法达夜生交点位 nodes_end=七曜末/nodes_after_mars=火星后；"
+    "zrLot ZR 起算点 fortune/spirit；pdTimeKey 主限时间钥匙 Ptolemy/Naibod/Cardano/TrueSolarArc。"
+)
 
 
 def western_options_doc(tool_name: str) -> dict[str, str]:

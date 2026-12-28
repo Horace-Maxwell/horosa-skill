@@ -8,7 +8,8 @@
 // plateKey=白名单(Z0 裁定:applyNongliDisplay 挂 clockTime/realSunTime 逐分钟回显字段,
 // hash 整 pan=逐分钟成行爆炸)——只取 16 宫布局+局+三算+诸神落宫。
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
-import { buildLocalNongliLite } from '../../bazi/baziLunarLocal.js';
+import { buildLocalNongliLite, attachClockTimes } from '../../bazi/baziLunarLocal.js';
+import { zeriLocalFastEnabled } from '../../utils/perfFlags.js';
 import { calcTaiyi } from '../../taiyi/TaiYiCalc.js';
 import { applyTaiyiSchool } from '../../taiyi/core/taiyiSchool.js';
 import { TAIYI_CONDITION_TYPES, makeTaiyiZeriEvalCtx } from './taiyiZeriConditionTypes.js';
@@ -41,6 +42,17 @@ export function liteToTaiyiNongli(lite){
 	};
 }
 
+// 上面那份四柱与太乙引擎自己要起的那份,时刻、时区、日界、时基全同 —— 直接给它,一刻只起一次。
+// 地点参数里带了南半球月令 / 交节比较 / 命宫起法的(太乙引擎起四柱不看这几项),照旧由引擎自己起
+function sameMomentOf(lite, geoParams, dateStr, timeStr){
+	const g = geoParams || {};
+	if(!zeriLocalFastEnabled() || g.southMonth || g.jieqiFrame || g.minggongMethod){
+		return null;
+	}
+	attachClockTimes(lite.bazi.nongli, { date: dateStr, time: timeStr, zone: g.zone });
+	return lite;
+}
+
 // 单时刻起盘:pan=calcTaiyi 产物(applyTaiyiSchool 过流派五轴——与太乙页同链)。
 export function computeTaiyiScanPan(geoParams, options, dateStr, timeStr){
 	const o = options || {};
@@ -71,7 +83,7 @@ export function computeTaiyiScanPan(geoParams, options, dateStr, timeStr){
 		lateZiHourUseNextDay: o.lateZiHourUseNextDay !== undefined ? o.lateZiHourUseNextDay : defaultLateZiHourUseNextDay(),
 		gameTheory: TAIYI_ZERI_LOCKED.gameTheory.value,
 		yearBound: o.yearBound,	// 年月计交界:时计盘的年神(五福 / 游神 / 阳九 / 百六 / 太岁禽星)随它取年,与页面同口径
-	});
+	}, sameMomentOf(lite, geoParams, dateStr, timeStr));
 	if(!pan){
 		return null;
 	}

@@ -50,7 +50,7 @@ const AVOID_CHECK = {
 	mars_in_1_or_7: (f) => ({ pass: !inHouse(f, 'mars', [1, 7]), label: '火星不在 1/7 宫' }),
 	saturn_on_angle_1_7: (f) => ({ pass: !inHouse(f, 'saturn', [1, 4, 7, 10]), label: '土星不临角宫' }),
 	uranus_on_angle_1_7: (f) => ({ pass: !inHouse(f, 'uranus', [1, 7]), label: '天王不在 1/7 宫' }),
-	malefic_on_angle: (f) => ({ pass: !['mars', 'saturn'].some((k) => p(f, k) && p(f, k).angularity === 'angular' && p(f, k).dignityScore <= 0), label: '受剋凶星不临角宫' }),
+	malefic_on_angle: (f) => ({ pass: !['mars', 'saturn'].some((k) => p(f, k) && p(f, k).angularity === 'angular' && p(f, k).dignityScore <= 0), label: '受克凶星不临角宫' }),
 	saturn_on_career_houses: (f) => ({ pass: !inHouse(f, 'saturn', [1, 2, 6, 8, 10]), label: '土星不入事业宫' }),
 	saturn_in_12_property: (f) => ({ pass: !inHouse(f, 'saturn', [12]), label: '土星不在 12 宫' }),
 	near_new_or_full_moon: (f) => ({ pass: !(f.meta.moonPhase && (f.meta.moonPhase.nearNew || f.meta.moonPhase.nearFull)), label: '不临新/满月' }),
@@ -83,7 +83,7 @@ const AVOID_CHECK = {
 		const nodeLon = nn ? nn.lon : (sn ? norm360(sn.lon + 180) : null);
 		if(!m || nodeLon === null) return { pass: true, label: '月不近交点/食处', skip: nodeLon === null };
 		const d = Math.min(angularDist(m.lon, nodeLon), angularDist(m.lon, norm360(nodeLon + 180)));
-		return { pass: d > 12, label: '月不近交点/食处（12° 外,避近食启航）' };
+		return { pass: d > 12, label: '月不近交点/食处（12° 外，避近食启航）' };
 	},
 	l1_weak_vs_l7: (f) => {
 		const a = lord(f, 1); const b = lord(f, 7);
@@ -123,7 +123,7 @@ const HAVE_CHECK = {
 	jupiter_in_5: (f) => ({ pass: inHouse(f, 'jupiter', [5]), label: '木星入 5 宫（爱情）' }),
 	jupiter_in_6: (f) => ({ pass: inHouse(f, 'jupiter', [6]), label: '木星入 6 宫（求职）' }),
 	angular_benefic: (f) => ({ pass: ['venus', 'jupiter'].some((k) => p(f, k) && p(f, k).angularity === 'angular'), label: '吉星入角宫' }),
-	mars_dignified: (f) => ({ pass: dignified(f, 'mars'), label: '火星入廟旺/有尊贵' }),
+	mars_dignified: (f) => ({ pass: dignified(f, 'mars'), label: '火星入庙旺/有尊贵' }),
 	l8_well_aspected: (f) => { const l = lord(f, 8); return { pass: !!(l && !['mars', 'saturn'].some((k) => [90, 180].indexOf(aspectAngle(f, l, k)) >= 0)), label: '8宫主无凶相' }; },
 	asc_strong: (f) => { const l = lord(f, 1); return { pass: !!(l && p(f, l) && p(f, l).dignityScore >= 0 && !p(f, l).retro), label: '命主有力不逆' }; },
 	neptune_well_aspected: (f) => ({ pass: ['venus', 'jupiter'].some((k) => goodAspect(f, 'neptune', k)), label: '海王有吉相' }),
@@ -135,7 +135,7 @@ const HAVE_CHECK = {
 	// ── R2 六新分科 have 族 ──────────────────────────────────────────
 	moon_in_fertile_sign: (f) => {
 		const m = p(f, 'moon');
-		return { pass: !!(m && FERTILE_SET.indexOf(m.sign) >= 0), label: '月落多产座（巨蟹/天蝎/双鱼首推,金牛次之）' };
+		return { pass: !!(m && FERTILE_SET.indexOf(m.sign) >= 0), label: '月落多产座（巨蟹/天蝎/双鱼首推，金牛次之）' };
 	},
 	moon_waxing_for_growth: (f) => ({ pass: !!(f.meta.moonPhase && f.meta.moonPhase.phase === 'waxing'), label: '月增光（生长/求取/释放之事宜）' }),
 	moon_in_water_sign: (f) => { const m = p(f, 'moon'); return { pass: !!(m && SIGNS[m.sign] && SIGNS[m.sign].element === 'water'), label: '月落水象座（合航海之元素）' }; },
@@ -202,9 +202,9 @@ const HAVE_CHECK = {
 		if(!pa || !pb) return { pass: true, label: '买卖方向判据', skip: true };
 		if(side === 'sell'){
 			const l7AppL1 = applyingAspects(f, b).some((x) => x.other === a);
-			return { pass: pa.dignityScore >= pb.dignityScore, label: `售:己方(1宫主${cn(a)})强于对方${l7AppL1 ? '，且对方入相己方（买家来你）' : ''}` };
+			return { pass: pa.dignityScore >= pb.dignityScore, label: `售：己方(1宫主${cn(a)})强于对方${l7AppL1 ? '，且对方入相己方（买家来你）' : ''}` };
 		}
-		return { pass: pb.dignityScore >= pa.dignityScore, label: `购:货主方(7宫主${cn(b)})强——所购之物有主而实` };
+		return { pass: pb.dignityScore >= pa.dignityScore, label: `购：货主方(7宫主${cn(b)})强——所购之物有主而实` };
 	},
 };
 

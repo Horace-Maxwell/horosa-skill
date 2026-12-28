@@ -2,9 +2,10 @@
 // 🔒 段头与 aiExport.js AI_EXPORT_PRESET_SECTIONS.tianxing 逐字成对(改一处必同步另一处,
 //    否则该段在「AI导出设置」永远选不到——四同步铁律)。
 import { conditionSummaryText } from './conditionGlyph.js';
-import { appendZeriHitRows, zeriCancelledEmptyText } from './zeriExplainText.js';
+import { appendZeriHitRows, zeriRowLength, zeriCancelledEmptyText } from './zeriExplainText.js';
 import { JOINER_CN } from './conditionTypes.js';
-import { HOUSE_SYSTEM_OPTIONS } from '../../../constants/AstroConst.js';
+import { HOUSE_SYSTEM_OPTIONS, zodiacalDisplayText } from '../../../constants/AstroConst.js';
+import { tianxingReading } from '../../zeri/zeriSkyReading.js';
 // 选中时刻整张星盘的判读正文(右栏=占星主页同款七页签,快照曾只有搜索条件与命中区间——
 // 被选时刻那张盘 AI 完全看不见)。headerless 收进单一父段,避免 13 个 astro 子段头泄入 tianxing 键。
 // headless stub：上游 v3.9.2 用 buildAstroSnapshotContent 产 [选中时刻星盘]（chart 传入才出段，
@@ -26,6 +27,13 @@ export function formatGpsDms(lon, lat){
 	const lo = part(lon, 'E', 'W');
 	const la = part(lat, 'N', 'S');
 	return [lo, la].filter(Boolean).join(', ');
+}
+
+// 读数写成话(与页面判读同一张表);认不出的照引擎原文
+export function tianxingActualText(text, ui){
+	if(/^实测不可得/.test(text)){ return '实测不可得'; }
+	const said = ui ? tianxingReading(ui.type, ui.params, text, false) : null;
+	return said ? said.join('；') : text;
 }
 
 function fv(fields, key){
@@ -68,14 +76,14 @@ export function buildTianxingSnapshot(chart, fields, extra, ctx){
 	lines.push(`时间：${dateText} ${timeText}`.trim());
 	lines.push(`地点：${fv(fields, 'pos') || ''} ${fv(fields, 'lon') || ''} ${fv(fields, 'lat') || ''}`.trim());
 	lines.push(`时区：${fv(fields, 'zone') || ''}`);
-	lines.push(`黄道：${Number(fv(fields, 'zodiacal') || 0) === 1 ? `恒星黄道(${fv(fields, 'siderealAyanamsa') || 'lahiri'})` : '回归黄道'}`);
+	lines.push(`黄道：${zodiacalDisplayText(fv(fields, 'zodiacal'), fv(fields, 'siderealAyanamsa') || 'lahiri')}`);
 	lines.push('');
 	lines.push('[征象搜索配置]');
 	if(cfg.startDate){
 		lines.push(`时间段：${cfg.startDate} ${cfg.startTime || ''} → ${cfg.endDate} ${cfg.endTime || ''}`.trim());
 		lines.push(`搜索地点：${cfg.pos || formatGpsDms(cfg.gpsLon, cfg.gpsLat)}`);
 		const hsysOpt = HOUSE_SYSTEM_OPTIONS.find((o) => Number(o.value) === Number(cfg.hsys || 0));
-		lines.push(`搜索盘面：${Number(cfg.zodiacal || 0) === 1 ? `恒星黄道(${cfg.siderealAyanamsa || 'lahiri'})` : '回归黄道'} · 宫制：${hsysOpt ? hsysOpt.label : Number(cfg.hsys || 0)}`);
+		lines.push(`搜索盘面：${zodiacalDisplayText(cfg.zodiacal, cfg.siderealAyanamsa || 'lahiri')} · 宫制：${hsysOpt ? hsysOpt.label : Number(cfg.hsys || 0)}`);
 	}else{
 		lines.push('(未配置搜索)');
 	}
@@ -93,9 +101,9 @@ export function buildTianxingSnapshot(chart, fields, extra, ctx){
 		lines.push(`共 ${results.length} 个区间${ctx && ctx.truncated ? '(已达上限截断)' : ''}：`);
 		// 上限全局可配(缺省 60)+ 前 N 行附判读树(服务端判读由宿主预取进 ctx.explainAt)。
 		appendZeriHitRows(lines, results, {
-			formatRow: (row, i)=>`${i + 1}. ${row.start} ~ ${row.end}（${row.durationMin >= 90 ? `${(row.durationMin / 60).toFixed(1)}小时` : `${Math.round(row.durationMin)}分`}）`,
+			formatRow: (row, i)=>`${i + 1}. ${row.start} ~ ${row.end}（${zeriRowLength(row)}）`,
 			tail: (total, cap)=>`……(其余 ${total - cap} 条略)`,
-			maxRows: ctx && ctx.maxRows, explainRows: ctx && ctx.explainRows, explainAt: ctx && ctx.explainAt, uiTree: ctx && ctx.tree, leafSummary: conditionSummaryText,
+			maxRows: ctx && ctx.maxRows, explainRows: ctx && ctx.explainRows, explainAt: ctx && ctx.explainAt, uiTree: ctx && ctx.tree, leafSummary: conditionSummaryText, readActual: tianxingActualText,
 			cancelled: ctx && ctx.cancelled, action: '搜索',
 		});
 	}else{

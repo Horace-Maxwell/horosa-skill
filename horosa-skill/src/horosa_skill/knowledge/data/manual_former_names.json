@@ -1,0 +1,454 @@
+{
+ "_comment": "手册改版前的章名（上游 v3.18.0 把 30 本手册重写，章名改成口语短句）。names：键没变、只换了章名的章 → 旧章名，读取与检索都认；moved：键已不在的旧章 / 拆开的旧章 → 那一节现在所在的章（对照两版小节标题），只在读取时认。上游再改章名时往这里补，不删旧的。",
+ "names": {
+  "astro3d": {
+   "overview": [
+    "总览与视角"
+   ],
+   "input": [
+    "时间与参数"
+   ],
+   "rightpanel": [
+    "右栏五页"
+   ],
+   "display": [
+    "显示设置"
+   ]
+  },
+  "astro_manual": {
+   "overview": [
+    "总览"
+   ],
+   "input": [
+    "排盘设置"
+   ],
+   "zodiac": [
+    "黄道与分宫"
+   ],
+   "classicalopts": [
+    "古典口径"
+   ],
+   "classical": [
+    "古典深度"
+   ],
+   "egypt": [
+    "埃及"
+   ],
+   "display": [
+    "相位与显示"
+   ],
+   "rightpanel": [
+    "右栏标签"
+   ],
+   "acgmap": [
+    "占星地图"
+   ],
+   "algo": [
+    "算法与口径"
+   ],
+   "patterns": [
+    "格局详解"
+   ]
+  },
+  "astrodata_manual": {
+   "overview": [
+    "总览"
+   ],
+   "search": [
+    "检索与筛选"
+   ],
+   "results": [
+    "结果与分页"
+   ],
+   "detail": [
+    "详情与导入"
+   ],
+   "scope": [
+    "资料范围"
+   ]
+  },
+  "bazi": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "排盘设置"
+   ],
+   "geju": [
+    "格局用神"
+   ],
+   "school": [
+    "流派分歧"
+   ],
+   "display": [
+    "神煞·显示"
+   ],
+   "luck": [
+    "行运"
+   ],
+   "layout": [
+    "盘面与右栏"
+   ],
+   "algo": [
+    "算法与口径"
+   ]
+  },
+  "dunjia": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "定局设置"
+   ],
+   "structure": [
+    "盘面结构"
+   ],
+   "schools": [
+    "流派分歧"
+   ],
+   "patterns": [
+    "格局断法"
+   ],
+   "foundation": [
+    "底层逻辑"
+   ],
+   "operate": [
+    "灭象·布阵"
+   ],
+   "imagery": [
+    "取象·意象"
+   ],
+   "topics": [
+    "分论要义"
+   ],
+   "tabs": [
+    "右栏标签"
+   ]
+  },
+  "fengshui": {
+   "overview": [
+    "总览"
+   ],
+   "caveat": [
+    "口径与注意"
+   ]
+  },
+  "germany": {
+   "germany.midpoint": [
+    "行星中点"
+   ],
+   "germany.dial": [
+    "90°中点盘"
+   ],
+   "germany.display": [
+    "显示与读数开关"
+   ],
+   "germany.rightpanel": [
+    "右栏读数与公式求解"
+   ],
+   "germany.solararc": [
+    "太阳弧 · 差值表 · 校时"
+   ]
+  },
+  "guazhan": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "起卦装卦"
+   ],
+   "guiju": [
+    "起卦须知与边界"
+   ],
+   "yong": [
+    "用神动变"
+   ],
+   "schools": [
+    "流派分歧"
+   ],
+   "options": [
+    "断卦设置"
+   ],
+   "panels": [
+    "右栏标签"
+   ],
+   "algo": [
+    "算法与口径"
+   ],
+   "case": [
+    "案例与 AI"
+   ]
+  },
+  "guolao": {
+   "overview": [
+    "总览"
+   ],
+   "input": [
+    "左栏设置"
+   ],
+   "su28": [
+    "宿度制"
+   ],
+   "palace": [
+    "宫位制"
+   ],
+   "siyu": [
+    "四余·报时星"
+   ],
+   "luck": [
+    "行运·流派"
+   ],
+   "wheel": [
+    "盘面样式"
+   ],
+   "election": [
+    "天星择日"
+   ],
+   "display": [
+    "显示·资料"
+   ],
+   "kin": [
+    "坚七政"
+   ],
+   "algo": [
+    "算法与口径"
+   ],
+   "diff": [
+    "古今星制之别"
+   ]
+  },
+  "india": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "排盘设置"
+   ],
+   "varga": [
+    "分盘 Varga"
+   ],
+   "dasha": [
+    "大运体系"
+   ],
+   "kp": [
+    "KP 系统"
+   ],
+   "strength": [
+    "六力·格局"
+   ],
+   "timing": [
+    "择时·流年"
+   ],
+   "prashna": [
+    "问事·校时"
+   ]
+  },
+  "jieqi": {
+   "overview": [
+    "总览"
+   ],
+   "algorithm": [
+    "算法与口径"
+   ],
+   "notes": [
+    "注意点"
+   ]
+  },
+  "liureng_manual": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "起课设置"
+   ],
+   "sanchuan": [
+    "三传八法"
+   ],
+   "pan": [
+    "盘面"
+   ],
+   "shensha": [
+    "神煞断法"
+   ],
+   "tabs": [
+    "右栏标签"
+   ],
+   "save": [
+    "保存与解读"
+   ]
+  },
+  "planetarium": {
+   "overview": [
+    "总览"
+   ],
+   "layers": [
+    "图层开关"
+   ],
+   "time": [
+    "时间播放"
+   ]
+  },
+  "relative": {
+   "overview": [
+    "总览"
+   ],
+   "input": [
+    "排盘设置"
+   ],
+   "comp": [
+    "比较盘"
+   ],
+   "composite": [
+    "组合盘"
+   ],
+   "synastry": [
+    "影响盘"
+   ],
+   "timespace": [
+    "时空中点盘"
+   ],
+   "ai": [
+    "AI · 排障"
+   ]
+  },
+  "sanshi": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "起盘设置"
+   ],
+   "layout": [
+    "盘面布局"
+   ],
+   "ziwei": [
+    "紫微四化"
+   ],
+   "parity": [
+    "与独立三页"
+   ],
+   "save": [
+    "保存与导出"
+   ],
+   "tips": [
+    "疑难与提示"
+   ]
+  },
+  "shusuan": {
+   "overview": [
+    "数算总览与通用设置"
+   ]
+  },
+  "taiyi": {
+   "overview": [
+    "总览"
+   ],
+   "setup": [
+    "起盘设置"
+   ],
+   "shuli": [
+    "数理格局"
+   ],
+   "victory": [
+    "胜负分野"
+   ],
+   "school": [
+    "流派覆盖"
+   ],
+   "life": [
+    "命法盘"
+   ],
+   "shen": [
+    "十六神 · 生成"
+   ],
+   "tabs": [
+    "右栏标签"
+   ]
+  },
+  "tarot": {
+   "overview": [
+    "总览"
+   ],
+   "settings": [
+    "牌面与判读"
+   ],
+   "right": [
+    "右栏页签"
+   ],
+   "reading": [
+    "读法体系"
+   ],
+   "timing": [
+    "定局与计时"
+   ],
+   "practice": [
+    "实占守则"
+   ]
+  },
+  "zeri": {
+   "overview": [
+    "择日页总览"
+   ]
+  },
+  "ziwei": {
+   "overview": [
+    "总览"
+   ],
+   "basic": [
+    "基本设置"
+   ],
+   "schools": [
+    "流派分歧"
+   ],
+   "luck": [
+    "四化与运限"
+   ],
+   "tabs": [
+    "右栏标签"
+   ],
+   "chart": [
+    "盘面读法"
+   ]
+  }
+ },
+ "moved": {
+  "astro_manual": {
+   "terms": "classicalopts",
+   "界与尊贵": "classicalopts"
+  },
+  "india": {
+   "ayan": "setup",
+   "岁差·分宫": "setup",
+   "schools": "switches",
+   "流派分歧": "switches",
+   "special": "nadi",
+   "纳迪·特殊盘": "nadi",
+   "algo": "limits",
+   "算法与口径": "limits"
+  },
+  "liureng_manual": {
+   "schools": "options",
+   "流派分歧": "options"
+  },
+  "sanshi": {
+   "liureng": "schools",
+   "六壬": "schools",
+   "qimen": "schools",
+   "奇门": "schools",
+   "taiyi": "schools",
+   "太乙": "schools"
+  },
+  "ziwei": {
+   "overlay": "luck",
+   "流派叠层": "luck"
+  },
+  "tarot": {
+   "seed": "draw",
+   "种子与所问": "draw",
+   "流派与牌阵": "decks"
+  },
+  "relative": {
+   "马克斯盘 · 关系量化": "marksscore"
+  }
+ }
+}

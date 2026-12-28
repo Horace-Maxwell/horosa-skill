@@ -57,6 +57,6 @@ export function qiankun({ zuoGua, waters = {} } = {}) {
 		xianTian: base.xianTianWei, houTian: base.houTianWei, anJie: POS_NAME[anJiePos],
 		xianTianPos: base.xianTianWeiPos, houTianPos: base.houTianWeiPos, anJiePos,
 		positions, heJu,
-		note: '先后天位字节级确定;天劫=向左前·地刑=向右前(几何);宾/客/辅/正窍 依龙门八局图(门派)',
+		note: '先后天位字节级确定；天劫=向左前·地刑=向右前(几何)；宾/客/辅/正窍 依龙门八局图(门派)',
 	};
 }

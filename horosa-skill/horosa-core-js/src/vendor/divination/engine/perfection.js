@@ -96,8 +96,9 @@ function detectInterference(facts, sigA, sigB, mover, target, dAB, opts){
 		}
 	}
 	// 挫败 frustration：target 先与另一（非 mover）星成相 → 事项另有所属，被抢先。
+	// 「另一星」与阻碍 / 切断用同一份候选:阿拉伯点、交点、四轴、小行星没有光,目标星走到它们上头不算另有所属
 	const targetApps = applyingAspects(facts, target)
-		.filter((x) => x.other !== mover && x.other !== target && PTOL.indexOf(x.angle) >= 0)
+		.filter((x) => cands.indexOf(x.other) >= 0 && PTOL.indexOf(x.angle) >= 0)
 		.sort((a, b) => (arriveMetric(facts, a, target, a.other, mode) - arriveMetric(facts, b, target, b.other, mode)));
 	if(targetApps.length && typeof targetApps[0].orb === 'number' && arriveMetric(facts, targetApps[0], target, targetApps[0].other, mode) < dABm - 0.01){
 		const T = targetApps[0].other;
@@ -232,7 +233,7 @@ export function analyzePerfection(facts, sigA, sigB, opts){
 			// 严格档独有差异:硬相位即使有接纳也只减损不豁免——完成但带「得而复失/成而后悔」。
 			// (standard 档接纳即化解=零回归;strict 只在「硬相位+有接纳」的边缘局面显形。)
 			result.perfects = true; result.method = 'application'; result.ease = 'hard'; result.regret = true;
-			detail.push(`两征象星以${asp.angle}°硬相位入相、虽有接纳——严格档:接纳仅减损不免破,事可成但常伴反复/后悔。`);
+			detail.push(`两征象星以${asp.angle}°硬相位入相、虽有接纳——严格档：接纳仅减损不免破，事可成但常伴反复/后悔。`);
 		}else if((asp.angle === 90 || asp.angle === 180) && !recMitigates){
 			// 冲相三态（opts.oppositionVerdict='yes_but' 时 180° 无接纳 → YES-but 得而复失;默认破坏=零回归）。
 			if(asp.angle === 180 && opts.oppositionVerdict === 'yes_but'){
@@ -288,7 +289,7 @@ export function analyzePerfection(facts, sigA, sigB, opts){
 		const q = receptionQuality(facts, sigA, sigB);
 		if(q.strong && q.mutual){
 			result.perfects = true; result.method = 'reception';
-			detail.push(`互容成事：${cn(sigA)} 与 ${cn(sigB)} 互落对方主尊贵（庙/旺级互容）→ 双方互相接纳,事可成（互容成事口径）。`);
+			detail.push(`互容成事：${cn(sigA)} 与 ${cn(sigB)} 互落对方主尊贵（庙/旺级互容）→ 双方互相接纳，事可成（互容成事口径）。`);
 		}
 	}
 
@@ -421,9 +422,9 @@ export function analyzePerfection(facts, sigA, sigB, opts){
 				if(rescue.leg){ result.timingLeg = rescue.leg; }
 				result.overrodeDestruction = result.destruction;
 				result.destroyed = false; result.destruction = null;
-				detail.push(`破而得救：虽遭破坏,但${rescue.by ? cn(rescue.by) + ' 的' : ''}${rescue.method === 'translation' ? '光线传递' : (rescue.method === 'collection' ? '光线汇集' : '庙旺互容')}仍可促成 → 改判可成(带波折)。`);
+				detail.push(`破而得救：虽遭破坏，但${rescue.by ? cn(rescue.by) + ' 的' : ''}${rescue.method === 'translation' ? '光线传递' : (rescue.method === 'collection' ? '光线汇集' : '庙旺互容')}仍可促成 → 改判可成(带波折)。`);
 			}else{
-				detail.push(`注:虽判破坏,盘面另见${rescue.by ? cn(rescue.by) + ' 的' : ''}${rescue.method === 'translation' ? '光线传递' : (rescue.method === 'collection' ? '光线汇集' : '庙旺互容')}——本档不改判,仅供参酌(rescueAfterDestruction 档可改判)。`);
+				detail.push(`注：虽判破坏，盘面另见${rescue.by ? cn(rescue.by) + ' 的' : ''}${rescue.method === 'translation' ? '光线传递' : (rescue.method === 'collection' ? '光线汇集' : '庙旺互容')}——本档不改判，仅供参酌（打开「破后中介可改判」则改判）。`);
 			}
 		}
 	}

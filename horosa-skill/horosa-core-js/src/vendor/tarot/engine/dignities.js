@@ -12,7 +12,7 @@ export function dignify(center, left, right, version){
 	const notes = [];
 	[['左', left], ['右', right]].forEach(([label, nb]) => {
 		if(nb === null || nb === undefined || center === null || center === undefined){
-			notes.push(`${label}邻:中立`);
+			notes.push(`${label}邻：中立`);
 			return;
 		}
 		if(nb === center){ score += 2; notes.push(`${label}邻同元素·强烈强化`); }
@@ -29,7 +29,7 @@ export function dignify(center, left, right, version){
 // 进阶三张式(§6.7):三张牌元素综合,判主从。返回 { strength, dominant, notes }
 export function dignify3(elemA, elemB, elemC, version){
 	const els = [elemA, elemB, elemC].filter(Boolean);
-	if(els.length < 2){ return { strength: '平', dominant: elemB || null, notes: '元素不足,无尊位综合' }; }
+	if(els.length < 2){ return { strength: '平', dominant: elemB || null, notes: '元素不足，无尊位综合' }; }
 	const counts = {};
 	els.forEach((e) => { counts[e] = (counts[e] || 0) + 1; });
 	let dominant = els[0];

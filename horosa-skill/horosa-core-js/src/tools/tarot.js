@@ -16,6 +16,7 @@ import { SPREADS, DEFAULT_SPREAD } from '../vendor/tarot/engine/spreads.js';
 import { YESNO_MODES } from '../vendor/tarot/engine/verdict.js';
 import { REVERSAL_MODES } from '../vendor/tarot/engine/reversalModes.js';
 import { TIMING_METHODS } from '../vendor/tarot/engine/timingMethods.js';
+import { castTimeLines } from '../shared/castTime.js';
 
 // 引擎自带词表（有导出者用导出；resolveSettings 里的内联二元枚举由它自己裁决）。
 const ENGINE_VOCAB = {
@@ -110,6 +111,7 @@ export function runTarot(payload) {
     const opts = p.options && typeof p.options === 'object' && !Array.isArray(p.options) ? p.options : {};
     Object.keys(opts).forEach((k) => {
       const key = k === 'usesReversals' ? 'reversals' : k;
+      if (key === 'clarifier') { return; }   // 不是引擎设置：页面「抽一张澄清牌」，只管正文写不写那一行（见下）
       if (engineKeys.indexOf(key) < 0) { ignored.push(k); return; }
       if (opts[k] !== undefined && opts[k] !== null && opts[k] !== '') { raw[key] = opts[k]; }
     });
@@ -159,11 +161,16 @@ export function runTarot(payload) {
       return fail('reading_failed', 'buildReading 未返回牌阵');
     }
     // 新版 buildReadingText 已产出独占 [段头]，直通即可（不再做「—」分隔块重解析、不再丢弃生命牌）。
-    const snapshotText = buildReadingText(reading, question);
+    // 起卦时间三行与澄清牌同页面 snapshotOpts()（tarot/main/caseState.js）。
+    const clarifier = toBool(opts.clarifier);
+    if (opts.clarifier !== undefined && opts.clarifier !== null && opts.clarifier !== '' && clarifier === null) {
+      return fail('invalid_setting', 'clarifier 需布尔值', { key: 'clarifier', value: opts.clarifier });
+    }
+    const snapshotText = buildReadingText(reading, question, { clarifier: clarifier === true, timeLines: castTimeLines(p.castAt) });
     if (!snapshotText || !snapshotText.trim() || snapshotText.startsWith('【塔罗】尚未')) {
       return fail('reading_failed', 'buildReadingText 未产出快照');
     }
-    const applied = Object.keys(settings).filter((k) => k !== 'question' && k !== 'drawn').sort();
+    const applied = [...Object.keys(settings).filter((k) => k !== 'question' && k !== 'drawn'), ...(clarifier ? ['clarifier'] : [])].sort();
     return {
       snapshot_text: snapshotText,
       deck,

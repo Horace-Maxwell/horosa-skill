@@ -1,6 +1,6 @@
 // 太乙流派覆盖层(§33/§44)。以 kintaiyi 后端 pan 为底,按用户所选流派开关「覆盖」受影响神煞 +
 // 几何重算主客算(决策3:前端纯派生,零碰后端立成表 golden)。默认全 = kintaiyi → 覆盖为空操作 → 字节不变。
-// 公式移植自文档「古法复原」引擎(jishen_zhi/shiji_index/wenchang_index/junji/chenji/dayou/xiaoyou)。
+// 计神 / 文昌 / 几何数算的公式移植自文档「古法复原」引擎;三基与大游按《太乙局》书中实例。
 // 存疑项(C-3)标【古法几何】来源。始击恒按《太乙局》「计神加和德,视天目所临」推(文昌或计神一动,始击跟着动),
 // 落间神照用;此前的「始击坐标(九宫 / 十六神)」实验开关与原书相悖(九宫档把间神上的始击挪去正宫),已撤。
 import { suanFrom } from './taiyiDuanfa.js';
@@ -28,10 +28,6 @@ function seFrom(skyeyes, hegod, taishui){
 	if(h < 0 || t < 0 || w < 0){ return ''; }
 	return RING16[(w + ((t - h) % 16 + 16) % 16) % 16];
 }
-// tn→积年常数(0 统宗 / 1 金镜 / 2 淘金歌 / 3 太乙局≈统宗),与后端太乙引擎 accnum 的 tndict 同值。
-// 此前缺 2(淘金歌)→ 回落统宗 10153917(差 276 年)→ 古法公式=淘金歌 时三基起宫/游神方向覆盖错位。
-const EPOCH = { 0: 10153917, 1: 1936557, 2: 10154193, 3: 10153917 };
-
 // 默认流派选项(全 = kintaiyi 现行,覆盖为空操作)
 export const DEFAULT_TAIYI_SCHOOL = { jishen: 'default', wenchang: 'default', keJianChen: 'default', sanji: 'default', youshen: 'default' };
 
@@ -44,8 +40,8 @@ const SECTION_FROM_PAN = [
 	['se', '定目', (p)=>p.se],
 	['kingbase', '君基', (p)=>p.kingbase],
 	['officerbase', '臣基', (p)=>p.officerbase],
+	['pplbase', '民基', (p)=>p.pplbase],
 	['bigyoNum', '大游', (p)=>palaceText(p.bigyoPalace, p.bigyoNum)],
-	['smyoNum', '小游', (p)=>palaceText(p.smyoPalace, p.smyoNum)],
 	['homeGeneral', '主將', (p)=>palaceText(p.homeGeneralPalace, p.homeGeneral)],
 	['homeGeneral', '主參', (p)=>palaceText(p.homeVGenPalace, p.homeVGen)],
 	['awayGeneral', '客將', (p)=>palaceText(p.awayGeneralPalace, p.awayGeneral)],
@@ -58,23 +54,23 @@ const SECTION_CALS = [['homeCal', '主算'], ['awayCal', '客算'], ['setCal', '
 // 处境(囚 / 掩 / 迫 / 击 / 对 / 格 / 关 / 提挟)与五将发不发:按文昌、始击、主客大小将相对太乙的落点判,
 // 前端与计算服务同一判法(taiyiGeju),落点动了就同源重写这两行,不再注明「未重推」
 const SITUATION_DEPS = ['skyeyes', 'sf', 'homeGeneral', 'awayGeneral'];
-const YOU = ['bigyoNum', 'smyoNum'];
+const YOU = ['bigyoNum'];
 const SECTION_DEPS = {
 	始擊二十八宿: ['sf'], 始擊值宿斷事: ['sf'], 十天干歲始擊落宮預測: ['sf'],
 	推主客相闗法: ['homeGeneral', 'sf', 'skyeyes'],
 	推陰陽以占厄會: ['homeCal', 'awayCal'],
 	明天子巡狩之期術: ['skyeyes'],
-	// 「明…太乙所主術」一族各比各的:民基 / 五福 / 天乙 / 地乙 / 值符 / 四神不受流派影响,只列会动的
-	明君基太乙所主術: ['kingbase', 'officerbase', ...YOU], 明臣基太乙所主術: ['officerbase', ...YOU], 明民基太乙所主術: YOU,
-	明五福太乙所主術: ['kingbase', 'officerbase', ...YOU], 明天乙太乙所主術: YOU, 明地乙太乙所主術: YOU, 明值符太乙所主術: YOU,
+	// 「明…太乙所主術」一族各比各的:五福 / 天乙 / 地乙 / 值符 / 四神不受流派影响,只列会动的
+	明君基太乙所主術: ['kingbase', 'officerbase', 'pplbase', ...YOU], 明臣基太乙所主術: ['officerbase', 'pplbase', ...YOU], 明民基太乙所主術: ['pplbase', ...YOU],
+	明五福太乙所主術: ['kingbase', 'officerbase', 'pplbase', ...YOU], 明天乙太乙所主術: YOU, 明地乙太乙所主術: YOU, 明值符太乙所主術: YOU,
 	明五福吉算所主術: ['homeCal'],
 	推多少以占勝負: ['homeCal', 'awayCal', 'homeGeneral', 'awayGeneral'],
-	推太乙風雲飛鳥助戰法: ['homeGeneral', 'awayGeneral', 'sf', 'skyeyes'],
+	推太乙風雲飛鳥助戰法: ['sf', 'skyeyes'],
 	推孤單以占成敗: ['homeCal', 'awayCal'],
 	推白雲捲空: ['homeGeneral'], 推回軍無言: ['awayGeneral'],
 	運籌博弈分析: '*',
 };
-const DEP_LABEL = { skyeyes: '文昌', sf: '始击', jigod: '计神', se: '定目', kingbase: '君基', officerbase: '臣基', bigyoNum: '大游', smyoNum: '小游',
+const DEP_LABEL = { skyeyes: '文昌', sf: '始击', jigod: '计神', se: '定目', kingbase: '君基', officerbase: '臣基', pplbase: '民基', bigyoNum: '大游',
 	homeCal: '主算', awayCal: '客算', setCal: '定算', homeGeneral: '主将', awayGeneral: '客将', setGeneral: '定将' };
 const MING_KEYS = Object.keys(SECTION_DEPS).filter((k)=>/^明.+太乙所主術$/.test(k));
 const movedText = (keys)=>keys.map((k)=>DEP_LABEL[k] || k).join('、');
@@ -122,8 +118,10 @@ export const TAIYI_SCHOOL_OPTIONS = {
 	jishen: [{ value: 'default', label: '默认(从盘)' }, { value: '逆', label: '逆行·古法' }, { value: '顺', label: '顺行·今本' }],
 	wenchang: [{ value: 'default', label: '默认(从盘)' }, { value: '重留', label: '乾坤/艮巽重留' }, { value: '无重留', label: '不重留' }],
 	keJianChen: [{ value: 'default', label: '默认(从盘)' }, { value: '加一', label: '间辰加一' }, { value: '无加一', label: '间辰不加' }],
-	sanji: [{ value: 'default', label: '默认(从盘)' }, { value: '淘金歌', label: '淘金歌(君臣午·民戌)' }, { value: '金镜', label: '金镜(三基皆戌)' }],
-	youshen: [{ value: 'default', label: '默认(从盘)' }, { value: '顺', label: '金镜顺行' }, { value: '逆', label: '淘金歌逆行' }],
+	// 三基:默认 = 甲寅元(统宗);甲子元 = 《太乙局》君臣起午、民起戌;三基皆戌 = 君臣民都从戌起,用本盘积数。
+	// 大游:默认即顺行(统宗);金镜顺行同向,大游、小游都照顺行重排;《太乙局》逆行
+	sanji: [{ value: 'default', label: '默认(从盘)' }, { value: '淘金歌', label: '甲子元（《太乙局》）' }, { value: '金镜', label: '金镜（三基皆戌）' }],
+	youshen: [{ value: 'default', label: '默认(从盘)' }, { value: '顺', label: '金镜顺行' }, { value: '逆', label: '逆行（《太乙局》）' }],
 };
 
 // 只认现行各轴、且值在该轴选项里的;旧存案里已撤的轴(始击坐标)或认不出的值一律回默认
@@ -167,22 +165,33 @@ function wenchangIndex(ju, dun, withDouble){
 	while(seq.length < 18){ seq.push(i); if(dbl.indexOf(i) >= 0){ seq.push(i); } i = (i + 1) % 16; }
 	return seq[r - 1];
 }
-function jinianOfPan(pan){
-	const tn = pan && pan.tn !== undefined ? Number(pan.tn) : 0;
-	const ep = EPOCH[tn] !== undefined ? EPOCH[tn] : EPOCH[0];
-	// 🔴 BC 安全:裸 slice(0,4) 对 '-0500-…' 得 '-050'(差 10 倍)、五位年被截 →
-	// 走 parseDateParts(带符号 1~5 位年全域安全;同族 TaiYiCalc/TaiXuan/WuZhao 同款)。
-	const yr = pan && pan.dateStr ? parseDateParts(String(pan.dateStr)).year : NaN;
-	return (yr === null || yr === undefined || isNaN(yr)) ? null : ep + yr;
+// 盘上的太乙年:年柱立春换年,立春前的日子属上一年(史家纪年无 0 年)
+const GAN = '甲乙丙丁戊己庚辛壬癸';
+function taiyiYearOfPan(pan){
+	// 🔴 BC 安全:日期串带符号、1~5 位年,走 parseDateParts
+	const y = pan && pan.dateStr ? parseDateParts(String(pan.dateStr)).year : NaN;
+	if(y === null || y === undefined || isNaN(y)){ return null; }
+	const gz = pan.ganzhi && pan.ganzhi.year ? String(pan.ganzhi.year) : '';
+	const g = GAN.indexOf(gz.charAt(0)), z = DIZHI.indexOf(gz.charAt(1));
+	const astro = y < 0 ? y + 1 : y;
+	if(g < 0 || z < 0 || (((astro - 4) % 10 + 10) % 10 === g && ((astro - 4) % 12 + 12) % 12 === z)){ return y; }
+	return y === 1 ? -1 : y - 1;
 }
-// 大游/小游(taiyi.py),dir='顺'用正序、'逆'反向遍历
-function youGong(jinian, kind, dir){
-	const seq = kind === 'big' ? [7, 8, 9, 1, 2, 3, 4, 6] : [1, 2, 3, 4, 6, 7, 8, 9];
-	const period = kind === 'big' ? 288 : 24;
-	const per = kind === 'big' ? 36 : 3;
-	let k = (((jinian % period) + period) % period) / per | 0;
-	if(dir === '逆'){ k = (seq.length - k) % seq.length; }
-	return seq[k];
+const mod = (v, m)=>((v % m) + m) % m;
+// 三基甲子元:君、臣起午,民起戌;君三十算一宫、臣三算、民一算。《太乙局》「天启甲子,君基入辰宫、臣基入戌宫……丁卯入亥;民基卯年在丑」
+export function sanjiJiazi(accNum){
+	const at = (start, step)=>DIZHI[(DIZHI.indexOf(start) + Math.floor(mod(accNum - 1, 360) / step)) % 12];
+	return { kingbase: at('午', 30), officerbase: at('午', 3), pplbase: at('戌', 1) };
+}
+// 三基皆戌:君三十算一宫、臣三算、民一算,都从戌起
+export function sanjiAllXu(accNum){
+	const at = (step)=>DIZHI[(DIZHI.indexOf('戌') + Math.floor(mod(accNum - 1, 360) / step)) % 12];
+	return { kingbase: at(30), officerbase: at(3), pplbase: at(1) };
+}
+// 大游逆行:《太乙局》「隋大业元年乙丑大游入三宫」、序七六四三二一九八,三十六年一宫(天启甲子在八宫第十二年)
+export function dayouReverse(year){
+	const astro = year < 0 ? year + 1 : year;
+	return [7, 6, 4, 3, 2, 1, 9, 8][Math.floor(mod(astro - 605 + 108, 288) / 36)];
 }
 
 // 主体:据 school 覆盖 base pan。返回 { pan, overrides:Set<string>, geoSuan:boolean }。
@@ -227,28 +236,20 @@ export function applyTaiyiSchool(basePan, school){
 		const setv = pan.se ? suanFrom(pan.se, taiyiPos, true) : null;
 		if(setv != null && setv !== pan.setCal){ pan.setCal = setv; overrides.add('setCal'); }
 	}
-	// 4) 三基起宫(淘金歌午/戌 ↔ 金镜皆戌):君基/臣基 据起宫平移(民基两家一致,不动)
-	if(s.sanji !== 'default'){
-		const jn = jinianOfPan(pan);
-		if(jn != null){
-			const startJ = s.sanji === '金镜' ? '戌' : '午';
-			const sIdx = DIZHI.indexOf(startJ);
-			pan.kingbase = DIZHI[(sIdx + ((jn % 360) / 30 | 0)) % 12]; overrides.add('kingbase');
-			pan.officerbase = DIZHI[(sIdx + (((jn % 360) / 3 | 0) % 12)) % 12]; overrides.add('officerbase');
-		}
+	// 4) 三基换起宫:随本盘积数(年 / 月 / 日 / 时计各用各的,与底盘三基同一个数)
+	if(s.sanji !== 'default' && Number.isFinite(Number(pan.accNum))){
+		Object.assign(pan, (s.sanji === '金镜' ? sanjiAllXu : sanjiJiazi)(Number(pan.accNum)));
+		['kingbase', 'officerbase', 'pplbase'].forEach((k)=>overrides.add(k));
 	}
-	// 5) 游神方向(金镜顺/淘金歌逆)
-	if(s.youshen !== 'default'){
-		const jn = jinianOfPan(pan);
-		if(jn != null){
-			pan.bigyoNum = youGong(jn, 'big', s.youshen); pan.bigyoPalace = gongName(pan.bigyoNum) || pan.bigyoPalace; overrides.add('bigyoNum');
-			pan.smyoNum = youGong(jn, 'small', s.youshen); pan.smyoPalace = gongName(pan.smyoNum) || pan.smyoPalace; overrides.add('smyoNum');
-		}
+	// 5) 大游逆行(小游就是太乙本身,各家同顺行,不动)。顺行即底盘的走法,不用重算
+	if(s.youshen === '逆'){
+		const y = taiyiYearOfPan(pan);
+		if(y !== null){ pan.bigyoNum = dayouReverse(y); pan.bigyoPalace = gongName(pan.bigyoNum) || pan.bigyoPalace; overrides.add('bigyoNum'); }
 	}
 	// 值没变的不算覆盖(重算得同值、或流派与底盘同口径):不改标、不改写分段、不加「流派改了」的注明。
 	// 三将之前先筛一遍(三算真动了才换三将),换完再筛一遍。
 	const FIELDS = { homeGeneral: ['homeGeneral', 'homeVGen'], awayGeneral: ['awayGeneral', 'awayVGen'], setGeneral: ['setGeneral', 'setVGen'],
-		bigyoNum: ['bigyoNum', 'bigyoPalace'], smyoNum: ['smyoNum', 'smyoPalace'] };
+		bigyoNum: ['bigyoNum', 'bigyoPalace'] };
 	const pruneUnchanged = ()=>Array.from(overrides).forEach((k)=>{
 		if((FIELDS[k] || [k]).every((f)=>String(pan[f]) === String(basePan[f]))){ overrides.delete(k); }
 	});
@@ -283,15 +284,19 @@ export function applyTaiyiSchool(basePan, school){
 	if(overrides.size && Array.isArray(basePan.sections)){
 		pan.sections = patchSchoolSections(basePan.sections, pan, overrides);
 	}
-	// 附流派注记(供 AI 快照 / 右栏 badge)
-	const LB = { jishen: '计神', wenchang: '文昌重留', keJianChen: '客算间辰', sanji: '三基起宫', youshen: '游神' };
-	const notes = Object.keys(LB).filter((k) => s[k] !== 'default').map((k) => `${LB[k]}=${s[k]}`);
-	if(notes.length){ pan._schoolNote = notes.join('、') + (geoSuan ? '(主客算:古法几何)' : ''); pan._geoSuan = geoSuan; }
+	// 附流派注记:_schoolNotes 供右栏逐项显示,_schoolNote 是同一份的一行字(供 AI 快照),都写档位的名字而不是内部键值
+	const LB = { jishen: '计神方向', wenchang: '文昌重留', keJianChen: '客算间辰', sanji: '三基', youshen: '大游' };
+	const notes = Object.keys(LB).filter((k)=>s[k] !== 'default').map((k)=>[LB[k], TAIYI_SCHOOL_OPTIONS[k].find((o)=>o.value === s[k]).label]);
+	if(notes.length){
+		pan._schoolNotes = notes;
+		pan._schoolNote = notes.map((x)=>x.join('：')).join('；') + (geoSuan ? '；主客定算按古法重数' : '');
+		pan._geoSuan = geoSuan;
+	}
 	return { pan, overrides, geoSuan };
 }
 
 // 太乙宫数→落点名(显示用)。与盘面/TaiYiCore.num2gong 同口径(2/4/6/8=午/卯/酉/子,非纯卦离/震/兑/坎),
-// 否则游神方向换流派后「大游/小游」落点名与盘面其余八正宫标注不一致(纯派生覆盖层,零碰后端 golden)。
+// 否则大游换流派后落点名与盘面其余八正宫标注不一致(纯派生覆盖层,零碰后端 golden)。
 function gongName(num){
 	const M = { 1: '乾', 2: '午', 3: '艮', 4: '卯', 6: '酉', 7: '坤', 8: '子', 9: '巽' };
 	return M[num] || '';

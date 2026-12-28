@@ -55,6 +55,7 @@ _TOOL_OVERRIDES: dict[tuple[str, str], tuple[tuple[str, ...], ...]] = {
     ("yizhangjing", "date/time"): (("date", "time"),),
     ("fengshui", "facing"): (("facing",), ("sitting",), ("degree",)),
     ("fengshui", "builtYear"): (("builtYear",), ("yun",)),
+    ("mundane", "year"): (("year",), ("date",), ("vedicYear",), ("regionTargetYear",)),
 }
 # 不改结果的问题：留在 guidance 里作说明，但从不拦（「节气全要还是挑几个」只筛输出；灵棋问类只是标注）。
 NON_BLOCKING: frozenset[tuple[str, str]] = frozenset({("jieqi_year", "jieqis"), ("lingqi", "category")})
@@ -131,6 +132,10 @@ def place_fields_required(tool: str, payload: dict[str, Any]) -> tuple[str, ...]
     def text(key: str) -> str:
         return str(payload.get(key) or "").strip()
 
+    if tool == "mundane":
+        if text("mundaneType") == "mundanehorary":
+            return CAST_PLACE_FIELDS   # 世运卜卦 = 问事那一刻的盘（同卜卦）：时刻和地点只有用户知道
+        return () if text("date") or text("vedicYear") or text("regionTargetYear") else ("year",)
     if tool == "xiaoliuren":
         return CAST_PLACE_FIELDS if not payload.get("nums") else ()
     if tool == "feigong":
@@ -240,12 +245,18 @@ def _fengshui_period(payload: dict[str, Any]) -> bool:
     return not _fengshui_schools(payload) or any(word in school for school in schools for word in FENGSHUI_PERIOD)
 
 
+def _mundane_reads_term(payload: dict[str, Any]) -> bool:
+    return str(payload.get("mundaneType") or "ingress").strip() == "ingress"
+
+
 _PREDICATES = {
+    "mundane_ingress": _mundane_reads_term,
     "southern_latitude": _southern, "sidereal": _sidereal, "western_pair": wants_western, "fengshui_facing": _fengshui_facing, "fengshui_period": _fengshui_period,
 }
 # 谓词登记（数据在这里，不靠问题里的说明文字）。
 _APPLIES_IF: dict[tuple[str, str], str] = {
     ("bazi_birth", "southMonth"): "southern_latitude",
+    ("mundane", "ingressTerm"): "mundane_ingress",
     ("fengshui", "facing"): "fengshui_facing", ("fengshui", "builtYear"): "fengshui_period",
     ("relative", "relative"): "western_pair",   # 只要八字合婚 / 紫微合盘时不问西洋盘型
 }

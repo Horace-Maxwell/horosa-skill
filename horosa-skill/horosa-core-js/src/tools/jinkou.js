@@ -2,11 +2,11 @@ import { formatDateLikeDateTime, formatTimeLikeDateTime } from '../shared/fields
 import { unwrapNamedObject, unwrapResultEnvelope } from '../shared/unpack.js';
 import * as LRConst from '../vendor/liureng/LRConst.js';
 import { resolveZhangShengKey } from '../vendor/liureng/LRZhangSheng.js';
-import { buildJinKouData, normalizeKinjinkouData } from '../vendor/jinkou/JinKouCalc.js';
+import { buildJinKouData, normalizeKinjinkouData, sameFourPositions } from '../vendor/jinkou/JinKouCalc.js';
 import { getYueJiang } from '../vendor/jinkou/calc/basics.js';
 import { resolveJinKouDiFen } from '../vendor/jinkou/JinKouState.js';
 import { buildJinKouSnapshotText } from '../vendor/jinkou/main/snapshot.js';
-import { querentRunYearOf } from './liureng.js';
+import { querentBornAfterCast, querentRunYearOf } from './liureng.js';
 
 function normalizeTimeBranch(timeValue) {
   const text = `${timeValue || ''}`;
@@ -102,9 +102,12 @@ export function runJinkou(payload) {
     const panDay = ken.ganzhi ? ken.ganzhi.day : '';
     const lrDay = liureng.nongli ? liureng.nongli.dayGanZi : '';
     const dayAligned = !panDay || !lrDay || `${panDay}` === `${lrDay}`;
-    if (dayAligned) {
+    if (dayAligned && sameFourPositions(ken, local)) {
       data = normalizeKinjinkouData(ken, local);
       reason = 'ken';
+    } else if (dayAligned) {
+      // v3.18.0：ken 按钟点分昼夜、本地按太阳在不在地平线上分，清早 / 傍晚两边的贵神会不同 → 整张课用本地（题头的昼夜、四位、解读一致）。
+      reason = 'four_positions_differ';
     } else {
       // v3.12.0 起与上游 JinKouMain.js 同文（旧文「课时跨日界…改「时间基准」…」已随上游改写）。
       data.daySourceNote = `课时恰在换日处：两种算法的日柱不同（「${panDay}」日 / 「${lrDay}」日），已统一取「${lrDay}」日推算。`;
@@ -112,7 +115,7 @@ export function runJinkou(payload) {
     }
   }
   if (!isDefault && (!data.plates || !data.plates.length)) {
-    data.platesNote = '月将或占时未定，三盘环待起课后产出 —— 先以上方四位盘为准';
+    data.platesNote = '月将或占时未定，还没有三盘环';
   }
   // 星阙 buildJinKouSnapshotText(params, liureng, runyear, jinkouData, wuxing, guirengType, gender)：
   // 20 段含解读层（用神强弱/四位生克/应期/地支关系/相关神煞/分类用神·求财）。runyear：问测人出生推出的行年（没给 = null，[行年] 段「无」）。
@@ -131,6 +134,8 @@ export function runJinkou(payload) {
     input_normalized: { ...payload, options },
     data,
     route: { schoolsDefault: isDefault, source: data.source === 'kinjinkou' ? 'kinjinkou' : 'local', reason },
+    querent_born_after_cast: querentBornAfterCast(payload.date, payload.zone, payload),
+    runyear, // [行年] 段用的那一份：报告盘图右下的行年 / 年龄两格也印它
     snapshot_text,
   };
 }

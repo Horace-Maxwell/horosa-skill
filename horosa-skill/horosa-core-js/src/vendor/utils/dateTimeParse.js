@@ -111,3 +111,13 @@ export function toDateOrNull(v, opts){
 	const t = opts && opts.local ? parseLocalDateTimeMs(v) : parseDateTimeMs(v);
 	return Number.isFinite(t) ? new Date(t) : null;
 }
+
+// 毫秒 / 时间戳串 → 界面上写的本地时刻「YYYY-MM-DD HH:mm:ss」(与记录上的时刻同一写法;四种界面语言通用)。
+// 不用 toLocaleString():它跟系统区域走,12 小时制的中文区域写成「下午5:16:03」,英 / 日界面里留着中文、或被译成「5 PM:16:03」。认不出 = ''
+export function localDateTimeText(v){
+	const t = typeof v === 'number' ? v : parseDateTimeMs(v);
+	const d = new Date(t);
+	if(!Number.isFinite(t) || !Number.isFinite(d.getTime())){ return ''; }
+	const p = (n)=>String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}

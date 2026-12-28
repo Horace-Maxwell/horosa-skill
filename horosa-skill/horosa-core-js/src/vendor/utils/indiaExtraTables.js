@@ -52,7 +52,7 @@ export const TRANSIT_PLANET_OPTIONS = [
 	{ value: 'Venus', label: '金星' }, { value: 'Mars', label: '火星' }, { value: 'Jupiter', label: '木星' }, { value: 'Saturn', label: '土星' },
 ];
 export const TRANSIT_DEFAULT_SELECTION = { transitPlanet: 'all', transitKind: 'sign', transitDays: 90 };
-// 快照最多收这么多行(一年 · 七星 · 入足可到 600 行,全塞进去会挤掉别的段)
+// 快照最多收这么多行(一年 · 七星 · 入足可到 1900 行,全塞进去会挤掉别的段)
 export const TRANSIT_SNAPSHOT_MAX_ROWS = 200;
 export const DIRAH_WESTERN_TYPES = { 1: '本座', 2: '擢升', 3: '落', 4: '陷', 5: '八十二宫', 6: '同序宫', 7: '相位多', 8: '与木星成相', 10: '逆行' };
 const RELATION_LABELS = { own: '自座', friend: '友', neutral: '中', enemy: '敌' };
@@ -115,13 +115,13 @@ export function buildTransitEventLines(entry){
 	if(!entry || !entry.result || !Array.isArray(entry.result.rows)){ return []; }
 	const rows = entry.result.rows;
 	const total = Number.isFinite(Number(entry.result.total)) ? Number(entry.result.total) : rows.length;
-	const head = `起始 ${entry.start || '-'},范围 ${optionLabel(TRANSIT_DAY_OPTIONS, entry.transitDays)},星 ${optionLabel(TRANSIT_PLANET_OPTIONS, entry.transitPlanet)},事件 ${optionLabel(TRANSIT_KIND_OPTIONS, entry.transitKind)};共 ${total} 条,时刻按本盘时区,恒星黄道${entry.ayanamsa ? `(岁差 ${ayanamsaLabel(entry.ayanamsa)})` : ''}`;
+	const head = `起始 ${entry.start || '-'}，范围 ${optionLabel(TRANSIT_DAY_OPTIONS, entry.transitDays)}，星 ${optionLabel(TRANSIT_PLANET_OPTIONS, entry.transitPlanet)}，事件 ${optionLabel(TRANSIT_KIND_OPTIONS, entry.transitKind)}；共 ${total} 条，时刻按本盘时区，恒星黄道${entry.ayanamsa ? `(岁差 ${ayanamsaLabel(entry.ayanamsa)})` : ''}`;
 	if(!rows.length){ return [head, '这段时间里没有所选的穿界事件']; }
 	const shown = rows.slice(0, TRANSIT_SNAPSHOT_MAX_ROWS);
 	const lines = [head, ...table(['时刻', '星', '进入', '座主'], shown.map((row)=>[
 		`${row.date} ${`${row.time || ''}`.slice(0, 5)}`.trim(), extraPointName(row.planet), transitEventText(row), transitRelationText(row.relation) || '',
 	]))];
-	if(shown.length < total){ lines.push(`只列前 ${shown.length} 条(共 ${total} 条),要看全部请到印占「行运」页缩短范围或只看一颗星`); }
+	if(shown.length < total){ lines.push(`只列前 ${shown.length} 条(共 ${total} 条)，要看全部请到印占「行运」页缩短范围或只看一颗星`); }
 	return lines;
 }
 
@@ -180,7 +180,7 @@ export function ashtakootaDoshas(result){
 	}));
 }
 export function doshaCancelText(item){
-	return item.cancels.length ? `满足化解条件:${item.cancels.join('、')}` : '没有满足本页列出的化解条件';
+	return item.cancels.length ? `满足化解条件：${item.cancels.join('、')}` : '没有满足本页列出的化解条件';
 }
 
 export const yogaRowHit = (row, variant)=>(variant === 'classic' ? !!row.classicHit : !!row.hit);
@@ -202,7 +202,7 @@ function table(heads, rows){
 export function buildYogaTableLines(data){
 	if(!data || data.available === false || !Array.isArray(data.rows)){ return []; }
 	const hits = data.rows.filter((row)=>row.hit || row.classicHit);
-	const lines = [`111 条里成立 ${data.hits} 条(经典写法 ${data.classicHits} 条),按上升星座起整宫,计数只算七曜`];
+	const lines = [`111 条里成立 ${data.hits} 条(经典写法 ${data.classicHits} 条)，按上升星座起整宫，计数只算七曜`];
 	if(!hits.length){ return lines; }
 	return lines.concat(table(['组合', '类', '性质', '改进', '经典', '条件'], hits.map((row)=>[
 		`${row.zh}(${row.name})`, row.group, YOGA_NATURE_LABELS[row.nature] || '中', row.hit ? '成立' : '不成立', row.classicHit ? '成立' : '不成立', row.hit ? row.cond : yogaRowCond(row, 'classic'),
@@ -213,7 +213,7 @@ export function buildExtraTableLines(data){
 	if(!data || data.available === false){ return []; }
 	const lines = [];
 	if(Array.isArray(data.samaya) && data.samaya.length){
-		lines.push('Graha Samaya(0–26,经验式)');
+		lines.push('Graha Samaya(0–26，经验式)');
 		lines.push(...table(['星', '值'], data.samaya.map((row)=>[extraPointName(row.planet), row.value])));
 	}
 	if(Array.isArray(data.dirah) && data.dirah.length){
@@ -240,18 +240,18 @@ export function buildExtraTableLines(data){
 		(data.dirahWestern || []).forEach((row)=>{ improved[row.planet] = JSON.stringify(row.scores || {}); });
 		const diff = data.dirahWesternClassic.filter((row)=>improved[row.planet] !== JSON.stringify(row.scores || {}));
 		if(!diff.length){
-			lines.push('Dirah 西占版(经典口径):与上表逐项相同');
+			lines.push('Dirah 西占版(经典口径)：与上表逐项相同');
 		}else{
 			// 列取这几颗星两档用到过的项:经典档少掉的那一项也要露出来(空着)
 			const pair = diff.concat((data.dirahWestern || []).filter((row)=>diff.some((d)=>d.planet === row.planet)));
 			const keys = dirahColumns(pair, DIRAH_WESTERN_TYPES);
-			lines.push('Dirah 西占版(经典口径,水瓶不算天王星的本座;只列与上表不同的星)');
+			lines.push('Dirah 西占版(经典口径，水瓶不算天王星的本座；只列与上表不同的星)');
 			lines.push(...table(['星', ...keys.map((key)=>DIRAH_WESTERN_TYPES[key])], diff.map((row)=>[
 				extraPointName(row.planet), ...keys.map((key)=>scoreText(row.scores[key])),
 			])));
 		}
 	}
-	if(data.polar){ lines.push('本盘在极圈内,Dirah 的宫位分按 Porphyry 宫算'); }
+	if(data.polar){ lines.push('本盘在极圈内，Dirah 的宫位分按 Porphyry 宫算'); }
 	if(Array.isArray(data.sphuta) && data.sphuta.length){
 		lines.push('Sphuta');
 		lines.push(...table(['点', '位置'], data.sphuta.map((row)=>[`${sphutaLabel(row.name)}(${row.name})`, extraLon(row.lon)])));
@@ -262,8 +262,8 @@ export function buildExtraTableLines(data){
 export function buildAshtakootaLines(result){
 	if(!result || !Array.isArray(result.rows)){ return []; }
 	return [
-		`合计 ${result.total} / ${result.max}(另一套传统表 ${result.classicTotal}),岁差 ${result.ayanamsa || 'Lahiri'}`,
-		`男方:${result.maleSide === 'outer' ? '星盘 B' : '星盘 A'},月亮 ${SIGNS[result.groomSign]} 第 ${result.groomNakshatra} 宿;女方:月亮 ${SIGNS[result.brideSign]} 第 ${result.brideNakshatra} 宿`,
+		`合计 ${result.total} / ${result.max}(另一套传统表 ${result.classicTotal})，岁差 ${result.ayanamsa || 'Lahiri'}`,
+		`男方：${result.maleSide === 'outer' ? '星盘 B' : '星盘 A'}，月亮 ${SIGNS[result.groomSign]} 第 ${result.groomNakshatra} 宿；女方：月亮 ${SIGNS[result.brideSign]} 第 ${result.brideNakshatra} 宿`,
 		...table(['项', '满分', '通行表', '传统表'], result.rows.map((row)=>[`${kootaLabel(row.name)}(${row.name})`, row.max, row.score, row.classic])),
 		...ashtakootaDoshaLines(result),
 	];
@@ -272,9 +272,9 @@ export function buildAshtakootaLines(result){
 function ashtakootaDoshaLines(result){
 	if(!result || !Array.isArray(result.doshas)){ return []; }
 	const items = ashtakootaDoshas(result);
-	if(!items.length){ return ['Dosha:脉、星座距两项都不是 0 分,没有 Nadi / Bhakoot Dosha']; }
+	if(!items.length){ return ['Dosha:脉、星座距两项都不是 0 分，没有 Nadi / Bhakoot Dosha']; }
 	return [
-		...items.map((item)=>`有 ${item.label}(该项 0 分);${doshaCancelText(item)}`),
-		'化解条件只作标注,分数照原样;各家认不认、认哪几条说法不一',
+		...items.map((item)=>`有 ${item.label}(该项 0 分)；${doshaCancelText(item)}`),
+		'化解条件只作标注，分数照原样；各家认不认、认哪几条说法不一',
 	];
 }

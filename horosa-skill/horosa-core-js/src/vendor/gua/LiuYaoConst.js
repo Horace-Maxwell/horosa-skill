@@ -61,7 +61,7 @@ export function jianYaoPositions(shi, ying){
 }
 // 间爻的角色与「发动」断语(显示 / AI 快照共用一份字面量)。间爻发动主事多阻隔(古赋:事阻隔兮间发)。
 export const JIANYAO_ROLE = '中介/媒人/第三方';
-export const JIANYAO_DONG_NOTE = '间爻发动:事多阻隔';
+export const JIANYAO_DONG_NOTE = '间爻发动：事多阻隔';
 const YAO_CN = { 1: '初', 2: '二', 3: '三', 4: '四', 5: '五', 6: '上' };
 // 「世初应四之间」式的位置说明;世应缺失时返回空串。
 export function jianYaoSpanText(shi, ying){

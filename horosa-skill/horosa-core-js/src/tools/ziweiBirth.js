@@ -84,6 +84,8 @@ const SELECT_VOCAB = {
   xiaoxianMode: [{ value: '0' }, { value: '1' }],
 };
 const SWITCH_KEYS = ['flowLuanXi', 'flowHuoLing', 'flowShenshaOnChart', 'childLimit', 'zhongxian', 'huoPan', 'qishuWei', 'borrowPalace', 'taiSuiRuGua'];
+// 进 [宫位总览] 的三个显示开关（日干四化括注 / 流年岁数列 / 小限岁数列）：不改排盘，经 ZiWeiHelper.ZW_DISPLAY_OVERRIDE 按一张盘临时覆盖。
+const DISPLAY_KEYS = ZiWeiHelper.ZW_DISPLAY_OVERRIDE_KEYS;
 const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
 
 function present(v) {
@@ -108,6 +110,12 @@ function normalizeRelatives(raw) {
   }).filter(Boolean);
 }
 
+const switchValue = (raw) => {
+  const text = `${raw}`.trim().toLowerCase();
+  if (['1', 'true', 'on', 'yes'].indexOf(text) >= 0) { return true; }
+  return ['0', 'false', 'off', 'no'].indexOf(text) >= 0 ? false : null;
+};
+
 /** 入参 → 规范化的单例覆盖表 + warnings（认不出的值不进覆盖，按缺省排盘并回报）。 */
 export function canonicalZiweiSettings(params) {
   const src = params && typeof params === 'object' ? params : {};
@@ -121,10 +129,8 @@ export function canonicalZiweiSettings(params) {
       return;
     }
     if (SWITCH_KEYS.indexOf(key) >= 0) {
-      const text = `${raw}`.trim().toLowerCase();
-      if (['1', 'true', 'on', 'yes'].indexOf(text) >= 0) { engine[key] = true; return; }
-      if (['0', 'false', 'off', 'no'].indexOf(text) >= 0) { engine[key] = false; return; }
-      warnings.push({ key, value: raw, valid: ['0', '1'] });
+      const on = switchValue(raw);
+      if (on === null) { warnings.push({ key, value: raw, valid: ['0', '1'] }); } else { engine[key] = on; }
       return;
     }
     const vocab = SELECT_VOCAB[key] || [];
@@ -134,6 +140,11 @@ export function canonicalZiweiSettings(params) {
     } else {
       warnings.push({ key, value: raw, valid: vocab.map((opt) => `${opt.value}`) });
     }
+  });
+  const display = {};
+  DISPLAY_KEYS.filter((key) => present(src[key])).forEach((key) => {
+    const on = switchValue(src[key]);
+    if (on === null) { warnings.push({ key, value: src[key], valid: ['0', '1'] }); } else { display[key] = on; }
   });
   let school = null;
   if (present(src.sihuaSchool)) {
@@ -155,7 +166,7 @@ export function canonicalZiweiSettings(params) {
   if (present(src.brightnessCustomTable) && !customBrightness) {
     warnings.push({ key: 'brightnessCustomTable', value: '(invalid)', valid: ['{"星":{"支":"庙|旺|得|地|利|平|闲|不|陷"}}'] });
   }
-  return { engine, school, customSihua, customBrightness, warnings };
+  return { engine, display, school, customSihua, customBrightness, warnings };
 }
 
 // ②③④⑤：临时切单例；返回还原函数（调用方 finally 调）。
@@ -179,7 +190,9 @@ function applyOverrides(settings) {
     prevEngine[key] = ZWEngineOptions[key];
     ZWEngineOptions[key] = settings.engine[key];
   });
+  Object.assign(ZiWeiHelper.ZW_DISPLAY_OVERRIDE, settings.display);
   return () => {
+    Object.keys(settings.display).forEach((key) => { delete ZiWeiHelper.ZW_DISPLAY_OVERRIDE[key]; });
     if (settings.customBrightness) { ZWBrightnessCustom.override = null; }
     if (useCustomSihua) {
       ZWConst.ZWSihuaCustom.override = null;

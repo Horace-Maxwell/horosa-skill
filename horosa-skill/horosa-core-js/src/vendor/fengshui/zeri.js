@@ -29,6 +29,9 @@ export function liChunYearOfDate(y, m, d) {
 	try { return liChunYearOf(y, Solar.fromYmd(Number(y), Number(m), Number(d)).getLunar()); } catch (e) { return Math.trunc(Number(y)); }
 }
 
+// 「今年」:流年星与太岁都按立春换,元旦到立春之间仍是上一年
+export function flowYearNow(now = new Date()) { return liChunYearOfDate(now.getFullYear(), now.getMonth() + 1, now.getDate()); }
+
 export function yearGods(year) {
 	const yz = yearZhiOf(year);
 	const taisuiGong = ZHI_TO_GONG[yz];
@@ -36,7 +39,7 @@ export function yearGods(year) {
 	const ju = ZHI_SANHE_JU[yz];
 	const sanshaZhi = SANSHA_BY_JU[ju] || [];
 	const sanshaLabel = ['劫煞', '灾煞', '岁煞'];
-	const sansha = sanshaZhi.map((z, i)=>({ name: sanshaLabel[i], zhi: z, gong: ZHI_TO_GONG[z] }));
+	const sansha = sanshaZhi.map((z, i)=>({ name: sanshaLabel[i], zhi: z, gong: ZHI_TO_GONG[z], dir: POS_NAME[ZHI_TO_GONG[z]] || '' }));
 	// 年五黄飞宫。
 	const yc = zibaiYearCenter(year); const pan = flyStar(yc);
 	let wuHuangGong = null; for (let g = 1; g <= 9; g++) { if (pan[g] === 5) { wuHuangGong = g; break; } }
@@ -49,7 +52,7 @@ export function yearGods(year) {
 		taisui: { zhi: yz, gong: taisuiGong, dir: POS_NAME[taisuiGong], note: '可向不宜坐犯，忌妄动' },
 		suipo: { zhi: suipoZhi, gong: suipoGong, dir: POS_NAME[suipoGong], note: '太岁正冲·大凶忌修造动土' },
 		sansha: { ju: `${ju}局`, list: sansha, note: '可向不可坐，忌坐三煞、忌动土' },
-		wuHuang: { gong: wuHuangGong, dir: wuHuangGong ? POS_NAME[wuHuangGong] : null, note: '流年五黄飞临·忌动土兴修(最毒)' },
+		wuHuang: { gong: wuHuangGong, dir: wuHuangGong ? (POS_NAME[wuHuangGong] || '中宫') : null, note: '流年五黄飞临·忌动土兴修(最毒)' },
 		twelveGods: twelve,
 		jiDongGongs: Array.from(jiDong),
 		jiDongDirs: Array.from(jiDong).map((g)=>POS_NAME[g] || '中宫'),   // 五黄入中(5 宫)在方位表里没有名字,记作中宫(否则列表里空一格)

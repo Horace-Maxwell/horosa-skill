@@ -2,6 +2,7 @@
 // 从 DunJiaCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { parseDateParts, civilWallMsOfStr, formatSignedDate, addDisplayYears } from '../../bazi/dateStrSafe.js';
 import { buildLocalJieqiYearSeed } from '../../utils/localNongliAdapter.js';
+import { zeriLocalFastEnabled } from '../../utils/perfFlags.js';
 import { GANZHI_INDEX_MAP, JIAZI, ZHI, GAN, JIEQI_CODE, SAN_YUAN_FU_TOU_SET, YANG_JIEQI, CNUMBER } from './tables.js';
 
 export function normalizeNum(v, defVal = 0){
@@ -28,11 +29,25 @@ export function getTimeAlgLabel(value){
 	return normalizeTimeAlg(value) === 1 ? '直接时间' : '真太阳时';
 }
 
+// 起一盘要归一上百次,来来回回就是那几百个短串(干支、节气、门星神、局名):按原串记住
+const NORMALIZED_MAX = 2000;
+const normalizedTexts = new Map();
 export function normalizeText(s){
 	if(!s){
 		return '';
 	}
-	return `${s}`
+	const raw = `${s}`;
+	const hit = normalizedTexts.get(raw);
+	if(hit !== undefined){ return hit; }
+	const text = simplifyText(raw);
+	if(raw.length <= 32 && zeriLocalFastEnabled()){
+		if(normalizedTexts.size >= NORMALIZED_MAX){ normalizedTexts.clear(); }
+		normalizedTexts.set(raw, text);
+	}
+	return text;
+}
+function simplifyText(raw){
+	return raw
 		.replace(/穀/g, '谷')
 		.replace(/滿/g, '满')
 		.replace(/種/g, '种')
@@ -237,7 +252,20 @@ function seedAxisMsOfText(text){
 export function seedAxisMsOf(dateParts){
 	const pad = (n)=>String(normalizeNum(n, 0)).padStart(2, '0');
 	const date = formatSignedDate(Number(dateParts.year), normalizeNum(dateParts.month, 1), normalizeNum(dateParts.day, 1));
-	return seedAxisMsOfText(`${date} ${pad(dateParts.hour)}:${pad(dateParts.minute)}:00`);
+	return seedAxisMsOfText(`${date} ${pad(dateParts.hour)}:${pad(dateParts.minute)}:${pad(dateParts.second)}`);   // 带秒:交节那一分钟里也判得对
+}
+
+// 一年的节气种子 → [{ term, t }] 升序。同一份种子只解析一次(逐时辰扫描时每排一张盘都要比三年共 72 个节气)
+const SEED_AXIS = new WeakMap();
+function seedAxisOf(ys){
+	let list = SEED_AXIS.get(ys);
+	if(!list || list.source !== Object.keys(ys).length){
+		const items = Object.keys(ys).filter((term)=>ys[term] && ys[term].time)
+			.map((term)=>({ term, t: seedAxisMsOfText(ys[term].time) })).filter((x)=>Number.isFinite(x.t)).sort((a, b)=>a.t - b.t);
+		list = { items, source: Object.keys(ys).length };
+		SEED_AXIS.set(ys, list);
+	}
+	return list.items;
 }
 
 // 「≤ 此刻的最晚节气」(扫 y-1/y/y+1 三年种子,含中气;时刻感知)。种子 time 为 'YYYY-MM-DD HH:mm:ss'(后端 /jieqi/year 与本地
@@ -251,16 +279,12 @@ export function latestSeedTermAt(dateParts, yearSeeds){
 	[addDisplayYears(dateParts.year, -1), Number(dateParts.year), addDisplayYears(dateParts.year, 1)].forEach((y)=>{
 		const ys = yearSeeds[y];
 		if(!ys){ return; }
-		Object.keys(ys).forEach((term)=>{
-			const s = ys[term];
-			if(s && s.time){
-				const t = seedAxisMsOfText(s.time);
-				if(Number.isFinite(t) && t <= now && (bestTime === null || t > bestTime)){
-					bestTime = t;
-					bestJq = term;
-				}
-			}
-		});
+		const items = seedAxisOf(ys);
+		for(let i = items.length - 1; i >= 0; i--){
+			if(items[i].t > now){ continue; }
+			if(bestTime === null || items[i].t > bestTime){ bestTime = items[i].t; bestJq = items[i].term; }
+			break;
+		}
 	});
 	return (bestJq !== null && bestTime !== null) ? { term: bestJq, time: bestTime } : null;
 }

@@ -225,9 +225,15 @@ def test_each_family_is_drawn_by_the_app_with_light_theme_tokens(tool: str, kind
 def test_the_xiaochengtu_header_keeps_its_ben_zhi_title() -> None:
     """v3.17.0 wrapped the header's 「本卦 X 之 Y」 in an i18n <span>; the adapter read bare text nodes only, so the line
     silently vanished from the figure while every other marker (用宫 …) stayed green. Negative control: the
-    text-nodes-only adapter drops it (v0.57.0-dev, checked)."""
-    svg = next(f for f in _figures("xiaochengtu") if f.get("app_kind") == "xiaochengtu")["app_svg"]
-    assert re.search(r">本卦 \S+ 之 \S+</text>", svg), "the 本卦 / 之卦 title line is missing from the 小成图 figure"
+    text-nodes-only adapter drops it (v0.57.0-dev, checked). v3.18.0: without 动爻 the app names the 本卦 only."""
+    import copy
+
+    data = FIXTURE["xiaochengtu"]
+    moved = copy.deepcopy(data)
+    moved["xiaochengtu"]["dongYaos"] = [3]
+    for source, title in ((data, r">本卦 [^\s<]+</text>"), (moved, r">本卦 \S+ 之 [^\s<]+</text>")):
+        svg = app_charts.attach_app_svgs(extract_figures("xiaochengtu", source, "xiaochengtu"), "xiaochengtu", source, _Client())[0]["app_svg"]
+        assert re.search(title, svg), "the 本卦 / 之卦 title line is missing from the 小成图 figure"
 
 
 def test_theme_tokens_are_the_light_values_not_the_dark_fallbacks() -> None:
@@ -375,9 +381,11 @@ def test_bundle_stays_free_of_page_ui() -> None:
     v3.16.0：各页底栏换成「本盘动作栏」QuickDockBar（八字页盘面模块直接 import，牵出底栏自定义 / 断语回填弹窗 / 本机档案库 / 导航目录，
     +150 KB）——build.mjs APP_UI_ONLY 桩掉，夹具图逐字节不变；余下 +99 KB 是正当的上游引擎增长（八字绝对时刻 timeFrame、塔罗实体牌
     manualDraw / pool、演禽拆字 / 宿曜引擎、acg 宝地分）与 xq-ui 桶文件带进的三个浮层，放宽到 5.7 MB。
+    v3.18.0：量化盘与巴比伦的正文改由包里的上游原函数写（app-text 通道的长会话），宿占 / 河洛 / 塔罗页面重做，实测 5.94 MB，
+    放宽到 6.1 MB；新页面带进来的读音库、典籍库、桌面通知等照旧桩掉（build.mjs --analyze 逐项看过）。
     地图 / 城市库 / 塔罗详情抽屉 / 本盘动作栏的逐项检查不变。"""
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    assert manifest["bundle_bytes"] < 5_700_000, manifest["bundle_bytes"]
+    assert manifest["bundle_bytes"] < 6_100_000, manifest["bundle_bytes"]
     assert "components/common/QuickDockBar.js" not in manifest["app_files"], "the page action dock (v3.16.0) is page UI"
     assert not any(path.startswith(("components/amap/", "data/cit")) for path in manifest["app_files"])
     assert "components/tarot/CardDetailDrawer.js" not in manifest["app_files"], "the per-card drawer (≈140 KB of meanings) is page UI"
@@ -518,13 +526,16 @@ def test_the_render_process_exits_as_soon_as_its_output_is_written() -> None:
 
 
 @needs_node
-def test_jinkou_without_a_run_year_drops_the_apps_on_screen_hint_and_says_why() -> None:
-    """评审 R-11：结果没有行年（[行年] 无）时 app 在右下格只印「起盘后显示行年/旬日/旺衰/神煞」——给页面上还没起盘的人看的
-    界面提示，印进报告是错话。adapter 去掉这句、不造数据，图下说明右下格为什么空着。"""
-    spec = next(f for f in _figures("jinkou") if f.get("app_kind") == "jinkou")
-    assert "起盘后显示" not in spec["app_svg"] and "贵神" in spec["app_svg"]
-    assert any("右下格" in line and "没有行年" in line for line in spec.get("lines") or [])
-    assert any("没有行年" in note for note in figure_notes(spec, str))
+def test_jinkou_prints_the_run_year_of_the_text_and_a_dash_without_one() -> None:
+    """v3.18.0 起右下六张小表（行年 / 旬日 / 旺衰 / 神煞）总是画：没给出生年 → 行年、年龄写「—」；给了 → 与 [行年] 段同一份
+    （board_context.runyear）。界面占位句「起盘后显示…」不上纸面。负向对照：adapter 照旧传 runyear: null → 第二张没有年龄 → 红。"""
+    data = FIXTURE["jinkou"]
+    asked = {**data, "board_context": {**data["board_context"], "runyear": {"year": "丙申", "age": 38}}}
+    for source, table in ((data, "行年行年—年龄—"), (asked, "行年行年丙申年龄38岁")):
+        svg = next(f for f in app_charts.attach_app_svgs(extract_figures("jinkou", source, "jinkou"), "jinkou", source, _Client()) if f.get("app_kind") == "jinkou")["app_svg"]
+        words = "".join(re.findall(r">([^<>]+)</text>", svg))  # 这几张小表逐字落笔
+        assert "起盘后显示" not in words and table in words, words[-200:]
+        assert all(name in words for name in ("旬日旬空", "旺衰", "基础神煞", "干煞", "月煞"))
 
 
 def test_ziwei_request_carries_the_subject_name_only_when_given() -> None:

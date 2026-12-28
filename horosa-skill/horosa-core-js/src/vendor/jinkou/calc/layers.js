@@ -279,7 +279,7 @@ export function buildJinKouHezhan(ctx){
 	chain.push(`时段：${timeDef.note}`);
 	if(useRow){
 		const power = useRow.power ? `（${useRow.power}）` : '';
-		chain.push(`取用：${usePosition}${useRow.content && useRow.content !== '—' ? ` ${useRow.gan && useRow.gan !== '-' ? useRow.gan : ''}${useRow.content}` : ''}${power}${useRow.kong ? '，落空亡' : ''}。`);
+		chain.push(`取用：${usePosition}${useRow.content && useRow.content !== '—' ? ` ${useRow.gan && useRow.gan !== '-' ? useRow.gan : ''}${useRow.content}` : ''}${power}${`${useRow.kong || ''}`.indexOf('空') >= 0 ? '，落空亡' : ''}。`);
 	}
 	if(relatedDong.length){
 		chain.push(`动象：${relatedDong.map((d)=>`${d.type}动（${d.from}→${d.to}${d.kong ? '·落空' : ''}）`).join('、')}。`);

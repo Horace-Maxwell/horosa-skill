@@ -10,7 +10,7 @@ const STEMS = { 甲: 'Jia', 乙: 'Yi', 丙: 'Bing', 丁: 'Ding', 戊: 'Wu', 己:
 const BRANCHES = { 子: 'Zi', 丑: 'Chou', 寅: 'Yin', 卯: 'Mao', 辰: 'Chen', 巳: 'Si', 午: 'Wu', 未: 'Wei', 申: 'Shen', 酉: 'You', 戌: 'Xu', 亥: 'Hai' };
 const TRIGRAMS = { 乾: 'Qian', 坎: 'Kan', 艮: 'Gen', 震: 'Zhen', 巽: 'Xun', 离: 'Li', 離: 'Li', 坤: 'Kun', 兑: 'Dui', 兌: 'Dui' };
 const ELEMENTS = { 金: 'Metal', 木: 'Wood', 水: 'Water', 火: 'Fire', 土: 'Earth' };
-const STRENGTH = { 旺: 'Prosperous', 王: 'Prosperous', 相: 'Supported', 休: 'Resting', 囚: 'Confined', 死: 'Dead', 胎: 'Fetal', 没: 'Sinking', 沒: 'Sinking', 废: 'Spent', 廢: 'Spent' };
+const STRENGTH = { 旺: 'Prosperous', 王: 'Prosperous', 相: 'Strong', 休: 'Resting', 囚: 'Confined', 死: 'Dead', 胎: 'Conception', 没: 'Sunk', 沒: 'Sunk', 废: 'Abandoned', 廢: 'Abandoned' };
 const MISC = {
 	无: 'None', 無: 'None', 吉: 'Auspicious', 凶: 'Inauspicious', 平: 'Neutral', 忌: 'Avoid',
 	命: 'Life', 身: 'Body', 宫: 'Palace', 宮: 'Palace', 度: 'Degree', 用: 'Use', 孤: 'Solitary', 虚: 'Empty', 关: 'Guan', 關: 'Guan', 害: 'Harm',
@@ -23,14 +23,19 @@ const COMMON = { ...STEMS, ...BRANCHES, ...TRIGRAMS, ...ELEMENTS, ...STRENGTH, .
 const HEXAGRAMS = {
 	屯: 'Zhun', 蒙: 'Meng', 需: 'Xu', 讼: 'Song', 訟: 'Song', 师: 'Shi', 師: 'Shi', 比: 'Bi', 履: 'Lü', 泰: 'Tai', 否: 'Pi', 谦: 'Qian', 謙: 'Qian', 豫: 'Yu', 随: 'Sui', 隨: 'Sui', 蛊: 'Gu', 蠱: 'Gu',
 	临: 'Lin', 臨: 'Lin', 观: 'Guan', 觀: 'Guan', 贲: 'Bi', 賁: 'Bi', 剥: 'Bo', 剝: 'Bo', 复: 'Fu', 復: 'Fu', 颐: 'Yi', 頤: 'Yi', 咸: 'Xian', 恒: 'Heng', 恆: 'Heng', 遁: 'Dun', 晋: 'Jin', 晉: 'Jin', 睽: 'Kui', 蹇: 'Jian',
-	解: 'Jie', 损: 'Sun', 損: 'Sun', 益: 'Yi', 夬: 'Guai', 姤: 'Gou', 萃: 'Cui', 升: 'Sheng', 困: 'Kun', 井: 'Jing', 革: 'Ge', 鼎: 'Ding', 渐: 'Jian', 漸: 'Jian', 丰: 'Feng', 豐: 'Feng', 旅: 'Lü', 涣: 'Huan', 渙: 'Huan', 节: 'Jie', 節: 'Jie',
+	解: 'Xie', 损: 'Sun', 損: 'Sun', 益: 'Yi', 夬: 'Guai', 姤: 'Gou', 萃: 'Cui', 升: 'Sheng', 困: 'Kun', 井: 'Jing', 革: 'Ge', 鼎: 'Ding', 渐: 'Jian', 漸: 'Jian', 丰: 'Feng', 豐: 'Feng', 旅: 'Lü', 涣: 'Huan', 渙: 'Huan', 节: 'Jie', 節: 'Jie',
 };
+
+// 生肖(一掌经、东亚八卦、数算的「生肖」一格)
+const ANIMALS = { 鼠: 'Rat', 牛: 'Ox', 虎: 'Tiger', 兔: 'Rabbit', 龙: 'Dragon', 龍: 'Dragon', 蛇: 'Snake', 马: 'Horse', 馬: 'Horse', 羊: 'Goat', 猴: 'Monkey', 鸡: 'Rooster', 雞: 'Rooster', 狗: 'Dog', 猪: 'Pig', 豬: 'Pig' };
 
 // 同一个字在这一页另有所指
 const BY_PAGE = {
 	guolao: {
 		日: 'Sun', 月: 'Moon', 金: 'Venus', 木: 'Jupiter', 水: 'Mercury', 火: 'Mars', 土: 'Saturn', 罗: 'Luo Hou', 计: 'Ji Du', 炁: 'Zi Qi', 孛: 'Yue Bei',
-		天: 'Uranus', 海: 'Neptune', 冥: 'Pluto', 升: 'Asc', 顶: 'MC', 岁: 'Year', 忌: 'Adverse', 喜: 'Favorable', 顺: 'Direct', 逆: 'Retrograde', 留: 'Stationary', 速: 'Fast', 迟: 'Slow',
+		天: 'Uranus', 海: 'Neptune', 冥: 'Pluto', 升: 'Asc', 顶: 'MC', 岁: 'Year', 忌: 'Adverse', 喜: 'Favorable', 顺: 'Direct', 逆: 'Retrograde', 留: 'Stationary', 伏: 'Combust', 速: 'Fast', 迟: 'Slow',
+		// 星曜庙旺(「垣·乐」)
+		殿: 'Dian', 垣: 'Domicile', 乐: 'Joyful', 怒: 'Angry',
 	},
 	taiyi: {
 		// 八门(值事 / 分布)与日宿
@@ -41,7 +46,8 @@ const BY_PAGE = {
 	guazhan: { ...HEXAGRAMS, 牛: 'Ox', 马: 'Horse', 羊: 'Sheep', 鸡: 'Rooster', 犬: 'Dog', 猪: 'Pig', 初: '1st', 二: '2nd', 三: '3rd', 四: '4th', 五: '5th', 上: 'Top', 宅: 'House', 本: 'Original',
 		合: 'Combination', 刑: 'Punishment', 冲: 'Clash', 克: 'Control', 生: 'Generation', 破: 'Break', 德: 'Virtue', 墓: 'Tomb', 空: 'Void', 病: 'Illness', 绝: 'Severance', 衰: 'Decline', 养: 'Nurture', 雨: 'Rain', 晴: 'Clear', 风: 'Wind', 雷: 'Thunder', 阴: 'Overcast', 动: 'moving' },
 	cnyibu: { ...HEXAGRAMS, 合: 'Combination', 刑: 'Punishment', 冲: 'Clash', 破: 'Break', 衰: 'Decline', 病: 'Illness', 墓: 'Tomb', 绝: 'Severance', 养: 'Nurture', 上: 'Upper', 下: 'Lower', 天: 'Heaven', 人: 'Human', 地: 'Earth', 民: 'People', 风: 'Wind', 雷: 'Thunder', 山: 'Mountain', 泽: 'Lake', 首: 'Head', 表: 'Table', 会: 'Hui', 算: 'Count', 余: 'Remainder', 行: 'Moving', 籥: 'Yue' },
-	mingother: { 祿: 'Lu', 暗: 'An', 福: 'Fu', 耗: 'Hao', 蔭: 'Yin', 貴: 'Gui', 氣: 'Qi', 刑: 'Xing', 計: 'Ji Du', 印: 'Yin', 羅: 'Luo Hou', 權: 'Quan', 孛: 'Yue Bei', 囚: 'Qiu',
+	shusuan: ANIMALS,
+	mingother: { ...ANIMALS, 祿: 'Lu', 暗: 'An', 福: 'Fu', 耗: 'Hao', 蔭: 'Yin', 貴: 'Gui', 氣: 'Qi', 刑: 'Xing', 計: 'Ji Du', 印: 'Yin', 羅: 'Luo Hou', 權: 'Quan', 孛: 'Yue Bei', 囚: 'Qiu',
 		齊: 'Qi', 吳: 'Wu', 燕: 'Yan', 宋: 'Song', 鄭: 'Zheng', 楚: 'Chu', 周: 'Zhou', 秦: 'Qin', 晉: 'Jin', 趙: 'Zhao', 魯: 'Lu', 衛: 'Wei' },
 	sanshiunited: { 禄: 'Lu', 权: 'Quan', 科: 'Ke', 忌: 'Ji' },
 	ziwei: { 禄: 'Lu', 权: 'Quan', 科: 'Ke', 忌: 'Ji' },
@@ -77,8 +83,8 @@ function pairable(a, b, page){
 	if(page === 'ziwei' || page === 'sanshiunited'){ return inSet(HUA, b) && (inSet(HUA, a) || inSet('命身', a)); }
 	return false;
 }
-const SEP_RE = /(\s*[、，,；;：:（(）)／/·—–\-|+→]\s*|\s+)/;
-const SEP_EN = { '、': ', ', '，': ', ', ',': ', ', '；': '; ', ';': '; ', '：': ': ', ':': ': ', '（': ' (', '(': ' (', '）': ')', ')': ')', '／': ' / ', '/': ' / ', '·': ' · ' };
+const SEP_RE = /(\s*[、，,；;：:（(）)〔〕／/·—–\-|+→]\s*|\s+)/;
+const SEP_EN = { '、': ', ', '，': ', ', ',': ', ', '；': '; ', ';': '; ', '：': ': ', ':': ': ', '（': ' (', '(': ' (', '）': ')', ')': ')', '〔': ' (', '〕': ')', '／': ' / ', '/': ' / ', '·': ' · ' };
 const DIGIT_SPLIT = /(\d+(?:\.\d+)?)/;
 const has = (o, k)=>Object.prototype.hasOwnProperty.call(o, k);
 
@@ -103,6 +109,8 @@ function token(t, page, word){
 		return parts.some((x)=>x === undefined) ? undefined : parts.join(' ');
 	}
 	const chars = [...t];
+	// 地支带生肖(「午马」)
+	if(chars.length === 2 && has(BRANCHES, chars[0]) && has(ANIMALS, chars[1])){ return `${BRANCHES[chars[0]]} ${ANIMALS[chars[1]]}`; }
 	// 纯干支连写不限长(寅辰丑丑);别的单字只拼到两个(乾休 = 乾宫休门),且要是同类术语的固定搭配
 	if(chars.every((c)=>has(STEMS, c) || has(BRANCHES, c)) || (chars.length === 2 && pairable(chars[0], chars[1], page))){
 		const out = chars.map((c)=>glyph(c, page));

@@ -73,13 +73,13 @@ export function patternConditionLines(p, opts){
 	const conds = (Array.isArray(pat.conditions) ? pat.conditions : []).map(opToText).filter(Boolean);
 	const breakers = (Array.isArray(pat.breakers) ? pat.breakers : []).map(opToText).filter(Boolean);
 	const out = [];
-	if(conds.length){ out.push(`成局条件(${pat.logic === 'OR' ? '满足其一即可' : '需同时满足'}):${conds.join(';')}`); }
-	if(breakers.length){ out.push(`破格条件(${pat.broken ? '已触发' : '未触发'}):${breakers.join(';')}`); }
+	if(conds.length){ out.push(`成局条件(${pat.logic === 'OR' ? '满足其一即可' : '需同时满足'})：${conds.join('；')}`); }
+	if(breakers.length){ out.push(`破格条件(${pat.broken ? '已触发' : '未触发'})：${breakers.join('；')}`); }
 	// 亮度类条件(某星庙旺 / 落陷)恒按默认亮度表判(前后端同判,见 ziweiPatterns);盘面与快照换了亮度来源时照实注明,
 	// 免得盘上写「利」、格局却按「旺」判成立而看不出缘故
 	const src = opts && opts.brightnessSource;
-	if(src && src !== 'zi_jian' && usesBright(pat)){ out.push('亮度条件按默认亮度表判(盘面所显亮度来自所选亮度来源,两者可能不同)'); }
-	if(pat.source_ref){ out.push(`出处:${pat.source_ref}`); }
+	if(src && src !== 'zi_jian' && usesBright(pat)){ out.push('亮度条件按默认亮度表判(盘面所显亮度来自所选亮度来源，两者可能不同)'); }
+	if(pat.source_ref){ out.push(`出处：${pat.source_ref}`); }
 	return out;
 }
 

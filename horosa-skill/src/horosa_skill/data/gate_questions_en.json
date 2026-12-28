@@ -73,7 +73,7 @@
   "请提供出生/事件日期、时间和地点（城市即可）。": "Give the birth / event date, time and place (a city is enough).",
   "宿法与人事十二宫起法是否沿用星阙默认？（宿法改二十八宿度数，起法改宫序）": "Keep the Xingque defaults for the mansion method and the twelve houses' start? (the method changes mansion degrees, the start changes the house order)",
   "请提供出生/事件的日期、时间和地点（城市即可）。": "Give the birth / event date, time and place (a city is enough).",
-  "宫制要用哪一种？（索引见上游表：1 是 Alcabitus，不是 Placidus）": "Which house system? (see the upstream index: 1 is Alcabitus, not Placidus)",
+  "宫制要用哪一种？（索引见上游表：1 是 Alcabitius，不是 Placidus）": "Which house system? (see the upstream index: 1 is Alcabitius, not Placidus)",
   "黄道体系要用哪一种？": "Which zodiac?",
   "若用恒星黄道，岁差(ayanāṃśa)取哪一制？（仅 zodiacal=1 时生效，缺省=lahiri）": "If sidereal, which ayanamsa? (only with zodiacal=1; default lahiri)",
   "是否需要传统占星扩展项？": "Include traditional-astrology extras?",

@@ -2,13 +2,13 @@
   "_comment": "上游 preset 段级欠账基线（棘轮：只减不增）。回填后跑 --update-baseline 收紧。",
   "source": {
     "kind": "vendored",
-    "aiexport_settings_version": 68
+    "aiexport_settings_version": 74
   },
   "totals": {
     "missing_sections": 1,
-    "extra_sections": 38,
+    "extra_sections": 44,
     "absent_keys": 0,
-    "keys_with_debt": 26
+    "keys_with_debt": 34
   },
   "keys": {
     "acg": {
@@ -33,6 +33,12 @@
         "月宿"
       ]
     },
+    "bazizeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
+      ]
+    },
     "calendar": {
       "missing": [],
       "extra": [
@@ -43,12 +49,6 @@
       "missing": [],
       "extra": [
         "判词原文"
-      ]
-    },
-    "dongya": {
-      "missing": [],
-      "extra": [
-        "五运六气"
       ]
     },
     "draconic": {
@@ -92,15 +92,19 @@
     "harmonic": {
       "missing": [],
       "extra": [
-        "月宿",
-        "调波位置",
-        "同频合相"
+        "月宿"
       ]
     },
     "hellenastro": {
       "missing": [],
       "extra": [
         "月宿"
+      ]
+    },
+    "huanglizeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
       ]
     },
     "indiachart": {
@@ -112,13 +116,26 @@
     "indiazeri": {
       "missing": [],
       "extra": [
-        "未能计算"
+        "未能计算",
+        "单时判读"
       ]
     },
     "jieqi": {
       "missing": [],
       "extra": [
         "五运六气"
+      ]
+    },
+    "liurengzeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
+      ]
+    },
+    "mundane": {
+      "missing": [],
+      "extra": [
+        "月宿"
       ]
     },
     "persiandirected": {
@@ -130,8 +147,6 @@
     "primarydirchart": {
       "missing": [],
       "extra": [
-        "本命盘星与虚点",
-        "主限法盘星体表格",
         "主限法盘相位"
       ]
     },
@@ -143,10 +158,17 @@
         "本命盘星与虚点"
       ]
     },
+    "qimenzeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
+      ]
+    },
     "qizhengzeri": {
       "missing": [],
       "extra": [
-        "天星择日双轮"
+        "天星择日双轮",
+        "单时判读"
       ]
     },
     "relative": {
@@ -160,6 +182,18 @@
       "missing": [],
       "extra": [
         "月宿"
+      ]
+    },
+    "sanshizeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
+      ]
+    },
+    "taiyizeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
       ]
     },
     "tianxing": {
@@ -179,6 +213,18 @@
       "extra": [
         "演法·拆字",
         "演法·宿曜"
+      ]
+    },
+    "xingming": {
+      "missing": [],
+      "extra": [
+        "起名参考"
+      ]
+    },
+    "ziweizeri": {
+      "missing": [],
+      "extra": [
+        "单时判读"
       ]
     }
   }

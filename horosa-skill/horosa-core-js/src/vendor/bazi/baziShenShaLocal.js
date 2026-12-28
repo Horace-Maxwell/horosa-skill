@@ -574,10 +574,25 @@ export function sanqiArrangement(four){
   return out;
 }
 
+const cellOfStem = (item)=>item && item.stem ? item.stem.cell || '' : '';
+const cellOfBranch = (item)=>item && item.branch ? item.branch.cell || '' : '';
+// 神煞只由四柱八个字与两项口径决定:同样的八个字只查一次(逐时辰扫描、三元各柱都要反复问);给出去的是副本,谁改都不影响下一次
+const FOUR_SHENSHA = new Map();
 export function calcFourPillarShenSha(four, godKeyPos, opts){
+  const key = [...['year', 'month', 'day', 'time'].map((k)=>cellOfStem(four && four[k]) + '/' + cellOfBranch(four && four[k])), godKeyPos, opts && opts.tianyiSchool].join('|');
+  let hit = FOUR_SHENSHA.get(key);
+  if(!hit){
+    if(FOUR_SHENSHA.size >= 512){ FOUR_SHENSHA.clear(); }
+    hit = fourPillarShenShaOf(four, godKeyPos, opts);
+    FOUR_SHENSHA.set(key, hit);
+  }
+  return Object.keys(hit).reduce((out, k)=>{ out[k] = Array.isArray(hit[k]) ? hit[k].slice() : hit[k]; return out; }, {});
+}
+
+function fourPillarShenShaOf(four, godKeyPos, opts){
   const tySchool = normalizeTianyiSchool(opts && opts.tianyiSchool);
-  const getGan = (item)=>item && item.stem ? item.stem.cell || '' : '';
-  const getZhi = (item)=>item && item.branch ? item.branch.cell || '' : '';
+  const getGan = cellOfStem;
+  const getZhi = cellOfBranch;
   const Yg = getGan(four && four.year), Yz = getZhi(four && four.year);
   const Mg = getGan(four && four.month), Mz = getZhi(four && four.month);
   const Dg = getGan(four && four.day), Dz = getZhi(four && four.day);

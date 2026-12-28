@@ -241,6 +241,9 @@ horosa_hecan {"query": "我今年事业怎么样", "tools": ["bazi_birth", "ziwe
 To search a window use a `*zeri` tool or `tianxing`; to judge one given moment use `election`. A window search
 needs `startDate`, `endDate`, a base `date` / `time` / `place`, and a `conditions` tree. The condition types and their
 meaning come from `horosa_agent_guidance {"tool_name": "<tool>"}` → `condition_types`; do not invent keys.
+A group is `{"op": "all" | "any" | "xor", "conditions": [...]}` (and / or / exactly one), groups nest, `negate: true` works on
+a condition or a group, and a condition needs only the `params` that differ from its defaults. "本命" conditions
+(不冲本命、行年…) need the person: `natal: {"date", "time", "zone", "gender"}`.
 
 **Best hour / best day (Western election).** "今天几点最好 / 这两周哪天好" → `election` with `scanMode`: `"hours"` scores
 that `date` from 06:00 to 22:00 on the hour, `"days"` scores 14 days from `date` at the same `time`. The ranking is the
@@ -254,7 +257,7 @@ the default mode and **no** `negate`; adding `negate: true` gives exactly the cl
 each condition: check it against what the user asked before you explain the dates.
 
 ```call
-horosa_cn_huanglizeri {"date": "2026-12-01", "time": "12:00", "place": "杭州", "startDate": "2026-12-01", "endDate": "2026-12-31", "conditions": {"kind": "group", "joiner": "all", "children": [{"kind": "leaf", "type": "yi_has", "params": {"values": ["移徙"]}}, {"kind": "leaf", "type": "chong_shengxiao", "params": {"values": ["马"]}}]}, "agent_confirmed_settings": true, "clarification_notes": "用户：12 月杭州搬家，属马，避开冲马的日子"}
+horosa_cn_huanglizeri {"date": "2026-12-01", "time": "12:00", "place": "杭州", "startDate": "2026-12-01", "endDate": "2026-12-31", "conditions": {"op": "all", "conditions": [{"type": "yi_has", "params": {"values": ["移徙"]}}, {"type": "chong_shengxiao", "params": {"values": ["马"]}}]}, "agent_confirmed_settings": true, "clarification_notes": "用户：12 月杭州搬家，属马，避开冲马的日子"}
 ```
 
 ## 9. Reports
@@ -304,8 +307,8 @@ only when the user says to erase; `keep_reports:true` keeps the report files. Re
 `horosa_knowledge_search {query, domain?}` searches the bundled manuals and the user's own notes. Whole
 questions work (`"空亡是什么意思？"` → searches 空亡; `expanded_query` shows what was searched); English terms are
 mapped to Chinese ones (`aliases_used`). Each match has `citation` and a `read` object: pass it to
-`horosa_knowledge_read` for the full passage. The bundled manuals (`knowledge_read`（36 域, a `citation` per entry)
-can also be searched with `horosa_knowledge_read {"query": "晚子时"}` (跨 36 域全文检索). Quote the `citation` when you
+`horosa_knowledge_read` for the full passage. The bundled manuals (`knowledge_read`（38 域, a `citation` per entry)
+can also be searched with `horosa_knowledge_read {"query": "晚子时"}` (跨 38 域全文检索). Quote the `citation` when you
 use a passage; say "no source" when you reason without one.
 
 **Classic texts** (古籍原文): `domain: "classics"` searches 186 books in the installed engine (三命通会, 滴天髓, 增删卜易,

@@ -19,10 +19,10 @@ from horosa_skill.service._common import (
 from horosa_skill.service._context import _degrade, attach_together
 from horosa_skill.service.text.astro_core import (
     _lon_to_sign_degree,
-    _mundane_analysis_sections,
     _mundane_chart_digest,
 )
 from horosa_skill.service.text.chart_family import _build_astro_snapshot_text
+from horosa_skill.service.text.predictive import _today_for_chart
 
 
 class MundaneRunners:
@@ -37,7 +37,8 @@ class MundaneRunners:
         "canlunar": {"body": "moon", "target": 90.0, "approx": None},
         "liblunar": {"body": "moon", "target": 180.0, "approx": None},
     }
-    _SOLUNAR_MEAN_SPEED = {"sun": 0.9856, "moon": 13.1764}  # °/日，同上游 MEAN_SPEED
+    _SOLUNAR_WEIGHTS = ("scheme_a", "scheme_b")  # 权重方案，同 vendored solunar.js 的 SOLUNAR_WEIGHTS（认不出它静默取 scheme_a）
+    _SOLUNAR_MEAN_SPEED = {"sun": 0.98565, "moon": 13.17640}  # °/日，同上游 solunar.js 的 MEAN_SPEED
 
     def _solve_sidereal_ingress(
         self, type_key: str, year: str, payload: dict[str, Any], *, ayanamsa: str = "fagan_bradley"
@@ -101,20 +102,14 @@ class MundaneRunners:
         "ingress_270": (270.0, "01-14"),
         "ingress_ardra": (66 + 40 / 60, "06-22"),
     }
-    # 九职表（key / 中文 / 事件 / 年偏移 / 管辖），同上游 NAVANAYAKA_OFFICES。
-    _NAVANAYAKA_OFFICES = [
-        ("raja", "王", "lunar_new_year", 0, "全年总基调、统治者、国运"),
-        ("mantri", "相", "ingress_0", 0, "行政、内阁、治理"),
-        ("senadhipati", "军帅", "ingress_120", 0, "国防、军队、治安"),
-        ("sasyadhipati", "田主", "ingress_90", 0, "田间庄稼、收成"),
-        ("dhanyadhipati", "谷主", "ingress_240", 0, "谷物、存粮"),
-        ("arghadhipati", "价主", "ingress_60", 0, "物价、生活成本"),
-        ("meghadhipati", "云主", "ingress_ardra", 0, "云、降雨"),
-        ("rasadhipati", "汁主", "ingress_180", 0, "油、糖、盐、汁液类"),
-        # 🔴 yearOffset=1：吠陀太阳年自梅沙入境起，摩羯入境(01-14)落在**次一公历年**才属同一
-        # samvatsara；与其余八职同传 year 会取到梅沙年首之前 3 个月的那次，归属上一年度（上游原注）。
-        ("nirasadhipati", "干主", "ingress_270", 1, "金属、宝石、矿、干货"),
-    ]
+    # 各职取哪次入境（key → 事件 / 年偏移），同上游 NAVANAYAKA_OFFICES；职名、管辖与判语由 JS 取 vendored 那张表。
+    # 🔴 干主 yearOffset=1：吠陀太阳年自梅沙入境起，摩羯入境（01-14）落在**次一公历年**才属同一年；与其余八职同传 year
+    # 会取到梅沙年首之前 3 个月的那次，归属上一年度（上游原注）。
+    _NAVANAYAKA_OFFICES = (
+        ("raja", "lunar_new_year", 0), ("mantri", "ingress_0", 0), ("senadhipati", "ingress_120", 0),
+        ("sasyadhipati", "ingress_90", 0), ("dhanyadhipati", "ingress_240", 0), ("arghadhipati", "ingress_60", 0),
+        ("meghadhipati", "ingress_ardra", 0), ("rasadhipati", "ingress_180", 0), ("nirasadhipati", "ingress_270", 1),
+    )
 
     def _solve_vedic_ingress(self, event_key: str, year: int, payload: dict[str, Any]) -> str | None:
         """太阳入某恒星黄道度（Lahiri）的时刻（上游 solveVedicSolarIngress 的 Python 端口）。
@@ -160,24 +155,11 @@ class MundaneRunners:
             moment = next_moment
         return moment
 
-    def _build_navanayaka_section(self, year: int, mesha_moment: str, payload: dict[str, Any]) -> str:
-        """[年之九主]：九职各由一次恒星入境求根定时刻，再按该日的 vāra（星期主）定职星。
-
-        「王」职是唯一例外：上游取梅沙入境前 35 日窗内**最近一次新月**，走
-        `fetchMundaneEvents({kinds:['lunations']})`。本仓改用语义等价且**已在白名单**的
-        `/astroextra/prenatal_syzygy`（「某时刻之前最近一次朔」正是它），避免为一职新放行端点。
-        任一职求根失败留空（同上游「王位留空,UI 提示」的降级）。
-        """
-        try:
-            js_v = self.js_client.run("mundane_navanayaka", {"offices": self._solve_navanayaka(year, mesha_moment, payload)})
-            return f"{(js_v or {}).get('text') or ''}".strip()
-        except Exception as exc:  # noqa: BLE001
-            _degrade("navanayaka build failed: %s", exc)
-            return ""
-
     def _solve_navanayaka(self, year: int, mesha_moment: str, payload: dict[str, Any]) -> list[dict[str, Any]]:
+        """[年之九主] 各职的时刻（上游 computeNavanayaka）：八职各求一次恒星入境，「王」取梅沙入境前 35 日窗内最后一次新月。
+        职星（那天的星期主）、判语由 JS 定。任一职求不出只空那一职。"""
         offices: list[dict[str, Any]] = []
-        for key, cn, event, offset, domain in self._NAVANAYAKA_OFFICES:
+        for key, event, offset in self._NAVANAYAKA_OFFICES:
             moment = None
             if event == "lunar_new_year":
                 moment = self._last_new_moon_before(mesha_moment, payload)
@@ -186,32 +168,22 @@ class MundaneRunners:
                     moment = self._solve_vedic_ingress(event, year + offset, payload)
                 except Exception as exc:  # noqa: BLE001 — 单职失败只留空
                     _degrade("navanayaka office %s failed: %s", key, exc)
-            offices.append({"key": key, "cn": cn, "domain": domain, "moment": moment})
+            offices.append({"key": key, "moment": moment})
         return offices
 
     def _last_new_moon_before(self, moment: str, payload: dict[str, Any]) -> str | None:
-        """梅沙入境前最近一次朔。/astroextra/prenatal_syzygy 的语义即「此前最近一次朔望」。"""
+        """梅沙入境那天为止的 35 日里最后一次新月。
+
+        以前借 /astroextra/prenatal_syzygy，它回的是「之前最近一次朔**或望**」：那次是满月时，「王」就按满月那天的星期定了职星。"""
+        at = _civil_wall_ms_of_moment(moment)
+        if at is None:
+            return None
         try:
-            rsp = self._call_remote(
-                "/astroextra/prenatal_syzygy",
-                {
-                    # 纪元 / 日期随梅沙时刻本身（公元前前导负号保留；/astroextra/prenatal_syzygy 不认 '/0500/…'）
-                    **_chart_at_moment_date_fields(moment),
-                    "zone": payload.get("zone") or "+08:00",
-                    "lat": payload.get("lat") or "31n13",
-                    "lon": payload.get("lon") or "121e28",
-                    "gpsLat": payload.get("gpsLat"),
-                    "gpsLon": payload.get("gpsLon"),
-                },
-            )
-            if isinstance(rsp, dict):
-                for field in ("date", "localTime", "moment", "time"):
-                    value = rsp.get(field)
-                    if isinstance(value, str) and len(value) >= 10:
-                        return value
+            hits = self._mundane_events(payload, "newmoon", at - 35 * 86400000, at)
         except Exception as exc:  # noqa: BLE001 — 王位留空
-            _degrade("navanayaka raja syzygy failed: %s", exc)
-        return None
+            _degrade("navanayaka raja new moon failed: %s", exc)
+            return None
+        return hits[-1][1] if hits else None
 
     # 世运口径（上游页面设置 MUNDANE_PAGE_SETTINGS，MundaneMain.js:526-533 + 吠陀世运输入 :1330-1340）：进每张卡的 extra
     # （buildMundaneCardSections 读 ex.mundaneRuleset / mundaneOrbScheme / mundaneIngressRule / vedic*），规则集行进快照头。
@@ -352,232 +324,378 @@ class MundaneRunners:
         return settings
 
     def _run_mundane_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        # 世俗入宫盘 (mundane ingress): (1) get the precise solar-term ingress moment for the year via
-        # /jieqi/year, (2) cast a /chart at that moment, (3) enrich with the v2.4.0 natal extras, then
-        # (4) prepend a [世俗入宫] section to the astrochart snapshot. Mirrors 星阙 MundaneMain.
-        year = f"{payload.get('year', '')}".strip()
-        term = f"{payload.get('ingressTerm') or '春分'}".strip()
-        zone = payload.get("zone") or "+08:00"
-        lon = payload.get("lon")
-        lat = payload.get("lat")
+        """世俗盘：按盘种定出起盘时刻，在那一刻起盘，正文交给上游 buildAiSnapshot 的抽出件（regenMundane.resolveMundaneMoment 同一取法）。
+
+        入宫盘 = 指定年份的节气入宫时刻；新满月 / 日月食 = 起课时刻之前最近的一次；恒星派 / 吠陀 = 指定年份的恒星入境时刻；
+        行星周期 / 世运卜卦 = 起课时刻本身；地区盘 = 建置时刻与地点。"""
+        mundane_type = f"{payload.get('mundaneType') or ''}".strip() or "ingress"
+        invalid: list[dict[str, Any]] = []
+        if mundane_type not in self._MUNDANE_SUPPORTED_TYPES:
+            invalid.append({"key": "mundaneType", "value": mundane_type, "allowed": list(self._MUNDANE_SUPPORTED_TYPES)})
+        for key, allowed in (("vedicEvent", tuple(k for k, _ in self._MUNDANE_VEDIC_EVENTS)), ("solunarType", tuple(self._SOLUNAR_TYPES)),
+                             ("solunarWeights", self._SOLUNAR_WEIGHTS)):
+            value = f"{payload.get(key) or ''}".strip()
+            if value and value not in allowed:   # 上游认不出静默回缺省；skill 报错（不发任何请求）
+                invalid.append({"key": key, "value": payload.get(key), "allowed": list(allowed)})
+        if invalid:
+            raise self._mundane_invalid_setting(invalid)
         settings = self._mundane_settings(payload)
-        vedic_events = dict(self._MUNDANE_VEDIC_EVENTS)
-        vedic_event = f"{payload.get('vedicEvent') or 'ingress_0'}".strip()
-        if vedic_event not in vedic_events:   # 上游认不出静默回 ingress_0；skill 报错（不发任何请求）
-            raise self._mundane_invalid_setting([{"key": "vedicEvent", "value": payload.get("vedicEvent"), "allowed": list(vedic_events)}])
         # 行星周期盘型的页面设置（世运周期表 / Barbault）：入口先校验，认不出的值不发任何请求。
-        cycle_settings = self._mundane_cycle_settings(payload, f"{payload.get('mundaneType') or ''}".strip())
-        # 地区盘（上游 MUNDANE_TYPES 'region'）：底盘 = 预置建置盘（regionKey），不求入宫时刻——另走一条流程。
-        if f"{payload.get('mundaneType') or ''}".strip() == "region":
+        cycle_settings = self._mundane_cycle_settings(payload, mundane_type)
+        cast = self._mundane_cast_moment(payload)
+        # 地区盘：给了 regionKey 就用预置的建置时刻与地点（不看本次的时间地点）。
+        if mundane_type == "region" and (f"{payload.get('regionKey') or ''}".strip() or not cast):
             return self._run_mundane_region_chart(payload, settings)
+        geo = self._mundane_geo(payload)
+        if mundane_type == "ingress":
+            return self._run_mundane_ingress_chart(payload, settings, geo)
+        self._note_unused_year(payload, cast, mundane_type)
+        return self._run_mundane_event_chart(payload, settings, cycle_settings, mundane_type, geo, cast)
+
+    def _note_unused_year(self, payload: dict[str, Any], cast: str | None, mundane_type: str) -> None:
+        """这几种盘按 date 那一刻起；又给了别的年份 = 没用上，要说（以前按 1701 年要千年表，出来的是 date 那年的）。"""
+        from horosa_skill.input_fields import add_input_note
+
+        if not cast or payload.get("year") in (None, "") or mundane_type not in ("newmoon", "fullmoon", "solecl", "lunecl", "cycles", "mundanehorary"):
+            return
+        year = self._mundane_year(payload)
+        if _leading_year_of(year) == _leading_year_of(cast):
+            return
+        title = self._MUNDANE_TITLES[mundane_type]
+        add_input_note(
+            f"「{title}」按 date / time 那一刻（{cast}）起盘，year={year} 没有用上。要看 {year} 年，请把 date 换成那一年的日期，或只给 year。",
+            f"The {mundane_type} chart is cast for date / time ({cast}); year={year} was not used. For {year}, give a date in that year, or give year alone.",
+        )
+
+    @staticmethod
+    def _mundane_cast_moment(payload: dict[str, Any]) -> str | None:
+        """起课 / 问事时刻 'YYYY-MM-DD HH:MM:SS'（上游 cutoffOf：没给钟点按 12:00:00）；没给 date = None。"""
+        date = f"{payload.get('date') or ''}".strip().replace("/", "-")
+        if not date:
+            return None
+        clock = f"{payload.get('time') or ''}".strip() or "12:00:00"
+        return f"{date} {clock}:00" if clock.count(":") == 1 else f"{date} {clock}"
+
+    @staticmethod
+    def _mundane_geo(payload: dict[str, Any]) -> dict[str, Any]:
+        """起盘地点与时区。没给的按上游世运页缺省（MundaneMain :589-591 / :615-623），并在 warnings 里说出来。"""
         defaulted = [key for key in ("zone", "lat", "lon") if not payload.get(key)]
         if defaulted:
-            # 上游有成文缺省（MundaneMain :589-591 / :615-623）：照用，但说出来（v0.50.0 深审余项：以前悄悄按 +08:00 / 北回归线起盘）。
             from horosa_skill.agent_guidance.questions import ZONE_DOCUMENTED_DEFAULTS
             from horosa_skill.input_fields import add_input_note
 
             zh, en = ZONE_DOCUMENTED_DEFAULTS["mundane"]
             names = " / ".join(f"`{key}`" for key in defaulted)
             add_input_note(zh.format(missing=names), en.format(missing=names))
+        return {
+            "zone": payload.get("zone") or "+08:00", "lat": payload.get("lat") or "23n26", "lon": payload.get("lon") or "116e23",
+            "gpsLat": payload.get("gpsLat"), "gpsLon": payload.get("gpsLon"),
+        }
+
+    def _mundane_year(self, payload: dict[str, Any], *keys: str) -> str:
+        """年份：按 keys 的先后取第一个给了的；都没给 = 起课那一年（上游 yearOr(p.ingressYear, dp.year)）。"""
+        for key in (*keys, "year"):
+            value = f"{payload.get(key) if payload.get(key) is not None else ''}".strip()
+            if value:
+                return value
+        cast = self._mundane_cast_moment(payload)
+        return f"{_leading_year_of(cast)}" if cast else ""
+
+    def _mundane_ingress_moment(self, payload: dict[str, Any], geo: dict[str, Any], year: str, term: str) -> tuple[str, dict[str, Any]]:
+        """某年某节气的精确入宫时刻 + 求它用的请求体（与上游「排入宫盘」同一请求）。"""
         seed_payload = {
             "year": year,
-            "ad": payload.get("ad", 1),
-            "zone": zone,
-            "lon": lon or "116e23",
-            "lat": "23n26",  # jieqi MOMENT is global; lat only affects the (unused) seed chart.
+            "ad": -1 if year.startswith("-") else 1,
+            "zone": geo["zone"],
+            "lon": geo["lon"],
+            "lat": "23n26",  # 入宫时刻全球同一，纬度只影响用不到的种子盘
             "gpsLat": 23.43,
-            "gpsLon": payload.get("gpsLon") if payload.get("gpsLon") is not None else 116.38,
+            "gpsLon": geo["gpsLon"] if geo["gpsLon"] is not None else 116.38,
             "timeAlg": 0,
             "jieqis": [term],
             "seedOnly": 1,
         }
         seed_response = self._call_remote("/jieqi/year", seed_payload)
         jieqi24 = seed_response.get("jieqi24") if isinstance(seed_response, dict) else None
-        ingress_time = ""
-        if isinstance(jieqi24, list):
-            for entry in jieqi24:
-                if isinstance(entry, dict) and f"{entry.get('jieqi')}".strip() == term and entry.get("time"):
-                    ingress_time = f"{entry.get('time')}".strip()
-                    break
-        if not ingress_time:
-            raise ToolValidationError(
-                f"无法取得 {year} 年「{term}」的入宫时刻。",
-                code="tool.mundane_ingress_unavailable",
-                details={"year": year, "ingressTerm": term, "jieqi24_count": len(jieqi24) if isinstance(jieqi24, list) else 0},
-            )
-        date_part, _, time_part = ingress_time.partition(" ")
-        # 入宫盘 = 页面 fields（黄道/岁差/古典全局键随盘，上游 DivinationChartShell 与 astro 盘同一套构参）+ 入宫时刻。
-        chart_payload = {
+        for entry in jieqi24 if isinstance(jieqi24, list) else []:
+            if isinstance(entry, dict) and f"{entry.get('jieqi')}".strip() == term and entry.get("time"):
+                return f"{entry.get('time')}".strip(), seed_payload
+        raise ToolValidationError(
+            f"无法取得 {year} 年「{term}」的入宫时刻。",
+            code="tool.mundane_ingress_unavailable",
+            details={"year": year, "ingressTerm": term, "jieqi24_count": len(jieqi24) if isinstance(jieqi24, list) else 0},
+        )
+
+    def _mundane_chart_payload(
+        self, payload: dict[str, Any], geo: dict[str, Any], moment: str, overrides: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """某一刻的 /chart 请求体 = 页面 fields（黄道 / 岁差 / 宫制 / 古典全局键随盘）+ 那一刻 + 地点；世运专属键不进。"""
+        date_part, _, time_part = moment.partition(" ")
+        return {
             **{k: v for k, v in payload.items() if k not in self._MUNDANE_ONLY_KEYS and v is not None},
+            **geo,
             "date": date_part,
             "time": time_part or "00:00:00",
-            "zone": zone,
-            "lat": lat or "23n26",
-            "lon": lon or "116e23",
-            "gpsLat": payload.get("gpsLat"),
-            "gpsLon": payload.get("gpsLon"),
-            # castIngress：dt.parse(入宫时刻) → setTime(dt)，纪元随时刻本身（DateTime.parse 前导负号 = 公元前）
+            # dt.parse(时刻) → setTime(dt)：纪元随时刻本身（DateTime.parse 前导负号 = 公元前）
             "ad": _ad_of_date(date_part),
             "hsys": payload.get("hsys", 0),
             "tradition": payload.get("tradition", False),
             "predictive": 0,
+            **(overrides or {}),
         }
-        chart_response = self._call_remote("/chart", chart_payload)
-        chart_response = self._mundane_attach_natal_sections(chart_response, payload)
 
-        # 世运卜卦（mundaneType='mundanehorary'）：上游对该盘型走的是「问事时刻的普通 /chart →
-        # buildFacts → describeXQuestion」，机制同卜卦、问主=公众/国家、宫义按世运读。这里复用
-        # 已经算好的入宫盘作为问事盘面（headless 无「问事时刻」这个交互输入，故以本盘为准），
-        # 由 vendored 的三个纯函数出 [世运卜卦]/[世运问判] 两段。失败只是这两段不出。
-        # 恒星派入境（solunar）：入境时刻由 Python 迭代 /chart 求根（上游那支走 HTTP，按 §5 归 Python），
-        # 段文本由 vendored 的 describeSolunar / computeAngularity / rulerDeathSignature 纯函数出。
-        mundane_type = f"{payload.get('mundaneType') or ''}".strip()
-        if mundane_type not in self._MUNDANE_SUPPORTED_TYPES:
-            # 认不出的盘型不许静默当入宫盘——说出来（region 已在上方分支走建置盘流程）。
-            _degrade(
-                "mundane: 不支持的盘型 mundaneType=%s（支持 %s），按入宫盘出段",
-                mundane_type,
-                "/".join(sorted(t for t in self._MUNDANE_SUPPORTED_TYPES if t)),
-            )
-        # 盘型专属卡要在该盘型自己的盘上算（上游页面盘 = 该盘型的盘）：求根得到的 (时刻, 盘) 记在这里。
-        type_chart_ctx: dict[str, tuple[str, dict[str, Any]]] = {}
-        solunar_text = ""
-        if mundane_type == "solunar":
-            try:
-                solved = self._solve_sidereal_ingress(
-                    f"{payload.get('solunarType') or 'capsolar'}", year, payload
-                )
-                if solved:
-                    moment, solunar_chart = solved
-                    type_chart_ctx["solunar"] = (moment, solunar_chart)
-                    js_s = self.js_client.run(
-                        "mundane_solunar",
-                        {
-                            "chart": solunar_chart,
-                            "solunarType": payload.get("solunarType") or "capsolar",
-                            "solunarWeights": payload.get("solunarWeights") or "scheme_a",
-                            "solunarOrb": payload.get("solunarOrb") or 3,
-                            "moment": moment,
-                        },
-                    )
-                    solunar_text = f"{(js_s or {}).get('text') or ''}".strip()
-                else:
-                    # 求根器回 None（盘型键不认识 / 盘里取不到日月黄经）：盘型段与 [恒星派入境·概览] 都不会出，说出来。
-                    _degrade("mundane solunar ingress unsolved (solunarType=%s)", payload.get("solunarType") or "capsolar")
-            except Exception as exc:  # noqa: BLE001 — 求根/富化失败不许带崩入宫盘
-                _degrade("mundane solunar build failed: %s", exc)
-        # 吠陀世运（vedicmundane）：恒星黄道 Lahiri 的梅沙（白羊）入境盘。
-        # 上游 castVedicIngress（MundaneMain.js:1293）用 vedicMundane.solveVedicSolarIngress('ingress_0') 求根，
-        # 再把页面盘改成 恒星黄道 Lahiri · hsys 0 · tradition 0 在该时刻起盘；[吠陀世运·年度盘]/[世运大运]/
-        # [KP 副主链] 读的正是这张盘，st.vedicMoment = 求根时刻。求根走同一个忠实端口 _solve_vedic_ingress
-        # （九主各职也用它）——此前这里借用恒星派的 _solve_sidereal_ingress（步速 0.9856、首步规则不同），
-        # 收敛点可差到分钟级，会让盘头与卡片印出两个不同的「入境时刻」。
-        vedic_text = ""
-        if mundane_type == "vedicmundane":
-            try:
-                vedic_year = f"{payload.get('vedicYear') or year}".strip()
-                # v3.15.0 vedicEvent：入境盘可选梅沙（缺省）/ 夏 / 秋 / 冬（regenMundane solveVedicSolarIngress(ev, year)）；
-                # 「体系」行上游照旧写梅沙为年度主盘（compute.js 固定文案），年之九主按年份算、王职取梅沙前新月 → 梅沙时刻另求。
-                v_moment = self._solve_vedic_ingress(vedic_event, int(vedic_year), payload)
-                if v_moment:
-                    v_chart = self._call_remote("/chart", self._vedic_chart_payload(v_moment, payload))
-                    type_chart_ctx["vedicmundane"] = (v_moment, v_chart)
-                    moment_lines = ([f"梅沙入境时刻：{v_moment}"] if vedic_event == "ingress_0"
-                                    else [f"入境盘：{vedic_events[vedic_event]}", f"入境时刻：{v_moment}"])
-                    vedic_text = "\n".join(
-                        [
-                            "[吠陀世运]",
-                            f"年份：{vedic_year}",
-                            "体系：恒星黄道 Lahiri · 梅沙入境为年度主盘",
-                            *moment_lines,
-                        ]
-                    )
-                    mesha = v_moment if vedic_event == "ingress_0" else self._solve_vedic_ingress("ingress_0", int(vedic_year), payload)
-                    nav = self._build_navanayaka_section(int(vedic_year), mesha, payload) if mesha else ""
-                    if nav:
-                        vedic_text = f"{vedic_text}\n\n{nav}"
-                else:
-                    _degrade("mundane vedic mesha ingress unsolved (year=%s)", vedic_year)
-            except Exception as exc:  # noqa: BLE001
-                _degrade("mundane vedic ingress failed: %s", exc)
-        horary_text = ""
-        if mundane_type == "mundanehorary":
-            try:
-                js = self.js_client.run(
-                    "mundane_horary",
-                    {"chart": chart_response, "mhKind": payload.get("mhKind") or "war"},
-                )
-                horary_text = f"{(js or {}).get('text') or ''}".strip()
-            except Exception as exc:  # noqa: BLE001 — 富化失败不许带崩入宫盘
-                _degrade("mundane horary build failed: %s", exc)
-        # 子盘群：新月/满月/日月食/地区盘/行星周期 + 世俗宫义/定局·年主·盘主/入境骨架/地理分野/地区盘推运。
-        # collected 顺手收下子盘群已经取到的物料（朔望子盘、四季入境时刻），卡片段复用，不重复请求。
-        collected: dict[str, Any] = {}
-        # 判词 + 分析段（上游 buildAiSnapshot:2882-2915，vendored 抽出件）：skill 的世俗盘恒以入宫盘为底，故按 ingress 盘型在
-        # 入宫盘上产 [世俗宫义]/[定局·年主/盘主]/[入境骨架]/[地理分野]（各盘型专属的 [世运问判]/[角化] 另由各自 JS 工具出）。
+    def _run_mundane_ingress_chart(self, payload: dict[str, Any], settings: dict[str, Any], geo: dict[str, Any]) -> dict[str, Any]:
+        year = self._mundane_year(payload)
+        term = f"{payload.get('ingressTerm') or '春分'}".strip()
+        ingress_time, seed_payload = self._mundane_ingress_moment(payload, geo, year, term)
         try:
-            year_num_for_extra: int | None = int(str(year).strip())
+            year_num: int | None = int(year)
         except (TypeError, ValueError):
-            year_num_for_extra = None
-        analysis = self._mundane_analysis(
-            chart_response,
-            {**settings, "mundaneType": "ingress", "ingressTerm": term, "ingressYear": year_num_for_extra, "ingressMoment": ingress_time},
-            {},
+            year_num = None
+        extra = {**settings, "mundaneType": "ingress", "ingressTerm": term, "ingressYear": year_num, "ingressMoment": ingress_time}
+        season = self._mundane_season_moments(seed_payload)
+        state: dict[str, Any] = {}
+        if season and year_num is not None:
+            # 上游「起四季盘」按钮（scanSeasonalIngresses）= fetchPreciseJieqiSeed 四枢轴 → {节气: {time…}}
+            state = {"seasonSeed": {t: {"term": t, "time": v} for t, v in season.items()}, "seasonSeedYear": year_num}
+        chart_payload = self._mundane_chart_payload(payload, geo, ingress_time)
+        return self._mundane_own_chart_result(
+            payload, chart_payload, extra, state,
+            {"mundaneType": "ingress", "ingressTerm": term, "ingressYear": year, "ingressMoment": ingress_time}, settings=settings,
+            head_extra=(f"入宫时刻：{ingress_time}",),
+            # 入宫盘另附一组子盘：入宫前的新月 / 满月、日月食影响时长、格林尼治对照盘、慢星周期；四季入宫时刻排在分析段之后。
+            before=self._build_mundane_subchart_sections(base_chart_payload=chart_payload, ingress_time=ingress_time, year=year, zone=geo["zone"]),
+            after=[("地区盘推运", "\n".join(["年度四季入宫定盘序列（地区盘随每季太阳入基本宫逐季推移）：",
+                                          *([f"  {t}入宫：{v}" for t, v in season.items()] or ["未能取得四季入宫时刻。"])]))],
         )
-        subchart_sections = self._build_mundane_subchart_sections(
-            base_chart_payload=chart_payload,
-            seed_payload=seed_payload,
-            ingress_time=ingress_time,
-            year=year,
-            zone=zone,
-            collect=collected,
-            analysis=analysis,
+
+    def _mundane_season_moments(self, seed_payload: dict[str, Any]) -> dict[str, str]:
+        """同一年四个入宫时刻 {节气: 时刻}；取不到 = 空表（[地区盘推运] 说明、[四季入境盘] 不出）。"""
+        want = ("春分", "夏至", "秋分", "冬至")
+        try:
+            response = self._call_remote("/jieqi/year", {**seed_payload, "jieqis": list(want)})
+        except Exception as exc:  # noqa: BLE001
+            _degrade("mundane seasonal ingress failed: %s", exc)
+            return {}
+        rows = response.get("jieqi24") if isinstance(response, dict) else None
+        by_term = {f"{e.get('jieqi')}".strip(): f"{e.get('time')}".strip() for e in rows if isinstance(e, dict) and e.get("time")} if isinstance(rows, list) else {}
+        return {t: by_term[t] for t in want if t in by_term}
+
+    def _run_mundane_event_chart(
+        self, payload: dict[str, Any], settings: dict[str, Any], cycle_settings: dict[str, Any], mundane_type: str,
+        geo: dict[str, Any], cast: str | None,
+    ) -> dict[str, Any]:
+        """入宫盘以外的盘种：在该盘种自己的时刻起盘（regenMundane.buildMundaneSnapshotForRecord）。
+
+        没给起课时刻（只给了年份）时，新满月取那一年入宫前最近的一次、日月食取那一年入宫起的第一次、行星周期用入宫盘——取的是哪一刻
+        写进 warnings。"""
+        extra: dict[str, Any] = {**settings, "mundaneType": mundane_type}
+        state: dict[str, Any] = {}
+        overrides: dict[str, Any] = {}
+        facts: dict[str, Any] = {}
+        head_extra: tuple[str, ...] = ()
+        located = {**payload, **geo}
+        if mundane_type == "solunar":
+            type_key = f"{payload.get('solunarType') or 'capsolar'}".strip()
+            year = self._mundane_year(payload)
+            solved = self._solve_sidereal_ingress(type_key, year, located)
+            if not solved:
+                raise self._mundane_event_unavailable(mundane_type, year=year, solunarType=type_key)
+            moment = solved[0]
+            extra |= {"solunarType": type_key, "solunarYear": _leading_year_of(year), "solunarWeights": payload.get("solunarWeights") or "scheme_a",
+                      "solunarOrb": payload.get("solunarOrb") or 3}
+            overrides = {"zodiacal": 1, "siderealAyanamsa": "fagan_bradley", "hsys": 10, "tradition": 0}
+            facts = {"solunarType": type_key, "year": year}
+        elif mundane_type == "vedicmundane":
+            event = f"{payload.get('vedicEvent') or 'ingress_0'}".strip()
+            year = self._mundane_year(payload, "vedicYear")
+            year_num = _leading_year_of(year)
+            solved_moment = self._solve_vedic_ingress(event, year_num, located) if year_num is not None else None
+            if not solved_moment:
+                raise self._mundane_event_unavailable(mundane_type, year=year, vedicEvent=event)
+            moment = solved_moment
+            extra["vedicYear"] = year_num
+            overrides = {"zodiacal": 1, "siderealAyanamsa": "lahiri", "hsys": 0, "tradition": 0}
+            state["vedicMoment"] = moment
+            # [年之九主] 按年份算（与入境盘选哪一季无关）：王职取梅沙入境前的新月 → 梅沙时刻另求。
+            mesha = moment if event == "ingress_0" else self._solve_vedic_ingress("ingress_0", year_num, located)
+            if mesha:
+                state["navanayakaOffices"] = self._solve_navanayaka(year_num, mesha, located)
+                state["navanayakaYear"] = year_num
+            facts = {"vedicEvent": event, "year": year}
+            if event != "ingress_0":   # 上游头行只写「梅沙入境为年度主盘」：选了别的季要说清这张是哪一季
+                head_extra = (f"入境盘：{dict(self._MUNDANE_VEDIC_EVENTS)[event]}",)
+        elif mundane_type in ("newmoon", "fullmoon", "solecl", "lunecl"):
+            event_row = self._mundane_sky_event(payload, geo, mundane_type, cast)
+            moment = event_row["moment"]
+            extra["selectedMoment"] = moment
+            if mundane_type in ("solecl", "lunecl"):
+                extra |= {"eclipseKind": "lunar" if mundane_type == "lunecl" else "solar", "eclipseTypeText": event_row.get("eclipseType"),
+                          "scanYear": _leading_year_of(moment)}
+                detail = self._mundane_eclipse_detail(moment, geo, extra["eclipseKind"])
+                if detail is not None:
+                    state["eclipseDetail"] = detail
+        else:  # cycles / mundanehorary / region（没给地区键 = 本盘的时间地点即建置）
+            moment = cast or self._mundane_year_only_moment(payload, geo, mundane_type)
+            if mundane_type == "mundanehorary":
+                extra["mhKind"] = payload.get("mhKind") or "war"
+            elif mundane_type == "region":
+                founding = _leading_year_of(moment)
+                name = f"{payload.get('name') or ''}".strip()
+                extra |= {"regionKey": None, "regionCn": f"{name}(本盘时间地点为建置)" if name else "本盘时间地点为建置", "regionFoundingYear": founding}
+                state["progTargetYear"] = self._mundane_region_target_year(payload)
+                facts = {"regionCn": extra["regionCn"], "regionFoundingYear": founding, "progTargetYear": state["progTargetYear"]}
+        chart_payload = self._mundane_chart_payload(payload, geo, moment, overrides)
+        if mundane_type == "cycles":
+            state |= self._mundane_cycles_state(cycle_settings, chart_payload)
+        return self._mundane_own_chart_result(
+            payload, chart_payload, extra, state, {"mundaneType": mundane_type, "chartMoment": moment, **facts}, settings=settings, head_extra=head_extra,
         )
-        subcharts_text = _render_snapshot_text(subchart_sections) if subchart_sections else ""
-        # 右栏卡片段（上游 v3.11 [Q-444/T-407]）：上游 buildAiSnapshot 的拼接序是
-        # head / 判词 / 分析段 / **cardSecs** / 盘面正文（MundaneMain.js:2992-2995），卡片段紧贴正文之前。
-        cards_meta: dict[str, Any] = {}
-        cards_text = self._build_mundane_card_text(
-            payload=payload,
-            mundane_type=mundane_type,
-            year=year,
-            term=term,
-            ingress_time=ingress_time,
-            zone=zone,
-            chart_payload=chart_payload,
-            chart_response=chart_response,
-            collected=collected,
-            type_chart_ctx=type_chart_ctx,
-            settings=settings,
-            cycle_settings=cycle_settings,
-            meta_out=cards_meta,
-        )
-        # 快照头（上游 buildAiSnapshot MundaneMain.js:2852-2860）：盘名 / 规则集 / 入宫节气 / 年份 / 页面级覆盖行；
-        # 「入宫时刻」是本仓底盘恒为入宫盘的补注。日/月食盘型的「受冲容许度」覆盖行（:2863-2867）同附头内。
-        head_lines = ["[世俗入宫]"]
-        if cards_meta.get("rulesetLabel"):
-            head_lines.append(f"规则集：{cards_meta['rulesetLabel']}")
-        head_lines += [f"入宫节气：{term}", f"年份：{year or '-'}"]
-        if cards_meta.get("ingressRuleLabel"):
-            head_lines.append(f"入境主管制：{cards_meta['ingressRuleLabel']}（页面级覆盖）")
-        head_lines.append(f"入宫时刻：{ingress_time}")
-        if mundane_type in ("solecl", "lunecl") and cards_meta.get("orbSchemeLabel"):
-            head_lines.append(f"受冲容许度：{cards_meta['orbSchemeLabel']}（页面级覆盖）")
-        head = "\n".join(head_lines)
+
+    def _mundane_own_chart_result(
+        self, payload: dict[str, Any], chart_payload: dict[str, Any], extra: dict[str, Any], state: dict[str, Any], facts: dict[str, Any],
+        *, settings: dict[str, Any], head_extra: tuple[str, ...] = (), before: list[tuple[str, str]] | None = None,
+        after: list[tuple[str, str]] | None = None,
+    ) -> dict[str, Any]:
+        """在 chart_payload 那一刻起盘，照上游 buildAiSnapshot 的次序拼正文：头行 / 判词 / 分析段 / 右栏卡 / 盘面正文。
+
+        head_extra / before / after = 入宫盘自己多出的头行与子盘段（判词之前、分析段之后）。"""
+        chart_response = self._mundane_attach_natal_sections(self._call_remote("/chart", chart_payload), payload)
+        # 行星周期盘种不出「盘型格局」等本命式卡，相位格局也就用不上。
+        patterns = None if extra.get("mundaneType") == "cycles" else self._mundane_pattern_data(chart_payload)
+        if patterns is not None:
+            state["patData"] = patterns
+        analysis = self._mundane_analysis(chart_response, extra, state)
+        if analysis is not None:
+            head_lines = [f"{line}" for line in (analysis.get("headLines") or [])]
+            judge = f"{analysis.get('judge') or ''}".strip()
+            extra_secs = [f"{b}".strip() for b in (analysis.get("extraSecs") or []) if f"{b}".strip()]
+            card_texts = [f"{c.get('text') or ''}".strip() for c in (analysis.get("cards") or []) if isinstance(c, dict) and f"{c.get('text') or ''}".strip()]
+        else:
+            # 抽出件失败（已进 warnings）：只留盘名、规则集与起盘时刻，分析段 / 卡片缺席。
+            head_lines = [f"[{self._MUNDANE_TITLES[extra['mundaneType']]}]"]
+            ruleset = self._mundane_settings_meta(settings).get("rulesetLabel")
+            if ruleset:
+                head_lines.append(f"规则集：{ruleset}")
+            if extra.get("regionCn"):
+                head_lines.append(f"地区：{extra['regionCn']}")
+            judge, extra_secs, card_texts = "", [], []
+        head = "\n".join([*head_lines, *head_extra])
         body = _build_astro_snapshot_text(chart_payload, chart_response)
-        snapshot_text = "\n\n".join(
-            part for part in (head, solunar_text, vedic_text, horary_text, subcharts_text, cards_text, body) if part
-        ).strip()
-        result = {
-            "ingressTerm": term,
-            "ingressYear": year,
-            "ingressMoment": ingress_time,
-            "chart": chart_response.get("chart"),
-            "raw": chart_response,
-            "snapshot_text": snapshot_text,
-        }
+        snapshot_text = "\n\n".join(part for part in (
+            head, _render_snapshot_text(before) if before else "", judge, *extra_secs, _render_snapshot_text(after) if after else "", *card_texts, body,
+        ) if part).strip()
+        result = {**facts, "chart": chart_response.get("chart"), "raw": chart_response, "snapshot_text": snapshot_text}
         result["export_snapshot"] = self._augment_export_payload(technique="mundane", snapshot_text=snapshot_text)
         return result
+
+    def _mundane_event_unavailable(self, mundane_type: str, **details: Any) -> ToolValidationError:
+        title = self._MUNDANE_TITLES[mundane_type]
+        return ToolValidationError(
+            bilingual(f"没求出「{title}」的起盘时刻，盘没有起。", f"The moment for the {mundane_type} chart could not be found; no chart was cast."),
+            code="tool.mundane_event_unavailable", details={"mundaneType": mundane_type, **details},
+        )
+
+    def _mundane_year_only_moment(self, payload: dict[str, Any], geo: dict[str, Any], mundane_type: str) -> str:
+        """只给了年份、没给起课时刻：用那一年所选节气的入宫时刻，并说出来。"""
+        from horosa_skill.input_fields import add_input_note
+
+        year, term = self._mundane_year(payload), f"{payload.get('ingressTerm') or '春分'}".strip()
+        moment, _ = self._mundane_ingress_moment(payload, geo, year, term)
+        title = self._MUNDANE_TITLES[mundane_type]
+        add_input_note(
+            f"没给起课时刻（date / time）：「{title}」以 {year} 年{term}入宫时刻（{moment}）为准。要按某一刻来看，请给 date + time。",
+            f"No date / time given: the {mundane_type} chart is anchored to the {year} ingress ({term}, {moment}). Pass date + time to anchor it to a specific moment.",
+        )
+        return moment
+
+    # 往前找事件的窗口（天）：上游 LOOKBACK_DAYS（新满月一个朔望月内必有；日月食约半年一组，取一年半保证至少一次）。
+    _MUNDANE_LOOKBACK_DAYS = {"newmoon": 35, "fullmoon": 35, "solecl": 550, "lunecl": 550}
+
+    def _mundane_sky_event(self, payload: dict[str, Any], geo: dict[str, Any], mundane_type: str, cast: str | None) -> dict[str, Any]:
+        """新月 / 满月 / 日食 / 月食的时刻：给了起课时刻 = 那一刻之前最近的一次（上游 pickLatestEvent）。
+
+        只给年份：新满月 = 入宫前最近的一次（入宫盘与它前面的朔望对照着看）；日月食 = 入宫前两日起的第一次（那一年的食）。"""
+        is_eclipse = mundane_type in ("solecl", "lunecl")
+        anchor = cast or self._mundane_year_only_moment(payload, geo, mundane_type)
+        anchor_ms = _civil_wall_ms_of_moment(anchor)  # 民用历墙钟轴（公元前历史纪年、1582 以前儒略历）
+        if anchor_ms is None:
+            raise self._mundane_event_unavailable(mundane_type, moment=anchor)
+        forward = is_eclipse and cast is None
+        day = 86400000
+        low_ms, high_ms = (anchor_ms - 2 * day, anchor_ms + 398 * day) if forward else (anchor_ms - self._MUNDANE_LOOKBACK_DAYS[mundane_type] * day, anchor_ms)
+        hits = [hit for hit in self._mundane_events(geo, mundane_type, low_ms, high_ms) if low_ms <= hit[0] <= high_ms]
+        if not hits:
+            raise self._mundane_event_unavailable(mundane_type, moment=anchor, searched=[_civil_date_str_of_ms(low_ms), _civil_date_str_of_ms(high_ms)])
+        _, moment, row = hits[0] if forward else hits[-1]
+        return {"moment": moment, "eclipseType": row.get("eclipseType")}
+
+    def _mundane_events(self, geo: dict[str, Any], mundane_type: str, low_ms: int, high_ms: int) -> list[tuple[int, str, dict[str, Any]]]:
+        """[low, high] 两天之间（含首尾整天）的新月 / 满月 / 日食 / 月食，按时刻先后：(民用历毫秒, 当地时刻, 原行)。
+
+        请求体照上游 momentPipeline.fetchMundaneEvents（tables = 只算要的那张表）。"""
+        is_eclipse = mundane_type in ("solecl", "lunecl")
+        table = "eclipses" if is_eclipse else "lunarPhases"
+        response = self._call_remote("/astroextra/ephemeris", {
+            "date": _civil_date_str_of_ms(low_ms),
+            "time": "00:00:00",
+            "startDate": _civil_date_str_of_ms(low_ms),
+            "endDate": _civil_date_str_of_ms(high_ms),
+            "startTime": "00:00:00",
+            "endTime": "23:59:59",
+            "zone": geo["zone"],
+            "lat": geo["lat"],
+            "lon": geo["lon"],
+            "gpsLat": geo["gpsLat"] if geo.get("gpsLat") is not None else 0,
+            "gpsLon": geo["gpsLon"] if geo.get("gpsLon") is not None else 0,
+            "includeTransits": False,
+            "tables": [table],
+        })
+        rows = response.get(table) if isinstance(response, dict) else None
+        hits: list[tuple[int, str, dict[str, Any]]] = []
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict):
+                continue
+            if is_eclipse:
+                wanted = (row.get("type") == "lunar_eclipse") == (mundane_type == "lunecl")
+            else:
+                wanted = ("new" if mundane_type == "newmoon" else "full") in f"{row.get('phase') or ''}".lower()
+            local = row.get("datetime") or (f"{row.get('date')} {row.get('time')}" if row.get("date") and row.get("time") else row.get("date"))
+            at = _civil_wall_ms_of_moment(f"{local or ''}".strip()) if wanted else None
+            if at is not None:
+                hits.append((at, f"{local}", row))
+        return sorted(hits, key=lambda hit: hit[0])
+
+    def _mundane_eclipse_detail(self, moment: str, geo: dict[str, Any], kind: str) -> dict[str, Any] | None:
+        """食时长（上游页面选中一次食时打的 /astroextra/eclipsedetail）；取不到只少「时长」那一行。"""
+        date_part, _, time_part = moment.partition(" ")
+        try:
+            detail = self._call_remote("/astroextra/eclipsedetail", {
+                "date": date_part, "time": time_part or "00:00:00", "zone": geo["zone"], "lat": geo["lat"], "lon": geo["lon"], "eclipseKind": kind,
+            })
+        except Exception as exc:  # noqa: BLE001
+            _degrade("mundane eclipsedetail failed: %s", exc)
+            return None
+        return detail if isinstance(detail, dict) and not detail.get("err") else None
+
+    def _mundane_region_target_year(self, payload: dict[str, Any]) -> int:
+        """地区盘推运目标年：regionTargetYear > year > 起课那年（给了地区键时）> 今年（上游 progTargetYear 的缺省）。"""
+        for key in ("regionTargetYear", "year"):
+            if payload.get(key) in (None, ""):
+                continue
+            try:
+                return int(f"{payload[key]}".strip())
+            except (TypeError, ValueError):
+                raise ToolValidationError(
+                    bilingual(f"地区盘的 {key}（推运目标年）须为整数：{payload.get(key)!r}",
+                              f"mundane region: {key} (progression target year) must be an integer: {payload.get(key)!r}"),
+                    code="tool.mundane_invalid_setting",
+                    details={"invalid": [{"key": key, "value": payload.get(key), "allowed": "int"}]},
+                ) from None
+        cast = self._mundane_cast_moment(payload)
+        if cast and f"{payload.get('regionKey') or ''}".strip():
+            return int(_leading_year_of(cast) or _today_for_chart(payload.get("zone"))[:4])
+        return int(_today_for_chart(payload.get("zone"))[:4])
 
     def _mundane_analysis(
         self, chart_response: dict[str, Any], extra: dict[str, Any], state: dict[str, Any]
@@ -610,8 +728,7 @@ class MundaneRunners:
         （多候选时刻取 regionCandidate，缺省首候选 = 最通行者），把 日期/时刻/时区/经纬度 打进页面 fields 起普通 /chart，extra =
         {mundaneType:'region', regionKey, regionCn, regionFoundingYear}；快照 = buildAiSnapshot（:2849-2997）：
         头行 [地区盘] / 规则集 / 地区 → [世俗宫义] → [定局·年主/盘主] → [地理分野] → [地区盘推运]（盘龄 = 目标年 − 建置年，小限 + 法达；
-        返照/次限是页面按需拉取，headless 不出）→ 右栏卡（[地区盘·12世俗宫]/[时刻校正] + 本命式各卡）→ 盘面正文。
-        目标年 = 请求的 year（上游 progTargetYear，页面缺省今年——headless 由调用方给，改它 [地区盘推运] 必变）。"""
+        返照/次限是页面按需拉取，headless 不出）→ 右栏卡（[地区盘·12世俗宫]/[时刻校正] + 本命式各卡）→ 盘面正文。"""
         resolved = self.js_client.run(
             "mundane_cards",
             {"action": "region", "regionKey": payload.get("regionKey"), "regionCandidate": payload.get("regionCandidate")},
@@ -633,73 +750,24 @@ class MundaneRunners:
                 },
             )
         fields = data.get("fields") or {}
-        extra = data.get("extra") or {}
+        extra = {**settings, **(data.get("extra") or {})}
         region = data.get("region") or {}
-        # 推运目标年：v3.15.0 挂载设置 regionTargetYear 优先（regenMundane progTargetYear），没给照旧取 year。
-        target_key = "regionTargetYear" if payload.get("regionTargetYear") not in (None, "") else "year"
-        try:
-            target_year = int(f"{payload.get(target_key)}".strip())
-        except (TypeError, ValueError):
-            raise ToolValidationError(
-                bilingual(f"地区盘的 {target_key}（推运目标年）须为整数：{payload.get(target_key)!r}",
-                          f"mundane region: {target_key} (progression target year) must be an integer: {payload.get(target_key)!r}"),
-                code="tool.mundane_invalid_setting",
-                details={"invalid": [{"key": target_key, "value": payload.get(target_key), "allowed": "int"}]},
-            ) from None
+        target_year = self._mundane_region_target_year(payload)
         # 建置盘 = 页面 fields（黄道/岁差/宫制/古典全局键随盘）+ 建置记录的时刻与地点（applyRegion 的 patchFields 同键）。
-        chart_payload = {
-            **{k: v for k, v in payload.items() if k not in self._MUNDANE_ONLY_KEYS and v is not None},
-            "date": fields.get("date"),
-            "time": fields.get("time") or "12:00:00",
-            "zone": fields.get("zone") or "+00:00",
-            "lat": fields.get("lat"),
-            "lon": fields.get("lon"),
-            "gpsLat": fields.get("gpsLat"),
-            "gpsLon": fields.get("gpsLon"),
-            "pos": fields.get("pos"),
-            "ad": _ad_of_date(fields.get("date")),  # applyRegion：ad = dt.ad（建置记录日期的纪元）
-            "hsys": payload.get("hsys", 0),
-            "tradition": payload.get("tradition", False),
-            "predictive": 0,
-        }
-        chart_response = self._call_remote("/chart", chart_payload)
-        chart_response = self._mundane_attach_natal_sections(chart_response, payload)
-        region_extra = {**settings, **extra}
-        state: dict[str, Any] = {"progTargetYear": target_year}
-        patterns = self._mundane_pattern_data(chart_payload)
-        if patterns is not None:
-            state["patData"] = patterns
-        analysis = self._mundane_analysis(chart_response, region_extra, state)
-        if analysis is not None:
-            head_lines = [f"{line}" for line in (analysis.get("headLines") or [])]
-            judge = f"{analysis.get('judge') or ''}".strip()
-            extra_secs = [f"{b}".strip() for b in (analysis.get("extraSecs") or []) if f"{b}".strip()]
-            card_texts = [f"{c.get('text') or ''}".strip() for c in (analysis.get("cards") or []) if isinstance(c, dict) and f"{c.get('text') or ''}".strip()]
-        else:
-            # 抽出件失败（已进 warnings）：头行按上游 :2852-2853/2868 最小复现（规则集查名走 JS 设置面），分析段/卡片缺席。
-            meta = self._mundane_settings_meta(settings)
-            head_lines = ["[地区盘]"]
-            if meta.get("rulesetLabel"):
-                head_lines.append(f"规则集：{meta['rulesetLabel']}")
-            head_lines.append(f"地区：{extra.get('regionCn') or '-'}")
-            judge, extra_secs, card_texts = "", [], []
-        body = _build_astro_snapshot_text(chart_payload, chart_response)
-        # 拼接序 = 上游 :2996 [head, judge, ...extraSecs, ...cardSecs, body].filter(Boolean).join('\n\n')。
-        snapshot_text = "\n\n".join(part for part in ("\n".join(head_lines), judge, *extra_secs, *card_texts, body) if part).strip()
-        result = {
+        moment = f"{fields.get('date')} {fields.get('time') or '12:00:00'}"
+        geo = {key: fields.get(key) for key in ("lat", "lon", "gpsLat", "gpsLon", "pos")} | {"zone": fields.get("zone") or "+00:00"}
+        facts = {
             "mundaneType": "region",
             "regionKey": extra.get("regionKey"),
             "regionCn": extra.get("regionCn"),
             "regionFoundingYear": extra.get("regionFoundingYear"),
             "regionCandidate": (region.get("candidate") or {}).get("key") if isinstance(region.get("candidate"), dict) else None,
-            "regionMoment": f"{fields.get('date')} {fields.get('time') or '12:00:00'} {fields.get('zone') or '+00:00'}",
+            "regionMoment": f"{moment} {geo['zone']}",
             "progTargetYear": target_year,
-            "chart": chart_response.get("chart"),
-            "raw": chart_response,
-            "snapshot_text": snapshot_text,
         }
-        result["export_snapshot"] = self._augment_export_payload(technique="mundane", snapshot_text=snapshot_text)
-        return result
+        return self._mundane_own_chart_result(
+            payload, self._mundane_chart_payload(payload, geo, moment), extra, {"progTargetYear": target_year}, facts, settings=settings,
+        )
 
     def _mundane_settings_meta(self, settings: dict[str, Any]) -> dict[str, Any]:
         """快照头的查名（规则集 label / 两条页面级覆盖行）：JS mundane_cards action=settings 的 meta；失败回 {}（已 _degrade）。"""
@@ -716,16 +784,11 @@ class MundaneRunners:
         self,
         *,
         base_chart_payload: dict[str, Any],
-        seed_payload: dict[str, Any],
         ingress_time: str,
         year: str,
         zone: str,
-        collect: dict[str, Any] | None = None,
-        analysis: dict[str, Any] | None = None,
     ) -> list[tuple[str, str]]:
         # 每个子盘独立 try/except：任一端点失败只降级该段为说明文本，绝不破坏世俗盘主流程。
-        # collect（可选）：把已取到的朔望子盘 {'syzygy': {'new'|'full': {'moment', 'chart'}}} 与四季入境时刻
-        # {'season': {节气: 时刻}} 交还调用方，供右栏卡片段复用（不为同一份物料再打一遍后端）。
         ing_date = base_chart_payload.get("date")
         ing_time = base_chart_payload.get("time")
         lat = base_chart_payload.get("lat")
@@ -774,8 +837,6 @@ class MundaneRunners:
                 sub_chart = self._call_remote(
                     "/chart", {**base_chart_payload, "date": syz.get("date"), "time": syz.get("time"), "ad": _ad_of_date(syz.get("date"))}
                 )
-                if collect is not None and isinstance(sub_chart, dict):
-                    collect.setdefault("syzygy", {})[syz_type] = {"moment": moment, "chart": sub_chart}
                 digest = _mundane_chart_digest(sub_chart)
                 if digest:
                     lines.append("子盘四轴/日月：" + "；".join(digest))
@@ -854,68 +915,14 @@ class MundaneRunners:
                 _degrade("mundane barbault failed: %s", exc)
         sections.append(("行星周期", "\n".join(cycle_lines) if cycle_lines else "未能取得慢星周期数据（需有效年份）。"))
 
-        # ── [世俗宫义] / [定局·年主/盘主] / [入境骨架] / [地理分野]：上游 buildAiSnapshot（MundaneMain.js:2882-2915）的判词与
-        # 分析段，由 vendored 抽出件 buildMundaneAiSnapshotParts 在入宫盘上产出：describeMundaneChart → formatMundaneHouseTable（GFM 表）/
-        # describeMundaneVictor(facts, mundaneRuleset)（年主星累分 + 逐星得分与偶然项）/ describeIngressSkeleton + describeMundaneSyzygy /
-        # describeChorography(facts, rulesetConfig(mundaneRuleset).chorographyDataset)（数据集随规则集：托勒密古典 / 古典+中世纪 / 现代综合）。
-        # 此前四段是 skill 自拟 Python 行（静态宫义表、上升座主落点、托勒密静态配当），[定局·年主/盘主]/[地理分野] 不随规则集。
-        # analysis=None（JS builder 失败，已进 warnings）→ 四段缺席（导出层报 missing，不回落自拟行）。
-        sections.extend(_mundane_analysis_sections(analysis, ("世俗宫义", "定局·年主/盘主", "入境骨架", "地理分野")))
-
-        # ── 地区盘推运：年度四季入宫时刻序列（地区盘随每季太阳入基本宫推移）──
-        prog_rows: list[str] = []
-        try:
-            sy = self._call_remote(
-                "/jieqi/year",
-                {**seed_payload, "jieqis": ["春分", "夏至", "秋分", "冬至"]},
-            )
-            j24 = sy.get("jieqi24") if isinstance(sy, dict) else None
-            if isinstance(j24, list):
-                want = ["春分", "夏至", "秋分", "冬至"]
-                by_term = {
-                    str(e.get("jieqi")).strip(): str(e.get("time")).strip()
-                    for e in j24
-                    if isinstance(e, dict) and str(e.get("jieqi")).strip() in want and e.get("time")
-                }
-                for t in want:
-                    if t in by_term:
-                        prog_rows.append(f"  {t}入宫：{by_term[t]}")
-                if collect is not None and by_term:
-                    collect["season"] = {t: by_term[t] for t in want if t in by_term}
-        except Exception as exc:  # noqa: BLE001
-            _degrade("mundane seasonal ingress failed: %s", exc)
-        prog_body = ["年度四季入宫定盘序列（地区盘随每季太阳入基本宫逐季推移）："]
-        prog_body.extend(prog_rows or ["未能取得四季入宫时刻。"])
-        sections.append(("地区盘推运", "\n".join(prog_body)))
-
         return sections
 
-    # ── 世运右栏卡片段（上游 v3.11 [Q-444/T-407]）─────────────────────────────────────────────
-    # 产段函数 = 上游 components/mundane/MundaneMain.js:239 `buildMundaneCardSections(chart, extra, state, facts)`，
-    # vendored 逐字（horosa-core-js/src/vendor/mundane/MundaneMain.js，manifest truncate_before 剥 UI 尾部），
-    # 经 JS 工具 `mundane_cards` 调用。上游页面的「按需拉取物」在 React state 里；这里由 Python 取数后原样喂入
-    # （请求型编排归 Python，AGENTS §5）。无数据即不成段，与上游「算过才成段」同形。
-    #
-    # 支持的盘型（上游 MUNDANE_TYPES，MundaneMain.js:45）。region（地区盘）走 _run_mundane_region_chart：按 regionKey 取
-    # vendored regionCharts.js 的预置建置盘（上游 applyRegion 同一取值），底盘即该建置盘、不求入宫。
-    _MUNDANE_SUPPORTED_TYPES = frozenset(
-        {"", "ingress", "newmoon", "fullmoon", "solecl", "lunecl", "cycles", "solunar", "vedicmundane", "mundanehorary", "region"}
-    )
-    # 盘型专属卡（上游按 extra.mundaneType 分支产出，行号为 MundaneMain.js）。其余「本命式」卡
-    # （天气占星/四轴特殊点/会合指示星/盘型格局/世运恒星命中/赤纬平行）对任何非 cycles 盘型都会产——
-    # skill 的世俗盘恒以入宫盘为底（正文段即入宫盘），故本命式卡只取入宫底盘那一轮；盘型轮只保留本表的
-    # 专属卡，免得同名段在一份快照里出现两次、且归属到错的盘。天气与农业（:457）需页面手填的「受孕日」
-    # st.garbhaDate，headless 无来源 → 永不产，仍留在表里以便将来有输入时自动放行。
-    _MUNDANE_TYPE_CARDS: dict[str, tuple[str, ...]] = {
-        "newmoon": ("新月图判读",),  # :269
-        "fullmoon": ("满月图判读",),  # :269
-        "solecl": ("日食图判读", "食族 Saros", "天象占参考"),  # :278-310
-        "lunecl": ("月食图判读", "食族 Saros", "天象占参考"),  # :278-310
-        "solunar": ("恒星派入境·概览",),  # :428
-        "vedicmundane": ("吠陀世运·年度盘", "世运大运", "KP 副主链", "天气与农业"),  # :435-458
-        "mundanehorary": ("世运问判·得力明细",),  # :460
-        "cycles": ("木土纪元", "大年时代", "世运周期表", "Barbault 聚散指数"),  # v3.14.0 :488-520（周期表 :506）
+    # 盘种与它在快照里的段头（上游 buildAiSnapshot 的 TITLE，次序同 regenMundane.MUNDANE_HEADLESS_TYPES）。
+    _MUNDANE_TITLES: dict[str, str] = {
+        "ingress": "世俗入宫", "newmoon": "新月图", "fullmoon": "满月图", "solecl": "日食图", "lunecl": "月食图", "region": "地区盘",
+        "cycles": "行星周期", "solunar": "恒星派入境", "vedicmundane": "吠陀世运", "mundanehorary": "世运卜卦",
     }
+    _MUNDANE_SUPPORTED_TYPES = tuple(_MUNDANE_TITLES)
     # 行星周期卡的页面物料（type==='cycles'）：
     #   木土会合表 = 页面挂载即自动算的 computeGreatConj（:576 componentDidMount → :753），state 缺省
     #   gcStart 1300 / gcEnd 2200 / gcPair 'jupiter-saturn' / gcAspect 0（:554），木土合相走 /astroextra/greatconj、
@@ -928,112 +935,6 @@ class MundaneRunners:
     _MUNDANE_GC_DEFAULT_STATE = {"gcStart": 1300, "gcEnd": 2200, "gcPair": "jupiter-saturn", "gcAspect": 0, "gcMode": "ages"}
     _MUNDANE_BB_DEFAULT_STATE = {"bbStart": 1900, "bbEnd": 2050, "bbSet": "slow5"}
     _MUNDANE_BB_DEFAULT_PLANETS = ("Jupiter", "Saturn", "Uranus", "Neptune", "Pluto")
-
-    @staticmethod
-    def _vedic_chart_payload(moment: str, payload: dict[str, Any]) -> dict[str, Any]:
-        """梅沙入境盘：上游 castVedicIngress 把页面盘改成 zodiacal 1 · lahiri · hsys 0 · tradition 0（:1290）。"""
-        return {
-            # castVedicIngress：setTime(momentToDateTime(求根时刻)) → 纪元 / 日期随时刻本身
-            **_chart_at_moment_date_fields(moment),
-            "zone": payload.get("zone") or "+08:00",
-            "lat": payload.get("lat") or "31n13",
-            "lon": payload.get("lon") or "121e28",
-            "gpsLat": payload.get("gpsLat"),
-            "gpsLon": payload.get("gpsLon"),
-            "zodiacal": 1,
-            "siderealAyanamsa": "lahiri",
-            "hsys": 0,
-            "tradition": 0,
-            "predictive": 0,
-        }
-
-    def _build_mundane_card_text(
-        self,
-        *,
-        payload: dict[str, Any],
-        mundane_type: str,
-        year: str,
-        term: str,
-        ingress_time: str,
-        zone: str,
-        chart_payload: dict[str, Any],
-        chart_response: dict[str, Any],
-        collected: dict[str, Any],
-        type_chart_ctx: dict[str, tuple[str, dict[str, Any]]],
-        settings: dict[str, Any] | None = None,
-        cycle_settings: dict[str, Any] | None = None,
-        meta_out: dict[str, Any] | None = None,
-    ) -> str:
-        try:
-            year_num: int | None = int(str(year).strip())
-        except (TypeError, ValueError):
-            year_num = None
-        # ── 入宫底盘一轮：上游 castIngress 落的 extra 就是这四键（:629）。
-        base_state: dict[str, Any] = {}
-        season = collected.get("season")
-        if isinstance(season, dict) and season and year_num is not None:
-            # 上游「起四季盘」按钮（:638 scanSeasonalIngresses）= fetchPreciseJieqiSeed 四枢轴 → {节气: {time…}}；
-            # skill 的 [地区盘推运] 已为同一年取过这四个时刻（同一 /jieqi/year seedOnly 请求），直接复用。
-            base_state["seasonSeed"] = {t: {"term": t, "time": v} for t, v in season.items()}
-            base_state["seasonSeedYear"] = year_num
-        patterns = self._mundane_pattern_data(chart_payload)
-        if patterns is not None:
-            base_state["patData"] = patterns
-        jobs: list[dict[str, Any]] = [
-            {
-                "id": "ingress",
-                "chart": chart_response,
-                "extra": {"mundaneType": "ingress", "ingressTerm": term, "ingressYear": year_num, "ingressMoment": ingress_time},
-                "state": base_state,
-            }
-        ]
-        type_job = self._mundane_type_card_job(
-            mundane_type=mundane_type,
-            payload=payload,
-            ingress_time=ingress_time,
-            zone=zone,
-            chart_payload=chart_payload,
-            chart_response=chart_response,
-            collected=collected,
-            type_chart_ctx=type_chart_ctx,
-            cycle_settings=cycle_settings,
-        )
-        if type_job is not None:
-            jobs.append(type_job)
-        # 世运口径随每张卡的 extra（上游页面 extra 是各盘型共享的一份；buildMundaneCardSections 按键读）。
-        for job in jobs:
-            job["extra"] = {**(settings or {}), **(job.get("extra") or {})}
-        try:
-            js = self.js_client.run("mundane_cards", {"jobs": jobs, "settings": settings or {}})
-        except Exception as exc:  # noqa: BLE001 — 卡片段失败不许带崩世俗盘主流程，但必须说出来
-            _degrade("mundane card sections failed: %s", exc)
-            return ""
-        data = js.get("data") if isinstance(js, dict) else None
-        if meta_out is not None and isinstance(data, dict) and isinstance(data.get("meta"), dict):
-            meta_out.update(data["meta"])
-        results = data.get("jobs") if isinstance(data, dict) else None
-        if not isinstance(results, list):
-            _degrade("mundane card sections: JS 工具返回形状异常（缺 data.jobs）")
-            return ""
-        blocks: list[str] = []
-        for res in results:
-            if not isinstance(res, dict):
-                continue
-            job_id = f"{res.get('id') or ''}"
-            if not res.get("ok"):
-                err = res.get("error") if isinstance(res.get("error"), dict) else {}
-                _degrade("mundane card job %s failed: %s", job_id, err.get("message") or err.get("code") or "unknown")
-                continue
-            keep = None if job_id == "ingress" else set(self._MUNDANE_TYPE_CARDS.get(job_id, ()))
-            for card in res.get("cards") or []:
-                if not isinstance(card, dict):
-                    continue
-                if keep is not None and card.get("title") not in keep:
-                    continue
-                text = f"{card.get('text') or ''}".strip()
-                if text:
-                    blocks.append(text)
-        return "\n\n".join(blocks)
 
     def _mundane_pattern_data(self, chart_payload: dict[str, Any]) -> list[Any] | None:
         """[盘型格局] 的「相位格局」行：上游「查格局」按钮（MundaneMain.js:836 computeMundanePatterns）以
@@ -1066,80 +967,6 @@ class MundaneRunners:
         pats = rsp.get("patterns")
         # 上游：`(r && r.patterns) ? r.patterns : []` —— 成功但无格局 = 空表（卡内写「本盘无显著相位格局」）。
         return pats if isinstance(pats, list) else []
-
-    def _mundane_type_card_job(
-        self,
-        *,
-        mundane_type: str,
-        payload: dict[str, Any],
-        ingress_time: str,
-        zone: str,
-        chart_payload: dict[str, Any],
-        chart_response: dict[str, Any],
-        collected: dict[str, Any],
-        type_chart_ctx: dict[str, tuple[str, dict[str, Any]]],
-        cycle_settings: dict[str, Any] | None = None,
-    ) -> dict[str, Any] | None:
-        if mundane_type in ("newmoon", "fullmoon"):
-            # 上游 useMoment（:688）：选中的朔/望行 → extra.selectedMoment = 该行 localTime，页面盘改排到该时刻。
-            # skill 的新月/满月子盘 = 入宫前最近一次朔/望（[新月图]/[满月图] 段同一张盘）。
-            syz = (collected.get("syzygy") or {}).get("new" if mundane_type == "newmoon" else "full")
-            if not isinstance(syz, dict) or not isinstance(syz.get("chart"), dict):
-                _degrade("mundane %s card: 未取得朔望子盘", mundane_type)
-                return None
-            return {
-                "id": mundane_type,
-                "chart": syz["chart"],
-                "extra": {"mundaneType": mundane_type, "selectedMoment": syz.get("moment")},
-                "state": {},
-            }
-        if mundane_type in ("solecl", "lunecl"):
-            return self._mundane_eclipse_job(mundane_type, chart_payload=chart_payload, ingress_time=ingress_time, zone=zone)
-        if mundane_type == "solunar":
-            ctx = type_chart_ctx.get("solunar")
-            if not ctx:
-                return None  # 求根失败已在求根处记过降级
-            return {
-                "id": "solunar",
-                "chart": ctx[1],
-                "extra": {
-                    "mundaneType": "solunar",
-                    "solunarType": payload.get("solunarType"),
-                    "solunarWeights": payload.get("solunarWeights"),
-                    "solunarOrb": payload.get("solunarOrb"),
-                },
-                "state": {},
-            }
-        if mundane_type == "vedicmundane":
-            ctx = type_chart_ctx.get("vedicmundane")
-            if not ctx:
-                return None
-            try:
-                vedic_year: int | None = int(f"{payload.get('vedicYear') or payload.get('year')}".strip())
-            except (TypeError, ValueError):
-                vedic_year = None
-            return {
-                "id": "vedicmundane",
-                "chart": ctx[1],
-                "extra": {"mundaneType": "vedicmundane", "vedicYear": vedic_year},
-                "state": {"vedicMoment": ctx[0]},
-            }
-        if mundane_type == "mundanehorary":
-            # 问事盘 = 入宫盘（同 [世运卜卦]/[世运问判] 的既有口径：headless 无「问事时刻」这个交互输入）。
-            return {
-                "id": "mundanehorary",
-                "chart": chart_response,
-                "extra": {"mundaneType": "mundanehorary", "mhKind": payload.get("mhKind") or "war"},
-                "state": {},
-            }
-        if mundane_type == "cycles":
-            return {
-                "id": "cycles",
-                "chart": chart_response,  # cycles 分支不读盘面（isNatalLike=false），builder 只要求 chart 非空
-                "extra": {"mundaneType": "cycles"},
-                "state": self._mundane_cycles_state(cycle_settings or {}, chart_payload),
-            }
-        return None
 
     def _mundane_cycles_state(self, cycle_settings: dict[str, Any], chart_payload: dict[str, Any]) -> dict[str, Any]:
         state: dict[str, Any] = {}
@@ -1256,104 +1083,3 @@ class MundaneRunners:
         state["cycleTableResult"] = result
         state["cycleTableRequest"] = body
         return state
-
-    def _mundane_eclipse_job(
-        self, mundane_type: str, *, chart_payload: dict[str, Any], ingress_time: str, zone: str
-    ) -> dict[str, Any] | None:
-        """日/月食判读卡的食盘。
-
-        上游（MundaneMain.js:676 scanEvents → :688 useMoment）：/astroextra/ephemeris 扫出食表，用户点选一行 →
-        extra.selectedMoment = 该行 localTime、eclipseTypeText = 该行 eclipseType，页面盘改排到食时刻，
-        并以该时刻打 /astroextra/eclipsedetail 取食时长（:703 fetchEclipseDetail → state.eclipseDetail）。
-        headless 选行口径：与 skill 既有 [日食图]/[月食图] 段同一次食——eclipsedetail 自「入宫时刻 − 2 日」向后
-        搜到的第一次（astroextra.compute_eclipse_detail：jd_search = jd − 2），在 ephemeris 食表里取
-        localTime ≥ 入宫 − 2 日的第一行。scanYear 取该食所在年（上游 scanYear 即扫出这次食的那一年）。
-        """
-        kind = "lunar" if mundane_type == "lunecl" else "solar"
-        # 民用历墙钟轴（公元前历史纪年、1582 以前儒略历）：旧 strptime 对公元前入宫时刻直接失败 → 食盘卡缺席。
-        ingress_ms = _civil_wall_ms_of_moment(f"{ingress_time or ''}".strip())
-        if ingress_ms is None:
-            _degrade("mundane %s card: 入宫时刻格式异常 %s", mundane_type, ingress_time)
-            return None
-        floor_ms = ingress_ms - 2 * 86400000
-        floor_date = _civil_date_str_of_ms(floor_ms)
-        end_date = _civil_date_str_of_ms(floor_ms + 400 * 86400000)  # 两个以上食季：日食 ≥2、月食 ≥1
-        try:
-            eph = self._call_remote(
-                "/astroextra/ephemeris",
-                {
-                    # 请求体照上游 momentPipeline.fetchMundaneEvents（:79）。
-                    "date": floor_date,
-                    "time": "00:00:00",
-                    "startDate": floor_date,
-                    "endDate": end_date,
-                    "startTime": "00:00:00",
-                    "endTime": "23:59:59",
-                    "zone": zone,
-                    "lat": chart_payload.get("lat") or "0n00",
-                    "lon": chart_payload.get("lon") or "0e00",
-                    "gpsLat": chart_payload.get("gpsLat") if chart_payload.get("gpsLat") is not None else 0,
-                    "gpsLon": chart_payload.get("gpsLon") if chart_payload.get("gpsLon") is not None else 0,
-                    "includeTransits": False,
-                },
-            )
-        except Exception as exc:  # noqa: BLE001
-            _degrade("mundane %s card: /astroextra/ephemeris failed: %s", mundane_type, exc)
-            return None
-        rows = eph.get("eclipses") if isinstance(eph, dict) else None
-        picked: tuple[str, dict[str, Any]] | None = None
-        for ev in rows if isinstance(rows, list) else []:
-            if not isinstance(ev, dict):
-                continue
-            # 上游 fetchMundaneEvents：kind = type==='lunar_eclipse' ? 'lunar' : 'solar'；localTime = datetime || date+time。
-            ev_kind = "lunar" if ev.get("type") == "lunar_eclipse" else "solar"
-            if ev_kind != kind:
-                continue
-            local_time = ev.get("datetime") or (f"{ev.get('date')} {ev.get('time')}" if ev.get("date") and ev.get("time") else ev.get("date"))
-            ev_ms = _civil_wall_ms_of_moment(f"{local_time or ''}".strip())
-            if ev_ms is None:
-                continue
-            if ev_ms >= floor_ms:
-                picked = (f"{local_time}", ev)
-                break
-        if picked is None:
-            _degrade("mundane %s card: 入宫后 400 日内未检索到%s食", mundane_type, "月" if kind == "lunar" else "日")
-            return None
-        local_time, ev = picked
-        date_part, _, time_part = local_time.partition(" ")
-        try:
-            chart = self._call_remote("/chart", {**chart_payload, "date": date_part, "time": time_part, "ad": _ad_of_date(date_part)})
-        except Exception as exc:  # noqa: BLE001
-            _degrade("mundane %s card: eclipse chart failed: %s", mundane_type, exc)
-            return None
-        state: dict[str, Any] = {}
-        try:
-            detail = self._call_remote(
-                "/astroextra/eclipsedetail",
-                {
-                    "date": date_part,
-                    "time": time_part or "00:00:00",
-                    "zone": zone,
-                    "lat": chart_payload.get("lat"),
-                    "lon": chart_payload.get("lon"),
-                    "eclipseKind": kind,
-                },
-            )
-            # 上游 :710：`eclipseDetail: (r && !r.err) ? r : null`。
-            if isinstance(detail, dict) and not detail.get("err"):
-                state["eclipseDetail"] = detail
-        except Exception as exc:  # noqa: BLE001
-            _degrade("mundane %s card: eclipsedetail failed: %s", mundane_type, exc)
-        return {
-            "id": mundane_type,
-            "chart": chart,
-            "extra": {
-                "mundaneType": mundane_type,
-                "selectedMoment": local_time,
-                "eclipseKind": kind,
-                "eclipseTypeText": ev.get("eclipseType"),
-                # 上游 scanYear 是年份数（clampYear）；取食时刻的串首带符号年（leadingYearOf；旧 [:4] 对公元前 / 五位年取错）
-                "scanYear": _leading_year_of(local_time),
-            },
-            "state": state,
-        }

@@ -7,13 +7,13 @@ AI_EXPORT_SETTINGS_KEY = "horosa.ai.export.settings.v1"
 # 内容版本：任一技法的段目录变了就 +1。它进每个信封的 settings_used.version / provenance.bundle_version，下游靠它判断
 # 「段目录变了、我的缓存过期了」。上游同名常量是 localStorage 的**迁移闸**（只加新技法键时不动），两个数字不必相等，别「修」成一致。
 # 段序逐字镜像上游 preset：selected_sections 决定导出正文的出段顺序，不是装饰。
-AI_EXPORT_SETTINGS_VERSION = 18
-AI_EXPORT_SECTION_MIGRATION_VERSION = 18
+AI_EXPORT_SETTINGS_VERSION = 19
+AI_EXPORT_SECTION_MIGRATION_VERSION = 19
 # 镜像基线（机读）：本注册表对账所依据的上游 aiExport 版本，必须 == vendored aiExport 的 AI_EXPORT_SETTINGS_VERSION
 # （scripts/verify_export_contract_mirror.py 锁步；有意不同的段走它的 DIVERGENCE 白名单）。它只说「对到了哪一版」，不说「该版的段全有了」：
 # 还差多少看 contracts/export_section_debt.json（只减不增，scripts/verify_export_section_baseline.py）。
 # 读上游源码一律经 scripts/_upstream_preset.read_aiexport_source（v3.12.0 起 aiExport.js 是门面 + aiExport/ 目录）。
-MIRRORED_UPSTREAM_AIEXPORT_VERSION = 68
+MIRRORED_UPSTREAM_AIEXPORT_VERSION = 74
 AI_EXPORT_SECTION_MIGRATION_KEYS = [
     "liureng", "qimen", "sanshiunited", "mundane",
     "yizhangjing", "acg", "astrodata", "heluo", "canping", "fengshui",
@@ -292,7 +292,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     "transformchart": ["起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "月宿", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "埃及历", "寿命格局", "变换盘"],
     "zodiacsystems": ["黄道制"],
     "relocation": ["起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "月宿", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "古典格局", "盘面细节", "埃及历", "寿命格局", "可能性", "重置盘"],
-    "harmonic": ["起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "月宿", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "埃及历", "寿命格局", "可能性", "调波位置", "同频合相", "调波盘"],
+    "harmonic": ["起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "月宿", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "埃及历", "寿命格局", "可能性", "调波盘"],
     # 八个盘面段是**盘型互斥**的：relative=0 出 [比较盘-星盘A/B]（上游 v3.11 Q-441/T-404，比较盘页签
     # inner/outer 两盘无头整盘）、1 出 [合成图盘]、3 出 [时空中点·合成图盘]、2 出 [影响图盘-星盘A/B]、
     # 4 出 [马克斯·影响图盘-星盘A/B]。任一次调用只产其中一组 → 八段全列 preset、全列 optional，缺席不误报。
@@ -301,7 +301,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # 上游 v48 段名对齐：主/界限法设置|表格 → 主限法设置|表格（旧名走 map_legacy_section_title）。UI-only
     # 新段「主限天球·当前动画所指」(3D 动画所指)headless 不产，故意不进 preset。
     "primarydirect": ["出生时间", "星盘信息", "本命盘星与虚点", "主限法设置", "主限法表格", "当前时点", "方法说明"],
-    "primarydirchart": ["出生时间", "星盘信息", "本命盘星与虚点", "主限法盘设置", "本命盘配置", "主限法盘配置", "主限法盘星体表格", "主限法盘相位", "主限法盘说明"],
+    "primarydirchart": ["出生时间", "星盘信息", "主限法盘设置", "本命盘配置", "主限法盘配置", "主限法盘相位", "主限法盘说明"],
     # 逐字镜像上游 aiExport.js:639（AstroZR.js buildZRAISnapshot 段构成；旧的 skill 自拟段 [本命盘星与虚点] 已撤）。
     "zodialrelease": ["起盘信息", "星盘信息", "基于X点推运", "当前时点", "方法说明"],
     "firdaria": ["出生时间", "星盘信息", "法达星限表格", "当前时点", "方法说明"],
@@ -326,7 +326,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     "ziwei": ["起盘信息", "宫位总览", "身宫", "来因宫", "八字大运", "命中格局", "运限概览", "运限", "流派叠层"],
     "suzhan": ["起盘信息", "宿盘宫位与二十八宿星曜"],
     # 段序 = 上游 aiExport.js:665 preset 序（快照正文序另由 buildGuaSnapshotText 定：卦辞与断语在断诀两段之前）。
-    "sixyao": ["起盘信息", "卦象", "六爻与动爻", "断卦结构", "断诀命中", "占类断语", "卦辞与断语", "判语库·参考诀表"],
+    "sixyao": ["起盘信息", "卦象", "六爻与动爻", "断卦结构", "断诀命中", "占类断语", "卦辞与断语", "判语库·参考诀表", "梅花体用", "梅花断语", "梅花应期"],
     # 上游 v50 的 9 段。
     "tongshefa": ["本卦", "六爻", "潜藏", "亲和", "爻位", "三十二观", "世应", "五行关系", "五友", "大局与动变"],
     "liureng": ["起盘信息", "十二盘式", "十二地盘/十二天盘/十二贵神对应", "四课", "三传", "行年", "旬日", "旺衰", "基础神煞", "干煞", "月煞", "支煞", "岁煞", "十二长生", "大格", "小局", "参考", "概览", "常用神煞", "年月神煞", "课体结构", "三传旺衰", "空亡真假", "旬空落点", "陷空", "遁干特殊", "年命上神", "毕法（已命中）", "占断向导", "七政", "取象"],
@@ -350,7 +350,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # （仅给了 rectifyEvents 才产）——两段都是上游 builder 的条件段（段内容为空不产段）→ 双登记。
     # skill 段（缀后）：[天星择日双轮]——给了 guolaoElectionWheel=1 时（上游 v3.16.0 无头七政快照缀在正文最后；上游 aiExport preset 未列）。
     "guolao": ["起盘信息", "七政四余宫位与二十八宿星曜", "星曜庙旺与星点动态（殿垣庙旺乐喜怒 · 顺逆留伏迟速）", "神煞", "大限", "三主与化曜", "限法实算", "虚实", "本命化曜", "流年流曜", "政余格局", "相位", "天星择日双轮"],
-    "germany": ["起盘信息", "宫位宫头", "行星", "中点", "TNP星体", "中点相位", "90°中点盘", "行星图", "映点", "中点列表", "六宫框落宫", "赤纬接触", "校时预览", "行运接触", "图形星历", "中点坐标", "公式求解", "汉堡学派要素", "组合盘", "戴维森盘", "虚星参考"],
+    "germany": ["起盘信息", "宫位宫头", "行星", "中点", "TNP星体", "中点相位", "90°中点盘", "行星图", "映点", "中点列表", "六宫框落宫", "赤纬接触", "校时预览", "行运接触", "叠盘接触", "次限推运接触", "图形星历", "中点坐标", "公式求解", "汉堡学派要素", "组合盘", "戴维森盘", "虚星参考"],
     "agepoint": ["起盘信息", "年龄推进点（Age Point / Huber）", "当前时点", "方法说明"],
     # 上游 v3.11 [Q-106/T-10] 星运三页（aiExport.js:635-637 逐字）。全段恒出：builder 在后端无数据时
     # 整体返回空（skill 侧改抛结构化错误），不存在「部分段缺席」的形态 → 无 optional。
@@ -416,7 +416,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     "beiji": ["起盘", "年时", "条文索引", "完整条文", "条文检索", "家亲", "财官性情", "大运"],
     "nanji": ["起盘", "四柱", "宫部条文", "条文查询", "大运", "密码", "星图推演"],
     "chunzi": ["起盘", "四柱", "代码来源", "结构解析", "候选条文", "代码查询", "批量代码查询", "关键词检索", "多标签检索", "宿名检索", "时辰检索"],
-    "xianqin": ["起盘", "三宫", "衍生星", "十二宫", "吞啖合战", "情性与格局", "二十八宿禽", "十二宫顺序", "三元起宿", "合宿表", "科名月宿", "四季得时", "情性赋全表", "二十八宿正像", "吞啖合战规则", "贵贱赋摘要", "三星·元辰", "大限", "流年小限", "神煞·待校", "演法·流派", "演法·起禽", "演法·择日", "演法·占卜", "演法·投胎", "演法·拆字", "演法·宿曜"],
+    "xianqin": ["起盘", "三宫", "衍生星", "十二宫", "吞啖合战", "情性与格局", "二十八宿禽", "十二宫顺序", "三元起宿", "合宿表", "科名月宿", "四季得时", "情性赋全表", "二十八宿正像", "吞啖合战规则", "贵贱赋摘要", "三星·元辰", "大限", "流年小限", "神煞", "演法·流派", "演法·起禽", "演法·择日", "演法·占卜", "演法·投胎", "演法·拆字", "演法·宿曜"],
     # 策天飞星渲染十二宫用古制宫名（男女/奴僕/妻妾/相貌），preset 与引擎实产对齐（今制宫名 子女/交友/夫妻/父母
     # 不出现于快照，会误报 missing+unknown）。四化/飞星/格局/宫干四化表/飞化规则/古法格局规则 见 optional 说明。
     # 策天飞星宫名两制：skill 引擎产古制（男女/奴僕/妻妾/相貌），另登记今制 4 宫（夫妻/子女/交友/父母）
@@ -432,7 +432,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # tools/mundaneCards.js 喂入；+分宫制宫神星表（chart 族共享段，归星盘族产段）。段序逐字照抄上游。
     "mundane": ["世俗入宫", "新月图", "满月图", "日食图", "月食图", "地区盘", "行星周期", "世运周期表", "恒星派入境", "吠陀世运", "世运卜卦", "世俗宫义", "定局·年主/盘主", "入境骨架", "地理分野", "地区盘推运", "角化", "年之九主", "世运问判",
                 "年盘概要", "四季入境盘", "新月图判读", "满月图判读", "日食图判读", "月食图判读", "食族 Saros", "天象占参考", "地区盘·12世俗宫", "时刻校正", "天气占星", "四轴特殊点", "会合指示星", "盘型格局", "世运恒星命中", "赤纬平行", "恒星派入境·概览", "吠陀世运·年度盘", "世运大运", "KP 副主链", "天气与农业", "世运问判·得力明细", "木土纪元", "大年时代", "Barbault 聚散指数",
-                "起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "埃及历", "寿命格局", "可能性"],
+                "起盘信息", "宫位宫头", "星与虚点", "信息", "相位", "行星", "希腊点", "12分度", "主宰星链", "分宫制宫神星表", "古典", "埃及历", "寿命格局", "可能性", "月宿"],
     # [X3D盘] 与 [X星盘] 是上游同一盘数据的两个页签出口：v3.11 起 [X星盘] 是全口径无头整盘、[X3D盘] 是一行指引。
     # v15（上游 [Q-224/T-180]，aiExport.js:859）：+二十四节气（全年交节时刻+四柱，种子行取 Java /jieqi/year；
     # Java 不可用时整段不出并进 warnings → 条件段双登记）。
@@ -450,8 +450,8 @@ AI_EXPORT_PRESET_SECTIONS = {
     "otherbu": ["起盘信息", "骰子结果", "骰子盘宫位与星体", "天象盘宫位与星体", "骰子盘相位", "天象盘相位"],
     # 天文地占（上游 v3.5.1 地占大改版；builder 段序照 GeomancyMain.buildGeomancySnapshotText）+ 起卦信息
     # (问题/问类/上升图形)，与 skill 惯例一致。判定/入宫/十六图形每盘必出；解读技法随 technique、转宫派生随
-    # turnTo、定局落星随 house_projection、边界声明随 structuralOnly 条件出 → 见 optional。图形释义为上游默认关
-    # doctrine 段，skill 不产出，仅在 preset 保留作 export_parse 识别面（同 fengshui 策略）。
+    # turnTo、定局落星随 house_projection、边界声明随 structuralOnly 条件出 → 见 optional。图形释义为上游默认关的
+    # doctrine 段：正文里有，缺省不进导出，点名才给。
     # v13（上游 v3.9.1「时地真正参与计算」）：+7 段。全部是**条件段**——引擎注释写死
     # 「真实星历落星…只在真用时出键，未选此档者响应字节零变」（geomancy/chart.py:350），
     # 故同时进 AI_EXPORT_OPTIONAL_SECTIONS（§5 条件段双登记：只进 optional 不够，parser 的 unknown
@@ -508,7 +508,7 @@ AI_EXPORT_PRESET_SECTIONS = {
     # 神数正传（上游 v3.5.0）：五流派各产 17 段之子集，唯一恒出段 = 起盘信息。preset 全 17 段、其余 16 段全列
     # optional（tieban 起数/本命条文/流年条文；shaozi 五基础数据/装卦/断本命；dading 策数/起数/死月；
     # liuqin 十二宫与六亲宫/六亲属相/妻室姓氏/玄机卦动爻/古籍未载之格；xinyi 八刻分命/条文秘数查询/性情项查询）。
-    "zhengchuan": ["起盘信息", "起数", "本命条文", "流年总纲", "流年条文", "五基础数据", "装卦", "断本命", "策数", "死月", "死月扫描", "十二宫与六亲宫", "六亲属相", "妻室姓氏", "玄机卦动爻", "八刻分命", "条文秘数查询", "性情项查询", "古籍未载之格"],
+    "zhengchuan": ["起盘信息", "起数", "本命条文", "流年总纲", "流年条文", "五基础数据", "装卦", "断本命", "策数", "死月", "死月扫描", "逐年总表", "十二宫与六亲宫", "六亲属相", "妻室姓氏", "玄机卦动爻", "八刻分命", "条文秘数查询", "性情项查询", "古籍未载之格"],
     # 占星地图（AstroCartoGraphy）：行星地理投影线表；偕升/交点随数据条件产出 → optional。
     # 上游 locastro 是辅盘 tab：导出 = astrochart 同一套本命盘段 + 尾部地图段（aiExport.js 的
     # ASTRO_LIKE_EXPORT_KEYS 含 locastro）。偕升纬度带/线交点是本仓比上游多出的明细段。
@@ -537,14 +537,14 @@ AI_EXPORT_PRESET_SECTIONS = {
 # 奇门择日 = 奇门 17 段全量 + 择日三段（单一真值源：qimen 段表改动自动跟随，与上游 aiExport.js:735 同构）。
 # 🔒 三个追加段头与 vendor/divination/zeri/qimenZeriSnapshot.js 逐字成对（四同步铁律）。
 AI_EXPORT_PRESET_SECTIONS["qimenzeri"] = [
-    *AI_EXPORT_PRESET_SECTIONS["qimen"], "择日搜索配置", "择日条件", "命中时辰",
+    *AI_EXPORT_PRESET_SECTIONS["qimen"], "择日搜索配置", "择日条件", "命中时辰", "单时判读",
 ]
 
 # 择日十技法（上游 v3.10.0，aiExport.js:832-847）：每个 <x>zeri = 基底技法段表 + 择时三段。
 # 同样是**单一真值源**——基底段表一改自动跟随。🔒 三个追加段头与各自的 <x>ZeriSnapshot.js builder
 # 逐字成对（四同步铁律）；黄历那支是日粒度，故段头是「择吉…/命中日段」而非「择时…/命中时段」。
 AI_EXPORT_PRESET_SECTIONS["huanglizeri"] = [
-    *AI_EXPORT_PRESET_SECTIONS["huangli"], "择吉搜索配置", "择吉条件", "命中日段",
+    *AI_EXPORT_PRESET_SECTIONS["huangli"], "择吉搜索配置", "择吉条件", "命中日段", "单时判读",
 ]
 # 派生键 → 基底键。段表与 optional 集**都**从基底继承（见 AI_EXPORT_OPTIONAL_SECTIONS 之后的循环）。
 ZERI_DERIVED_KEYS = (
@@ -560,7 +560,7 @@ ZERI_DERIVED_KEYS = (
 )
 for _zeri_key, _base_key in ZERI_DERIVED_KEYS:
     AI_EXPORT_PRESET_SECTIONS[_zeri_key] = [
-        *AI_EXPORT_PRESET_SECTIONS[_base_key], "择时搜索配置", "择时条件", "命中时段",
+        *AI_EXPORT_PRESET_SECTIONS[_base_key], "择时搜索配置", "择时条件", "命中时段", "单时判读",
     ]
 
 AI_EXPORT_FORBIDDEN_SECTIONS = {
@@ -616,6 +616,9 @@ SECTIONS_NOT_PRODUCED_BY_DESIGN: dict[str, dict[str, str]] = {
         "断卦结构": "卦义查询只查卦辞、不起卦：没有六爻盘就没有断卦结构（要完整断卦请用 sixyao）",
         "断诀命中": "同上：没有六爻盘就没有断诀命中",
         "占类断语": "同上：没有六爻盘就没有占类断语",
+        "梅花体用": "同上：没有起卦就没有体用（要梅花断卦请用 sixyao）",
+        "梅花断语": "同上：没有起卦就没有体用生克的断语",
+        "梅花应期": "同上：没有起卦就没有应期",
     } for tool in ("gua_desc", "gua_meiyi")},
 }
 
@@ -670,29 +673,26 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # [附加分盘]（v3.11.0 #80）只在给了 indiaExtraVargas 时产；[Tripataki 三旗盘逐月净分]（[Q-127/T-35]）只在
     # indiaTripataki=true（后端 opt-in 多建 12 盘）时产 —— 两段均缺省不产 → 条件段双登记。
     # [古典]：上游 buildIndiaSnapshotText 从不产该段（aiExport.js:596 [MU] 注「死复选框」），skill 同形 → 恒缺席、只登记。
-    # [星盘信息]/[可能性] 经 ensureSection 恒产（空段写「无数据」），不再可选。
+    # [星盘信息] 经 ensureSection 恒产（空段写「无数据」）；[相位] / [可能性] 从 v3.18.0 起一行内容都没有就不出（snapshot.js hasRows）→ 条件段。
     # v3.14.0：[穿界时刻] 是另一条请求（/astroextra/transitevents）取来的，取不到就不出 → 条件段；[Yoga 判定表] / [印占补充表]
     # 随 jyotish.yogaTable / extraTables 两个引擎子块，子块失败（落 partialErrors，[未能计算] 会点名）或极端年份缺星时不出 → 条件段。
-    "indiachart": ["古典", "大运Dasha", "星曜战（Graha Yuddha）", "Kartari 夹击格局", "Tajika Mudda 年运", "问事 Praśna", "Nāḍī · 星座交换", "附加分盘", "Tripataki 三旗盘逐月净分", "未能计算", "Yoga 判定表", "印占补充表", "穿界时刻",
+    "indiachart": ["相位", "可能性", "古典", "大运Dasha", "星曜战（Graha Yuddha）", "Kartari 夹击格局", "Tajika Mudda 年运", "问事 Praśna", "Nāḍī · 星座交换", "附加分盘", "Tripataki 三旗盘逐月净分", "未能计算", "Yoga 判定表", "印占补充表", "穿界时刻",
                    # [过运×大运联动]：过运日落在出生之前（没有在行的大运）时后端不出 dashaLink（builder 判 `dl && dl.mahaLord`）——
                    # 印度择日的展示盘是「命中时刻」那一盘、过运日缺省今天，命中时刻在未来时恒如此。
                    "过运×大运联动"],
-    # 世俗盘为非推运入宫盘（predictive=0），[可能性] 依赖 predict.PlanetSign 故恒不产出 → 可选段。
-    # 世运卜卦两段仅 mundaneType=mundanehorary 时产（盘型互斥）。
-    # v3.11 右栏卡（buildMundaneCardSections）：入宫底盘恒产 年盘概要/四季入境盘/天气占星/四轴特殊点/盘型格局
-    # （必出段，缺席即 missing 告警）；下列为条件段——会合指示星（木土角距 ≤12°）、世运恒星命中（有星命中）、
-    # 赤纬平行（有平行组）按盘面数据；新月图判读…Barbault 聚散指数 按 mundaneType 盘型；地区盘·12世俗宫/
-    # 时刻校正（须 region 盘型 = UI 选建置盘）与天气与农业（须页面手填受孕日）headless 无输入 → 恒不产，
-    # 登记只为识别外部导出。分宫制宫神星表 = chart 族共享段（由星盘族产段逻辑决定），此处不作必出要求。
-    # 盘型互斥段（上游 buildAiSnapshot 按 mundaneType 只出一个盘型头 + 该盘型的分析段）：skill 的入宫底盘流程恒产
-    # 世俗入宫/新月图/满月图/日食图/月食图/行星周期/入境骨架/年盘概要/四季入境盘，地区盘（mundaneType=region）底盘是建置盘、不求入宫
-    # → 这些段缺席 → 条件段双登记（preset 里照留，出现时不算 unknown）。
-    # [天气占星] 卡只在 ingress/newmoon/fullmoon 盘型产（buildMundaneCardSections :352-357），地区盘无 → 同为条件段。
-    "mundane": ["世俗入宫", "新月图", "满月图", "日食图", "月食图", "行星周期", "入境骨架", "年盘概要", "四季入境盘", "天气占星",
+    # 世俗盘为非推运盘（predictive=0），[可能性] 依赖 predict.PlanetSign 故恒不产出 → 可选段。
+    # 各盘种在自己的时刻起盘，只出自己那一套段（上游 buildAiSnapshot 按 mundaneType 分支）→ 段头、分析段、右栏卡都是条件段，
+    # preset 里照留（出现时不算 unknown）。每个盘种**必须**出哪些段由 tests/test_sync311_mundane_election.py 的
+    # MUST_HAVE 逐盘种写死（条件段缺了不报 missing，靠那张表守）。只有入宫盘另附朔望 / 食 / 地区 / 周期子盘。
+    # 会合指示星（木土角距 ≤12°）、世运恒星命中（有星命中）、赤纬平行（有平行组）看盘面数据；天气与农业要手填受孕日，恒不产。
+    # 分宫制宫神星表 = chart 族共享段（由星盘族产段逻辑决定），此处不作必出要求。
+    "mundane": ["世俗入宫", "新月图", "满月图", "日食图", "月食图", "地区盘", "行星周期", "入境骨架", "地理分野", "地区盘推运", "年盘概要", "四季入境盘",
+                "天气占星", "四轴特殊点", "盘型格局",
                 "古典", "埃及历", "可能性", "世运卜卦", "世运问判", "恒星派入境", "吠陀世运", "角化", "年之九主",
                 "新月图判读", "满月图判读", "日食图判读", "月食图判读", "食族 Saros", "天象占参考", "地区盘·12世俗宫", "时刻校正", "会合指示星", "世运恒星命中", "赤纬平行", "恒星派入境·概览", "吠陀世运·年度盘", "世运大运", "KP 副主链", "天气与农业", "世运问判·得力明细", "木土纪元", "大年时代", "Barbault 聚散指数", "分宫制宫神星表",
                 # v3.14.0（上游 aiExport v61）[世运周期表]：只在 mundaneType=cycles 且周期表算得出时成段 → 条件段双登记。
-                "世运周期表"],
+                # [月宿]：恒星黄道的盘种（恒星派入境、吠陀世运）才有四轴的宿（同本命盘一族）；上游挂载把这两种盘当回归黄道写，没有这段。
+                "世运周期表", "月宿"],
     # 六壬 Phase4 (星阙 v2.5.x)：毕法（已命中）只在 refContext 成功且有命中时出；占断向导只在指定占类
     # (zhanCategory ≠ general) 时出。断卦层（年月神煞/课体结构/三传旺衰/空亡真假/旬空落点/陷空/遁干特殊/年命上神）
     # 各段按盘面数据条件产出（每盘几乎必出但非保证；如三传不空则无空亡段）→ 全列可选段，避免误报 missing。
@@ -713,7 +713,7 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 日家占方（古籍金函系）是**独立体系**：vendored DunJiaCalc.js 在 pan.isJinhan 时提前返回、
     # 快照只含该段；常规盘完全不出 → preset + optional 双登记（§5 条件段双登记）。
     "qimen": ["日家占方（古籍金函系）"],
-    "qimenzeri": ["日家占方（古籍金函系）"],
+    "qimenzeri": ["日家占方（古籍金函系）", "单时判读"],
     "liureng": ["毕法（已命中）", "占断向导", "年月神煞", "课体结构", "三传旺衰", "空亡真假", "旬空落点", "陷空", "遁干特殊", "年命上神", "七政"],
     # 紫微 P2 (星阙 v2.6.x)：命中格局随 jar 返回的 patterns；本盘未命中所收录格局时为空 → 可选段。
     # [运限概览]（上游 v3.11.0 #80）上游是无条件段，但 skill 侧它由 core-js ziweiSnapshotLayers 从盘面大限派生：
@@ -722,7 +722,8 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 六爻 [断卦结构] / [断诀命中] / [占类断语] 由 core-js tools/liuyao.js 调 vendored 上游
     # liuyaoStructLines / liuyaoSnapshotEx 产出，需 node 运行时；手动摇卦时引擎失败则三段优雅缺席（降级进
     # warnings）→ 列可选段，缺失不误报（以时起卦时引擎失败即结构化报错，不出盘）。
-    "sixyao": ["断卦结构", "断诀命中", "占类断语"],
+    # 梅花三段：六爻恒出；卦义 / 梅花卦义两个工具没有起卦、不出（与上面三段同理），导出文本单独复检时不该算缺。
+    "sixyao": ["断卦结构", "断诀命中", "占类断语", "梅花体用", "梅花断语", "梅花应期"],
     # 合盘关系量化（v3.3.1）：/astroextra/relative 打分成功才出；顺畅/张力连接随命中相位条件产出。
     # 上游 buildRelativeSnapshotText（AstroRelative.js:160-226）按页签出段、空列表不产段：互摄相位/中点/映点八段只属比较盘
     # 且各自空则缺（pushAspectArray 等 `if(!list || list.length === 0) return;`），盘体段各属其页签 → 全部条件段。
@@ -745,13 +746,13 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 三要十应（有 ying）/元会运世（有 ctx.year+monthZhi）/大定起数（九畴数或大定流派+四柱齐）→ 随式缺席不误报。
     "guice": ["起卦", "卦变", "断法", "时方", "三要十应", "元会运世", "大定起数"],
     # 神数正传条件段：五流派各产 17 段之子集，唯一恒出段=起盘信息，其余 16 段随流派缺席不误报 missing。
-    "zhengchuan": ["起数", "本命条文", "流年条文", "五基础数据", "装卦", "断本命", "策数", "死月", "十二宫与六亲宫", "六亲属相", "妻室姓氏", "玄机卦动爻", "八刻分命", "条文秘数查询", "性情项查询", "古籍未载之格", "流年总纲", "死月扫描"],
-    # 天文地占条件段：解读技法（随后端 technique）/转宫派生（turnTo）/定局落星·甲乙（house_projection=占星法）/
+    "zhengchuan": ["起数", "本命条文", "流年条文", "五基础数据", "装卦", "断本命", "策数", "死月", "十二宫与六亲宫", "六亲属相", "妻室姓氏", "玄机卦动爻", "八刻分命", "条文秘数查询", "性情项查询", "古籍未载之格", "流年总纲", "死月扫描", "逐年总表"],
+    # 天文地占条件段：转宫派生（turnTo）/定局落星·甲乙（house_projection=占星法）/
     # 图形释义（上游默认关 doctrine 段，skill 不产，仅识别面）/边界声明（结构对照模式，skill 挡 ifa 故不产）。
-    # 判定/十二宫·图形入宫/十六图形每盘必出、起卦信息恒出，保持严格。
-    # v13（上游 v3.9.1）新增七段全部条件出：真实星历/行星地占盘只在选了该档时出键
-    # （geomancy/chart.py:350「未选此档者响应字节零变」），其余四段随传本对齐补齐的开关出。
-    "geomancy": ["解读技法", "转宫派生", "定局落星·甲", "定局落星·乙", "图形释义", "边界声明", "法庭三角", "有效性判断", "盾面得地", "元素与寻源", "成败与福灵点", "定局落星·真实星历", "行星地占盘", "十六卦目录"],
+    # 真实星历/行星地占盘只在选了该档时出键（geomancy/chart.py:350「未选此档者响应字节零变」）。
+    # 解读技法/法庭三角/有效性判断/盾面得地/元素与寻源/成败与福灵点 八家传本 × 三档范围实跑每盘都出 → 不在此列。
+    # 后五段曾被记成「可缺」，而手抄的正文从来没出过它们：标成可缺就没有任何东西会报缺（v3.18.0 同步）。
+    "geomancy": ["转宫派生", "定局落星·甲", "定局落星·乙", "图形释义", "边界声明", "定局落星·真实星历", "行星地占盘", "十六卦目录"],
     # 一掌经条件段：重犯（有星重现才出）/交互格（日×时有断语才出）/职业适性（月柱星有断语才出）/
     # 流年总论（主星有断语才出）/神煞合参（开关开且有落宫才出）→ 缺失不误报 missing。
     "yizhangjing": ["重犯", "交互格", "职业适性", "流年总论", "神煞合参", "童限", "各柱逢星速断"],
@@ -808,7 +809,7 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # v18（上游 v67/v68）：[行运接触] 只在给了 transitAt、[图形星历] 只在给了 ephemStart/ephemEnd 时产 → 条件段。
     # [虚星参考] 改由上游 buildHamburgLines 出（与 [组合盘] / [戴维森盘] 同在 showHamburg 门内：流派非 classic 或开了汉堡开关）
     # → 缺省 classic 不产，进条件段（skill 旧版无条件附它，漏看了这道门）。
-    "germany": ["六宫框落宫", "赤纬接触", "校时预览", "行运接触", "图形星历", "中点坐标", "公式求解", "汉堡学派要素", "组合盘", "戴维森盘", "虚星参考"],
+    "germany": ["六宫框落宫", "赤纬接触", "校时预览", "行运接触", "叠盘接触", "次限推运接触", "图形星历", "中点坐标", "公式求解", "汉堡学派要素", "组合盘", "戴维森盘", "虚星参考"],
     # 演禽两个独立子系统（拆字 / 宿曜）：给了 yanqinChaiziNum / yanqinXiuyaoMing 才产（上游 yanqinSnapshot.chaiziLines / xiuyaoLines）。
     "xianqin": ["演法·拆字", "演法·宿曜"],
     # 骰子盘/天象盘相位：上游 DiceMain.buildChartAspectLines 有 normalAsp 才产段（Q-455）。
@@ -852,12 +853,14 @@ AI_EXPORT_OPTIONAL_SECTIONS["huanglizeri"] = list(dict.fromkeys([
     *AI_EXPORT_OPTIONAL_SECTIONS.get("huanglizeri", []),
     *AI_EXPORT_OPTIONAL_SECTIONS.get("huangli", []),
     *AI_EXPORT_DEFAULT_OFF_SECTIONS.get("huangli", []),
+    "单时判读",   # 十个择日技法 + 天星：仅显式给 explainAt 时产
 ]))
 for _zeri_key, _base_key in ZERI_DERIVED_KEYS:
     AI_EXPORT_OPTIONAL_SECTIONS[_zeri_key] = list(dict.fromkeys([
         *AI_EXPORT_OPTIONAL_SECTIONS.get(_zeri_key, []),
         *AI_EXPORT_OPTIONAL_SECTIONS.get(_base_key, []),
         *_ZERI_MOMENT_CHART_DEAD.get(_zeri_key, []),
+        "单时判读",
     ]))
 
 
@@ -900,6 +903,17 @@ def map_legacy_section_title(key: str, title: str | None) -> str:
         # 上游 v50 把 三星 改名为 三星·元辰（元辰 = 该星的元辰位）；旧导出/旧 skill 输出仍要能解析。
         if normalized == "三星":
             return "三星·元辰"
+        # 上游 v3.18.0 段名改过：旧名迁到新名。
+        if normalized == "神煞·待校":
+            return "神煞"
+    # 本仓旧版自拟的重复段：同一批点位的行，现在只在上游的那一段里出一次。
+    if key == "harmonic" and normalized in {"调波位置", "同频合相"}:
+        return "调波盘"
+    if key == "primarydirchart":
+        if normalized == "本命盘星与虚点":
+            return "本命盘配置"
+        if normalized == "主限法盘星体表格":
+            return "主限法盘配置"
     # v3.13.0 两处内容段改名（上游 sectionFilter.js:51 LEGACY_CONTENT_SECTION_TITLES / :91-93 / :244）：老用户存的、
     # 外部旧导出里的旧名迁到现名。
     # indiazeri（v3.14.0 起 = 印占段 + 择时三段）与 indiachart 同一套段头归一。

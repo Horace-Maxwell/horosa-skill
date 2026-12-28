@@ -99,7 +99,7 @@ export function receptionReport(facts){
 				supplier: r.supplier, supplierCn: cnOf(r.supplier),
 				beneficiary: r.beneficiary, beneficiaryCn: cnOf(r.beneficiary),
 				grade: g, band: r.band, strong: r.strong, harmful,
-				text: `${cnOf(r.supplier)} 接纳 ${cnOf(r.beneficiary)}（${g ? g.cn : '—'}）${harmful ? '——主人自处陷/弱,由陷弱接纳反为害' : (r.strong ? '——庙旺主要接纳,可救援硬相' : '')}`,
+				text: `${cnOf(r.supplier)} 接纳 ${cnOf(r.beneficiary)}（${g ? g.cn : '—'}）${harmful ? '——主人自处陷/弱，由陷弱接纳反为害' : (r.strong ? '——庙旺主要接纳，可救援硬相' : '')}`,
 			});
 		});
 	});
@@ -126,24 +126,24 @@ export function bonificationReport(facts){
 	bodies.forEach((k) => {
 		const p = facts.planets[k];
 		// cazimi
-		if(p.combustion === 'cazimi') add('bonify', k, `${cnOf(k)} 居日心（cazimi）——吉化:如得王座之护`);
+		if(p.combustion === 'cazimi') add('bonify', k, `${cnOf(k)} 居日心（cazimi）——吉化：如得王座之护`);
 		// ±3° 入相合
 		applyingAspects(facts, k).forEach((x) => {
 			if(x.angle !== 0 || typeof x.orb !== 'number' || x.orb > 3) return;
-			if(BENEFICS.indexOf(x.other) >= 0) add('bonify', k, `${cnOf(k)} 与吉星 ${cnOf(x.other)} 3° 内入相合——吉化:吉星占上风迫其向善`);
-			if(MALEFICS.indexOf(x.other) >= 0 && MALEFICS.indexOf(k) < 0) add('maltreat', k, `${cnOf(k)} 与凶星 ${cnOf(x.other)} 3° 内入相合——凶化:同度受击`);
+			if(BENEFICS.indexOf(x.other) >= 0) add('bonify', k, `${cnOf(k)} 与吉星 ${cnOf(x.other)} 3° 内入相合——吉化：吉星占上风迫其向善`);
+			if(MALEFICS.indexOf(x.other) >= 0 && MALEFICS.indexOf(k) < 0) add('maltreat', k, `${cnOf(k)} 与凶星 ${cnOf(x.other)} 3° 内入相合——凶化：同度受击`);
 		});
 		// 优位凌制(整宫口径:黄道在先者为主)
 		BENEFICS.forEach((b) => {
 			if(b === k) return;
 			const oc = overcomes(facts, b, k);
-			if(oc === 'square') add('bonify', k, `${cnOf(b)} 自优位四分凌制 ${cnOf(k)}（整宫,右侧居先）——吉化强式`);
+			if(oc === 'square') add('bonify', k, `${cnOf(b)} 自优位四分凌制 ${cnOf(k)}（整宫，右侧居先）——吉化强式`);
 			else if(oc === 'trine') add('bonify', k, `${cnOf(b)} 自优位三分投光 ${cnOf(k)}——吉化`);
 		});
 		MALEFICS.forEach((m) => {
 			if(m === k) return;
 			const oc = overcomes(facts, m, k);
-			if(oc === 'square') add('maltreat', k, `${cnOf(m)} 自优位四分凌制 ${cnOf(k)}（整宫,右侧居先）——凶化最烈式`);
+			if(oc === 'square') add('maltreat', k, `${cnOf(m)} 自优位四分凌制 ${cnOf(k)}（整宫，右侧居先）——凶化最烈式`);
 		});
 		// 体围合(±7° 两侧近邻;吉围/凶围)
 		const others = bodies.filter((o) => o !== k && facts.planets[o].lon != null);
@@ -167,13 +167,13 @@ export function bonificationReport(facts){
 		if(disp && disp !== k && facts.planets[disp]){
 			const d = (signIdxOf(facts.planets[disp].sign) - signIdxOf(p.sign) + 12) % 12;
 			if([1, 5, 7, 11].indexOf(d) >= 0){
-				add('maltreat', k, `${cnOf(k)} 与其定位星 ${cnOf(disp)} 互处背离（第 ${d + 1} 座,无法相见相助）`);
+				add('maltreat', k, `${cnOf(k)} 与其定位星 ${cnOf(disp)} 互处背离（第 ${d + 1} 座，无法相见相助）`);
 			}
 		}
 	});
 	// 光线围攻(surround 后端判定)
 	['sun', 'moon', 'mercury', 'venus', 'jupiter'].forEach((k) => {
-		if(facts.planets[k] && isBesieged(k, facts)) add('maltreat', k, `${cnOf(k)} 被土火围攻（光线/体,后端判定）——凶化`);
+		if(facts.planets[k] && isBesieged(k, facts)) add('maltreat', k, `${cnOf(k)} 被土火围攻（光线/体，后端判定）——凶化`);
 	});
 	// 执矛(合相式):派内吉星先升于区分光 ≤15°;燃烧/日心者不算(日下光允许——
 	// 对太阳而言 15° 窗必在光束下,古法以「先升可见」论,不因光束一票否决)。

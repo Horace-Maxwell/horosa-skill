@@ -193,7 +193,7 @@ def _wrap_missing_glyphs_chain(markup: str, primary: Any, chain: list[tuple[str,
 
     placeholder = next((c for c in _SYMBOL_PLACEHOLDERS if drawable(ord(c))), "")
     pending: list[str] = []  # 罕见字的回退写法：逐字接着走下面同一套补字
-    source = iter(markup)
+    source = iter(rare_chars.keep_name_only(markup, drawable))
     while True:
         ch = pending.pop(0) if pending else next(source, "")
         if not ch:

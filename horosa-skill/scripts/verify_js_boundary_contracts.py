@@ -143,7 +143,8 @@ def _check_anchored_arrays(errors: list[str]) -> None:
             src = tool.read_text(encoding="utf-8")
             for m in re.finditer(r"\[\s*((?:'[\w$]+'\s*,\s*)+'[\w$]+')\s*\]", src):
                 found = [p.strip().strip("'") for p in m.group(1).split(",")]
-                if set(found) & set(literal) and set(found) != set(literal):
+                # 只共用一个词（起法名单里的 'time'）不是柱键的镜像
+                if len(set(found) & set(literal)) > 1 and set(found) != set(literal):
                     errors.append(
                         f"{tool.name} mirrors a pillar-key array {found} that overlaps but does not "
                         f"equal the engine's {literal} — anchor it to {module_rel} ({spec['why']})"

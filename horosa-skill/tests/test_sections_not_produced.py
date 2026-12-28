@@ -28,7 +28,7 @@ def test_table_names_real_preset_sections_with_reasons(tool: str, title: str) ->
     assert tool in TOOL_DEFINITIONS
     technique = TOOL_EXPORT_TECHNIQUE_MAP[tool]
     assert title in AI_EXPORT_PRESET_SECTIONS[technique], (technique, title)
-    assert title in AI_EXPORT_OPTIONAL_SECTIONS.get(technique, []), "按设计缺席的段必须同时是 optional（否则会算成 missing）"
+    assert title in AI_EXPORT_OPTIONAL_SECTIONS.get(technique, []), "按设计缺席的段必须同时是 optional（导出文本单独复检时不知道工具名，会算成缺）"
     assert SECTIONS_NOT_PRODUCED_BY_DESIGN[tool][title].strip()
 
 

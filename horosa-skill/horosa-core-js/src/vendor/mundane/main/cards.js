@@ -2,7 +2,8 @@
 // 从 MundaneMain.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { rulesetConfig, MUNDANE_RULESETS } from '../ruleset.js';
 
-import { MUNDANE_HOUSE_MEANINGS, describeEclipse, describeEclipseAfflictions, mundaneFixedStarHits, PLANET_CN as MUN_PLANET_CN, describeMundaneWeather, describeSpecialAxes, mundaneConjunctionIndicator, buildMundaneStarPoints } from '../describe.js';
+import { eclipseTypeCn } from '../eclipseTypes.js';
+import { MUNDANE_HOUSE_MEANINGS, describeEclipse, describeEclipseAfflictions, mundaneFixedStarHits, mundaneStarFrame, PLANET_CN as MUN_PLANET_CN, describeMundaneWeather, describeSpecialAxes, mundaneConjunctionIndicator, buildMundaneStarPoints } from '../describe.js';
 import { describeSarosFamily } from '../saros.js';
 import { describeQuadrantNations } from '../omenology.js';
 import { mundaneDistribution, mundanePatternMeaning } from '../patterns.js';
@@ -13,7 +14,7 @@ const chartRequestKey = () => 'headless';
 import { describeSolunar, isDormantChart, SOLUNAR_WEIGHTS, ANGULARITY_ORBS } from '../solunar.js';
 import { segmentIndex } from '../../utils/segmentIndex.js';
 import { NAKSHATRA_27, NAK_KEYPOINTS, munthaSign, vimshottariFromMoon, PLANET_CN_V, kpSubLordAt, garbhaDeliveryDate, GARBHA_CONST } from '../vedicMundane.js';
-import { datePartOf } from '../../bazi/dateStrSafe.js';
+import { datePartOf, minutePartOf } from '../../bazi/dateStrSafe.js';
 import { describeWarQuestion, describeWeatherQuestion, describePriceQuestion } from '../mundaneHorary.js';
 import { SIGNS } from '../../divination/data/signs.js';
 import { ingressGovernance } from '../momentPipeline.js';
@@ -55,7 +56,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 			const seed = (st.seasonSeedYear === clampYear(ex.ingressYear, currentYear())) ? st.seasonSeed : null;
 			if(seed){
 				const L = ['[四季入境盘]', `${clampYear(ex.ingressYear, currentYear())} 年四枢轴入境时刻（当地时区）：`];
-				INGRESSES.forEach((ing) => { const hit = seed[ing.term]; L.push(`- ${SEASON_INGRESS_CN[ing.signKey] || ing.term}：${(hit && hit.time) ? hit.time.slice(0, 16) : '—'}${ex.ingressTerm === ing.term ? '（当前）' : ''}`); });
+				INGRESSES.forEach((ing) => { const hit = seed[ing.term]; L.push(`- ${SEASON_INGRESS_CN[ing.signKey] || ing.term}：${(hit && hit.time) ? minutePartOf(hit.time) : '—'}${ex.ingressTerm === ing.term ? '（当前）' : ''}`); });
 				push(L);
 			}
 		}catch(e){ /* noop */ }
@@ -76,18 +77,19 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 			const ec = describeEclipse(f, kind);
 			const aff = describeEclipseAfflictions(f, kind, effOrb);
 			if(ex.selectedMoment && ec){
-				const L = [type === 'lunecl' ? '[月食图判读]' : '[日食图判读]', `时刻 ${ex.selectedMoment}${ex.eclipseTypeText ? ` · ${ex.eclipseTypeText}` : ''}`];
+				const L = [type === 'lunecl' ? '[月食图判读]' : '[日食图判读]', `时刻 ${ex.selectedMoment}${ex.eclipseTypeText ? ` · ${eclipseTypeCn(ex.eclipseTypeText)}` : ''}`];
 				L.push(`${ec.luminaryCn} ${MUN_SIGN_CN(ec.sign)} · ${ec.decanLabel}${ec.house ? ` · 第${ec.house}宫` : ''}`);
 				if(ec.elementText){ L.push(`元素：${ec.elementText}`); }
 				if(ec.decanText){ L.push(`分度：${ec.decanText}`); }
 				if(aff && aff.afflictors.length){ L.push(`受冲行星：${aff.afflictors.map((a) => `${a.cn}${a.aspect}(${a.orb}°)${a.malefic ? '⚠' : ''}`).join('、')}（定受影响主题）`); }
 				const lp = f.planets ? f.planets[kind === 'lunar' ? 'moon' : 'sun'] : null;
 				if(lp && lp.lon != null){
-					const hits = mundaneFixedStarHits([{ key: 'eclipse', cn: '食点', lon: lp.lon }], ex.scanYear || currentYear(), 1.5);
+					const fr = mundaneStarFrame(chart, ex.scanYear || currentYear());
+					const hits = fr ? mundaneFixedStarHits([{ key: 'eclipse', cn: '食点', lon: lp.lon }], fr.year, 1.5, fr.shift) : [];
 					if(hits.length){ L.push(`食点近恒星：${hits.map((h) => `${h.starCn}${h.royal ? `(王星·${h.royal})` : ''}（${h.nature} ${h.orb}°）`).join('、')}（恒星临食点增其象）`); }
 				}
 				if(cfg.eclipseTiming !== 'none' && st.eclipseDetail && st.eclipseDetail.durationHours){ L.push(`时长：约 ${st.eclipseDetail.durationHours} 小时 → 影响约 ${st.eclipseDetail.influence} ${st.eclipseDetail.influenceUnit}（食时长定则）`); }
-				L.push(cfg.eclipseTiming !== 'none' ? '食以可见地区最应；日食时长→影响年数、月食时长→影响月数。' : '食以可见地区最应；本规则集（周期派）不采食时长定则,以周期相位为主。');
+				L.push(cfg.eclipseTiming !== 'none' ? '食以可见地区最应；日食时长→影响年数、月食时长→影响月数。' : '食以可见地区最应；本规则集（周期派）不采食时长定则，以周期相位为主。');
 				push(L);
 			}
 			const r = describeSarosFamily(f);
@@ -98,14 +100,15 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 				L.push(`判读四步：${r.steps.join('；')}`);
 				push(L);
 			}
-			const quad = describeQuadrantNations(f);
-			if(quad){ push(['[天象占参考]', `食落象限 → ${quad.cn}（${quad.span}）${quad.note ? '；' + quad.note : ''}`, '（色占/彗星/大气天象为查表参考,见页面折叠表）']); }
+			const lp = f.planets ? f.planets[type === 'lunecl' ? 'moon' : 'sun'] : null;   // 食点:日食取日、月食取月
+			const quad = describeQuadrantNations(f, lp ? lp.lon : null);
+			if(quad){ push(['[天象占参考]', `食落象限 → ${quad.cn}（${quad.span}）${quad.note ? '；' + quad.note : ''}`]); }
 		}catch(e){ /* noop */ }
 	}
 	if(type === 'region' && f){
 		try{
 			if(f.houses){
-				const L = [`[地区盘·12世俗宫]${ex.regionCn ? '（' + ex.regionCn + '）' : ''}`, '| 宫 | 宫义 | 宫头座 | 宫内星 |', '| --- | --- | --- | --- |'];
+				const L = ['[地区盘·12世俗宫]', ...(ex.regionCn ? [`地区：${ex.regionCn}`] : []), '| 宫 | 宫义 | 宫头座 | 宫内星 |', '| --- | --- | --- | --- |'];
 				for(let h = 1; h <= 12; h++){
 					const hi = f.houses[h];
 					const occ = ((hi && hi.planets) || []).filter((k) => MUN_PLANET_CN[k]).map(MUN_PCN);
@@ -119,7 +122,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 				const mcKey = m.mcLon != null ? munSignOf(m.mcLon) : null;
 				const ascDeg = (m.ascDegree != null) ? m.ascDegree : (m.ascLon != null ? norm360m(m.ascLon) % 30 : null);
 				const mcDeg = m.mcLon != null ? norm360m(m.mcLon) % 30 : null;
-				const L = ['[时刻校正]', `当前上升 ${ascKey ? MUN_SIGN_CN(ascKey) : '—'} ${ascDeg != null ? ascDeg.toFixed(2) + '°' : ''}；当前天顶 ${mcKey ? MUN_SIGN_CN(mcKey) : '—'} ${mcDeg != null ? mcDeg.toFixed(2) + '°' : ''}（四轴对时刻极敏感,上升约 4 分钟移 1°）`];
+				const L = ['[时刻校正]', `当前上升 ${ascKey ? MUN_SIGN_CN(ascKey) : '—'} ${ascDeg != null ? ascDeg.toFixed(2) + '°' : ''}；当前天顶 ${mcKey ? MUN_SIGN_CN(mcKey) : '—'} ${mcDeg != null ? mcDeg.toFixed(2) + '°' : ''}（四轴对时刻极敏感，上升约 4 分钟移 1°）`];
 				if(Array.isArray(st.rectRows) && st.rectRows.length){
 					const hitN = st.rectRows.filter((r) => r.hits.length).length;
 					L.push('事件年反推 · 返照收敛检验：');
@@ -132,7 +135,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 					const rM = rm.mcLon != null ? munSignOf(rm.mcLon) : null;
 					const rAd = (rm.ascDegree != null) ? rm.ascDegree : (rm.ascLon != null ? norm360m(rm.ascLon) % 30 : null);
 					const rMd = rm.mcLon != null ? norm360m(rm.mcLon) % 30 : null;
-					L.push(`重定位四轴（${st.relocCity}·同时刻）：上升 ${rA ? MUN_SIGN_CN(rA) : '—'} ${rAd != null ? rAd.toFixed(2) + '°' : ''}；天顶 ${rM ? MUN_SIGN_CN(rM) : '—'} ${rMd != null ? rMd.toFixed(2) + '°' : ''}（保黄经星位不变,仅四轴/宫随地点重算）`);
+					L.push(`重定位四轴（${st.relocCity}·同时刻）：上升 ${rA ? MUN_SIGN_CN(rA) : '—'} ${rAd != null ? rAd.toFixed(2) + '°' : ''}；天顶 ${rM ? MUN_SIGN_CN(rM) : '—'} ${rMd != null ? rMd.toFixed(2) + '°' : ''}（保黄经星位不变，仅四轴/宫随地点重算）`);
 				}
 				push(L);
 			}
@@ -146,7 +149,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 			if(w && w.factors.length){
 				L.push(`临角或合月行星定${scope}天气倾向：`);
 				w.factors.forEach((fa) => { L.push(`- ${fa.cn}${[fa.angular ? '临角' : '', fa.nearMoon ? '合月' : ''].filter(Boolean).length ? '（' + [fa.angular ? '临角' : '', fa.nearMoon ? '合月' : ''].filter(Boolean).join('·') + '）' : ''} → ${fa.weather}${fa.malefic ? '（凶星）' : ''}`); });
-			}else{ L.push(`本盘无临角/合月行星主导,${scope}天气倾向不显著(合于时令)。`); }
+			}else{ L.push(`本盘无临角/合月行星主导，${scope}天气倾向不显著(合于时令)。`); }
 			push(L);
 		}catch(e){ /* noop */ }
 	}
@@ -194,10 +197,11 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 	// ── 恒星页 ──
 	if(isNatalLike && f){
 		try{
-			const year = ex.ingressYear || currentYear();
-			const hits = mundaneFixedStarHits(buildMundaneStarPoints(f), year, 1.5);
+			const fr = mundaneStarFrame(chart, ex.ingressYear || currentYear());
+			const year = fr ? fr.year : null;
+			const hits = fr ? mundaneFixedStarHits(buildMundaneStarPoints(f), year, 1.5, fr.shift) : [];
 			if(hits.length){
-				const L = [`[世运恒星命中]`, `（${year} 年岁差校正 · orb 1.5°；恒星合四轴或日月时极具分量,王星尤重）`];
+				const L = [`[世运恒星命中]`, `（${year} 年岁差校正 · orb 1.5°；恒星合四轴或日月时极具分量，王星尤重）`];
 				hits.forEach((h) => { L.push(`- ${h.pointCn} 合 ${h.starCn}${h.royal ? `（王星·${h.royal}）` : ''} ${h.nature} · ${h.orb}°：${h.meaning}`); });
 				push(L);
 			}
@@ -211,7 +215,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 				if(groups.length || ck.length){
 					const L = ['[赤纬平行]', '（同赤纬 ≤1° 成平行=如合相之力；异号反平行=如对冲）'];
 					groups.forEach((g) => { L.push(`- 平行：${(Array.isArray(g) ? g : []).map(MUN_PCN).join(' × ')}`); });
-					ck.slice(0, 10).forEach((k) => { L.push(`- 反平行：${MUN_PCN(k)} ↔ ${contra[k].map(MUN_PCN).join('、')}`); });
+					ck.forEach((k) => { L.push(`- 反平行：${MUN_PCN(k)} ↔ ${contra[k].map(MUN_PCN).join('、')}`); });
 					push(L);
 				}
 			}
@@ -223,7 +227,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 		try{
 			const stx = describeSolunar(ex.solunarType || 'capsolar', ex.solunarWeights || 'scheme_a');
 			const dormant = f ? isDormantChart(f, ex.solunarOrb || 3) : null;
-			if(stx){ push(['[恒星派入境·概览]', `${stx.cn}：有效期 ${stx.span}；相对强度 ${stx.weight}（口径 ${stx.weightsCn}）`, dormant != null ? (dormant ? `休眠盘：无行星入角（容许 ${ex.solunarOrb || 3}°）——本盘无信息,实务可略过,看下一级时间盘。` : '活跃盘：有行星入角,见 [角化] 段。') : '', '时间降阶：年=Capsolar → 季=最近非休眠季太阳入境 → 月=Caplunar → 周=最近非休眠月入境。'].filter(Boolean)); }
+			if(stx){ push(['[恒星派入境·概览]', `${stx.cn}：有效期 ${stx.span}；相对强度 ${stx.weight}（口径 ${stx.weightsCn}）`, dormant != null ? (dormant ? `休眠盘：无行星入角（容许 ${ex.solunarOrb || 3}°）——本盘无信息，实务可略过，看下一级时间盘。` : '活跃盘：有行星入角，见 [角化] 段。') : '', '时间降阶：年=Capsolar → 季=最近非休眠季太阳入境 → 月=Caplunar → 周=最近非休眠月入境。'].filter(Boolean)); }
 		}catch(e){ /* noop */ }
 	}
 	if(type === 'vedicmundane' && f){
@@ -234,13 +238,13 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 			if(m && m.lon != null){ const i = segmentIndex(norm360m(m.lon), 13 + 20 / 60, 27); L.push(`盘中月宿：${NAKSHATRA_27[i]}（第 ${i + 1} 宿）${NAK_KEYPOINTS[i] ? ' ' + NAK_KEYPOINTS[i] : ''}`); }
 			const age = (ex.vedicFoundingYear != null) ? Math.max(0, (ex.vedicYear || currentYear()) - ex.vedicFoundingYear) : null;
 			const muntha = (age != null && ex.vedicNatalAsc) ? munthaSign(ex.vedicNatalAsc, age) : null;
-			if(muntha){ L.push(`Muntha 敏感点：${MUN_SIGN_CN(muntha)}（建国上升每年顺进一座,盘龄 ${age}）`); }
+			if(muntha){ L.push(`Muntha 敏感点：${MUN_SIGN_CN(muntha)}（建国上升每年顺进一座，盘龄 ${age}）`); }
 			push(L);
 			if(m && m.lon != null){
 				const startStr = st.vedicMoment ? datePartOf(st.vedicMoment) : `${ex.vedicYear || currentYear()}-04-14`;
 				const r = vimshottariFromMoon(m.lon, startStr, ex.vedicDashaYearLen === 360 ? 360 : 365.2425);
 				if(r){
-					const D = ['[世运大运]', `（Vimshottari · 年长口径 ${ex.vedicDashaYearLen === 360 ? '360（传统）' : '365.2425（现代）'}）起运主 ${PLANET_CN_V[r.lordKey]}（月在第 ${r.nakIdx + 1} 宿,余额 ${(r.balanceRatio * 100).toFixed(1)}%）`];
+					const D = ['[世运大运]', `（Vimshottari · 年长口径 ${ex.vedicDashaYearLen === 360 ? '360（传统）' : '365.2425（现代）'}）起运主 ${PLANET_CN_V[r.lordKey]}（月在第 ${r.nakIdx + 1} 宿，余额 ${(r.balanceRatio * 100).toFixed(1)}%）`];
 					r.periods.forEach((pd) => { D.push(`- ${pd.cn} 大运 ${pd.fromYear}–${pd.toYear}：${pd.meaning}`); });
 					push(D);
 				}
@@ -278,7 +282,7 @@ export function buildMundaneCardSections(chart, extra, state, facts){
 					const eras = computeConjunctionEras(results);
 					if(eras && eras.segments.length){
 						L.push(`历史会合分期：${eras.segments.map((sg) => `${sg.elementCn}象 ${yearLabel(sg.from)}–${yearLabel(sg.to)}`).join('；')}`);
-						if(eras.marks && eras.marks.length){ L.push(`变迁点：${eras.marks.map((mk) => `${yearLabel(mk.year)} ${mk.cn || mk.kind || ''}`).join('；')}`); }
+						if(eras.marks && eras.marks.length){ L.push(`变迁点：${eras.marks.map((mk) => `${yearLabel(mk.year)} ${mk.elementCn}象 ${mk.kindCn}`).join('；')}`); }
 					}
 				}
 				if(Array.isArray(st.msCancerRows) && st.msCancerRows.length){ L.push(`土火合巨蟹命中年：${st.msCancerRows.map((r) => yearLabel(r.year)).join('、')}`); }

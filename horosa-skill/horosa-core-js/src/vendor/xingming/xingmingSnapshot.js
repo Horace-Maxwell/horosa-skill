@@ -77,6 +77,8 @@ export function splitName(full, opts = {}){
 	const s = nameFromText(full);
 	const foreign = foreignLetters(stripNotes(full));
 	const n = Array.from(s).length;
+	// 只写了一个复姓(「欧阳」)又指明按复姓:整串是姓,名还没有(起名时先只写姓)
+	if(n === 2 && opts.split === 2 && isCompoundSurname(s)){ return { surname: s, given: '', how: 'manual', foreign }; }
 	if(n < 2){ return { surname: s, given: '', how: 'tooShort', foreign }; }
 	const chars = Array.from(s);
 	if((opts.split === 1 || opts.split === 2) && n > opts.split){

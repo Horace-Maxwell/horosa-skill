@@ -122,9 +122,9 @@ def test_transformchart_novien_end_to_end(tmp_path: Path) -> None:
     # [变换盘]：九分盘 = 黄经 × 9 − 90°（手算：太阳 321.850440 × 9 − 90 ≡ 286.653960；月亮 321.836467 × 9 − 90 ≡ 286.528203），
     # 与上游金标的 286.653960 / 286.528199 相符（本命黄经取倒置盘金标 − 180°）。
     lines = sections["变换盘"].splitlines()
-    assert lines[0].startswith("变换:九分盘。黄经 × 9 − 90°;") and lines[1] == "口径:改进"
-    assert "太阳:本命黄经 321.85° → 286.65°" in lines and "月亮:本命黄经 321.84° → 286.53°" in lines
-    assert "这张盘的黄经是换算出来的量,赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。" in lines
+    assert lines[0].startswith("变换：九分盘。黄经 × 9 − 90°；") and lines[1] == "口径：改进"
+    assert "太阳：本命黄经 321.85° → 286.65°" in lines and "月亮：本命黄经 321.84° → 286.53°" in lines
+    assert "这张盘的黄经是换算出来的量，赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。" in lines
     # 结构化数据
     data = result.data
     assert data["transform"]["kind"] == "novien" and data["transform"]["label"] == "九分盘" and data["transform"]["options_used"] == ["variant"]
@@ -151,7 +151,7 @@ def test_transformchart_node_houses_text_uses_the_true_cusps(tmp_path: Path) -> 
     cusps = _sections(result.data["snapshot_text"])["宫位宫头"].splitlines()
     assert any(line.startswith("| 第一宫 | 6˚射手24分") for line in cusps), cusps
     assert any(line.startswith("| 第二宫 | 6˚天蝎24分") for line in cusps), cusps
-    assert "地平上下和得时失时取出生时的值,不随变换改。" in _sections(result.data["snapshot_text"])["变换盘"].splitlines()
+    assert "地平上下和得时失时取出生时的值，不随变换改。" in _sections(result.data["snapshot_text"])["变换盘"].splitlines()
     assert _export(result)["missing_selected_sections"] == [] and _export(result)["unknown_detected_sections"] == []
 
 
@@ -164,7 +164,7 @@ def test_transformchart_persona_writes_the_moment(tmp_path: Path) -> None:
     sections = _sections(result.data["snapshot_text"])
     moment = golden()["transform_full_B"]["persona/improved"]["moment"]
     assert moment == "1976-02-11 02:38:17"
-    assert f"起盘时刻:{moment}" in sections["变换盘"].splitlines() and "基准星:月亮" in sections["变换盘"].splitlines()
+    assert f"起盘时刻：{moment}" in sections["变换盘"].splitlines() and "基准星：月亮" in sections["变换盘"].splitlines()
     assert any(line.startswith(moment) for line in sections["起盘信息"].splitlines())      # 这张盘就是那一刻起的
     assert result.data["transform"]["moment"] == moment
     assert _export(result)["missing_selected_sections"] == [] and _export(result)["unknown_detected_sections"] == []
@@ -310,7 +310,8 @@ def test_zodiacsystems_end_to_end(tmp_path: Path) -> None:
     export = _export(result)
     assert export["missing_selected_sections"] == [] and export["unknown_detected_sections"] == []
     lines = text.splitlines()
-    assert lines[:2] == ["[黄道制]", "黄道版本:十三星座 · 甲本(黄经不变,只换分段)"]
+    assert lines[:2] == ["[黄道制]", "时间：1975-02-10 21:15:00"]                                                  # v3.18.0：这一段自带出生行
+    assert "黄道版本：十三星座 · 甲本(黄经不变，只换分段)" in lines
     assert "太阳:回归黄经 321.85° · 摩羯 22.54° · 星座 摩羯 · 银河黄道 金牛 25.36°" in lines
     data = result.data
     assert data["version"] == "z13a" and data["versionLabel"] == "十三星座 · 甲本"
@@ -328,7 +329,7 @@ def test_zodiac_version_changes_the_request_and_the_text(tmp_path: Path) -> None
         texts[version] = result.data["snapshot_text"]
         assert len(result.data["wheel"]) == {"z13a": 13, "z14": 14, "z12a": 12}[version]
     assert [payload["zodiacVersion"] for payload in client.sent(ZODIAC)] == ["z13a", "z14", "z12a"]
-    assert "黄道版本:十四星座 · 等分(黄经不变,只换分段)" in texts["z14"] and "太阳:回归黄经 321.85° · 水瓶 24.85° ·" in texts["z12a"]
+    assert "黄道版本：十四星座 · 等分(黄经不变，只换分段)" in texts["z14"] and "太阳:回归黄经 321.85° · 水瓶 24.85° ·" in texts["z12a"]
     assert len(set(texts.values())) == 3
 
 

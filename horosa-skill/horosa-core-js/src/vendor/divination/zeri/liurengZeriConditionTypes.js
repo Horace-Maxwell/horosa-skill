@@ -7,7 +7,7 @@
 // ['diurnal','yearZhi','monthZhi','candY'] 子集(day/timeZhi/yue 三基础位全类恒吃,不声明)。
 // 面→位映射依据(2026-08-31 逐类 evaluate 消费键机械 dump 定谳,勿凭类名猜):
 //   sanChuan.tianJiang / layout.gods / ctx.jiangAt / pan.diurnal / refs 的 sanChuanGods·guizi → diurnal
-//   lrGods.godsMonth → monthZhi;lrGods.godsYear(年柱支起环)→ yearZhi;ctx.xingnian(pan._candY 行年)→ candY
+//   lrGods.godsMonth → monthZhi;lrGods.godsYear(年柱支起环)→ yearZhi;ctx.xingnian(行年)→ yearZhi(立春换年)+ candY(出生晚于候选时刻)
 //   lrGods.gods/godsZi/godsGan、ke/sanChuan.name·cuang·liuQin、fourColumns、xun、yue → 基础位,不声明
 // 声明漏/滥由类级判别测试机械抓(liurengZeriEngine.test.js「keyDeps 判别网」);缺 keyDeps 键=完备闸红。
 import { TianJiang, ZiList } from '../../liureng/LRConst.js';
@@ -16,6 +16,8 @@ import { GROUP_TYPES, JOINER_CN, makeConditionTreeApi } from './conditionTypes.j
 import { buildLiuRengReferenceContext, matchXiaoJuReferences, matchDaGeReferences, XIAO_JU_META, DA_GE_META } from '../../liureng/LiuRengMain.js';
 import { changShengOf } from '../../bazi/baziLunarLocal.js';
 import { GanJiZi } from '../../liureng/LRConst.js';
+import { runYearZhi } from '../../utils/runYear.js';
+import { parseDateParts } from '../../bazi/dateStrSafe.js';
 
 export { GROUP_TYPES, JOINER_CN };
 
@@ -43,11 +45,23 @@ const opt = (arr)=>arr.map((v)=>({ value: v, label: v }));
 const needValues = (p)=>(!p.values || !p.values.length) ? '至少选择一项' : '';
 const stripKong = (c)=>`${c || ''}`.replace(/^空/, '').slice(-1);	// 'X'/'空X'/'干支' 尾字=支
 
+// 用事人出生晚于候选时刻(同一年里比到日;早先存下的本命只有生年)
+export function bornLaterThan(pan){
+	const n = (pan && pan._natal) || {};
+	const candY = Number(pan && pan._candY);
+	if(!n.bornYear || !candY){ return false; }
+	if(candY !== Number(n.bornYear)){ return candY < Number(n.bornYear); }
+	const born = parseDateParts(n.birth && n.birth.date);
+	const day = parseDateParts(pan._candDay);
+	return !!born && !!day && (born.month * 100 + born.day) > (day.month * 100 + day.day);
+}
+
 // 惰性求值上下文。pan={layout,ke,sanChuan,lrGods,xun,fourColumns,yue,diurnal,_natal,_candY}
 export function makeLiurengZeriEvalCtx(pan){
 	return {
 		natal: (pan && pan._natal) || null,
-		// 🔴 行年支按**候选年**现算(虚岁=候选年-生年+1;男一岁起寅顺、女起申逆)。
+		// 🔴 行年支按**候选那一刻的年支**现算,与六壬页同一数法(立春换年;男一岁起寅顺、女起申逆):
+		// 按公历年数时,一月一日到立春之间与点开的盘差一位。出生晚于那一刻 = 没有行年。
 		// 曾在 resolveNatal 按系统年冻结——跨年扫描整支错位(审查实抓)。
 		// 兼容:旧方案存档 natal 无 bornYear 时回落其冻结 xingnianZhi。
 		xingnian(){
@@ -55,9 +69,11 @@ export function makeLiurengZeriEvalCtx(pan){
 			if(!n){ return ''; }
 			const candY = Number(pan && pan._candY);
 			if(!n.bornYear || !candY){ return n.xingnianZhi || ''; }
-			const age = Math.max(1, candY - n.bornYear + 1);
-			const start = n.male ? 2 : 8;	// 寅/申
-			return n.male ? ZHI12[(start + age - 1) % 12] : ZHI12[((start - (age - 1)) % 12 + 12) % 12];
+			if(bornLaterThan(pan)){ return ''; }
+			const year = (pan.fourColumns || {}).year || {};
+			// 早先存下的方案没有本命支:只能按公历年数
+			return runYearZhi(n.male, n.mingZhi, `${year.ganzi || year.ganZhi || ''}`.charAt(1))
+				|| runYearZhi(n.male, ZHI12[0], ZHI12[(candY - n.bornYear) % 12]);
 		},
 		chuanZhi(){
 			const c = (pan.sanChuan && pan.sanChuan.cuang) || [];
@@ -85,8 +101,14 @@ export function makeLiurengZeriEvalCtx(pan){
 					xun: pan.xun || {},
 					gods: (pan.lrGods && pan.lrGods.gods) || {},
 					season: (pan.lrGods && pan.lrGods.season) || {},
+					godsYear: (pan.lrGods && pan.lrGods.godsYear) || {},
+					godsGan: (pan.lrGods && pan.lrGods.godsGan) || {},   // 「天狱」要看日干长生
+					godsZi: (pan.lrGods && pan.lrGods.godsZi) || {},
+					godsMonth: (pan.lrGods && pan.lrGods.godsMonth) || {},
 				};
-				const ctx = buildLiuRengReferenceContext(liureng, pan.chartLite || null, pan.guirengType || 0, null, pan.castOverride || null, {
+				// 行年只在填了用事人时有(没填 = 牵涉行年的那几局按「无行年」判)
+				const runYear = this.xingnian();
+				const ctx = buildLiuRengReferenceContext(liureng, pan.chartLite || null, pan.guirengType || 0, runYear ? { year: runYear } : null, pan.castOverride || null, {
 					prebuilt: { layout: pan.layout, keData: pan.ke, sanChuan: pan.sanChuan },
 				});
 				this._refs = {
@@ -108,7 +130,7 @@ export const LIURENG_CONDITION_TYPES = {
 		label: '课名(九宗门)',
 		defaults: { values: ['元首课'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '课名', options: opt(LR_KE_NAMES), hint: '判定=主六壬页三传引擎同函数(涉害 byte-perfect 核);伏吟/返吟/昴星/别责为族名,匹配其成员课(自任·自信·杜传/无依·无亲/虎视·掩目/不备·芜淫);始入课默认并入重审' },
+			{ key: 'values', kind: 'multiselect', label: '课名', options: opt(LR_KE_NAMES), hint: '判定=主六壬页三传引擎同函数(涉害 byte-perfect 核)；伏吟/返吟/昴星/别责为族名，匹配其成员课(自任·自信·杜传/无依·无亲/虎视·掩目/不备·芜淫)；始入课默认并入重审' },
 		],
 		validate: needValues,
 		summary(p){ return `课名:${(p.values || []).join('/')}`; },
@@ -426,7 +448,7 @@ export const LIURENG_CONDITION_TYPES = {
 		label: '太岁十二神值支',
 		defaults: { who: '岁驾', values: ['子'] },
 		fields: [
-			{ key: 'who', kind: 'select', label: '神', options: opt(['岁驾', '天空', '丧门', '贯索', '官符', '死符', '岁破', '暴败', '白虎', '天德', '吊客', '病符', '剑锋', '地雌', '钩神', '五鬼', '小耗', '阑干', '天厄', '天雄', '绞杀', '天狗', '蓦越', '伏尸', '孝服', '飞符', '月德', '大耗', '卷舌']), hint: '三环全谱(gods1/2/3;判定本就并三环读值,原选项仅列一环=纯遗漏)' },	// 二三环 17 名补齐
+			{ key: 'who', kind: 'select', label: '神', options: opt(['岁驾', '天空', '丧门', '贯索', '官符', '死符', '岁破', '暴败', '白虎', '天德', '吊客', '病符', '剑锋', '地雌', '钩神', '五鬼', '小耗', '阑干', '天厄', '天雄', '绞杀', '天狗', '蓦越', '伏尸', '孝服', '飞符', '月德', '大耗', '卷舌']), hint: '三环全谱(gods1/2/3；判定本就并三环读值，原选项仅列一环=纯遗漏)' },	// 二三环 17 名补齐
 			{ key: 'values', kind: 'multiselect', label: '值支', options: opt(ZHI12) },
 		],
 		validate: needValues,
@@ -458,7 +480,7 @@ export const LIURENG_CONDITION_TYPES = {
 	},
 	bm_in_chuan: {
 		category: '本命',
-		keyDeps: ['candY'],
+		keyDeps: ['yearZhi', 'candY'],
 		label: '本命/行年入传',
 		defaults: { who: 'ming', mode: 'in' },
 		fields: [
@@ -470,7 +492,7 @@ export const LIURENG_CONDITION_TYPES = {
 			const n = ctx.natal;
 			if(!n || !(n.mingZhi || n.bornYear || n.xingnianZhi)){ return { pass: false, actual: '未设用事人本命(本命支/行年支)' }; }
 			const z = p.who === 'xingnian' ? ctx.xingnian() : n.mingZhi;
-			if(!z){ return { pass: false, actual: `未设${p.who === 'xingnian' ? '行年' : '本命'}支` }; }
+			if(!z){ return { pass: false, actual: p.who === 'xingnian' && bornLaterThan(pan) ? '出生晚于起课' : `未设${p.who === 'xingnian' ? '行年' : '本命'}支` }; }
 			const zs = ctx.chuanZhi();
 			let pass;
 			if(p.mode === 'fayong'){ pass = zs[0] === z; }
@@ -481,7 +503,7 @@ export const LIURENG_CONDITION_TYPES = {
 	},
 	bm_shang_jiang: {
 		category: '本命',
-		keyDeps: ['diurnal', 'candY'],
+		keyDeps: ['diurnal', 'yearZhi', 'candY'],
 		label: '本命/行年上神天将',
 		defaults: { who: 'ming', values: ['贵人', '青龙', '六合', '太常', '天后'] },
 		fields: [
@@ -494,7 +516,7 @@ export const LIURENG_CONDITION_TYPES = {
 			const n = ctx.natal;
 			if(!n || !(n.mingZhi || n.bornYear || n.xingnianZhi)){ return { pass: false, actual: '未设用事人本命(本命支/行年支)' }; }
 			const z = p.who === 'xingnian' ? ctx.xingnian() : n.mingZhi;
-			if(!z){ return { pass: false, actual: `未设${p.who === 'xingnian' ? '行年' : '本命'}支` }; }
+			if(!z){ return { pass: false, actual: p.who === 'xingnian' && bornLaterThan(pan) ? '出生晚于起课' : `未设${p.who === 'xingnian' ? '行年' : '本命'}支` }; }
 			const j = ctx.jiangAt(z);
 			return { pass: (p.values || []).includes(j), actual: `${z}上乘${j || '?'}` };
 		},
@@ -530,7 +552,7 @@ export const LIURENG_CONDITION_TYPES = {
 		defaults: { pos: 'any', values: ['丁'] },
 		fields: [
 			{ key: 'pos', kind: 'select', label: '传位', options: [{ value: 'any', label: '任一传' }, { value: '0', label: '初传' }, { value: '1', label: '中传' }, { value: '2', label: '末传' }] },
-			{ key: 'values', kind: 'multiselect', label: '遁干(任一)', options: opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), hint: '旬内遁干已随三传产出(cuang 首字);空亡传无遁干不判' },
+			{ key: 'values', kind: 'multiselect', label: '遁干(任一)', options: opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸']), hint: '旬内遁干已随三传产出(cuang 首字)；空亡传无遁干不判' },
 		],
 		validate: needValues,
 		summary(p){ return `${({ any: '三传', 0: '初传', 1: '中传', 2: '末传' })[p.pos] || '三传'}遁${(p.values || []).join('/')}`; },
@@ -545,12 +567,12 @@ export const LIURENG_CONDITION_TYPES = {
 	},
 	xiaoju_hit: {
 		category: '课体',
-		keyDeps: ['diurnal'],
+		keyDeps: ['diurnal', 'yearZhi', 'monthZhi', 'candY'],   // 丧门看年支、旺衰与月建各局看月支、行年各局看候选年
 		label: '小局(泆女狡童元胎…)',
 		defaults: { mode: 'with', values: ['yinv'] },
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'with', label: '命中任一' }, { value: 'without', label: '全不命中(避局)' }] },
-			{ key: 'values', kind: 'multiselect', label: '小局(65 类)', options: Object.keys(XIAO_JU_META).map((k)=>({ value: k, label: XIAO_JU_META[k].name })), hint: '判定=主页右栏小局面同函数(只认带真实局式依据的条目,主页「参考常驻」的刑德/物气/新故/迍福/始终/旺孕/德孕不作命中);涉日月宿位的局在扫描侧无星历供数不判(恒不命中)' },
+			{ key: 'values', kind: 'multiselect', label: '小局(65 类)', options: Object.keys(XIAO_JU_META).map((k)=>({ value: k, label: XIAO_JU_META[k].name })), hint: '判定=主页右栏小局面同函数(只认带真实局式依据的条目，主页「参考常驻」的刑德/物气/新故/迍福/始终/旺孕/德孕不作命中)；涉日月宿位的局在扫描侧无星历供数不判(恒不命中)；看行年的局要先填用事人' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.mode === 'without' ? '避' : ''}小局:${(p.values || []).map((v)=>(XIAO_JU_META[v] ? XIAO_JU_META[v].name : v)).join('/')}`; },
@@ -571,7 +593,7 @@ export const LIURENG_CONDITION_TYPES = {
 		defaults: { mode: 'with', values: ['yuanshou'] },
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'with', label: '命中任一' }, { value: 'without', label: '全不命中(避格)' }] },
-			{ key: 'values', kind: 'multiselect', label: '大格(10 类)', options: Object.keys(DA_GE_META).map((k)=>({ value: k, label: DA_GE_META[k].name })), hint: '判定=主页右栏大格面同函数(含结构判,非仅课名映射)' },
+			{ key: 'values', kind: 'multiselect', label: '大格(10 类)', options: Object.keys(DA_GE_META).map((k)=>({ value: k, label: DA_GE_META[k].name })), hint: '判定=主页右栏大格面同函数(含结构判，非仅课名映射)' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.mode === 'without' ? '避' : ''}大格:${(p.values || []).map((v)=>(DA_GE_META[v] ? DA_GE_META[v].name : v)).join('/')}`; },
@@ -620,7 +642,7 @@ export const LIURENG_CONDITION_TYPES = {
 		defaults: { who: 'fa_yong', phases: ['长生', '帝旺'] },
 		fields: [
 			{ key: 'who', kind: 'select', label: '主体', options: [{ value: 'fa_yong', label: '发用(初传)' }, { value: 'zhong', label: '中传' }, { value: 'mo', label: '末传' }, { value: 'ri_gan', label: '日干(于占时支)' }] },
-			{ key: 'phases', kind: 'multiselect', label: '长生态(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '日干于该支的十二长生(八字同源 changShengOf;阳顺阴逆)' },
+			{ key: 'phases', kind: 'multiselect', label: '长生态(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '日干于该支的十二长生(八字同源 changShengOf；阳顺阴逆)' },
 		],
 		validate: (p)=>(!p.phases || !p.phases.length) ? '至少选择一项' : '',
 		summary(p){ return `${({ fa_yong: '发用', zhong: '中传', mo: '末传', ri_gan: '日干' })[p.who] || '发用'}:${(p.phases || []).join('/')}`; },

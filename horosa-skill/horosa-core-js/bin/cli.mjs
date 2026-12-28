@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import process from 'node:process';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { listTools, runTool } from '../src/tools/index.js';
@@ -49,26 +50,55 @@ async function main() {
     return;
   }
   if (command === 'app-text') {
-    // 上游 app 原版代码出的正文（同一个 bundle，见 app-charts/adapters/texts.js）：
-    // stdin = { calls: [{ name, args }] } → { ok, texts: [...可用名], results: [{ ok, value } | { ok:false, error }] }
+    // 上游 app 原版代码出的正文（同一个 bundle，见 app-charts/adapters/texts.js）。逐行 JSON：
+    // stdin 首行 = { calls: [{ name, args }] }；末行 stdout = { ok, texts: [...可用名], results: [{ ok, value } | { ok:false, error }] }。
+    // 上游自己的无头函数中途要向后端取数：stdout 出一行 { request: { id, path, body } }，调用方回一行 { id, result } 或 { id, error }。
+    const write = (value) => new Promise((resolve) => process.stdout.write(`${JSON.stringify(value)}\n`, resolve));
     try {
       const bundlePath = fileURLToPath(new URL('../dist/app-charts.cjs', import.meta.url));
       if (!existsSync(bundlePath)) {
-        printJson({ ok: false, error: { code: 'app_charts.missing', message: 'dist/app-charts.cjs is not built' } });
+        await write({ ok: false, error: { code: 'app_charts.missing', message: 'dist/app-charts.cjs is not built' } });
         process.exitCode = 1;
         return;
       }
-      const raw = await readStdin();
-      const parsed = raw.trim() ? JSON.parse(raw) : {};
+      const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
+      const waiting = new Map();
+      let idle = null;
+      let started;
+      const first = new Promise((resolve) => { started = resolve; });
+      lines.on('line', (line) => {
+        if (!line.trim()) return;
+        const message = JSON.parse(line);
+        const wait = waiting.get(message.id);
+        if (!wait) { started(message); return; }
+        waiting.delete(message.id);
+        if (message.error) wait.reject(new Error(message.error)); else wait.resolve(message.result);
+        if (!waiting.size && idle) idle();
+      });
+      lines.on('close', () => {
+        started({});
+        waiting.forEach((wait) => wait.reject(new Error('stdin closed')));
+        waiting.clear();
+        if (idle) idle();
+      });
+      const parsed = await first;
       const bundle = createRequire(import.meta.url)(bundlePath);
-      const body = `${JSON.stringify({ ok: true, texts: bundle.listTexts(), results: bundle.runTexts(parsed.calls || []) })}\n`;
-      await new Promise((resolve) => process.stdout.write(body, resolve));
+      let id = 0;
+      const request = (path, body) => new Promise((resolve, reject) => {
+        id += 1;
+        waiting.set(id, { resolve, reject });
+        write({ request: { id, path, body } });
+      });
+      const results = await bundle.runTexts(parsed.calls || [], { request });
+      // 上游会同时要几样数据、一样失败就不等其余的（Promise.all）。调用方对每个请求都会写回答：不收完就退，
+      // 对方正写着的那条就写不进去（Windows 上永远堵住，别处是 EPIPE，整份正文跟着丢）。
+      while (waiting.size) await new Promise((resolve) => { idle = resolve; });
+      await write({ ok: true, texts: bundle.listTexts(), results });
       process.exit(0);   // 同 render-charts：app 代码加载时留着轮询 setTimeout，写完即退
     } catch (error) {
-      printJson({ ok: false, error: { code: 'cli.execution_failed', message: error instanceof Error ? error.message : String(error) } });
-      process.exitCode = 1;
+      await write({ ok: false, error: { code: 'cli.execution_failed', message: error instanceof Error ? error.message : String(error) } });
+      process.exit(1);
     }
-    return;
   }
   if (command !== 'run' || !arg) {
     printJson({

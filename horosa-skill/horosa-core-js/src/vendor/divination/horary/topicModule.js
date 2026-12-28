@@ -81,8 +81,8 @@ export function buildTopicDeepening(facts, category, opts){
 	if(category === 'wealth'){
 		const l1 = lordOf(facts, 1); const l2 = lordOf(facts, 2);
 		const lines = [
-			{ polarity: (strengthOf(facts, l2) >= 0 ? 'positive' : 'negative'), text: `财帛＝2宫主 ${cn(l2)}（${stateWord(facts, l2)}）;福点亦作财之征。` },
-			{ polarity: 'neutral', text: '取效方向：2宫主入相位1宫主 → 钱主动来;1宫主入相位2宫主 → 须主动求取。' },
+			{ polarity: (strengthOf(facts, l2) >= 0 ? 'positive' : 'negative'), text: `财帛＝2宫主 ${cn(l2)}（${stateWord(facts, l2)}）；福点亦作财之征。` },
+			{ polarity: 'neutral', text: '取效方向：2宫主入相位1宫主 → 钱主动来；1宫主入相位2宫主 → 须主动求取。' },
 			{ polarity: 'neutral', text: `讨债/借贷：债务人＝7宫主 ${cn(lordOf(facts, 7))}，其钱＝7之2＝本盘8宫主 ${cn(lordOf(facts, 8))}（转宫口径）。` },
 		];
 		return { title: '钱财能否得（2宫财帛·B2）', lines };
@@ -104,7 +104,7 @@ export function buildTopicDeepening(facts, category, opts){
 	if(category === 'death'){
 		const l8 = lordOf(facts, 8); const l1 = lordOf(facts, 1); const l2 = lordOf(facts, 2);
 		const lines = [
-			{ polarity: 'neutral', text: `遗产＝8宫主 ${cn(l8)}（${stateWord(facts, l8)}）;能否得看其与 1/2 宫主（${cn(l1)}/${cn(l2)}）的入相位与容纳。` },
+			{ polarity: 'neutral', text: `遗产＝8宫主 ${cn(l8)}（${stateWord(facts, l8)}）；能否得看其与 1/2 宫主（${cn(l1)}/${cn(l2)}）的入相位与容纳。` },
 			{ polarity: (strengthOf(facts, l8) >= 0 ? 'positive' : 'negative'), text: strengthOf(facts, l8) >= 0 ? '8宫主未受重克 → 承得之象偏顺。' : '8宫主受克/被阻 → 不得或缩水。' },
 		];
 		return { title: '遗产能否得（8宫·B8）', lines };
@@ -123,7 +123,7 @@ export function buildTopicDeepening(facts, category, opts){
 		const l1 = lordOf(facts, 1); const l10 = lordOf(facts, 10);
 		const lines = [
 			cmpLine(facts, l1, '求职者（1宫）', l10, '职位/上司（10宫）'),
-			{ polarity: 'neutral', text: '取效方向：10宫主入相位1宫主 → 职位主动来;1宫主入相位10宫主 → 须争取。受阻/撤回 → 落空。' },
+			{ polarity: 'neutral', text: '取效方向：10宫主入相位1宫主 → 职位主动来；1宫主入相位10宫主 → 须争取。受阻/撤回 → 落空。' },
 			{ polarity: 'neutral', text: '选举/竞争：对手＝7宫主，比较双方尊贵，再看 10宫（权威/选民）容纳谁。' },
 		];
 		return { title: '求职升迁·选举竞争（10宫·B10）', lines };
@@ -134,7 +134,7 @@ export function buildTopicDeepening(facts, category, opts){
 			title: '愿望能否实现（11宫·B11）',
 			lines: [
 				cmpLine(facts, l1, '问者（1宫）', l11, '所愿（11宫）'),
-				{ polarity: 'neutral', text: '1宫主与11宫主（或所愿之事本宫主）入相位 → 如愿;月亮吉相有助。' },
+				{ polarity: 'neutral', text: '1宫主与11宫主（或所愿之事本宫主）入相位 → 如愿；月亮吉相有助。' },
 			],
 		};
 	}
@@ -167,7 +167,7 @@ export function buildTopicDeepening(facts, category, opts){
 			cmpLine(facts, l1, '买方（1宫）', l7, '卖方（7宫）'),
 			{ polarity: (strengthOf(facts, l4) >= 0 ? 'positive' : 'negative'), text: `货物/标的＝4宫主 ${cn(l4)}（${stateWord(facts, l4)}）→ ${strengthOf(facts, l4) >= 0 ? '货物品质尚可' : '货物有瑕/名不副实'}。` },
 			{ polarity: (strengthOf(facts, l10) >= 0 ? 'positive' : 'negative'), text: `价格/成交＝10宫主 ${cn(l10)}（${stateWord(facts, l10)}）→ ${strengthOf(facts, l10) >= 0 ? '价钱公道、成交趋顺' : '价钱纠葛、成交多波折'}。` },
-			{ polarity: 'neutral', text: '成交之征：1宫主与7宫主入相位（尤有接纳/传递）;两主刑冲无接纳/被阻 → 谈不拢。' },
+			{ polarity: 'neutral', text: '成交之征：1宫主与7宫主入相位（尤有接纳/传递）；两主刑冲无接纳/被阻 → 谈不拢。' },
 		];
 		return { title: '通用买卖四角（1买·7卖·4货·10价）', lines };
 	}
@@ -184,18 +184,18 @@ function buildMarriageTopic(facts){
 	// 日月配合:传统以日=男方光体、月=女方光体,两光吉相=阴阳相谐。
 	const sm = aspectBetween(facts, 'sun', 'moon');
 	if(sm && [0, 60, 120].indexOf(sm.angle) >= 0){
-		lines.push({ polarity: 'positive', text: `日月${sm.angle === 0 ? '合相' : (sm.angle === 60 ? '六合' : '三合')}（男女光体相谐）→ 阴阳相合,婚象得助。` });
+		lines.push({ polarity: 'positive', text: `日月${sm.angle === 0 ? '合相' : (sm.angle === 60 ? '六合' : '三合')}（男女光体相谐）→ 阴阳相合，婚象得助。` });
 	}else if(sm && [90, 180].indexOf(sm.angle) >= 0){
 		lines.push({ polarity: 'negative', text: `日月${sm.angle === 90 ? '四分' : '对分'}（男女光体相违）→ 两家/两人之间多扞格。` });
 	}else{
-		lines.push({ polarity: 'neutral', text: '日月无主相位 → 光体配合中平,以两主接通为断。' });
+		lines.push({ polarity: 'neutral', text: '日月无主相位 → 光体配合中平，以两主接通为断。' });
 	}
 	// 7 宫互容专查(契约层 mutualPairsOf;两主互容=婚成有力之征)。
 	if(l1 && l7 && l1 !== l7){
 		const mu = mutualReceptionBetween(facts, l1, l7);
 		if(mu){
 			const strong = mu.some((x) => x.strong);
-			lines.push({ polarity: 'positive', text: `两主互容（${strong ? '庙旺级·有力' : '次尊贵级'}）→ 彼此接纳,婚象大利${strong ? ',几可独立成事' : ''}。` });
+			lines.push({ polarity: 'positive', text: `两主互容（${strong ? '庙旺级·有力' : '次尊贵级'}）→ 彼此接纳，婚象大利${strong ? '，几可独立成事' : ''}。` });
 		}
 	}
 	return { title: '婚姻分科（两主接通·金星·日月配合·互容）', lines };
@@ -211,8 +211,8 @@ function buildLostAnimal(facts){
 		return d ? `${label}征象星落${el === 'fire' ? '火' : (el === 'earth' ? '土' : (el === 'air' ? '风' : '水'))}象 → 方位偏${d.dir}（${d.terrain}）` : null;
 	};
 	const lines = [
-		{ polarity: 'neutral', text: `小活物（猫犬禽类）＝6宫主 ${cn(l6)}（${stateWord(facts, l6)}）;大牲畜（马牛驮畜）＝12宫主 ${cn(l12)}（${stateWord(facts, l12)}）。` },
-		{ polarity: 'neutral', text: '寻回之征：该征象星与 1宫主/月亮入相位（尤有容纳）;征象星落角宫 → 未走远。' },
+		{ polarity: 'neutral', text: `小活物（猫犬禽类）＝6宫主 ${cn(l6)}（${stateWord(facts, l6)}）；大牲畜（马牛驮畜）＝12宫主 ${cn(l12)}（${stateWord(facts, l12)}）。` },
+		{ polarity: 'neutral', text: '寻回之征：该征象星与 1宫主/月亮入相位（尤有容纳）；征象星落角宫 → 未走远。' },
 	];
 	const d6 = dirLine(l6, '小活物'); if(d6){ lines.push({ polarity: 'neutral', text: d6 + '。' }); }
 	const d12 = dirLine(l12, '大牲畜'); if(d12){ lines.push({ polarity: 'neutral', text: d12 + '。' }); }
@@ -227,8 +227,8 @@ function buildDecumbiture(facts){
 	const l1 = lordOf(facts, 1); const l6 = lordOf(facts, 6);
 	const moon = facts.planets.moon;
 	const lines = [
-		{ polarity: (strengthOf(facts, l1) >= 0 ? 'positive' : 'negative'), text: `患者＝1宫主 ${cn(l1)}（${stateWord(facts, l1)}）＋月亮;疾病＝6宫主 ${cn(l6)}（${stateWord(facts, l6)}）。` },
-		{ polarity: 'neutral', text: `医者＝7宫主 ${cn(lordOf(facts, 7))};疗法＝10宫主 ${cn(lordOf(facts, 10))};结局看 4宫与月亮末相位;凶征＝入相位 6/8 宫主或凶星。` },
+		{ polarity: (strengthOf(facts, l1) >= 0 ? 'positive' : 'negative'), text: `患者＝1宫主 ${cn(l1)}（${stateWord(facts, l1)}）＋月亮；疾病＝6宫主 ${cn(l6)}（${stateWord(facts, l6)}）。` },
+		{ polarity: 'neutral', text: `医者＝7宫主 ${cn(lordOf(facts, 7))}；疗法＝10宫主 ${cn(lordOf(facts, 10))}；结局看 4宫与月亮末相位；凶征＝入相位 6/8 宫主或凶星。` },
 	];
 	let criticalDays = null;
 	if(moon && moon.speed){
@@ -245,6 +245,7 @@ function buildDecumbiture(facts){
 }
 
 // ── 失物（非盗窃）专题：象征星元素 → 场所类型;宫位 → 方位/家中;月亮指线索。──
+const ELEMENT_CN = { fire: '火象', earth: '土象', air: '风象', water: '水象' };
 const LOST_PLACE_BY_ELEMENT = {
 	fire: '近火/炉灶/高处/南向之所',
 	earth: '地面/田野/地板下/泥土附近',
@@ -257,10 +258,10 @@ function buildLostObject(facts, opts){
 	const el = p2 && SIGNS[p2.sign] ? SIGNS[p2.sign].element : null;
 	const near = p2 && p2.angularity === 'angular';
 	const lines = [
-		{ polarity: 'neutral', text: `失物＝2宫主 ${cn(l2)}（${stateWord(facts, l2)}）;以最能描述该物之星为准（活物另按「走失活物」类）。` },
+		{ polarity: 'neutral', text: `失物＝2宫主 ${cn(l2)}（${stateWord(facts, l2)}）；以最能描述该物之星为准（活物另按「走失活物」类）。` },
 		{ polarity: near ? 'positive' : 'neutral', text: near ? '失物象征星落角宫 → 在近处/易得。' : (p2 && p2.angularity === 'cadent' ? '失物象征星落果宫 → 远/难寻或被移动。' : '失物象征星落续宫 → 不远不近。') },
 	];
-	if(el) lines.push({ polarity: 'neutral', text: `场所类型（象征星元素=${el}）：${LOST_PLACE_BY_ELEMENT[el]}。` });
+	if(el) lines.push({ polarity: 'neutral', text: `场所类型（象征星元素=${ELEMENT_CN[el] || el}）：${LOST_PLACE_BY_ELEMENT[el]}。` });
 	if(p2 && (p2.house === 8 || p2.house === 12)) lines.push({ polarity: 'negative', text: '象征星落 8/12 宫 → 难寻或被藏匿。' });
 	// 福点=失物之所在(传统失物三征之一):按 pofReversal 口径算落座+定位星。
 	const asc = facts.meta.ascLon; const sun = facts.planets.sun && facts.planets.sun.lon; const moon = facts.planets.moon && facts.planets.moon.lon;
@@ -278,7 +279,7 @@ function buildLostObject(facts, opts){
 		const d = DIR_BY_ELEMENT[SIGNS[pm.sign].element];
 		if(d){ lines.push({ polarity: 'neutral', text: `月亮（线索）方位：偏${d.dir}（${d.terrain}）。` }); }
 	}
-	lines.push({ polarity: 'neutral', text: '寻回之征：失物象征星与 1宫主/月亮入相位（尤有容纳）;月亮入相位失物星 → 有线索。' });
+	lines.push({ polarity: 'neutral', text: '寻回之征：失物象征星与 1宫主/月亮入相位（尤有容纳）；月亮入相位失物星 → 有线索。' });
 	return { title: '失物寻回（非盗窃·2宫动产）', lines };
 }
 

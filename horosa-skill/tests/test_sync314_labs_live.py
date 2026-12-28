@@ -123,13 +123,13 @@ def test_live_shift_changes_the_houses_and_variant_changes_the_angles(tmp_path) 
 
     still, moved = run(transformKind="superimposed"), run(transformKind="superimposed", transformShift=True)
     assert lon(still, "Asc") == pytest.approx(lon(still, "Asc") , abs=1e-9) and abs(lon(still, "Asc") - lon(moved, "Asc")) > 1.0
-    assert "宫位:不动" in still["snapshot_text"] and "宫位:随之旋转" in moved["snapshot_text"]
+    assert "宫位：不动" in still["snapshot_text"] and "宫位：随之旋转" in moved["snapshot_text"]
     improved, classic = run(transformKind="inverted"), run(transformKind="inverted", transformVariant="classic")
     assert abs(lon(improved, "Asc") - lon(classic, "Asc")) == pytest.approx(180.0, abs=1e-6)      # 经典档四轴留在本命
     assert lon(improved, "Sun") == pytest.approx(lon(classic, "Sun"), abs=1e-9)
     moon, saturn = run(transformKind="planetCentered", transformPlanet="Moon"), run(transformKind="planetCentered", transformPlanet="Saturn")
     assert abs(lon(moon, "Sun") - lon(saturn, "Sun")) > 0.01
-    assert "基准星:月亮" in moon["snapshot_text"] and "基准星:土星" in saturn["snapshot_text"]
+    assert "基准星：月亮" in moon["snapshot_text"] and "基准星：土星" in saturn["snapshot_text"]
     first, fourth = run(transformKind="epoch", transformHouse=1), run(transformKind="epoch", transformHouse=4)
     assert first["transform"]["moment"] != fourth["transform"]["moment"]
 
@@ -163,14 +163,16 @@ def test_live_every_zodiac_version(tmp_path, version: str) -> None:
     assert _sections(data["snapshot_text"]) == ["黄道制"]
     assert data["version"] == version and data["versionLabel"] == V.ZODIAC_VERSION_LABELS[version]
     lines = data["snapshot_text"].splitlines()
-    assert lines[1] == f"黄道版本:{V.ZODIAC_VERSION_LABELS[version]}(黄经不变,只换分段)"
+    # v3.18.0：段头先写时间、时区、经纬度，再写版本
+    head = lines.index(f"黄道版本：{V.ZODIAC_VERSION_LABELS[version]}(黄经不变，只换分段)")
+    assert lines[1:head] == ["时间：1975-02-10 21:15:00", "时区：-08:00", "经纬度：122w20 47n36"]
     natal = dict(golden()["transform_full_B"]["geodeticLong/improved"]["positions"])
     for point in _TEN:
         found = [m for m in (re.match(rf"{_NAME[point]}:回归黄经 ([\d.]+)° · (\S+) ([\d.]+)° · 星座 ", line) for line in lines) if m]
         assert len(found) == 1, (version, point)
         sign, inside = _locate(version, natal[point])
         assert found[0].group(2) == sign and float(found[0].group(3)) == pytest.approx(inside, abs=0.0052), (version, point)
-    center = float(re.fullmatch(r"银心回归黄经 ([\d.]+)°", lines[2]).group(1))
+    center = float(re.fullmatch(r"银心回归黄经 ([\d.]+)°", lines[head + 1]).group(1))
     assert center == pytest.approx(266.84 + _precession(_JD), abs=0.06)
 
 

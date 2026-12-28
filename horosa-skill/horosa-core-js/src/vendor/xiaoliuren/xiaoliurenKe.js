@@ -86,13 +86,13 @@ export function analyze(result) {
 				pair.relText = `${b}${eb}生${a}${ea}(${ib + 1}生${ia + 1})`;
 			} else if (rel === '克') {
 				// 前一阶段克后一阶段 → 我克者为财
-				pair.duan = `${WO_KE_DUAN};第${['一', '二', '三'][ib]}阶段为第${['一', '二', '三'][ia]}阶段之财`;
+				pair.duan = `${WO_KE_DUAN}；第${['一', '二', '三'][ib]}阶段为第${['一', '二', '三'][ia]}阶段之财`;
 				pair.relText = `${a}${ea}克${b}${eb}(${ia + 1}克${ib + 1})`;
 			} else {
 				pair.relText = rel === '生' ? `${a}${ea}生${b}${eb}(${ia + 1}生${ib + 1})`
 					: rel === '被克' ? `${b}${eb}克${a}${ea}(${ib + 1}克${ia + 1})`
 						: `${a}${ea}与${b}${eb}比和`;
-				pair.note = '文档未系断语,仅列生克关系';
+				pair.note = '文档未系断语，仅列生克关系';
 			}
 			// 拜解:被克之方,可拜克方所对应之神(「若被X在五行上克制:可拜Y」)
 			if (rel === '克') baiJie.push({ victim: b, aggressor: a, bai: BAI_JIE[a] });

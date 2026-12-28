@@ -1,76 +1,43 @@
-// 塔罗 — the app's spread (TarotMain.renderCenter) is HTML: the stage title, the significator slot, then the cards — absolutely
-// placed on the spread's geometry (computeGeoLayout: 680 px wide, the 凯尔特 crossing card turned 90°), a grid (单张 / 三张 /
-// 年度 / 36 张大阵), the row-labelled matrix (TP5 大阵) or the 开钥 piles — over the 牌阵连线 <svg>, and the attribution line.
+// 塔罗 — the app's card table (TarotMain.renderCenter → stage/CardStage.js, tarot.less `.trt-*`, redesigned in v3.18.0) is HTML:
+// the title strip, then a cloth whose slots (card, position label above, name / 正逆 / keywords below or beside) carry the pixel
+// geometry stage/spreadLayouts.js solved for an 880 × 760 table, the 牌阵连线, the 大阵 headings, or — for 开钥 — one row of
+// cards per operation; and the attribution line.
 // The run's board_context is the reading the engine drew (card ids, orientation, positions, deck, settings); the card objects are
-// taken back from the app's own deck tables by id (the sid must match, otherwise nothing is drawn). We render renderCenter with
-// the app's own code (SSR on a bare instance, artStyle = the page default 'image') and lay its markup out as SVG with the
-// stylesheet's light-theme numbers (layouts/app/12-india-tarot-geomancy.less + the zoom rules in 22-tail-fixes.less, which load
-// later and win over the geo-slot sizes: card min-height 152, symbol 30 px, name 15 px, picture ≤ 96 px):
-//   card     border 1 px in the suit colour, radius 12, padding 11 / 7 (geo slot 6 / 4), items 5 px apart (geo 2), contents
-//            centred; light ground = --horosa-surface-raised
-//   items    position 11 px muted · face (picture or symbol, name 15 px / 640, English 10 px) — the face turns 180° for a reversed
-//            card · 正位 / 逆位 pill 11 px (逆位 in --horosa-warn) · 四色阶 dots · correspondences 10 px · 尊位 pill 10 px ·
-//            keywords 11 px; the geo slot hides English, correspondences, 尊位 and keywords
+// taken back from the app's own deck tables by id (the sid must match, otherwise nothing is drawn). renderCenter runs with the
+// app's own code (SSR on a bare instance, every card face up) and its markup is laid out as SVG with the stylesheet's
+// light-theme numbers.
 // Pictures: the app's cardImageUrl names the file (tarot-art/<deck>/<file>.jpg). `options.art` lists the files this install ships
-// ({ href: [w, h] }, from the Python package); a card whose file is not listed falls back to the symbol face — the app's own
-// <img onError> fallback. The <image> keeps the app-relative href; the Python side embeds the file. Symbols are drawn in the
-// `horosa-optional-glyph` family: a symbol no report font can print is dropped there instead of printing a box.
+// ({ href: [w, h] }, from the Python package); a card whose file is not listed falls back to the app's own SymbolFace — what its
+// <img onError> does. The <image> keeps the app-relative href; the Python side embeds the file.
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DOMParser } from 'linkedom';
 import TarotMain from '@horosa-app/components/tarot/TarotMain.js';
 import { getDeck, getDeckCards } from '@horosa-app/components/tarot/engine/deckRegistry.js';
+import { cardImageUrl } from '@horosa-app/components/tarot/engine/cardArt.js';
 import { makeBlankCard } from '@horosa-app/components/tarot/decks/core78.js';
 import { SPREADS } from '@horosa-app/components/tarot/engine/spreads.js';
 import { statePatchFromSavedSettings } from '@horosa-app/components/tarot/engine/settingsMap.js';
-import TAROT_LESS from '@horosa-app/layouts/app/12-india-tarot-geomancy.less?text';
-import { parseRules } from '../css.js';
+import { SymbolFace } from '@horosa-app/components/tarot/stage/CardFace.js';
 import { cnxEsc as esc, cnxWidth } from './cnxkit.js';
 
-const LH = 1.5715; // antd 4 body line-height (spans in the card inherit it)
-const TEXT = 'var(--horosa-astro-text, #e8ecf3)';
-const MUTED = 'var(--horosa-astro-muted, #8fa0b9)';
-const GOLD = 'var(--horosa-astro-gold, #d7ad69)';
-const WARN = 'var(--horosa-warn)';
-const CARD_BG = 'var(--horosa-surface-raised, #f3efe6)';
-export const OPTIONAL_GLYPH = 'horosa-optional-glyph';
-
-// .horosa-tarot-page re-points the astro tokens for this page; light adds its own --horosa-astro-blue (correspondences)
-const PAGE_TOKENS = (() => {
-  const rules = parseRules(TAROT_LESS).filter((r) => r.selector === '.horosa-tarot-page');
-  const tokens = {};
-  [...rules.filter((r) => !r.light), ...rules.filter((r) => r.light)].forEach((r) => r.decls.forEach(([k, v]) => { if (k.startsWith('--')) tokens[k] = v; }));
-  return tokens;
-})();
-const BLUE = PAGE_TOKENS['--horosa-astro-blue'] || '#3a6ea5';
-
-function width(s, size, spacing = 0) {
-  return cnxWidth(s, size) + [...`${s == null ? '' : s}`].length * spacing;
-}
-
-/** Greedy line breaking the way a narrow flex item wraps: anywhere between CJK characters, at spaces in Latin runs. */
-function wrap(s, size, max) {
-  const text = `${s == null ? '' : s}`.trim();
-  if (!text) return [];
-  if (max <= 0 || width(text, size) <= max) return [text];
-  const tokens = text.match(/[A-Za-z0-9.'’()\-]+ ?|\s+|./gu) || [];
-  const lines = [];
-  let line = '';
-  for (const token of tokens) {
-    if (line && width(line + token, size) > max) {
-      lines.push(line.trimEnd());
-      line = token.trimStart();
-    } else {
-      line += token;
-    }
-  }
-  if (line.trim()) lines.push(line.trimEnd());
-  return lines;
-}
+const C = {
+  text: 'var(--horosa-text, #1f1f1f)',
+  soft: 'var(--horosa-text-soft, #666)',
+  muted: 'var(--horosa-muted, #888)',
+  accent: 'var(--horosa-accent, #9a6a25)',
+  accentStrong: 'var(--horosa-accent-strong, #7d5419)',
+  accentSoft: 'var(--horosa-accent-soft, rgba(154, 106, 37, 0.12))',
+  paper: 'var(--horosa-surface-solid, #fffdf8)',
+  raised: 'var(--horosa-surface-raised, #f3efe6)',
+  border: 'var(--horosa-border, rgba(107, 92, 66, 0.2))',
+  xiong: 'var(--horosa-jx-xiong, #c0392b)',
+};
+const n2 = (v) => Number(v.toFixed(2));
 
 function tx(x, y, s, size, color, weight = 400, anchor = 'middle', extra = '') {
   if (s == null || `${s}`.trim() === '') return '';
-  return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${anchor}" dominant-baseline="central"${extra}>${esc(s)}</text>`;
+  return `<text x="${n2(x)}" y="${n2(y)}" font-size="${size}" font-weight="${weight}" fill="${color}" text-anchor="${anchor}" dominant-baseline="central"${extra}>${esc(s)}</text>`;
 }
 
 function styleOf(el) {
@@ -84,334 +51,260 @@ function styleOf(el) {
 
 const has = (el, cls) => !!el && ` ${el.getAttribute('class') || ''} `.includes(` ${cls} `);
 const kids = (el) => [...(el ? el.children : [])];
+const px = (style, key) => parseFloat(style[key]) || 0;
+const one = (el, cls) => kids(el).find((k) => has(k, cls));
 
-// ─────────────────────────────── one card ───────────────────────────────
+// ─────────────────────────────── text blocks ───────────────────────────────
 
-/** Measure a .horosa-tarot-card: a list of items (in DOM order, hidden ones dropped) with their heights, at outer width w. */
-function measureCard(card, w, geo, art) {
-  const padX = geo ? 4 : 7;
-  const padY = geo ? 6 : 11;
-  const inner = w - 2 - padX * 2;
-  const style = styleOf(card);
-  const items = [];
-  for (const el of kids(card)) {
-    if (has(el, 'horosa-tarot-card-pos')) {
-      items.push({ type: 'lines', lines: wrap(el.textContent, 11, inner), size: 11, lh: 11 * LH, color: MUTED });
-    } else if (has(el, 'horosa-tarot-card-face')) {
-      const fs = styleOf(el);
-      const parts = [];
-      const img = el.querySelector('.horosa-tarot-card-img');
-      const src = img && img.getAttribute('src');
-      const symbol = el.querySelector('.horosa-tarot-card-symbol');
-      if (src && art[src]) {
-        const [iw, ih] = art[src];
-        const pw = Math.min(inner, 96); // max-width 96 (22-tail-fixes); the geo slot's 100% is narrower anyway
-        parts.push({ type: 'image', src, w: pw, h: pw * ih / iw, alt: img.getAttribute('alt') || '' });
-      } else if (symbol) {
-        // no picture for this deck / card (or not shipped) → the symbol face, as the app's <img onError> does
-        parts.push({ type: 'symbol', text: symbol.textContent, size: 30, h: 30, color: fs.color || GOLD });
-      }
-      const name = el.querySelector('.horosa-tarot-card-name');
-      if (name) {
-        const lines = wrap(name.textContent, 15, inner);
-        parts.push({ type: 'lines', lines, size: 15, lh: 15 * LH, color: TEXT, weight: 640 });
-      }
-      const en = el.querySelector('.horosa-tarot-card-en');
-      if (en && !geo) parts.push({ type: 'lines', lines: wrap(en.textContent, 10, inner), size: 10, lh: 12, color: MUTED });
-      parts.forEach((p) => { if (p.type === 'lines') p.h = p.lines.length * p.lh; });
-      const h = parts.reduce((t, p) => t + p.h, 0) + Math.max(0, parts.length - 1) * 3;
-      // 上游 v3.16.0 spreadViews：逆位只倒转牌面图案（.horosa-tarot-card-visual），中英牌名保持正向；旧版转在 .horosa-tarot-card-face 上（整面一起转）
-      const visual = el.querySelector('.horosa-tarot-card-visual');
-      const turnsPicture = /rotate\(180deg\)/.test((visual && styleOf(visual).transform) || '');
-      const turnsFace = /rotate\(180deg\)/.test(fs.transform || '');
-      items.push({ type: 'face', parts, h, reversed: turnsFace, pictureReversed: turnsPicture && !turnsFace });
-    } else if (has(el, 'horosa-tarot-card-orient')) {
-      const reversed = has(el, 'is-reversed');
-      items.push({ type: 'pill', text: el.textContent, size: 11, padX: 8, h: 11 * LH + 4, radius: 9, color: reversed ? WARN : MUTED });
-    } else if (has(el, 'horosa-tarot-scales')) {
-      if (geo) continue;
-      const dots = [...el.querySelectorAll('.horosa-tarot-scale-dot span')].map((d) => styleOf(d).background).filter(Boolean);
-      const label = el.querySelector('.horosa-tarot-scale-lbl');
-      items.push({ type: 'scales', dots, label: label ? label.textContent : '', h: 10 * 1.35 });
-    } else if (has(el, 'horosa-tarot-corr')) {
-      if (geo) continue;
-      const lines = wrap(el.textContent, 10, inner);
-      items.push({ type: 'lines', lines, size: 10, lh: 13.5, color: BLUE });
-    } else if (has(el, 'horosa-tarot-dignity')) {
-      if (geo) continue;
-      const tone = has(el, 'is-strong') ? GOLD : has(el, 'is-weak') ? WARN : MUTED;
-      items.push({ type: 'pill', text: el.textContent, size: 10, padX: 6, h: 15 + 2, radius: 8, color: tone });
-    } else if (has(el, 'horosa-tarot-card-kw')) {
-      if (geo) continue;
-      const lines = wrap(el.textContent, 11, inner);
-      items.push({ type: 'lines', lines, size: 11, lh: 11 * 1.4, color: MUTED });
-    }
-  }
-  items.forEach((it) => { if (it.type === 'lines') it.h = it.lines.length * it.lh; });
-  const content = items.reduce((t, it) => t + it.h, 0) + Math.max(0, items.length - 1) * (geo ? 2 : 5);
-  return { items, padY, gap: geo ? 2 : 5, h: Math.max(152, content + padY * 2 + 2), content, border: style['border-color'] || GOLD, dashed: /dashed/.test(style['border-style'] || '') };
-}
-
-function drawLines(out, item, cx, top) {
-  item.lines.forEach((line, i) => out.push(tx(cx, top + item.lh * (i + 0.5), line, item.size, item.color, item.weight || 400)));
-}
-
-function drawCard(m, x, y, w, h) {
-  const out = [];
-  out.push(`<rect x="${(x + 0.5).toFixed(2)}" y="${(y + 0.5).toFixed(2)}" width="${(w - 1).toFixed(2)}" height="${(h - 1).toFixed(2)}" rx="12" fill="${CARD_BG}" stroke="${m.border}" stroke-width="1"${m.dashed ? ' stroke-dasharray="4 3"' : ''}/>`);
-  const cx = x + w / 2;
-  let top = y + (h - m.content) / 2; // justify-content: center
-  for (const it of m.items) {
-    if (it.type === 'lines') {
-      drawLines(out, it, cx, top);
-    } else if (it.type === 'pill') {
-      const pw = width(it.text, it.size) + it.padX * 2 + 2;
-      out.push(`<rect x="${(cx - pw / 2).toFixed(2)}" y="${(top + 0.5).toFixed(2)}" width="${pw.toFixed(2)}" height="${(it.h - 1).toFixed(2)}" rx="${it.radius}" fill="none" stroke="${it.color}" stroke-width="1"/>`);
-      out.push(tx(cx, top + it.h / 2, it.text, it.size, it.color));
-    } else if (it.type === 'scales') {
-      const lw = it.label ? width(it.label, 9) + 3 : 0;
-      const total = it.dots.length * 9 + Math.max(0, it.dots.length - 1) * 2 + (it.dots.length ? 2 : 0) + lw;
-      let sx = cx - total / 2;
-      it.dots.forEach((color) => {
-        out.push(`<rect x="${sx.toFixed(2)}" y="${(top + (it.h - 9) / 2).toFixed(2)}" width="9" height="9" rx="2" fill="${color}" stroke="none"/>`);
-        sx += 11;
-      });
-      if (it.label) out.push(tx(sx + 3, top + it.h / 2, it.label, 9, BLUE, 400, 'start', ' opacity="0.7"'));
-    } else if (it.type === 'face') {
-      const face = [];
-      let fy = top;
-      for (const p of it.parts) {
-        if (p.type === 'image' || p.type === 'symbol') {
-          const pic = p.type === 'image'
-            ? `<image href="${esc(p.src)}" x="${(cx - p.w / 2).toFixed(2)}" y="${fy.toFixed(2)}" width="${p.w.toFixed(2)}" height="${p.h.toFixed(2)}" preserveAspectRatio="none"/>`
-            : tx(cx, fy + p.h / 2, p.text, p.size, p.color, 400, 'middle', ` font-family="${OPTIONAL_GLYPH}"`);
-          // 逆位只倒转图案（绕图案自身中心）
-          const pm = fy + p.h / 2;
-          face.push(it.pictureReversed ? `<g transform="translate(${cx.toFixed(2)} ${pm.toFixed(2)}) rotate(180) translate(${(-cx).toFixed(2)} ${(-pm).toFixed(2)})">${pic}</g>` : pic);
-        } else {
-          drawLines(face, p, cx, fy);
-        }
-        fy += p.h + 3;
-      }
-      const mid = top + it.h / 2;
-      // 旧版 transform: rotate(180deg) 挂在 .horosa-tarot-card-face 上（整面连牌名一起转）；v3.16 起只转图案，见上 pictureReversed
-      out.push(it.reversed ? `<g transform="translate(${cx.toFixed(2)} ${mid.toFixed(2)}) rotate(180) translate(${(-cx).toFixed(2)} ${(-mid).toFixed(2)})">${face.join('')}</g>` : face.join(''));
-    }
-    top += it.h + m.gap;
-  }
-  return out.join('');
-}
-
-// ─────────────────────────────── the stage ───────────────────────────────
-
-function sigSlot(el) {
-  const ribbon = el.querySelector('.horosa-tarot-sig-ribbon');
-  const symbol = el.querySelector('.horosa-tarot-card-symbol');
-  const name = el.querySelector('.horosa-tarot-card-name');
-  const face = el.querySelector('.horosa-tarot-card-face');
-  const color = styleOf(face).color || GOLD;
-  const rows = [
-    ribbon && { text: ribbon.textContent, size: 10, h: 10 * LH + 2, color: GOLD, extra: ' letter-spacing="1"', gapAfter: 0 },
-    symbol && { text: symbol.textContent, size: 30, h: 30, color, glyph: true, gapAfter: 3 },
-    name && { text: name.textContent, size: 15, h: 15 * LH, color: TEXT, weight: 640, gapAfter: 0 },
-  ].filter(Boolean);
-  const w = Math.max(...rows.map((r) => width(r.text, r.size))) + 28 + 2.8;
-  const h = rows.reduce((t, r) => t + r.h + r.gapAfter, 0) + 12 + 2.8;
-  return { w, h, rows, border: styleOf(el)['border-color'] || GOLD };
-}
-
-function drawSig(s, cx, y) {
-  const out = [`<rect x="${(cx - s.w / 2 + 0.7).toFixed(2)}" y="${(y + 0.7).toFixed(2)}" width="${(s.w - 1.4).toFixed(2)}" height="${(s.h - 1.4).toFixed(2)}" rx="10" fill="${CARD_BG}" stroke="${s.border}" stroke-width="1.4" stroke-dasharray="5 3"/>`];
-  let top = y + 6 + 1.4;
-  for (const r of s.rows) {
-    out.push(tx(cx, top + r.h / 2, r.text, r.size, r.color, r.weight || 400, 'middle', `${r.extra || ''}${r.glyph ? ` font-family="${OPTIONAL_GLYPH}"` : ''}`));
-    top += r.h + r.gapAfter;
-  }
-  return out.join('');
-}
-
-function layoutGeo(geoEl, x0, y0, art) {
-  const gs = styleOf(geoEl);
-  const W = parseFloat(gs.width) || 680;
-  const H = parseFloat(gs.height) || 340;
-  const out = [];
-  const lines = geoEl.querySelector('.horosa-tarot-lines');
-  if (lines) out.push(`<g transform="translate(${x0} ${y0})">${kids(lines).map((l) => l.outerHTML).join('')}</g>`);
-  for (const slot of kids(geoEl).filter((el) => has(el, 'horosa-tarot-geo-slot'))) {
-    const ss = styleOf(slot);
-    const card = slot.querySelector('.horosa-tarot-card');
-    if (!card) continue;
-    const w = parseFloat(ss.width);
-    const cx = x0 + (parseFloat(ss.left) / 100) * W;
-    const cy = y0 + (parseFloat(ss.top) / 100) * H;
-    const m = measureCard(card, w, true, art);
-    const body = drawCard(m, cx - w / 2, cy - m.h / 2, w, m.h);
-    const turned = /rotate\(90deg\)/.test(ss.transform || '');
-    const opacity = ss.opacity ? ` opacity="${ss.opacity}"` : '';
-    out.push(turned || opacity
-      ? `<g${opacity}${turned ? ` transform="translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(90) translate(${(-cx).toFixed(2)} ${(-cy).toFixed(2)})"` : ''}>${body}</g>`
-      : body);
-  }
-  return { svg: out.join(''), h: H, w: W };
-}
-
-function layoutGrid(gridEl, x0, y0, W, art) {
-  const cols = Number((styleOf(gridEl)['grid-template-columns'] || '').match(/repeat\((\d+)/)?.[1]) || 1;
-  const gap = 10;
-  const cw = (W - gap * (cols - 1)) / cols;
-  const cards = kids(gridEl).filter((el) => has(el, 'horosa-tarot-card'));
-  const out = [];
-  let y = y0;
-  for (let r = 0; r * cols < cards.length; r += 1) {
-    const row = cards.slice(r * cols, r * cols + cols).map((el) => measureCard(el, cw, false, art));
-    const rh = Math.max(...row.map((m) => m.h)); // grid rows stretch their items
-    row.forEach((m, c) => out.push(drawCard(m, x0 + c * (cw + gap), y, cw, rh)));
-    y += rh + gap;
-  }
-  return { svg: out.join(''), h: Math.max(0, y - y0 - gap) };
-}
-
-function layoutMatrix(matEl, x0, y0, W, art) {
-  const cols = Number((styleOf(matEl)['grid-template-columns'] || '').match(/repeat\((\d+)/)?.[1]) || 1;
-  const gap = 6;
-  const labelW = 72;
-  const cw = (W - labelW - gap * cols) / cols;
-  const cells = kids(matEl);
-  const per = cols + 1;
-  const out = [];
-  let y = y0;
-  const labelLines = (el, w) => wrap(el.textContent, 11.5, w - 4);
-  for (let r = 0; r * per < cells.length; r += 1) {
-    const row = cells.slice(r * per, r * per + per);
-    const header = !row[0].textContent && !row[0].children.length; // the empty corner opens the column-label row
-    const measured = row.map((el, i) => {
-      if (i === 0 || header) return { label: labelLines(el, i === 0 ? labelW : cw), h: labelLines(el, i === 0 ? labelW : cw).length * 11.5 * 1.4 };
-      const card = el.querySelector('.horosa-tarot-card');
-      return card ? { card: measureCard(card, cw, false, art) } : { dot: true, h: 18 * LH };
-    });
-    const rh = Math.max(header ? 20 : 96, ...measured.map((m) => (m.card ? m.card.h : m.h)));
-    measured.forEach((m, i) => {
-      const x = i === 0 ? x0 : x0 + labelW + gap + (i - 1) * (cw + gap);
-      const w = i === 0 ? labelW : cw;
-      if (m.card) {
-        out.push(drawCard(m.card, x, y, w, rh));
-      } else if (m.dot) {
-        out.push(tx(x + w / 2, y + rh / 2, '·', 18, 'var(--horosa-text-secondary)'));
-      } else {
-        m.label.forEach((line, k) => out.push(tx(x + w / 2, y + (rh - m.h) / 2 + 11.5 * 1.4 * (k + 0.5), line, 11.5, GOLD)));
-      }
-    });
-    y += rh + gap;
-  }
-  return { svg: out.join(''), h: Math.max(0, y - y0 - gap) };
-}
-
-// 开钥: the significator line (12 px, margin 2 / 6), then .horosa-tarot-ook-zones (padding 2, zones 9 apart): each zone border 1 +
-// padding 8 / 10, radius 8; head (badge 11 px / 640 on gold, op name 12.5 px / 600, pile 11 px muted; 7 apart, margin-bottom 7);
-// the counting chain wraps (gap 3): mini cards min 44 / max 62 wide, padding 4 / 3, symbol 18 px (line 1.1, turned for 逆位),
-// name 9.5 px (line 1.15, margin-top 1), › arrows 13 px; op 5 is a summary line 11.5 px (line 1.7).
-function layoutOok(stage, x0, y0, W) {
-  const out = [];
-  let y = y0;
-  const sig = stage.querySelector('.horosa-tarot-ook-sig');
-  if (sig) {
-    const b = sig.querySelector('b');
-    const spans = [...sig.querySelectorAll('span')];
-    const head = [...sig.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
-    const runs = [{ t: head, c: TEXT }, b && { t: b.textContent, c: GOLD, w: 700 }, ...spans.map((sp) => ({ t: sp.textContent, c: styleOf(sp).color || GOLD, glyph: true }))].filter((r) => r && r.t);
-    const total = runs.reduce((t, r) => t + width(r.t, 12) + 4, -4);
-    let x = x0 + W / 2 - total / 2;
-    runs.forEach((r) => {
-      out.push(tx(x, y + 2 + 12 * LH / 2, r.t, 12, r.c, r.w || 400, 'start', r.glyph ? ` font-family="${OPTIONAL_GLYPH}"` : ''));
-      x += width(r.t, 12) + 4;
-    });
-    y += 2 + 12 * LH + 6 + 12;
-  }
-  y += 2; // .horosa-tarot-ook-zones padding
-  const zx = x0 + 2;
-  const zw = W - 4;
-  const left = zx + 11;
-  const innerW = zw - 22;
-  const zones = [...stage.querySelectorAll('.horosa-tarot-ook-zone')];
-  zones.forEach((zone) => {
-    const zo = [];
-    let zy = y + 9;
-    const head = zone.querySelector('.horosa-tarot-ook-zone-head');
-    let hx = left;
-    const headH = 12.5 * LH;
-    for (const el of kids(head)) {
-      if (has(el, 'horosa-tarot-ook-badge')) {
-        const bw = width(el.textContent, 11) + 14;
-        zo.push(`<rect x="${hx.toFixed(2)}" y="${(zy + (headH - 11 * LH - 2) / 2).toFixed(2)}" width="${bw.toFixed(2)}" height="${(11 * LH + 2).toFixed(2)}" rx="4" fill="${GOLD}" stroke="none"/>`);
-        zo.push(tx(hx + bw / 2, zy + headH / 2, el.textContent, 11, '#1b1206', 640));
-        hx += bw + 7;
-      } else {
-        const pile = has(el, 'horosa-tarot-ook-pile');
-        const size = pile ? 11 : 12.5;
-        zo.push(tx(hx, zy + headH / 2, el.textContent, size, pile ? MUTED : TEXT, has(el, 'horosa-tarot-ook-opname') ? 600 : 400, 'start'));
-        hx += width(el.textContent, size) + 7;
-      }
-    }
-    zy += headH + 7;
-    const chain = zone.querySelector('.horosa-tarot-ook-chain');
-    const line = zone.querySelector('.horosa-tarot-ook-line');
-    if (chain) {
-      // measure the flex items, wrap them into rows, centre each item on its row (align-items: center)
-      const items = kids(chain).map((el) => {
-        if (has(el, 'horosa-tarot-ook-mini')) {
-          const sym = el.querySelector('.horosa-tarot-ook-mini-sym');
-          const name = el.querySelector('.horosa-tarot-ook-mini-name');
-          const lines = wrap(name ? name.textContent : '', 9.5, 62 - 8);
-          const w = Math.min(62, Math.max(44, Math.max(18, ...lines.map((l) => width(l, 9.5))) + 8));
-          return { el, kind: 'mini', sym, lines, w, h: 10 + 18 * 1.1 + 1 + lines.length * 9.5 * 1.15 };
-        }
-        if (has(el, 'horosa-tarot-ook-arrow')) return { el, kind: 'arrow', w: width(el.textContent, 13), h: 13 * LH };
-        return { el, kind: 'text', w: width(el.textContent, 13), h: 13 * LH };
-      });
-      const rows = [[]];
-      let used = 0;
-      items.forEach((it) => {
-        const need = (rows[rows.length - 1].length ? 3 : 0) + it.w;
-        if (rows[rows.length - 1].length && used + need > innerW) { rows.push([]); used = 0; }
-        used += (rows[rows.length - 1].length ? 3 : 0) + it.w;
-        rows[rows.length - 1].push(it);
-      });
-      rows.forEach((row, r) => {
-        const rh = Math.max(...row.map((it) => it.h));
-        let cx = left;
-        row.forEach((it) => {
-          const top = zy + (rh - it.h) / 2;
-          if (it.kind === 'mini') {
-            const border = styleOf(it.el)['border-color'] || GOLD;
-            zo.push(`<rect x="${(cx + 0.5).toFixed(2)}" y="${(top + 0.5).toFixed(2)}" width="${(it.w - 1).toFixed(2)}" height="${(it.h - 1).toFixed(2)}" rx="6" fill="rgba(0, 0, 0, 0.04)" stroke="${border}" stroke-width="1"/>`);
-            if (has(it.el, 'is-sig')) zo.push(`<rect x="${(cx - 1).toFixed(2)}" y="${(top - 1).toFixed(2)}" width="${(it.w + 2).toFixed(2)}" height="${(it.h + 2).toFixed(2)}" rx="7" fill="none" stroke="${GOLD}" stroke-width="2"/>`);
-            const ss = styleOf(it.sym);
-            const mid = cx + it.w / 2;
-            const symY = top + 5 + 18 * 1.1 / 2;
-            const symText = tx(mid, symY, it.sym ? it.sym.textContent : '', 18, ss.color || GOLD, 400, 'middle', ` font-family="${OPTIONAL_GLYPH}"`);
-            zo.push(/rotate\(180deg\)/.test(ss.transform || '') ? `<g transform="translate(${mid.toFixed(2)} ${symY.toFixed(2)}) rotate(180) translate(${(-mid).toFixed(2)} ${(-symY).toFixed(2)})">${symText}</g>` : symText);
-            it.lines.forEach((l, k) => zo.push(tx(mid, top + 5 + 18 * 1.1 + 1 + 9.5 * 1.15 * (k + 0.5), l, 9.5, TEXT)));
-          } else {
-            zo.push(tx(cx + it.w / 2, top + it.h / 2, it.el.textContent, 13, it.kind === 'arrow' ? MUTED : 'var(--horosa-text-secondary)'));
-          }
-          cx += it.w + 3;
-        });
-        zy += rh + (r < rows.length - 1 ? 3 : 0);
-      });
-    } else if (line) {
-      const lines = wrap(line.textContent, 11.5, innerW);
-      lines.forEach((l, k) => zo.push(tx(left, zy + 11.5 * 1.7 * (k + 0.5), l, 11.5, MUTED, 400, 'start')));
-      zy += lines.length * 11.5 * 1.7;
-    }
-    const zh = zy + 9 - y;
-    const op5 = has(zone, 'is-op5');
-    out.push(`<rect x="${(zx + 0.5).toFixed(2)}" y="${(y + 0.5).toFixed(2)}" width="${(zw - 1).toFixed(2)}" height="${(zh - 1).toFixed(2)}" rx="8" fill="rgba(215, 173, 105, ${op5 ? 0.08 : 0.06})" stroke="rgba(215, 173, 105, ${op5 ? 0.4 : 0.22})" stroke-width="1"/>`);
-    out.push(zo.join(''));
-    y += zh + 9;
+/** Break runs [{ t, size, color, weight }] into lines no wider than max: between CJK characters, at spaces in Latin runs, or —
+ *  keepWords (word-break: keep-all) — only after punctuation. A `whole` run never breaks. */
+function wrapRuns(runs, max, keepWords = false) {
+  const atoms = runs.flatMap((r) => {
+    if (r.whole) return [{ ...r }];
+    const parts = `${r.t}`.match(keepWords ? /[^、，；。 ]+[、，；。 ]*/g : /[A-Za-z0-9.'’()&/\-]+ ?|\s+|./gu) || [];
+    return parts.map((t) => ({ ...r, t }));
   });
-  if (zones.length) y -= 9;
-  y += 2;
-  return { svg: out.join(''), h: Math.max(0, y - y0) };
+  const lines = [[]];
+  let used = 0;
+  for (const a of atoms) {
+    const w = cnxWidth(a.t, a.size) + (a.gap || 0);
+    if (used && used + cnxWidth(a.t.trimEnd(), a.size) + (a.gap || 0) > max + 0.5) {
+      lines.push([]);
+      used = 0;
+      if (!a.t.trim()) continue;
+    }
+    lines[lines.length - 1].push(used ? a : { ...a, gap: 0 });
+    used += used ? w : w - (a.gap || 0);
+  }
+  return lines.filter((l) => l.length);
+}
+
+function drawRuns(out, lines, { x, y, width, lh, align }) {
+  lines.forEach((line, i) => {
+    if (align !== 'start' && line.every((a) => a.color === line[0].color && a.size === line[0].size && !a.gap)) {
+      // one style: anchored, so a Latin line sits true whatever the font's real widths are
+      out.push(tx(align === 'end' ? x + width : x + width / 2, y + lh * (i + 0.5), line.map((a) => a.t).join('').trim(), line[0].size, line[0].color, line[0].weight || 400, align));
+      return;
+    }
+    const w = line.reduce((t, a) => t + cnxWidth(a.t, a.size) + (a.gap || 0), 0);
+    let at = align === 'start' ? x : align === 'end' ? x + width - w : x + (width - w) / 2;
+    for (let k = 0; k < line.length;) {
+      let j = k + 1;
+      while (j < line.length && line[j].color === line[k].color && line[j].size === line[k].size && !line[j].gap) j += 1;
+      const text = line.slice(k, j).map((a) => a.t).join('');
+      at += line[k].gap || 0;
+      out.push(tx(at, y + lh * (i + 0.5), text.trimEnd(), line[k].size, line[k].color, line[k].weight || 400, 'start'));
+      at += cnxWidth(text, line[k].size);
+      k = j;
+    }
+  });
+  return lines.length * lh;
+}
+
+const plain = (el, size, color, weight) => (el ? [{ t: el.textContent, size, color, weight }] : []);
+
+/** .trt-cap: 牌位名 (beside only), 牌名 + 正逆, English, the second pair of the crossed cards, keywords, 尊位 */
+function drawCaption(out, cap, slot, crowd) {
+  const beside = has(cap, 'is-beside');
+  const left = has(cap, 'is-left');
+  const width = px(styleOf(cap), 'width');
+  const x = !beside ? slot.x + slot.w / 2 - width / 2 : left ? slot.x - 12 - width : slot.x + slot.w + 12;
+  const align = !beside ? 'middle' : left ? 'end' : 'start';
+  let y = beside ? slot.y : slot.y + slot.h + (crowd ? 5 : 7);
+  for (const el of kids(cap)) {
+    if (has(el, 'trt-cap-label')) {
+      y += drawRuns(out, wrapRuns(plain(el, 13, C.soft), width), { x, y, width, lh: 17.55, align }) + 3;
+    } else if (has(el, 'trt-cap-name')) {
+      const [b, i] = [el.querySelector('b'), el.querySelector('i')];
+      const runs = plain(b, crowd ? 12 : 15, crowd ? C.soft : C.text, crowd ? 400 : 600);
+      if (i && i.textContent) runs.push({ t: i.textContent, size: 12, color: has(i, 'is-reversed') ? C.xiong : C.muted, gap: 6, whole: true });
+      y += drawRuns(out, wrapRuns(runs, width), { x, y, width, lh: crowd ? 15 : 21, align });
+    } else if (has(el, 'trt-cap-en')) {
+      y += drawRuns(out, wrapRuns(plain(el, crowd ? 11 : 12, C.muted), width), { x, y, width, lh: crowd ? 14 : 17, align });
+    } else if (has(el, 'trt-cap-words')) {
+      y += 2 + drawRuns(out, wrapRuns(plain(el, 12, C.muted), width, true), { x, y: y + 2, width, lh: 17.4, align });
+    } else if (has(el, 'trt-cap-mark')) {
+      y += 1 + drawRuns(out, wrapRuns(plain(el, 12, C.accentStrong), width), { x, y: y + 1, width, lh: 17.4, align });
+    }
+  }
+  return y;
+}
+
+// ─────────────────────────────── a card ───────────────────────────────
+
+// tarot.less for the symbol face, as presentation attributes (stroke widths are screen pixels: vector-effect non-scaling-stroke)
+function faceAttrs(el, tone, scale) {
+  const cls = (name) => has(el, name);
+  const sw = (v) => n2(v / scale);
+  if (cls('trt-face-paper')) return `fill="${C.paper}" stroke="none"`;
+  if (cls('trt-face-tint')) return `fill="${C.accentSoft}" stroke="none"`;
+  if (cls('trt-face-line')) return `fill="none" stroke="${C.accent}" stroke-width="${sw(cls('is-thin') ? 0.6 : 1)}"`;
+  if (cls('trt-ink')) return `fill="none" stroke="${tone}" stroke-width="${sw(1.2)}" stroke-linecap="round" stroke-linejoin="round"`;
+  if (cls('trt-ink-fill')) return `fill="${tone}" stroke="none"`;
+  if (cls('trt-ink-thin')) return `stroke-width="${sw(0.7)}"`;
+  const size = cls('trt-face-sign') ? 52 : cls('trt-face-inset') ? 11 : cls('is-small') ? 10 : 13;
+  if (cls('trt-face-no') || cls('trt-face-index') || cls('trt-face-inset') || cls('trt-face-sign')) return `fill="${tone}" stroke="none" font-size="${size}"`;
+  return '';
+}
+
+function faceMarkup(el, tone, scale) {
+  const tag = el.tagName.toLowerCase();
+  const own = [...el.attributes].filter((a) => a.name !== 'class' && a.name !== 'style').map((a) => `${a.name}="${esc(a.value)}"`);
+  const font = styleOf(el)['font-family'];
+  if (font) own.push(`font-family="${esc(font)}"`);
+  const inner = el.children.length ? kids(el).map((k) => faceMarkup(k, tone, scale)).join('') : esc(el.textContent);
+  return `<${tag} ${[faceAttrs(el, tone, scale), ...own].filter(Boolean).join(' ')}>${inner}</${tag}>`;
+}
+
+/** A face-up card in its box: the picture (or the app's symbol face) inside a 2 px frame in the suit colour */
+function drawCard(el, box, ctx) {
+  const suit = styleOf(el)['--trt-suit'] || C.accent;
+  const img = el.querySelector('.trt-side.is-front .trt-face-img');
+  const src = img && img.getAttribute('src');
+  const { x, y, w, h } = box;
+  const out = [`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(w)}" height="${n2(h)}" rx="6" fill="${C.raised}" stroke="none"/>`];
+  if (src && ctx.art[src]) {
+    out.push(`<image href="${esc(src)}" x="${n2(x + 1)}" y="${n2(y + 1)}" width="${n2(w - 2)}" height="${n2(h - 2)}" preserveAspectRatio="none"/>`);
+  } else {
+    const face = src ? ctx.symbolFor(src) : el.querySelector('.trt-side.is-front .trt-face-svg');
+    if (face) {
+      const [sx, sy] = [(w - 2) / 100, (h - 2) / 170];
+      const tone = has(face, 'is-red') ? C.xiong : has(face, 'is-black') ? C.text : C.accentStrong;
+      out.push(`<g transform="translate(${n2(x + 1)} ${n2(y + 1)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)})">${kids(face).map((k) => faceMarkup(k, tone, sx)).join('')}</g>`);
+    }
+  }
+  out.push(`<rect x="${n2(x + 1)}" y="${n2(y + 1)}" width="${n2(w - 2)}" height="${n2(h - 2)}" rx="5" fill="none" stroke="${suit}" stroke-width="2"/>`);
+  return turn(out.join(''), box, has(el, 'is-reversed') ? 180 : 0);
+}
+
+function turn(svg, { x, y, w, h }, deg) {
+  if (!deg) return svg;
+  const [cx, cy] = [x + w / 2, y + h / 2];
+  return `<g transform="translate(${n2(cx)} ${n2(cy)}) rotate(${deg}) translate(${n2(-cx)} ${n2(-cy)})">${svg}</g>`;
+}
+
+// ─────────────────────────────── the table ───────────────────────────────
+
+/** What is left of a line outside the text boxes (the app masks the 牌阵连线 where they meet a caption) */
+function outside([x1, y1, x2, y2], boxes) {
+  let parts = [[0, 1]];
+  for (const b of boxes) {
+    let [t0, t1] = [0, 1];
+    for (const [p, d, lo, hi] of [[x1, x2 - x1, b.x, b.x + b.w], [y1, y2 - y1, b.y, b.y + b.h]]) {
+      if (!d) { if (p < lo || p > hi) t1 = -1; continue; }
+      const [a, z] = [(lo - p) / d, (hi - p) / d].sort((m, n) => m - n);
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, z);
+    }
+    if (t0 < t1) parts = parts.flatMap(([a, z]) => [[a, Math.min(z, t0)], [Math.max(a, t1), z]].filter(([m, n]) => n - m > 1e-6));
+  }
+  return parts.map(([a, z]) => [x1 + (x2 - x1) * a, y1 + (y2 - y1) * a, x1 + (x2 - x1) * z, y1 + (y2 - y1) * z]);
+}
+
+function layoutCloth(cloth, x0, y0, ctx) {
+  const size = styleOf(cloth);
+  const crowd = has(cloth, 'is-crowd');
+  const out = [];
+  const links = cloth.querySelector('.trt-links');
+  if (links) {
+    const num = (el, key) => Number(el.getAttribute(key));
+    const boxes = [...links.querySelectorAll('.trt-mask-off')].map((r) => ({ x: num(r, 'x'), y: num(r, 'y'), w: num(r, 'width'), h: num(r, 'height') }));
+    for (const l of links.querySelectorAll('line')) {
+      for (const [a, b, c, d] of outside(['x1', 'y1', 'x2', 'y2'].map((k) => num(l, k)), boxes)) {
+        out.push(`<line x1="${n2(x0 + a)}" y1="${n2(y0 + b)}" x2="${n2(x0 + c)}" y2="${n2(y0 + d)}" stroke="${C.accent}" stroke-width="1" stroke-dasharray="2 5"/>`);
+      }
+    }
+  }
+  for (const head of kids(cloth).filter((el) => has(el, 'trt-headword'))) {
+    const s = styleOf(head);
+    const row = has(head, 'is-row');
+    const width = px(s, 'width') - (row ? 8 : 0);
+    const lines = wrapRuns(plain(head, 13, C.accentStrong), width);
+    drawRuns(out, lines, { x: x0 + px(s, 'left'), y: y0 + px(s, 'top') - (row ? lines.length * 17.55 / 2 : 0), width, lh: 17.55, align: row ? 'end' : 'middle' });
+  }
+  const over = []; // z-index: the crossing card lies over the first one, a 盖牌 over its own card
+  for (const el of kids(cloth).filter((k) => has(k, 'trt-slot'))) {
+    const s = styleOf(el);
+    const slot = { x: x0 + px(s, 'left'), y: y0 + px(s, 'top'), w: px(s, 'width'), h: px(s, 'height') };
+    const label = one(el, 'trt-slot-label');
+    if (label) {
+      const width = px(styleOf(label), 'width');
+      const lh = crowd ? 14.4 : 17.55;
+      const lines = wrapRuns(plain(label, crowd ? 12 : 13, C.soft), width);
+      drawRuns(out, lines, { x: slot.x + slot.w / 2 - width / 2, y: slot.y - (crowd ? 4 : 7) - lines.length * lh, width, lh, align: 'middle' });
+    }
+    const holder = one(el, 'trt-deal') || el;
+    const card = one(holder, 'trt-card');
+    if (!card) continue;
+    const crossing = has(el, 'is-crossing');
+    (crossing ? over : out).push(turn(drawCard(card, slot, ctx), slot, crossing ? 90 : 0));
+    const lid = one(holder, 'trt-overlay');
+    if (lid) {
+      const ls = styleOf(lid);
+      const [w, h] = [px(ls, 'width'), px(ls, 'height')];
+      over.push(drawCard(one(lid, 'trt-card'), { x: slot.x + slot.w * 1.1 - w, y: slot.y + slot.h * 1.08 - h, w, h }, ctx));
+    }
+    const cap = one(el, 'trt-cap');
+    if (cap) drawCaption(out, cap, slot, crowd);
+  }
+  return { svg: out.join('') + over.join(''), w: px(size, 'width'), h: px(size, 'height') };
+}
+
+/** 开钥: one section per operation — number, name, where the significator fell — over its counting chain; the fifth is a list */
+function layoutOok(ook, x0, y0, width, ctx) {
+  const out = [];
+  let y = y0;
+  kids(ook).forEach((sec, i) => {
+    if (i) {
+      y += 18;
+      out.push(`<line x1="${x0}" y1="${n2(y + 0.5)}" x2="${x0 + width}" y2="${n2(y + 0.5)}" stroke="${C.border}" stroke-width="1"/>`);
+      y += 17;
+    }
+    const head = sec.querySelector('header');
+    let x = x0;
+    const mid = y + 14;
+    const put = (el, size, color, weight, gap) => {
+      if (!el) return;
+      out.push(tx(x, mid, el.textContent, size, color, weight, 'start'));
+      x += cnxWidth(el.textContent, size) + gap;
+    };
+    put(head.querySelector('i'), 18, C.accentStrong, 400, 12);
+    put(head.querySelector('h3'), 16, C.text, 600, 12);
+    kids(head.querySelector('p')).forEach((el) => put(el, 13, el.tagName === 'B' ? C.accentStrong : C.muted, el.tagName === 'B' ? 500 : 400, 8));
+    y += 28 + 10;
+    const chain = sec.querySelector('.trt-ook-chain');
+    if (chain) {
+      let cx = x0;
+      let rowH = 0;
+      for (const item of kids(chain)) {
+        if (!has(item, 'trt-ook-card')) { rowH = drawRuns(out, wrapRuns(plain(item, 13, C.muted), width), { x: x0, y, width, lh: 22, align: 'start' }); continue; }
+        const w = px(styleOf(item), 'width');
+        if (cx > x0 && cx + w > x0 + width) { cx = x0; y += rowH + 14; rowH = 0; }
+        const face = one(item, 'trt-card') ? item : kids(item)[0];
+        const fs = styleOf(face);
+        const [fw, fh] = [px(fs, 'width'), px(fs, 'height')];
+        out.push(drawCard(face.querySelector('.trt-card'), { x: cx + (w - fw) / 2, y, w: fw, h: fh }, ctx));
+        let ty = y + fh + 6;
+        for (const line of kids(item).slice(1)) {
+          const name = line.tagName === 'B';
+          const sig = name && has(item, 'is-sig');
+          ty += drawRuns(out, wrapRuns(plain(line, name ? 12 : 11, sig ? C.accentStrong : name ? C.soft : C.muted, sig ? 600 : 400), w), { x: cx, y: ty, width: w, lh: name ? 16.2 : 14, align: 'middle' }) + (name ? 2 : 0);
+        }
+        rowH = Math.max(rowH, ty - y);
+        cx += w + 12;
+      }
+      y += rowH;
+    }
+    for (const li of sec.querySelectorAll('li')) {
+      let lx = x0;
+      for (const el of kids(li)) {
+        out.push(tx(lx, y + 4 + 10.2, el.textContent, 13, el.tagName === 'B' ? C.text : el.tagName === 'EM' ? C.muted : C.soft, el.tagName === 'B' ? 500 : 400, 'start'));
+        lx += cnxWidth(el.textContent, 13) + 14;
+      }
+      y += 28.4;
+    }
+  });
+  return { svg: out.join(''), w: width, h: y - y0 };
 }
 
 // ─────────────────────────────── entry ───────────────────────────────
@@ -447,45 +340,41 @@ export function renderTarot(data, options = {}) {
     ook,
   };
   const view = Object.create(TarotMain.prototype);
-  view.state = { ...statePatchFromSavedSettings(reading.settings, {}), deckId: deck.id, spreadType: bc.spreadType, artStyle: 'image', reading };
+  view.state = {
+    ...statePatchFromSavedSettings(reading.settings, {}), deckId: deck.id, spreadType: bc.spreadType, artStyle: 'image', reading,
+    question: '', faceUp: null, phase: '', fan: null, detailCard: null, reporting: false, seedMode: 'random', dealt: 0,
+  };
   view.props = {};
-  const html = renderToStaticMarkup(createElement(Fragment, null, view.renderCenter()));
-  const doc = new DOMParser().parseFromString(`<!doctype html><html><body>${html}</body></html>`, 'text/html');
-  const stage = doc.querySelector('.horosa-tarot-stage');
-  if (!stage) throw new Error(`tarot: no spread to draw (${(doc.body.textContent || '').trim().slice(0, 80)})`);
-  const art = options.art && typeof options.art === 'object' ? options.art : {};
-  const PAD = 8;
-  const IW = 680;
-  const W = IW + PAD * 2;
-  const out = [];
-  let y = PAD;
-  const title = stage.querySelector('.horosa-tarot-stage-title');
-  out.push(tx(W / 2, y + 15 * LH / 2, title.textContent, 15, GOLD, 640, 'middle', ' letter-spacing="1.8"'));
-  y += 15 * LH + 12;
-  const sigEl = stage.querySelector('.horosa-tarot-sig-card');
-  if (sigEl) {
-    const s = sigSlot(sigEl);
-    out.push(drawSig(s, W / 2, y));
-    y += s.h + 8 + 12;
+  const parse = (node) => new DOMParser().parseFromString(`<!doctype html><html><body>${renderToStaticMarkup(node)}</body></html>`, 'text/html');
+  const doc = parse(createElement(Fragment, null, view.renderCenter()));
+  const stage = doc.querySelector('.trt-stage');
+  const cloth = stage && stage.querySelector('.trt-cloth');
+  const chains = stage && stage.querySelector('.trt-ook');
+  if (!cloth && !chains) throw new Error(`tarot: no spread to draw (${(doc.body.textContent || '').trim().slice(0, 80)})`);
+  const bySrc = new Map(getDeckCards(deck.id).map((card) => [cardImageUrl(deck.id, card), card]));
+  const ctx = {
+    art: options.art && typeof options.art === 'object' ? options.art : {},
+    symbolFor: (src) => parse(createElement(SymbolFace, { card: bySrc.get(src), deck })).querySelector('.trt-face-svg'),
+  };
+  const PAD = 18;
+  const OOK_W = 720;
+  // the title strip: 牌阵名 20 px, then 牌组 and 代表你的牌 in 13 px; the buttons at its right are not drawn
+  const parts = [];
+  const top = PAD + 28 + 2 + 20.8 + 10;
+  const body = cloth ? layoutCloth(cloth, 0, 0, ctx) : layoutOok(chains, 0, 0, OOK_W, ctx);
+  const W = Math.ceil(Math.max(body.w, 420) + PAD * 2);
+  const text = stage.querySelector('.trt-head-text');
+  parts.push(tx(PAD, PAD + 14, text.querySelector('h2').textContent, 20, C.text, 500, 'start', ' letter-spacing="0.6"'));
+  let x = PAD;
+  for (const span of kids(text.querySelector('p'))) {
+    parts.push(tx(x, PAD + 30 + 10.4, span.textContent, 13, C.muted, 400, 'start'));
+    x += cnxWidth(span.textContent, 13) + 15.6;
   }
-  const geo = stage.querySelector('.horosa-tarot-geo');
-  const grid = stage.querySelector('.horosa-tarot-grid');
-  const matrix = stage.querySelector('.horosa-tarot-matrix');
-  let body;
-  if (geo) body = layoutGeo(geo, PAD + (IW - (parseFloat(styleOf(geo).width) || IW)) / 2, y, art);
-  else if (grid) body = layoutGrid(grid, PAD, y, IW, art);
-  else if (matrix) body = layoutMatrix(matrix, PAD, y, IW, art);
-  else if (stage.querySelector('.horosa-tarot-ook-zones')) body = layoutOok(stage, PAD, y, IW);
-  else throw new Error('tarot: unknown stage layout');
-  out.push(body.svg);
-  y += body.h + 12;
-  const attr = stage.querySelector('.horosa-tarot-attr');
-  if (attr) {
-    const lines = wrap(attr.textContent, 10, IW);
-    lines.forEach((l, k) => out.push(tx(W / 2, y + 10 * LH * (k + 0.5), l, 10, MUTED, 400, 'middle', ' opacity="0.7"')));
-    y += lines.length * 10 * LH;
-  }
-  const H = Math.ceil(y + PAD);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join('')}</svg>`;
-  return { svg, width: W, height: H };
+  parts.push(`<g transform="translate(${n2((W - body.w) / 2)} ${n2(top)})">${body.svg}</g>`);
+  let y = top + body.h;
+  const attr = stage.querySelector('.trt-attr');
+  if (attr) y += 8 + drawRuns(parts, wrapRuns(plain(attr, 12, C.muted), W - PAD * 2), { x: PAD, y: y + 8, width: W - PAD * 2, lh: 18, align: 'middle' });
+  const H = Math.ceil(y + 10);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${parts.join('')}</svg>`;
+  return { svg, width: W, height: H, themeScope: 'horosa-astro-redesign' };
 }

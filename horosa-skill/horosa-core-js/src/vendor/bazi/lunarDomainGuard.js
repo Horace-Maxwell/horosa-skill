@@ -14,5 +14,5 @@ export function isLunarJsYearReliable(year){
 
 // 统一提示文案(UI 层直接展示)
 export function lunarDomainNotice(year){
-	return `公元 ${LUNAR_JS_MIN_YEAR}~${LUNAR_JS_MAX_YEAR} 年之外(输入 ${year} 年)的农历/干支需走星历实算路径,本地速算不适用`;
+	return `公元 ${LUNAR_JS_MIN_YEAR}~${LUNAR_JS_MAX_YEAR} 年之外(输入 ${year} 年)的农历/干支需走星历实算路径，本地速算不适用`;
 }

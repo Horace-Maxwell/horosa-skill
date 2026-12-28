@@ -13,6 +13,7 @@ import { CLASSICAL_PLANETS } from '../vendor/divination/data/planets.js';
 import { rankResults, buildScanRecommendation } from '../vendor/divination/election/workflow.js';
 import { vetoedByTopic } from '../vendor/divination/election/scoring.js';
 import { judgeLayerFromPlain } from '../vendor/utils/judgeLayerHeadless.js';
+import { withChartParamNote } from '../shared/chartParamNote.js';
 import { checkSpecValue } from '../shared/specOptions.js';
 
 // 主限时间钥匙的旧存档值：Python runner 按 returnCharts.js:106 兼容表换算（_ELECTION_PD_TIME_KEY_COMPAT），这里放行。
@@ -221,7 +222,7 @@ export function runElectionTool(payload) {
   if (!invalid.length) {
     try {
       judgment = runElection(chart, topicId, natalFacts, null, opts);
-      snapshot_text = judgment ? (buildElectionSnapshot(judgment, snapshotExtra) || '') : '';
+      snapshot_text = judgment ? withChartParamNote(buildElectionSnapshot(judgment, { ...snapshotExtra, chart }) || '', input.chartParams) : '';
       if (judgment && judgment.facts && judgment.topic) {
         const packSig = (o) => JSON.stringify(evaluateTopicPack(judgment.facts, judgment.topic, o));
         const base = JSON.stringify(judgment.topicPack);

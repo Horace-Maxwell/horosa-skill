@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from horosa_skill.cn_vocab import SIXYAO_CAST_INPUTS
 from horosa_skill.errors import (
     HorosaSkillError,
     ToolTransportError,
@@ -12,6 +13,7 @@ from horosa_skill.errors import (
 from horosa_skill.service._common import _SIXYAO_DIZHI, _leading_year_of
 from horosa_skill.service._context import _degrade, require_js_snapshot
 from horosa_skill.service.options_cn import (
+    _cast_at,
     _day_boundary_switches,
     _ken_datetime_parts,
     _zhengchuan_xinyi_query,
@@ -19,15 +21,15 @@ from horosa_skill.service.options_cn import (
 from horosa_skill.service.text.chinese import (
     _derive_changed_gua_code,
     _derive_gua_code,
-    resolve_sixyao_cast,
     _normalize_gua_lines,
+    _sixyao_issue,
+    resolve_sixyao_cast,
 )
 from horosa_skill.service.text.divination import (
     _GEOMANCY_OPTION_KEYS,
     _GEOMANCY_PROFILES,
     _GEOMANCY_QUESTION_HOUSE,
     _GEOMANCY_QUESTION_TYPES,
-    _build_geomancy_snapshot_text,
     _geomancy_time_seed,
 )
 from horosa_skill.service.text.western import _build_otherbu_snapshot_text
@@ -84,7 +86,6 @@ class CnDivinationRunners:
         # 小六壬：三数起三传（主流六宫/道门九宫）。起课为冻结值——显式 nums 优先；缺 nums 则按占时正统起
         # （农历月 monthInt / 农历日 dayInt / 时支序 三数，前置 /nongli/time 派生，JS 层不发 HTTP，AGENTS §4）。
         nums = payload.get("nums")
-        time_lines: list[str] = []
         # 给了 nums 却用不了（不是三个正整数）→ 拒；以前悄悄改成以时起课，盘头却照写所问（v0.50.0 六爻同族清扫）。
         if nums not in (None, []) and not _xiaoliuren_nums_ok(nums):
             raise _cast_issue("xiaoliuren", "nums", nums,
@@ -120,10 +121,6 @@ class CnDivinationRunners:
                     details={"monthInt": month_int, "dayInt": day_int, "hourZhi": hour_zhi},
                 )
             nums = [month_int, day_int, hour_idx]
-            time_lines = [
-                f"起卦时间:{payload.get('date')} {payload.get('time')}",
-                f"农历:{month_int}月{day_int}日 {hour_zhi}时（时支序{hour_idx}）",
-            ]
         js_result = self.js_client.run(
             "xiaoliuren",
             {
@@ -131,7 +128,8 @@ class CnDivinationRunners:
                 "school": payload.get("school", "main"),
                 "showOneThree": payload.get("showOneThree", True),
                 "askEvent": payload.get("askEvent") or payload.get("question") or "",
-                "timeLines": time_lines,
+                "numsFrom": "time" if cast_method == "time" else "manual",
+                "castAt": _cast_at(payload),
             },
         )
         data = js_result.get("data", {})
@@ -157,7 +155,6 @@ class CnDivinationRunners:
         day_gan = payload.get("dayGan")
         day_zhi = payload.get("dayZhi")
         hour_zhi = payload.get("hourZhi")
-        time_lines: list[str] = []
         need_hour = qi_mode == "hour" and not payload.get("qiZhi") and not hour_zhi
         if (not day_gan or not day_zhi or need_hour) and payload.get("date"):
             nongli = self._call_remote(
@@ -183,10 +180,6 @@ class CnDivinationRunners:
                 hour_gz = str(nongli.get("time") or "")
                 if len(hour_gz) >= 2 and not hour_zhi:
                     hour_zhi = hour_gz[1]
-                time_lines = [
-                    f"起卦时间:{payload.get('date')} {payload.get('time') or ''}".strip(),
-                    f"农历:{nongli.get('monthInt')}月{nongli.get('dayInt')}日 {hour_zhi}时",
-                ]
         js_result = self.js_client.run(
             "feigong",
             {
@@ -203,7 +196,7 @@ class CnDivinationRunners:
                 "liuYueMonth": payload.get("liuYueMonth"),
                 "koujing": payload.get("koujing", "zheng"),
                 "askEvent": payload.get("askEvent") or payload.get("question") or "",
-                "timeLines": time_lines,
+                "castAt": _cast_at(payload),
             },
         )
         data = js_result.get("data", {})
@@ -243,7 +236,7 @@ class CnDivinationRunners:
             "askEvent": payload.get("askEvent") or payload.get("question") or "",
             # 闢卦细判口径（上游挂载 schema xiaochengtu.piKoujing：zheng 正传缺省 / yiwen 异文）→ [四象]。
             "piKoujing": payload.get("piKoujing"),
-            "timeLines": [],
+            "castAt": _cast_at(payload),
         }
         if fa == "time":
             nongli = self._call_remote(
@@ -280,10 +273,6 @@ class CnDivinationRunners:
             request["qiguaFa"] = "number"
             request["upNum"] = up_num
             request["loNum"] = lo_num
-            request["timeLines"] = [
-                f"起卦时间:{payload.get('date')} {payload.get('time') or ''}".strip(),
-                f"梅花时间卦:上数{up_num}(年支序{year_idx}+农历{month_int}月+{day_int}日) 下数{lo_num}(+时支序{hour_idx})",
-            ]
         js_result = self.js_client.run("xiaochengtu", request)
         data = js_result.get("data", {})
         if isinstance(data, dict) and data.get("ok") is False:
@@ -295,6 +284,12 @@ class CnDivinationRunners:
                 details={"reason": reason, "qiguaFa": fa},
             )
         snapshot_text = js_result.get("snapshot_text")
+        if fa == "time" and snapshot_text:
+            # 首行如实说明起法（上游 buildXiaoChengTuSnapshotForCase 的 qiSource=timepoint：页面五种起法无此法，也不是梅花时间卦）
+            snapshot_text = (
+                "起法说明：本卦为挂载补算——按起课时间「年支序＋农历月＋日」为上数、加时支序为下数的两数式起卦（天地数纳甲、无动爻），"
+                f"不是页面起法，也不是梅花时间卦。\n{snapshot_text}"
+            )
         out = {
             "xiaochengtu": data,
             "input_normalized": js_result.get("input_normalized", {}),
@@ -314,11 +309,10 @@ class CnDivinationRunners:
         passthrough_keys = (
             "qiguaFa", "school", "yanshuFa", "jiGongMode", "qiguaShu", "shenSha", "shiFang", "shuXi",
             "dadingTable", "shiyingSet", "nums", "wuShu", "shengShu", "text", "shu", "shu2", "tones",
-            "zhang", "chi", "cun", "qu", "wuGuaNum", "fangGuaNum", "kind", "hourZhi", "shiyingInputs", "fangKey",
+            "zhang", "chi", "cun", "qu", "wuGuaNum", "fangGuaNum", "kind", "hourZhi", "shiyingInputs", "fangKey", "strokes",
         )
         request: dict[str, Any] = {k: payload.get(k) for k in passthrough_keys if payload.get(k) is not None}
         request["askEvent"] = payload.get("askEvent") or payload.get("question") or ""
-        time_lines: list[str] = []
         if payload.get("date"):
             nongli = self._call_remote(
                 "/nongli/time",
@@ -337,11 +331,13 @@ class CnDivinationRunners:
             )
             if isinstance(nongli, dict):
                 year_jieqi = str(nongli.get("yearJieqi") or nongli.get("year") or "")
+                # 起卦年数从哪天换年（上游 v3.18.0 与六爻页时间起卦共用一项设置）：缺省立春；timeYear=lunar 用正月初一换的年
+                cast_year = str(nongli.get("year") or "") if payload.get("timeYear") == "lunar" else year_jieqi
                 month_gz = str(nongli.get("monthGanZi") or "")
                 day_gz = str(nongli.get("dayGanZi") or "")
                 hour_gz = str(nongli.get("time") or "")
-                if len(year_jieqi) >= 2:
-                    request["yearZhi"] = year_jieqi[1]
+                if len(cast_year) >= 2:
+                    request["yearZhi"] = cast_year[1]
                 if len(month_gz) >= 2:
                     request["monthZhi"] = month_gz[1]
                 request["lunarMonth"] = nongli.get("monthInt")
@@ -354,15 +350,11 @@ class CnDivinationRunners:
                 # 上游 GuiceMain.ctxLive（:219）`leadingYearOf(nl.date || '') || undefined`：取农历回包的带符号日期串首年。
                 # 旧 lstrip('-') × ad 把公元前 '-0500-03-21'（ad 缺省 1）读成公元 500 年。
                 request["year"] = _leading_year_of(nongli.get("date") or "") or None
-                time_lines = [
-                    f"起卦时间:{payload.get('date')} {payload.get('time') or ''}".strip(),
-                    f"农历:{nongli.get('monthInt')}月{nongli.get('dayInt')}日 四柱[{'·'.join(request.get('pillars') or [])}]",
-                ]
         # 显式 ctx 覆盖（无 date 时可直接给年支/月支/农历月日/时支等）。
         for k in ("yearZhi", "monthZhi", "lunarMonth", "lunarDay", "year", "dayGan", "pillars"):
             if payload.get(k) is not None:
                 request[k] = payload[k]
-        request["timeLines"] = time_lines
+        request["castAt"] = _cast_at(payload)
         js_result = self.js_client.run("guice", request)
         data = js_result.get("data", {})
         if isinstance(data, dict) and data.get("ok") is False:
@@ -432,6 +424,7 @@ class CnDivinationRunners:
             request["lunarDay"] = nongli.get("dayInt")
             request["isLeapMonth"] = bool(nongli.get("leap"))
             request["gender"] = payload.get("gender")
+            request["date"] = payload.get("date")   # 起盘信息「生年」= 立春界干支年，由年柱 + 生日反推
             for key in ("askGz", "fatherAge", "motherAge", "yuan", "askHourZhi", "env", "dadingYear", "dayun", "xiaoyun", "suijun", "age"):
                 if payload.get(key) is not None:
                     request[key] = payload[key]
@@ -519,6 +512,7 @@ class CnDivinationRunners:
             "seed": str(seed),
             "question": payload.get("question") or "",
             "deck": payload.get("deck") or "rws",
+            "castAt": _cast_at(payload),
         }
         if physical:
             js_payload["cards"] = cards
@@ -588,7 +582,7 @@ class CnDivinationRunners:
             "minute": parts["minute"],
             "question": payload.get("question") or "",
             "category": payload.get("category") or "general",
-            "timeLines": self._lingqi_time_lines(payload, parts),
+            "castAt": _cast_at(payload),
         }
         counts = payload.get("counts")
         if counts not in (None, []):
@@ -630,15 +624,6 @@ class CnDivinationRunners:
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="lingqi", snapshot_text=snapshot_text),
         }
-
-    def _lingqi_time_lines(self, payload: dict[str, Any], parts: dict[str, int]) -> list[str]:
-        """[起盘信息] 的占时行。上游由 UI 拼，headless 这边按归一化输入如实拼一行。"""
-        zone = f"{payload.get('zone') or ''}".strip()
-        stamp = (
-            f"{'-' if parts['year'] < 0 else ''}{abs(parts['year']):04d}-{parts['month']:02d}-{parts['day']:02d} "
-            f"{parts['hour']:02d}:{parts['minute']:02d}"
-        )
-        return [f"占时：{stamp}{f'（{zone}）' if zone else ''}"]
 
     def _lingqi_day_ganzhi(self, payload: dict[str, Any]) -> str:
         try:
@@ -778,7 +763,13 @@ class CnDivinationRunners:
         known = set(_GEOMANCY_OPTION_KEYS) | {"castNumbers"} | ({"seed"} if cast_numbers is not None else set())
         geo_ignored = sorted(k for k in options if k not in known)
         response = self._call_remote("/geomancy/reading", request)
-        snapshot_text = _build_geomancy_snapshot_text(response if isinstance(response, dict) else {})
+        # 正文由上游自己的函数出（geomancy/main/snapshot.js）。此前是 Python 手抄的一份，法庭三角 / 有效性判断 / 盾面得地 /
+        # 元素与寻源 / 成败与福灵点五段从来没抄进来，登记表又把它们记成「可缺」，一直没人发现（v3.18.0 同步时逐段对照才看见）。
+        reading = response.get("reading") if isinstance(response, dict) else None
+        snapshot_text = require_js_snapshot(   # 没有 reading 时上游函数照样排出一份「问题：—」的空壳，不能当结果
+            "geomancy", self.js_client.run_app_text("geomancy_snapshot", {"result": response}) if reading else "", response)
+        if not snapshot_text.startswith("["):
+            snapshot_text = f"[起卦信息]\n{snapshot_text}"   # 上游把开头几行放在段外，导出时才归到这一段
         result: dict[str, Any] = {
             "reading": response.get("reading") if isinstance(response, dict) else None,
             "figures": response.get("figures") if isinstance(response, dict) else None,
@@ -877,11 +868,17 @@ class CnDivinationRunners:
         js_request: dict[str, Any] = {"nongli": nongli, "nongliParams": nongli_request, "record": record}
         if lines:
             js_request["lines"] = lines
-        for key in ("gua_name", "changed_name", "changed_bits"):
+        for key in ("gua_name", "changed_name", "changed_bits", "castInput"):
             if cast.get(key) is not None:
                 js_request[key] = cast[key]
-        if cast["method"] in ("yarrow", "coins"):
-            js_request["castMethod"] = cast["method"]   # 软件代摇：JS 按 vendored yarrowYao / randYao 逐爻取系统随机
+        random_cast = cast["method"] in ("yarrow", "coins")
+        if random_cast or "castInput" in cast:
+            js_request["castMethod"] = cast["method"]   # 软件代摇：JS 按 vendored yarrowYao / randYao 逐爻取系统随机；报数等：vendored castByMeihua
+        elif cast.get("label"):
+            js_request["castMethod"] = cast["label"]    # 六爻已给定，只随卦记下怎么来的
+        for key in ("meihua", "timeYear", "timeLeap", "timeDayRoll"):
+            if payload.get(key) not in (None, {}):
+                js_request[key] = payload[key]
         if isinstance(liuyao_settings, dict):
             js_request["liuyaoSettings"] = liuyao_settings
         try:
@@ -907,6 +904,14 @@ class CnDivinationRunners:
                 details={"reason": str(exc)},
             ) from exc
         struct_data = struct.get("data") if isinstance(struct.get("data"), dict) else {}
+        for problem in struct_data.get("invalid_fields") or []:
+            allowed = [f"{option}" for option in problem.get("allowed") or []]
+            raise _sixyao_issue(problem["field"], problem.get("value"), f"{problem['field']} 可选：{'、'.join(allowed)}。",
+                                f"{problem['field']} takes one of: {', '.join(allowed)}.", example=allowed[0] if allowed else None)
+        if struct_data.get("cast_error"):
+            label, example = SIXYAO_CAST_INPUTS.get(cast["method"], (cast["method"], {}))
+            raise _sixyao_issue("castInput", cast.get("castInput"), f"{label}起不出卦：{struct_data['cast_error']}。形如 {example}。",
+                                f"The {cast['method']} cast failed: {struct_data['cast_error']}. Shape: {example}.", example=example, ask_user=True)
         if struct_data.get("gua_name_invalid"):
             field = "gua_code" if struct_data["gua_name_invalid"] == "gua_name" else "changed_code"
             raise ToolValidationError(
@@ -953,7 +958,7 @@ class CnDivinationRunners:
             # JS 会再摇一卦——快照成了第二卦，lines / current_code / cast.replay 却是第一卦。代摇时钉第一遍的六爻
             # （以时 / 卦名 / 手动三档本就确定，第二遍原样重放即同一卦，不改它们的装卦路径）。
             second = dict(js_request)
-            if second.pop("castMethod", None) in ("yarrow", "coins"):
+            if random_cast:   # castMethod 留着：lines 已给就不再摇，只记「起法」
                 second["lines"] = [{"value": line["value"], "change": bool(line["change"])} for line in lines]
             struct = self.js_client.run("liuyao", {**second, "guaDescResult": descs})
             struct_data = struct.get("data") if isinstance(struct.get("data"), dict) else {}
@@ -971,18 +976,23 @@ class CnDivinationRunners:
             "nongli": nongli,
             # 起卦方式：manual 手动六爻 / gua_code 六位码 / gua_name 卦名 / time 以时起卦。
             "cast_method": cast["method"],
-            # 起卦记录：六爻（初→上）作 lines 传回即原样重开，任何起法都成立（插件等无状态调用方据此重开）。
-            "cast": cast_record(cast["method"], random=cast["method"] in ("yarrow", "coins"),
-                                replay={"lines": [{"value": line["value"], "change": bool(line["change"])} for line in lines]}),
+            # 起卦记录：六爻（初→上）作 lines 传回即原样重开（摇卦 / 蓍草带上 castMethod，「起法」一行也相同）；报数等起法传回原来填的
+            # （应期要用成卦之数，只给六爻就丢了）。插件等无状态调用方据此重开。
+            "cast": cast_record(cast["method"], random=random_cast, replay=(
+                {"castMethod": cast["method"], "castInput": cast["castInput"]} if "castInput" in cast else
+                {"lines": [{"value": line["value"], "change": bool(line["change"])} for line in lines], **({"castMethod": cast["method"]} if random_cast else {})})),
             "current_code": current_code,
             "changed_code": changed_code,
             "lines": lines,
             "question": payload.get("question"),
             "descriptions": descs,
+            "board_context": {"timeAlg": nongli_request["timeAlg"]},   # 盘头那一行是哪种时间（nongli.birth 随它变）
             "snapshot_text": snapshot_text,
         }
         if struct_data.get("settings"):
             result["liuyao_settings"] = struct_data["settings"]
+        if struct_data.get("meihua"):
+            result["meihua"] = struct_data["meihua"]
         warnings: list[str] = list(cast["notes"])
         if struct_data.get("settings_ignored"):
             warnings.append(

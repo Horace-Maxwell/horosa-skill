@@ -8,12 +8,7 @@ from horosa_skill.astro_rulers import (
     DRACONIC_HOUSE_MODE_DEFAULT,
     DRACONIC_HOUSE_MODES,
 )
-from horosa_skill.astro_rulers import js_template_str as _js_template_str
-from horosa_skill.civil_calendar import (
-    _ad_of_date,
-    _parse_date_parts,
-    _round_hour_to_minute,
-)
+from horosa_skill.civil_calendar import _round_hour_to_minute
 from horosa_skill.engine.astroextra_snapshots import fmt_num
 from horosa_skill.errors import ToolTransportError, ToolValidationError, bilingual
 from horosa_skill.schemas.tools.astro import INDIA_RECTIFY_DEAD_KEYS
@@ -32,16 +27,17 @@ from horosa_skill.service.text.chart_family import (
     _build_astro_snapshot_text,
     _india_comma_lists,
 )
-from horosa_skill.service.text.predictive import _build_india_rectify_snapshot_text
+from horosa_skill.service.text.predictive import (
+    _build_india_rectify_snapshot_text,
+    _today_for_chart,
+)
 from horosa_skill.service.text.western import (
     _angle_text,
-    _build_germany_snapshot_text,
     _chart_angles,
     _derived_cn,
     _derived_conjunction_lines,
     _derived_position_lines,
-    _DIAL_TNP as _GERMANY_TNP_IDS,
-    _dial_points,
+    _harmonic_section_lines,
     _reloc_display_degree,
     _with_natal_planet_sign,
 )
@@ -214,7 +210,8 @@ class WesternRunners:
             event_remote = {
                 "kind": payload.get("eventKind"),
                 "direction": payload.get("eventDirection") or "next",
-                "fromDate": _to_slash_date(payload.get("eventFromDate") or payload.get("date") or ""),
+                # 从今天往后找（上游 v3.18.0 AstroAcg.pickMundane；此前从出生日找起，给出的是几十年前的食与朔望）。
+                "fromDate": _to_slash_date(payload.get("eventFromDate") or _today_for_chart(payload.get("zone"))),
                 "zone": payload.get("zone"),
             }
             event = self._call_remote("/location/acgevent", event_remote)
@@ -226,9 +223,10 @@ class WesternRunners:
                 )
         ccg: dict[str, Any] | None = None
         if payload.get("ccgDate"):
+            ccg_time = payload.get("ccgTime") or "12:00:00"
             ccg = {
                 "ccgDate": _to_slash_date(payload.get("ccgDate")),
-                "ccgTime": payload.get("ccgTime") or "12:00:00",
+                "ccgTime": f"{ccg_time}:00" if f"{ccg_time}".count(":") == 1 else ccg_time,   # 上游恒带秒（castAcg.clockTime）
                 "ccgMix": payload.get("ccgMix") or "mixed",
             }
         elif event is not None:
@@ -431,18 +429,47 @@ class WesternRunners:
             "export_snapshot": self._augment_export_payload(technique="acg", snapshot_text=snapshot_text),
         }
 
+    # 量化盘挂载齿轮（techniqueMountSettings GERMANY_FIELDS）：payload 键 → 上游显示口径键；其余同名。
+    _GERMANY_DISP_KEYS = {
+        "school": "school", "orb": "orb", "personalOrb": "orbPersonal", "strictFactors": "strictFactors", "declination": "showDeclination",
+        "frames": "showHouseFrames", "mpCoord": "mpCoord", "transitAt": "transitAt", "showDiffList": "showDiffList",
+        "diffTargetAge": "diffTargetAge", "saKey": "saKey", "dialBase": "dialBase", "ephemStart": "ephemStart", "ephemEnd": "ephemEnd",
+        "showTnp": "showTnp", "showEastPoint": "showEastPoint", "showVertex": "showVertex", "focusFactor": "focusFactor",
+        "formula": "formula", "progressedAt": "progressedAt", "showComposite": "showComposite", "showDavison": "showDavison",
+        "rectifyEvents": "rectifyEvents",
+    }
+
     def _run_germany_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        # rectifyEvents 只喂 [校时预览]（前端纯函数 rectificationHits），不下发后端。
-        rectify_events = payload.get("rectifyEvents")
-        chart_payload = {**{key: value for key, value in payload.items() if key != "rectifyEvents"}, "predictive": 0}
-        # 上游 v3.16.0 germanyMidpointRequestParams：东点 / 宿命点的黄经随六宫框回包带回——任一开着就要框数据（六宫框段照旧随 frames 显示）
-        if any(payload.get(key) in (True, 1, "1", "true") for key in ("showEastPoint", "showVertex")):
-            chart_payload["frames"] = True
-        chart_response = self._call_remote("/chart", chart_payload)
-        germany_result = self._call_remote("/germany/midpoint", chart_payload)
-        snapshot_text = _build_germany_snapshot_text({**chart_payload, "frames": payload.get("frames")}, chart_response, germany_result,
-                                                     rectify_events=rectify_events)
-        snapshot_text = self._germany_upstream_tail(payload, chart_payload, chart_response, germany_result, snapshot_text)
+        """量化盘：盘与中点由后端算，正文整份由上游无头函数出（AstroMidpoint.buildGermanySnapshotForFields，同 AI 挂载）。
+
+        v3.17 及以前正文是 Python 手抄的一份，上游把段体改成表格、星名改成中文后两边整份对不上——不再手抄，见 LESSONS。
+        """
+        disp = {target: payload[key] for key, target in self._GERMANY_DISP_KEYS.items() if payload.get(key) not in (None, "", [])}
+        # 叠盘对象：partner（v3.18.0 [叠盘接触]）；旧键 davison = 第二人 + 开戴维森盘。上游从命盘库按 id 取人，这里把人直接交过去。
+        partner = payload.get("davison") if isinstance(payload.get("davison"), dict) else payload.get("partner")
+        people: list[dict[str, Any]] = []
+        if isinstance(partner, dict):
+            if isinstance(payload.get("davison"), dict):
+                disp["showDavison"] = True
+            date, time = f"{partner.get('date') or ''}".replace("/", "-"), f"{partner.get('time') or '12:00:00'}"
+            people = [{"hsys": payload.get("hsys"), "zodiacal": payload.get("zodiacal"), "siderealAyanamsa": payload.get("siderealAyanamsa"),
+                       **partner, "cid": "partner", "birth": f"{date} {time}"}]
+            disp["synastryPeople"] = ["lib:partner"]
+        chart_payload = {k: v for k, v in payload.items() if k not in self._GERMANY_DISP_KEYS and k not in ("davison", "partner")}
+        chart_payload["predictive"] = 0
+        # 函数依次要：本命盘、本命中点盘，再是各时间层 / 叠盘对象的盘——头一次的两份就是本次结果的 chart 与中点。
+        first: dict[str, Any] = {}
+
+        def fetch(path: str, body: dict[str, Any]) -> Any:
+            response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"} if path in first else
+                                         {**chart_payload, **{k: v for k, v in body.items() if v is not None and k != "cid"}})
+            first.setdefault(path, response)
+            return response
+
+        snapshot_text = self.js_client.run_hosted_app_text(
+            "germany_snapshot", {"params": chart_payload, "disp": disp, "people": people}, fetch,
+        )["text"]
+        chart_response, germany_result = first.get("/chart") or {}, first.get("/germany/midpoint") or {}
         result = {
             "chart": chart_response.get("chart"),
             "midpoints": germany_result.get("midpoints", germany_result if isinstance(germany_result, list) else []),
@@ -452,129 +479,6 @@ class WesternRunners:
         }
         result["export_snapshot"] = self._augment_export_payload(technique="germany", snapshot_text=snapshot_text)
         return result
-
-    # 汉堡要素的门（上游 buildHamburgLines 的 showHamburg）里 skill 接得上的那几键：流派非 classic / 差值表 / 严格因子集 / 戴维森第二人。
-    # 门内正文全由上游函数出；门外不起 node（缺省调用零开销，正文与上游缺省同样没有这几段）。
-    _GERMANY_TIME_KEYS = ("transitAt", "showDiffList", "diffTargetAge", "saKey", "dialBase", "ephemStart", "ephemEnd")
-    # 上游 v3.16.0 挂载齿轮新键（AstroMidpoint.uranianGearOverride）：东点 / 宿命点入点集、聚焦因子、15° 固定星座镜轴、次限推运推至时刻。
-    _GERMANY_V316_KEYS = ("showEastPoint", "showVertex", "focusFactor", "extendedAxes", "progressedAt")
-
-    def _germany_upstream_tail(
-        self, payload: dict[str, Any], chart_payload: dict[str, Any], chart_response: dict[str, Any], germany_result: Any, text: str,
-    ) -> str:
-        """量化盘正文的上游尾段（v3.15.0 AstroMidpoint.buildGermanySnapshotText 末 + buildGermanySnapshotForFields 时间层）：
-
-        - [汉堡学派要素]（+ 组合盘 / [戴维森盘] / [虚星参考]）= 上游 buildHamburgLines：只在流派非 classic 或开了汉堡开关时出
-          （上游缺省 classic 全关 → 不出；skill 旧版无条件附 [虚星参考]，是漏看了这道门）；
-        - [行运接触] = uranianTransitContactText：给了 transitAt 才出，行运盘同地点在该时刻起 + 中点服务取 TNP；
-        - [图形星历] = graphicEphemerisText：给了 ephemStart / ephemEnd 才出，/astroextra/ephemeris 逐日黄经。
-        三段都经报告盘图 bundle 的 app-text 通道跑上游原函数；bundle / 后端不可用 → 该段不出 + warnings（上游同：取不到就不出）。
-        """
-        disp: dict[str, Any] = {k: payload[k] for k in ("school", "orb", "strictFactors", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)
-                                if payload.get(k) not in (None, "")}
-        if payload.get("personalOrb") not in (None, ""):
-            disp["orbPersonal"] = payload["personalOrb"]
-        if payload.get("showTnp") is not None:
-            disp["showTnp"] = bool(payload.get("showTnp"))
-        if isinstance(payload.get("davison"), dict):
-            disp["showDavison"] = True
-        tnp = germany_result.get("tnp") if isinstance(germany_result, dict) else None
-        # 上游 v3.16.0 buildHamburgLines 的门只认与本段内容有关的介入：流派 / 差值表 / 已选合盘叠加对象（skill = davison 第二人）/
-        # 严格因子集 / 东点 / 宿命点。
-        hamburg_gate = disp.get("school", "classic") != "classic" or bool(disp.get("showDiffList")) or bool(disp.get("strictFactors")) \
-            or bool(disp.get("showDavison")) or bool(disp.get("showEastPoint")) or bool(disp.get("showVertex"))
-        want_transit = bool(disp.get("transitAt"))
-        want_gephem = bool(disp.get("ephemStart")) and bool(disp.get("ephemEnd"))
-        want_prog = bool(disp.get("progressedAt"))
-        if not (hamburg_gate or want_transit or want_gephem or want_prog):
-            return text
-        dial_points = _dial_points((chart_response.get("chart") or {}).get("objects"), tnp)
-        first = [
-            {"name": "germany_hamburg", "args": {"disp": disp, "dialPoints": dial_points, "result": germany_result}},
-            {"name": "germany_points", "args": {"chart": chart_response, "tnp": tnp, "natal": True, "disp": disp,
-                                                "houseFrames": germany_result.get("houseFrames") if isinstance(germany_result, dict) else None}},
-            {"name": "germany_gephem_plan", "args": {"disp": disp}},
-        ]
-        runs = self.js_client.run_app_texts(first)
-        if not isinstance(runs, list):
-            _degrade("germany upstream tail: app-charts bundle unavailable",
-                     note="量化盘的 [汉堡学派要素] / [行运接触] / [图形星历] 本次未产出（上游正文代码不可用）；其余段照常。")
-            return text
-        hamburg, natal_points, plan = (r.get("value") if r.get("ok") else None for r in runs)
-        if hamburg_gate and f"{hamburg or ''}".strip():
-            text = f"{text}\n{f'{hamburg}'.strip()}"
-        second: list[dict[str, Any]] = []
-        if want_transit and isinstance(natal_points, list):
-            at = f"{disp['transitAt']}".strip()
-            date_part, _, time_part = at.replace("T", " ").partition(" ")
-            time_text = (time_part or "12:00")[:8]
-            time_text = f"{time_text}:00" if len(time_text) == 5 else time_text
-            transit_payload = {k: v for k, v in chart_payload.items() if k not in ("davison", *self._GERMANY_TIME_KEYS)}
-            transit_payload.update(date=date_part, time=time_text, ad=_ad_of_date(date_part))
-            try:
-                t_chart = self._call_remote("/chart", transit_payload)
-                t_mid = self._call_remote("/germany/midpoint", transit_payload)
-                second.append({"name": "germany_points", "args": {"chart": t_chart, "tnp": (t_mid or {}).get("tnp") if isinstance(t_mid, dict) else None, "disp": disp}})
-            except Exception as exc:  # noqa: BLE001 — 上游：行运盘取不到 → 不出时间层
-                _degrade("germany transit chart failed: %s", exc, note=f"[行运接触] 本次未产出（{at} 的行运盘取不到）。")
-        if want_gephem and isinstance(plan, dict):
-            rg = plan.get("range") or {}
-            body = {k: chart_payload.get(k) for k in ("date", "time", "zone", "lat", "lon", "gpsLat", "gpsLon", "hsys", "zodiacal", "siderealAyanamsa")}
-            body.update(startDate=_to_slash_date(rg.get("start")), endDate=_to_slash_date(rg.get("end")),
-                        startTime="00:00:00", endTime="00:00:00", planets=plan.get("planets"), includeTransits=False)
-            try:
-                eph = self._call_remote("/astroextra/ephemeris", {k: v for k, v in body.items() if v is not None})
-                rows = eph.get("dailyPositions") if isinstance(eph, dict) else None
-                if isinstance(rows, list) and rows:
-                    second.append({"name": "germany_gephem", "args": {"rows": rows, "planets": plan.get("planets"), "chart": chart_response,
-                                                                      "base": plan.get("base"), "range": rg}})
-            except Exception as exc:  # noqa: BLE001 — 上游：星历取不到 → 不出该段
-                _degrade("germany graphic ephemeris failed: %s", exc, note="[图形星历] 本次未产出（逐日星历取不到）。")
-        if want_prog and isinstance(natal_points, list):
-            # 上游 v3.16.0 uranianProgressedSection：/astroextra/progressions 的 secondary（一天 = 一年），推运因子落本命单点 / 中点轴
-            at = f"{disp['progressedAt']}".strip()
-            date_part, _, time_part = at.replace("T", " ").partition(" ")
-            time_text = (time_part or "12:00")[:8]
-            time_text = f"{time_text}:00" if len(time_text) == 5 else time_text
-            prog_payload = {k: v for k, v in chart_payload.items() if k not in ("davison", *self._GERMANY_TIME_KEYS, *self._GERMANY_V316_KEYS)}
-            prog_payload.update(targetDate=date_part.replace("/", "-"), targetTime=time_text, orb=1.5)
-            try:
-                res = self._call_remote("/astroextra/progressions", prog_payload)
-                methods = res.get("methods") if isinstance(res, dict) else None
-                sec = next((m for m in methods or [] if isinstance(m, dict) and m.get("method") == "secondary"), None)
-                positions = [{"id": x.get("id"), "lon": float(x.get("lon"))} for x in (sec or {}).get("positions") or []
-                             if isinstance(x, dict) and isinstance(x.get("lon"), (int, float))]
-                if positions:
-                    pdate = (sec or {}).get("progressedDate")
-                    second.append({"name": "germany_progressed", "args": {
-                        "disp": disp, "natalPts": natal_points,
-                        "progPts": [p for p in positions if not (disp.get("showTnp") is False and p["id"] in _GERMANY_TNP_IDS)],
-                        "progressedDate": f"{pdate.get('date')}" if isinstance(pdate, dict) and pdate.get("date") else "",
-                    }})
-            except Exception as exc:  # noqa: BLE001 — 上游：推运取不到 → 不出该段
-                _degrade("germany progressions failed: %s", exc, note=f"[次限推运接触] 本次未产出（{at} 的次限推运取不到）。")
-        if not second:
-            return text
-        runs2 = self.js_client.run_app_texts(second)
-        if not isinstance(runs2, list):
-            _degrade("germany time layer: app-charts bundle unavailable", note="量化盘时间层本次未产出（上游正文代码不可用）。")
-            return text
-        tail: list[str] = []
-        for call, run in zip(second, runs2):
-            if not run.get("ok"):
-                continue
-            if call["name"] == "germany_points":
-                t3 = self.js_client.run_app_texts([{"name": "germany_transit", "args": {"disp": disp, "natalPts": natal_points, "transitPts": run.get("value")}}])
-                if isinstance(t3, list) and t3 and t3[0].get("ok"):
-                    tail.append(f"{t3[0].get('value')}".strip())
-            else:
-                tail.append(f"{run.get('value')}".strip())
-        # 上游顺序：正文 → [行运接触] → [图形星历] → [次限推运接触]
-        tail.sort(key=lambda s: 0 if s.startswith("[行运接触]") else (2 if s.startswith("[次限推运接触]") else 1))
-        for block in tail:
-            if block:
-                text = f"{text}\n{block}"
-        return text
 
     def _run_harmonic_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         # 调波盘: a backend chart-extra computation on the Python chart service (/astroextra/harmonic).
@@ -594,9 +498,7 @@ class WesternRunners:
         # 一整批段只出「本次本地计算结果未返回…」占位存根。摊平到顶层，通用构建器才认得。
         chart_wrap = response.get("chart") if isinstance(response.get("chart"), dict) else {}
         # [调波盘] 专属段（v3.9.2）：H 数/位置表/同频，镜像 AstroHarmonicLab.js:65-73。
-        lines = [f"调波数：H{_js_template_str(response.get('harmonic') or harmonic_num)}"]
-        lines.extend(_derived_position_lines(response.get("positions"), "调波"))
-        lines.extend(_derived_conjunction_lines(response.get("conjunctions")))
+        lines = _harmonic_section_lines(response.get("harmonic") or harmonic_num, response)
         return {
             **chart_wrap,
             "harmonic": response.get("harmonic", harmonic_num),
@@ -608,109 +510,65 @@ class WesternRunners:
         }
 
     def _run_babylon_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
-        """巴比伦占星：恒星黄道 · 毕宿锚盘 → vendored 纯函数链铺各段（v3.14.0 起含后端实算的 [天象实算]）。
+        """巴比伦占星：恒星黄道 · 毕宿锚盘；正文整份由上游无头函数出（babylonAiSnapshot.buildBabylonSnapshotForFields）。
 
-        上游的编排函数自己发两个请求，headless 侧按 §5 由 Python 发、JS 只算与排版。
-        `/astroextra/ephemeris`（朔望/邻近食）取不到时，[分至天狼星] 段内两行实算自动省略、
-        图式行照常 —— 与上游同一条降级口径，故不视为失败。
+        那个函数自己发五个请求（盘 → 前后半年朔望与食 → 满月 / 残月那天的日月升落 → [天象实算] 表），这里逐个代它去取。
+        历象或天象实算取不到时它自己少那几行，与上游同；取不到的原因由这里说出来。
         """
-        chart_payload = {
-            **payload,
-            "predictive": 0,
-            "tradition": 1,
-            # 口径由体系决定，不是用户可选项：巴比伦盘恒为恒星黄道 + 毕宿锚（金牛 15°）。
-            "zodiacal": 1,
-            "siderealAyanamsa": "aldebaran_15tau",
-        }
-        for stale in ("scheme", "solstice", "era", "ephemerisSource", "dodecaVariant", "cubitDeg", "schemeCn",
-                      "datetime", "dirZone", "dirLat", "dirLon"):
-            chart_payload.pop(stale, None)
-        chart = self._call_remote("/chart", chart_payload)
-        # 带符号年（上游 dateStrSafe.parseDateParts）：公元前在入口统一成 '-0500-03-21'（input_normalization._fold_era）。
-        # 旧 split('-') 把前导负号切成空段 → 公元前日期一律「Invalid date」。
-        parsed_date = _parse_date_parts(payload.get("date"))
-        if parsed_date is None:
-            raise ToolValidationError(f"Invalid date for tool `babylon`: {payload.get('date')!r}")
-        year, month, day = parsed_date
-        if f"{payload.get('ad', 1)}" == "-1":
-            year = -abs(year)  # 公元前：同上游 babylonBirthJdn 的 signedYear 分支
-        ephemeris = None
+        settings = {key: payload.get(key) for key in ("scheme", "solstice", "era", "ephemerisSource", "dodecaVariant", "cubitDeg")}
+        params = {k: v for k, v in payload.items() if k not in settings and k not in ("schemeCn", "datetime", "dirZone", "dirLat", "dirLon")}
+        seen: dict[str, Any] = {}
+
+        def fetch(path: str, body: dict[str, Any]) -> Any:
+            try:
+                response = self._call_remote(path, {k: v for k, v in body.items() if v is not None and k != "cid"})
+            except Exception as exc:  # noqa: BLE001 — 盘取不到由上游函数抛错；历象 / 天象实算取不到只少那几行
+                if path != "/chart":
+                    what = "[天象实算] 段" if path.endswith("babylontables") else "[分至天狼星] 段的朔望 / 食两行"
+                    _degrade("babylon %s failed: %s", path, exc, note=f"巴比伦 {what}本次未产出（{path} 取数失败：{exc}），其余照常。")
+                raise
+            seen.setdefault(path, response)
+            return response
+
         try:
-            ephemeris = self._call_remote("/astroextra/ephemeris", {**chart_payload, "kinds": "lunations"})
-        except Exception as exc:  # noqa: BLE001 — 实算历象缺失只丢两行，不影响成段
-            _degrade("babylon ephemeris fetch failed: %s", exc)
-        # [天象实算]（上游 v3.14.0，aiExport v64）：七曜所行三道 / 26 颗 ziqpu 星钟 / 目标年取数 / 五星周期现象与出生时可见状态，
-        # 后端 /astroextra/babylontables 实算。请求体照上游 fetchBabylonSkyTables（babylonAiSnapshot.js:398-403）：盘面参数里的
-        # date / time / zone / lat / lon / ad 六键（无其他口径——「目标年」取本盘年份减各星周期，不是入参）。
-        # 上游取不到就静默少这一段；这里说出来（段缺席 + warnings）。
-        sky_tables = None
-        try:
-            sky = self._call_remote(
-                "/astroextra/babylontables",
-                {key: chart_payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad")},
-            )
-            if isinstance(sky, dict) and isinstance(sky.get("paths"), list):
-                sky_tables = sky
-                # 后端四块各自 try/except，失败的那块回 None（babylon_tables.build_babylon_tables）：段里少那一行，说出来。
-                lost = [cn for key, cn in (("ziqpu", "ziqpu 星钟"), ("goalYear", "目标年取数"), ("phenomena", "周期现象")) if sky.get(key) is None]
-                if lost:
-                    _degrade(
-                        "babylon sky tables partial: %s", "/".join(lost),
-                        note=f"巴比伦 [天象实算] 段缺 {'、'.join(lost)}（排盘引擎这一块没有算出来），其余行照常。",
-                    )
-            else:
-                _degrade(
-                    "babylon sky tables: 响应无 paths",
-                    note="巴比伦 [天象实算] 段本次未产出：/astroextra/babylontables 没有回七曜三道（paths），其余段不受影响。",
-                )
-        except Exception as exc:  # noqa: BLE001 — 天象实算取不到只少这一段
-            _degrade(
-                "babylon sky tables fetch failed: %s", exc,
-                note=f"巴比伦 [天象实算] 段本次未产出（/astroextra/babylontables 取数失败：{exc}），其余段不受影响。",
-            )
-        js = self.js_client.run(
-            "babylon",
-            {
-                "chart": chart,
-                "year": year,
-                "month": month,
-                "day": day,
-                "ephemeris": ephemeris,
-                "skyTables": sky_tables,
-                # scheme 是**档 id**（JS 侧据它查 BABYLON_SCHEMES 解析出 judge 参数），
-                # solstice/dodecaVariant/cubitDeg/era/ephemerisSource 是显式覆写，缺省则跟档走（v3.11：era 进
-                # [起盘信息] 纪元行、ephemerisSource 选 [数理星历] 木星函数；值域锚定 BABYLON_PARAM_SPEC）。
-                "scheme": payload.get("scheme"),
-                "solstice": payload.get("solstice"),
-                **{k: payload[k] for k in ("dodecaVariant", "cubitDeg", "schemeCn", "era", "ephemerisSource") if payload.get(k) is not None},
-            },
-        )
-        invalid = (js or {}).get("invalid") if isinstance(js, dict) else None
+            made = self.js_client.run_hosted_app_text("babylon_snapshot", {"params": params, "settings": settings}, fetch)
+        except ToolTransportError as exc:
+            if exc.code == "js_engine.app_text_failed" and "没有回七曜位置" in f"{exc.details.get('error')}":
+                raise ToolTransportError(
+                    bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
+                    code="tool.babylon_chart_unavailable",
+                    details={"message": exc.details.get("error")},
+                ) from exc
+            raise
+        invalid = made.get("invalid")
         if invalid:
-            parts = [f"{i.get('key')}={i.get('value')!r}（可选：{'/'.join(i.get('allowed') or [])}）" for i in invalid if isinstance(i, dict)]
+            parts = [f"{i.get('key')}={i.get('value')!r}（可选：{'/'.join(f'{x}' for x in i.get('allowed') or [])}）" for i in invalid if isinstance(i, dict)]
             raise ToolValidationError(
                 bilingual(f"巴比伦派系参数取值无效：{'；'.join(parts)}。", f"babylon setting(s) invalid: {'; '.join(parts)}."),
                 code="tool.babylon_invalid_setting",
                 details={"invalid": invalid},
             )
-        if isinstance(js, dict) and js.get("error") == "no_planet_positions":
-            # 上游 v3.13.0 buildBabylonSnapshotForFields：/chart 没回七曜位置即抛错、不出快照。
-            raise ToolTransportError(
-                bilingual("巴比伦占星：排盘服务没有回七曜位置，未出快照。", "babylon: the chart service returned no planet positions."),
-                code="tool.babylon_chart_unavailable",
-                details={"message": js.get("message")},
-            )
-        snapshot_text = f"{(js or {}).get('text') or ''}".strip()
-        board = (js or {}).get("board") if isinstance(js, dict) else None
+        chart = seen.get("/chart") or {}
+        sky_tables = seen.get("/astroextra/babylontables")
+        if isinstance(sky_tables, dict) and isinstance(sky_tables.get("paths"), list):
+            # 后端四块各自 try/except，失败的那块回 None（babylon_tables.build_babylon_tables）：段里少那一行，说出来。
+            lost = [cn for key, cn in (("ziqpu", "ziqpu 星钟"), ("goalYear", "目标年取数"), ("phenomena", "周期现象")) if sky_tables.get(key) is None]
+            if lost:
+                _degrade("babylon sky tables partial: %s", "/".join(lost),
+                         note=f"巴比伦 [天象实算] 段缺 {'、'.join(lost)}（排盘引擎这一块没有算出来），其余行照常。")
+        elif sky_tables is not None:
+            sky_tables = None
+            _degrade("babylon sky tables: 响应无 paths",
+                     note="巴比伦 [天象实算] 段本次未产出：/astroextra/babylontables 没有回七曜三道（paths），其余段不受影响。")
         return {
             "chart": chart.get("chart"),
             "raw": chart,
-            # 报告盘图（app 原版 BabylonHoroscope）用的起盘口径：JS 算正文时的同一 jdn / 派系 opts，不另算
-            "board_context": board if isinstance(board, dict) else None,
+            # 报告盘图（app 原版 BabylonHoroscope）用的起盘口径：出正文时的同一 jdn / 派系 opts，不另算
+            "board_context": made.get("board"),
             # 天象实算原始数据（/astroextra/babylontables；[天象实算] 段的来源，取不到为 None）
             "sky_tables": sky_tables,
-            "snapshot_text": snapshot_text,
-            "export_snapshot": self._augment_export_payload(technique="babylon", snapshot_text=snapshot_text),
+            "snapshot_text": made["text"],
+            "export_snapshot": self._augment_export_payload(technique="babylon", snapshot_text=made["text"]),
         }
 
     def _run_draconic_tool(self, payload: dict[str, Any]) -> dict[str, Any]:

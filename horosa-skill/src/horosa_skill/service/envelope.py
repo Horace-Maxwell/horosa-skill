@@ -212,11 +212,17 @@ def _generic_summary(tool_name: str, data: dict[str, Any]) -> list[str]:
             summary.append(f"分配期数：{len(rows)}。")
         return summary
     if tool_name == "mundane":
-        summary = ["已生成世俗入宫盘（mundane ingress）。"]
-        if data.get("ingressTerm") and data.get("ingressYear"):
-            summary.append(f"{data['ingressYear']} 年「{data['ingressTerm']}」入宫。")
-        if data.get("ingressMoment"):
-            summary.append(f"入宫时刻：{data['ingressMoment']}。")
+        kind = str(data.get("mundaneType") or "ingress")
+        if kind == "ingress":
+            summary = ["已生成世俗入宫盘（mundane ingress）。"]
+            if data.get("ingressTerm") and data.get("ingressYear"):
+                summary.append(f"{data['ingressYear']} 年「{data['ingressTerm']}」入宫。")
+            if data.get("ingressMoment"):
+                summary.append(f"入宫时刻：{data['ingressMoment']}。")
+        else:
+            summary = [f"已生成世俗盘（mundane {kind}）。"]
+            if data.get("chartMoment") or data.get("regionMoment"):
+                summary.append(f"起盘时刻：{data.get('chartMoment') or data.get('regionMoment')}。")
         return summary
     if tool_name == "sanshiunited":
         summary = ["已运行本地三式合一聚合算法。"]

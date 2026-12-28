@@ -12,7 +12,7 @@ import * as AstroText from '../../constants/AstroText.js';
 import { moiraBuildLimitTable as buildLimitTable, moiraBirthYearBasis as birthYearBasis, moiraCurrentLimitIndex as currentLimitIndex } from './guolaoMoiraWheelLimits.js';
 import { LIFE_HELPER_LABELS, lifeHelperRow, weakSolidPillars, smallLimitBranch, flyLimitBranches, limitDegreeSpan, childAgeLimitYears, childYearsSpan, childLimitBranch, monthLimitBranch, lunarMonthNumFromBranch, branchElementOf } from './guolaoMoiraTables.js';
 import { PALACE_LORD as GL_PALACE_LORD, SU28 as GL_SU28, SU28_DEGREE_LORD as GL_SU28_LORD, HUAYAO_A as GL_HUAYAO_A } from './guolaoData.js';
-import { computeDongwei as glDongwei, computeXiaoxian as glXiaoxian, computeTongxian as glTongxian, computeYuexian as glYuexian } from './guolaoTransit.js';
+import { computeDongwei as glDongwei, computeXiaoxian as glXiaoxian, computeTongxian as glTongxian, computeYuexianYear as glYuexianYear } from './guolaoTransit.js';
 
 // 三主(命主/身主/度主)+ 命宫配干(五虎遁)+ 生年化曜:纯前端从命/身宫地支 + 命度宿 + 年干派生(古法立成)。
 const GL_GAN = '甲乙丙丁戊己庚辛壬癸';
@@ -336,6 +336,7 @@ export function buildGuolaoMoiraInfoFacts(input){
 		return `${String(d).padStart(2, '0')}${SIGN_BRANCH_LOCAL[sign]}${String(m).padStart(2, '0')}`;
 	};
 	let limits = null;
+	let transitMonthNum = NaN;   // 流年那一刻的月序(节气月,寅=1)
 	if(hasLife){
 		const childLimit = childAgeLimitYears(lifeLon, limitChildBase);
 		const childSpan = childYearsSpan(lifeLon, limitChildBase);
@@ -344,9 +345,10 @@ export function buildGuolaoMoiraInfoFacts(input){
 		const childZhi = age <= childLimit ? childLimitBranch(lifeLon, age) : '';
 		// 月限(照 Moira getMonthLimit):生月支 / 流年时刻月支 → 农历月序(月建口径);数据缺则空。
 		const monthBranchCell = (col)=>{ const b = col && col.branch; return (b && (b.cell || b.text)) || ''; };
+		transitMonthNum = lunarMonthNumFromBranch(monthBranchCell(getBazi(transitRoot).month) || glZiChar((baziStemBranch(transitRoot, 'month') || '').slice(-1)));
 		const monthZhi = monthLimitBranch(lifeLon, age,
 			lunarMonthNumFromBranch(monthBranchCell(baziObj.month) || glZiChar((baziStemBranch(rootValue, 'month') || '').slice(-1))),
-			lunarMonthNumFromBranch(monthBranchCell(getBazi(transitRoot).month) || glZiChar((baziStemBranch(transitRoot, 'month') || '').slice(-1))));
+			transitMonthNum);
 		limits = {
 			age, transitYearText,
 			fly: fly && fly.branches.length ? fly.branches.join('/') + (fly.halfYear ? '（各半年）' : '') : '',
@@ -371,13 +373,16 @@ export function buildGuolaoMoiraInfoFacts(input){
 	const limitType = display.minorLimitType || '';
 	const sunLon = objectLon(findObject(birthChart, AstroConst.SUN), isEclipticDisplay(birthChart));
 	const mz = life && life.zi;
+	// 生月按月柱地支(节气月,寅=1 … 丑=12;月柱缺 = 0)
+	const monthIdx = GL_ZHI.indexOf(glZiChar((baziStemBranch(rootValue, 'month') || '').slice(-1)) || ' ');
+	const birthMonthSeq = monthIdx >= 0 ? ((monthIdx - 2) % 12 + 12) % 12 + 1 : 0;
 	if(limitType === '' && Number.isFinite(Number(life.longitude)) && Number.isFinite(birthYear)){
 		const limitBasis = birthYearBasis(birthChart, fields, display.limitYearBoundary || 'gregorian');
 		const rows = buildLimitTable(Number(life.longitude), birthYear + limitBasis.yearShift, limitChildBase, limitBasis.frac);
 		runLaw = { type: '', rows, curIdx: Number.isFinite(age) ? currentLimitIndex(rows, age) : -1 };
 	}else if(limitType !== '' && Number.isFinite(Number(sunLon)) && mz){
 		if(limitType === 'dongwei'){
-			const dw = glDongwei(Number(sunLon) % 30);
+			const dw = glDongwei(Number(sunLon) % 30, birthMonthSeq);
 			let curDiaodu = null;
 			if(Number.isFinite(age)){
 				const curRow = dw.rows.find((rr)=> age >= rr.fromAge && age < rr.toAge);
@@ -391,14 +396,9 @@ export function buildGuolaoMoiraInfoFacts(input){
 			const baseName = { tong10: '通行十年', gu9: '古九岁', xu11: '虚十一(早不过11)' }[tx.baseVariant] || '通行十年';
 			runLaw = { type: 'tong', baseName, palaces: tx.palaces, exitAge: tx.exitAge };
 		}else if(limitType === 'month'){
-			// 生月按月柱地支(节气月,寅=正月);月柱缺则回退阳历月。
-			const monthZhi = glZiChar((baziStemBranch(rootValue, 'month') || '').slice(-1));
-			let bMonth = 1;
-			const mzi = GL_ZHI.indexOf(monthZhi);
-			if(mzi >= 0){ bMonth = ((mzi - 2) % 12 + 12) % 12 + 1; }
-			else { const bp = String((params && (params.birth || params.date)) || '').replace(/[/T-]/g, ' ').trim().split(/\s+/); bMonth = bp.length >= 2 ? (parseInt(bp[1], 10) || 1) : 1; }
-			const yx = Number.isFinite(age) ? glYuexian(mz, age, bMonth) : null;
-			runLaw = { type: 'month', bMonth, age, palaceName: yx ? yx.palaceName : '', palaceZi: yx ? yx.palaceZi : '' };
+			let bMonth = birthMonthSeq || 1;   // 月柱缺则回退阳历月
+			if(!birthMonthSeq){ const bp = String((params && (params.birth || params.date)) || '').replace(/[/T-]/g, ' ').trim().split(/\s+/); bMonth = bp.length >= 2 ? (parseInt(bp[1], 10) || 1) : 1; }
+			runLaw = { type: 'month', bMonth, age, rows: Number.isFinite(age) ? glYuexianYear(mz, age, bMonth) : [], nowMonth: transitMonthNum };
 		}else{
 			const xx = Number.isFinite(age) ? glXiaoxian(mz, age) : null;
 			runLaw = { type: 'minor', age, palaceName: xx ? xx.palaceName : '', palaceZi: xx ? xx.palaceZi : '' };
@@ -410,6 +410,6 @@ export function buildGuolaoMoiraInfoFacts(input){
 		birthYear, transitYear, birthYearText, transitYearText, age,
 		masters, useDu, masterItems,
 		helperRows, helperLabels: LIFE_HELPER_LABELS,
-		weakSolid, limits, runLaw,
+		weakSolid, limits, runLaw, birthMonthSeq,
 	};
 }

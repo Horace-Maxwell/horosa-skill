@@ -1018,6 +1018,28 @@ ERA_OPTIONS = [{"value": 1, "label": "1 = 公元（AD）"}, {"value": -1, "label
 _ERA_VOCAB: Vocabulary | None = None
 
 
+_YEAR_RE = re.compile(r"^(?:公元|西元)?(?P<year>-?\d{1,5})年?$")
+_YEAR_BCE_RE = re.compile(r"^(?:(?:公元|西元)?前(?P<cn>\d{1,5})年?|(?P<en>\d{1,5})\s*(?:BCE|BC|B\.C\.E?\.?))$", re.IGNORECASE)
+
+
+def parse_year(value: Any) -> Parsed:
+    """公历年份（`year`）：整数 / 「2025年」/「公元前500年」/「500 BC」。公元前写负数（历史纪年，没有公元 0 年）。"""
+    text = "" if isinstance(value, bool) else clean_text(value)
+    if match := _YEAR_BCE_RE.match(text):
+        year = -int(match.group("cn") or match.group("en"))
+        parsed = Parsed(year, f"「{text}」= 公元前 {-year} 年 → {year}（历史纪年，没有公元 0 年）。", f"'{text}' = {-year} BCE → {year} (historical numbering, no year 0).")
+    elif match := _YEAR_RE.match(text):
+        year = int(match.group("year"))
+        parsed = Parsed(value if f"{value}" == match.group("year") else year)
+    else:
+        year = 0
+    if not year:
+        raise FieldIssue(
+            "tool.invalid_date", f"「{value}」不是年份。没有公元 0 年；公元前 500 年写 -500。", f"'{value}' is not a year. There is no year 0; write 500 BCE as -500.",
+            expected_zh="公历年份，如 2025；公元前写负数", expected_en="a Gregorian year such as 2025; BCE years are negative", example="2025")
+    return parsed
+
+
 def parse_era(value: Any) -> Parsed:
     """`ad` / `guaAd`：1 公元 / -1 公元前（同一个 Vocabulary 机制；'-1' 与 '1' 是两个键，见 `_vocab_key`）。
     0 拒：上游 DateTime 的公元前是 ad=0，而 Python 后端 `int(ad or 1)` 把 0 读成公元——两种读法相反。"""
@@ -1094,7 +1116,7 @@ _HOUSE_SYSTEM_ALIASES: dict[str, int] = {
 }
 
 
-# 印占（webindiasrv）另有一张编号表（astro_sidereal.INDIA_HOUSE_SYSTEM_LABELS：3=KP/Placidus、5=Equal、8=Alcabitus……）。
+# 印占（webindiasrv）另有一张编号表（astro_sidereal.INDIA_HOUSE_SYSTEM_LABELS：3=KP/Placidus、5=Equal、8=Alcabitius……）。
 _INDIA_HOUSE_SYSTEM_ALIASES: dict[str, int] = {
     "wholesign": 0, "wholesigns": 0, "whole": 0, "rashi": 0, "整宫": 0, "整宫制": 0, "regiomontanus": 2, "regio": 2, "kp": 3, "placidus": 3,
     "koch": 4, "equal": 5, "lagnabhava": 5, "bhava": 5, "等宫制": 5, "vehlow": 6, "sripati": 7, "alcabitus": 8, "alcabitius": 8, "porphyry": 9,
@@ -1112,7 +1134,7 @@ def house_system_table(family: str = "astro") -> dict[int, str]:
         if family == "india-hsys":
             # 印占模型上的通用 `hsys`：上游印占页的请求照带页面通用宫制（缺省 1，录制见 tests/fixtures/sync311_w3b_india_live.json），
             # 印占后端只在没有 indiaHsys / 流派预设时才按印占表读它——所以多收一个 1。`indiaHsys` 严格按印占表。
-            table = dict(sorted({**table, 1: "Alcabitus（页面通用缺省；印占按 indiaHsys / 流派预设）"}.items()))
+            table = dict(sorted({**table, 1: "Alcabitius（页面通用缺省；印占按 indiaHsys / 流派预设）"}.items()))
         return table
     return {int(key): label for key, label in HOUSE_SYSTEM_LABELS.items()}
 

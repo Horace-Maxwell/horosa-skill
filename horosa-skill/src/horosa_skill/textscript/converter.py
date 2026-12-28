@@ -12,11 +12,14 @@ s2tw / s2hk 两级：①（Horosa 词组表 ∪ STPhrases ∪ STCharacters）②
 为什么术数字要逐位定、不能靠词组表：最长匹配先吃掉前一个字，「真实干支」切出「实干」→ 真實幹支、
 「的历法」切出「的历」→ 的歷法——这类跨词错切补不完。逐位定字只看原文：该字落在白名单词里（冲击、克服、历史…）
 取该词的写法，否则取术数缺省（沖 / 剋 / 曆 / 干 …）。白名单词自己也会跨词（「3 天后」「立春后土」），按左右邻字再判；
-「克」「只」按上下文定（生克义作剋、量词作隻）。判据表与上游 hantRules.js 逐项相同（v3.13.1，测试比对）；
-古籍转换档（玄史原文区段里「范 / 里」缺省保留原字，上游 v3.13.1 toHantClassic）见 to_traditional_classic。
+「克」「只」按上下文定（生克义作剋、量词作隻）。判据表与上游 hantRules.js 逐项相同（测试比对）；
+古籍转换档（古籍原文区段里「范 / 里」缺省保留原字，上游 toHantClassic）见 to_traditional_classic；
+繁体读者的软件用语（設定 / 預設 / 匯出，上游 v3.18.0 toHantUi）见 apply_ui_words。
 """
 from __future__ import annotations
 
+import json
+import re
 import unicodedata
 from functools import lru_cache
 from importlib import resources
@@ -178,8 +181,6 @@ class _Rules:
 
 @lru_cache(maxsize=1)
 def _char_rules() -> _Rules:
-    import json
-
     return _Rules(json.loads(_read("horosa_char_rules.json")))
 
 
@@ -364,16 +365,89 @@ def to_traditional(text: str, script: str) -> str:
     return _apply_char_rules(text, _variants(script).apply(_simplified_to_traditional().apply(text)))
 
 
+@lru_cache(maxsize=1)
+def _simplified_only_characters() -> frozenset[str]:
+    """只在简体里用的字：转繁会改它，而它从不出现在字典的繁体一侧（上游 hantConverter.isTradChar 的反面）。"""
+    tables = [_load(name) for name in ("opencc/STPhrases.txt", "opencc/STCharacters.txt", "opencc/TWVariantsPhrases.txt", "opencc/TWVariants.txt")]
+    seen = {ch for table in tables for value in table.values() for ch in value}
+    return frozenset(ch for ch, value in tables[1].items() if ch not in seen and value != ch)
+
+
+def _is_traditional_text(text: str) -> bool:
+    """本来就是繁体的原文：有繁体专用字、又没有一个简体专用字（上游 isTradText）。"""
+    simplified = _simplified_only_characters()
+    return any(ch in traditional_only_characters() for ch in text) and not any(ch in simplified for ch in text)
+
+
 @lru_cache(maxsize=256)
 def to_traditional_classic(text: str, script: str, spans: tuple[tuple[int, int], ...]) -> str:
-    """同 to_traditional，另把 spans 内的「范 / 里」按古籍档定字（上游 v3.13.1 toHantClassic）。spans 空 = to_traditional。"""
+    """同 to_traditional，另把 spans 内的「范 / 里」按古籍档定字（上游 toHantClassic）。spans 空 = to_traditional。
+
+    底本已是繁体的区段照登：再转一遍会把「一出」改成「一齣」、「昆玉」改成「崑玉」（上游 v3.18.0）。"""
     if not spans:
         return to_traditional(text, script)
     if script not in _VARIANTS:
         raise ValueError(f"不支持的文字：{script} / unsupported script: {script}")
     if not _has_cjk(text):
         return text
-    return _apply_char_rules(text, _variants(script).apply(_simplified_to_traditional().apply(text)), spans)
+    out = _apply_char_rules(text, _variants(script).apply(_simplified_to_traditional().apply(text)), spans)
+    if len(out) == len(text):
+        for start, end in spans:
+            if _is_traditional_text(text[start:end]):
+                out = out[:start] + text[start:end] + out[end:]
+    return out
+
+
+class _UiWords:
+    """`horosa_ui_words.json` 的预编译形态：首字 → 词条（长词先认）。"""
+
+    def __init__(self, doc: dict) -> None:
+        self.whole: dict[str, str] = doc["whole"]
+        self.keep_in = {word: re.compile(pattern) for word, pattern in doc["keep_in"].items()}
+        self.by_head: dict[str, list[tuple[str, ...]]] = {}
+        for simplified, traditional, *near in doc["words"]:
+            if len(simplified) != len(traditional):
+                raise ValueError(f"horosa_ui_words：{simplified} 与 {traditional} 不等长")
+            self.by_head.setdefault(simplified[0], []).append((simplified, traditional, *near, *[""] * (4 - len(near))))
+        for entries in self.by_head.values():
+            entries.sort(key=lambda entry: -len(entry[0]))
+        self.any = re.compile("|".join(sorted({re.escape(entry[0]) for entries in self.by_head.values() for entry in entries}, key=len, reverse=True)))
+
+
+@lru_cache(maxsize=1)
+def _ui_words() -> _UiWords:
+    return _UiWords(json.loads(_read("horosa_ui_words.json")))
+
+
+def _ui_line(source: str, converted: str) -> str:
+    words = _ui_words()
+    if source in words.whole:
+        return words.whole[source]
+    if not words.any.search(source) or len(source) != len(converted):
+        return converted
+    kept = {word for word, pattern in words.keep_in.items() if word in source and pattern.search(source)}
+    out, i = list(converted), 0
+    while i < len(source):
+        left = _at(source, i - 1)
+        for simplified, traditional, not_left, not_right, only_left, only_right in words.by_head.get(source[i], ()):
+            right = _at(source, i + len(simplified))
+            if (source.startswith(simplified, i) and simplified not in kept
+                    and not (left and left in not_left) and not (right and right in not_right)
+                    and (not only_left or (left and left in only_left)) and (not only_right or (right and right in only_right))):
+                out[i : i + len(simplified)] = traditional
+                i += len(simplified)
+                break
+        else:
+            i += 1
+    return "".join(out)
+
+
+def apply_ui_words(source: str, converted: str) -> str:
+    """字形转好的繁体再换软件用语（上游 v3.18.0 hantUiWords.applyHantUiWords）。逐行判：「整句里带着合同 / 朱雀这类字的
+    『文件』不换」是按一句话说的，上游一个文字节点就是一句，本仓一次交来整篇。"""
+    if len(source) != len(converted) or not _ui_words().any.search(source):
+        return converted
+    return "\n".join(_ui_line(a, b) for a, b in zip(source.split("\n"), converted.split("\n"), strict=True))
 
 
 @lru_cache(maxsize=512)

@@ -94,6 +94,13 @@ class HoraryElectionRunners:
         }
 
     @staticmethod
+    def _explicit_chart_params(payload: dict[str, Any]) -> dict[str, Any]:
+        """本次点名的盘面参数（宫制 / 恒星黄道 / 岁差）→ JS 在首段写明「以此为准，流派说明里的宫制不适用」。
+        `zodiacal` 有类型缺省 0，分不出「点名回归黄道」与「没给」，只在恒星黄道时算点名。"""
+        given = {key: payload.get(key) for key in ("hsys", "siderealAyanamsa") if payload.get(key) not in (None, "")}
+        return {**given, **({"zodiacal": 1} if payload.get("zodiacal") in (1, "1") else {})}
+
+    @staticmethod
     def _raise_invalid_divination_inputs(tool: str, invalid: Any) -> None:
         if not isinstance(invalid, list) or not invalid:
             return
@@ -186,6 +193,7 @@ class HoraryElectionRunners:
                 # 原样回执在 data.params_ignored（不静默吞）。顶层古典键 → 全局层（第 2 层）。
                 "options": payload.get("options"),
                 "params": params,
+                "chartParams": self._explicit_chart_params(payload),
                 # 定盘自评（上游页面左栏三勾选，HoraryMain.js:487-497）+ 问句/阵营（→ [定盘考量]）。
                 **{k: payload[k] for k in ("sincerityConfirmed", "confirmYouthMatch", "isEventChart", "questionText", "castingCamp")
                    if payload.get(k) is not None},
@@ -296,13 +304,14 @@ class HoraryElectionRunners:
         # election engine (runElection + buildElectionSnapshot). topicId drives the rule pack + hard flags.
         if payload.get("scanMode") is not None or payload.get("scanLimit") is not None:
             return self._run_election_scan(payload)
+        named = self._explicit_chart_params(payload)
         payload, natal_spec, resolved, chart_payload, js_base = self._election_setup(payload)
         topic_id = js_base["topicId"]
         # 随盘容许度 orbs / orbScale 同卜卦：随 **payload 进择日盘的 /chart（上游 v3.14.0 buildChartParams）。本命盘 / 病始盘 /
         # 返照盘不带（上游 selectNatal / fetchCrisisBase / fetchReturnSet 的请求体没有这一对）。
         response = _with_chart_latitude(self._call_remote("/chart", chart_payload), chart_payload)
         self._note_unused_orb_ids("election", payload, response)
-        js_payload: dict[str, Any] = {"chart": response, **js_base}
+        js_payload: dict[str, Any] = {"chart": response, **js_base, "chartParams": named}
         self._election_crisis(payload, js_payload)
         natal_returns: dict[str, Any] | None = None
         if natal_spec is not None:

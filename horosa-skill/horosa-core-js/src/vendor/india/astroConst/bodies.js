@@ -4,6 +4,8 @@
 export const AstroChartFont = 'ywastrochart';
 export const AstroFont = 'ywastro';
 export const NormalFont = 'Helvetica Light';
+// 写在页面上(不是画在盘里)的字用界面字体:上面那个只有一个名字、没有后备,认不出时会落成衬线体
+export const TextFont = 'var(--horosa-font-ui)';
 
 export const SUN = 'Sun'
 export const MOON = 'Moon'

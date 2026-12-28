@@ -15,7 +15,7 @@ export const SUIT_META = {
 	wands: { element: 'fire', symbol: '◆', cnPrefix: '权杖', kw: SUIT_KW.wands },
 	cups: { element: 'water', symbol: '♥', cnPrefix: '圣杯', kw: SUIT_KW.cups },
 	swords: { element: 'air', symbol: '♠', cnPrefix: '宝剑', kw: SUIT_KW.swords },
-	pentacles: { element: 'earth', symbol: '♦', cnPrefix: '星币', kw: SUIT_KW.pentacles },
+	pentacles: { element: 'earth', symbol: '♦', cnPrefix: '钱币', kw: SUIT_KW.pentacles },
 };
 
 const RANK_CN = { 1: '一', 2: '二', 3: '三', 4: '四', 5: '五', 6: '六', 7: '七', 8: '八', 9: '九', 10: '十', 11: '侍从', 12: '骑士', 13: '王后', 14: '国王' };
@@ -132,7 +132,7 @@ export function makeBlankCard(id){
 		keywords_upright: ['未揭示的更大安排', '留白', '顺其自然'],
 		keywords_reversed: ['拒答', '未定', '此刻不宜追问'],
 		meanings: { up: ['未揭示的更大安排', '留白', '顺其自然'], rev: ['拒答', '未定', '此刻不宜追问'] },
-		meaningsManual: { up: '生命保留的更大安排——尚未揭示,顺其自然,无需强解', rev: '拒答/未定——此题此刻不宜追问,换个时间或问法' },
+		meaningsManual: { up: '生命保留的更大安排——尚未揭示，顺其自然，无需强解', rev: '拒答/未定——此题此刻不宜追问，换个时间或问法' },
 	};
 }
 

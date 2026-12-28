@@ -90,13 +90,14 @@ def test_no_dead_key_reaches_the_backend(tmp_path: Path) -> None:
         raise _StopAtChart(endpoint)
 
     service._call_remote = call_remote  # type: ignore[method-assign]
-    for house_start in (0, 1):
+    for house_start, su28 in ((0, 2), (1, 2), (1, 4)):
         with pytest.raises(_StopAtChart):
-            service._run_suzhan_tool({**_BASE, **_NON_DEFAULT, "houseStartMode": house_start, "hsys": 1, "doubingSu28": 4})
-    assert [backend for backend, _ in sent] == ["java", None]
+            service._run_suzhan_tool({**_BASE, **_NON_DEFAULT, "houseStartMode": house_start, "hsys": 1, "doubingSu28": su28})
+    # 恒星制（4）的宿界由 Java 层改（上游 v3.18.0 applyZhengSiderealSu28）→ ASC 起盘也得走 Java
+    assert [backend for backend, _ in sent] == ["java", None, "java"]
     for _, body in sent:
         assert sorted(set(body) & set(SUZHAN_DEAD_CLASSICAL_KEYS)) == []
-        assert body["doubingSu28"] == 4 and body["hsys"] == 1 and body["houseStartMode"] in (0, 1)
+        assert body["doubingSu28"] in (2, 4) and body["hsys"] == 1 and body["houseStartMode"] in (0, 1)
 
 
 def test_card_echoes_no_dead_key_for_suzhan(monkeypatch) -> None:

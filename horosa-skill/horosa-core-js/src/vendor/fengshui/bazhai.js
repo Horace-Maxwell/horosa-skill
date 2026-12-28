@@ -28,8 +28,8 @@ const STAR_SEQ = [
 const LIUSHI_ADVICE = {
 	生气: '宜大门·主卧·书房·神位·客厅·灶口朝向', 天医: '宜主卧(利病弱)·厨房·餐厅·灶口朝向',
 	延年: '宜大门·夫妻主卧(和合)·办公位', 伏位: '宜书房·财位·静室',
-	祸害: '忌置门床;宜厕所·杂物·楼梯', 六煞: '忌置门床;宜厕所·浴室·储藏',
-	五鬼: '大凶;宜压灶身·厕所·仓库', 绝命: '大凶;宜压灶身·厕所·车库·不住人',
+	祸害: '忌置门床；宜厕所·杂物·楼梯', 六煞: '忌置门床；宜厕所·浴室·储藏',
+	五鬼: '大凶；宜压灶身·厕所·仓库', 绝命: '大凶；宜压灶身·厕所·车库·不住人',
 };
 // 静动变化宅（3.8）：按进深分类。
 const ZHAI_TYPE = {
@@ -159,7 +159,7 @@ export function bazhai({ zuoGua, ming, mode = 'zhai', doorGua, mainGua, stoveGua
 		sanYao, liushi,
 		inputs: { doorGua: doorGua || '', mainGua: mainGua || '', stoveGua: stoveGua || '' },   // 快照部分三要用
 		zhaiType, zhaiTypeInfo: ZHAI_TYPE[zhaiType] || ZHAI_TYPE.jing,
-		note: '大游年翻卦变爻法生成;门主灶三要(3.9)/九星配六事(3.10)/静动变化宅(3.8)',
+		note: '大游年翻卦变爻法生成；门主灶三要(3.9)/九星配六事(3.10)/静动变化宅(3.8)',
 	};
 }
 

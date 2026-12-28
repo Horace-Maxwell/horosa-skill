@@ -21,29 +21,36 @@ import {
 	matchAcrossScripts, indexAcrossScripts, equalsAcrossScripts, queryVariantsAcrossScripts,
 } from './scriptConvert/scriptMatch.js';
 import { spanAcrossScripts, mapUnitIndexBetween } from './scriptConvert/scriptMatch.js';
-import { BOARD_SCOPE, GLYPH_PAGES, GLYPH_SCOPE } from './scriptConvert/enGlyphText.js';
+import { mixedKids, outerSeam, RUN_MAX, spaceAtSeams, textGroupOf } from './scriptModeSeams.js';
+import { CJK_RE, LATIN_FONT_ATTR, guardGlyphFontOf, clearGlyphFontGuards } from './scriptModeGlyphFont.js';
+import { clearWholeWords, markWholeWords, nameBreaks } from './scriptModeWholeWords.js';
+import { onGlyphFace, i18nScopeOf, inHelpBook, I18N_SCOPE_ATTR, OWN_TEXT_ATTR } from './scriptModeScope.js';
+import { createOptionSearch } from './scriptModeOptionSearch.js';
+import { queueTabStrips, relayoutTables, rememberTabStrips } from './scriptModeLayout.js';
+import { addJaFormVariants, jaMatchConvOf } from './scriptConvert/jaMatch.js';
+const setScriptFonts = () => {};
+import { SCRIPT_WORD_ATTR, SCRIPT_IDX_ATTR } from './scriptModeWordAttrs.js';
+export { LATIN_FONT_ATTR };
+
+export { I18N_SCOPE_ATTR } from './scriptModeScope.js';
+export { SCRIPT_WORD_ATTR, SCRIPT_IDX_ATTR, perCharTextProps, scriptWordAttrs } from './scriptModeWordAttrs.js';
 
 export const SCRIPT_HANS = 'hans';
 export const SCRIPT_HANT = 'hant';
 // 英文界面(显示层同一套机制:页面字按对照表换成英文,原文逐节点记住;对照表外的字保持原文)。与简繁共用一个存储键、一个开关位。
 export const UI_EN = 'en';
+// 日文界面(同一套机制:对照表里有的换成日文;没有的段按汉字回落 = 繁体再换日本字形,见 scriptConvert/jaConverter)。
+// 盘面(svg / HTML 画的盘)、逐字出图、画布、古籍原文与用户起的名字只换字形,不按对照改写(版面与原文不动)
+export const UI_JA = 'ja';
+// 日文档正式提供(菜单在正式包里也给出);壳层 shell_text.rs 的 JA_FOLLOWS_SYSTEM 与此同一个开关
+export const UI_JA_OFFERED = true;
 export const SCRIPT_LS_KEY = 'horosa.ui.script';
+// 本机已采用过的那次「安装器选的界面语言」的编号(device-local,不随备份;登记在 storageKeyRegistry)。
+// 安装器「安装类型」一步选了某种语言 → 桌面壳开机采用、经初始化脚本交来 window.__HOROSA_INSTALLER_SCRIPT_CHOICE(编号);
+// 页面没采用过这个编号就采用一次壳的档,之后在应用里切换照常保留,直到下一次安装另选。
+export const SCRIPT_INSTALLER_CHOICE_LS_KEY = 'horosa.ui.script.installerChoice';
 export const SCRIPT_APPLIED_EVENT = 'horosa:script-applied';
 export const SCRIPT_KEEP_CLASS = 'horosa-script-keep';
-export const SCRIPT_WORD_ATTR = 'data-hant-word';
-export const SCRIPT_IDX_ATTR = 'data-hant-idx';
-
-// 逐字出图时第 idx 位的整词定字属性(界面简繁按整词转换再取该位:「天后」逐字画仍是「天后」,不成「天後」)。
-// word:整词;ch:这一位实际画的字(给了就要与整词该位相同才挂);整词不足两字 / 越位 / 对不上 → 空对象。
-// d3 路径经 GraphHelper.appendPerCharText,JSX 路径 <text {...perCharTextProps(词, i, 字)}>,两者同一判据;
-// 单字缩写(只画全称里的一个字)仍用下面的 scriptWordAttrs(全称, 位次)。
-export function perCharTextProps(word, idx, ch){
-	const chars = word === undefined || word === null ? [] : Array.from(`${word}`);
-	const i = Number(idx);
-	if(chars.length < 2 || !Number.isInteger(i) || i < 0 || i >= chars.length){ return {}; }
-	if(ch !== undefined && ch !== null && `${ch}` !== chars[i]){ return {}; }
-	return scriptWordAttrs(chars.join(''), i);   // 与单字缩写标全称同一份属性写法
-}
 
 const TEXT_ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
 const VALUE_INPUT_TYPES = { button: 1, submit: 1, reset: 1 };
@@ -59,7 +66,7 @@ const PENDING_ATTR = 'data-horosa-script-pending';
 const PENDING_MAX_MS = 2500;
 
 export function normalizeScriptMode(mode){
-	return mode === SCRIPT_HANT || mode === UI_EN ? mode : SCRIPT_HANS;
+	return mode === SCRIPT_HANT || mode === UI_EN || mode === UI_JA ? mode : SCRIPT_HANS;
 }
 
 export function getStoredScriptMode(){
@@ -70,7 +77,8 @@ export function getStoredScriptMode(){
 }
 
 // ── 运行态 ────────────────────────────────────────────────────────────────────────────
-let convert = null;          // 已加载的 toHant
+let convert = null;          // 已加载的 toHantUi(界面档:字形 + 软件用语)
+let convertGlyph = null;     // 只换字形(用户自己起的名字)
 let convertClassic = null;   // 古籍转换档(玄学史古籍原文 / 引文:落在 CLASSIC_SCOPE_CLASS 容器内的节点用它)
 export const CLASSIC_SCOPE_CLASS = 'horosa-script-classic';
 // 英文档保持原文:典籍 / 歌诀 / 断语原文这类「原文」所在的容器(只管英文档;简繁档照常转换)。规范见 i18n/en/README「不译」
@@ -81,9 +89,16 @@ let matchConv = null;        // 检索比对用的转换器对象(scriptConvert/
 let loading = null;          // 加载中的 Promise
 let active = false;          // 页面当前是否处于转换档(繁体或英文;原文逐节点记住)
 let displayMode = SCRIPT_HANS; // 转换档是哪一档(active 时为 SCRIPT_HANT / UI_EN)
+let scriptGen = 0;   // 档 / 对照换过一次加一(选项搜索的译名缓存跟着作废)
 let enConvert = null;        // 已加载的英文对照(toEn)
 let enLoading = null;
+let jaConvert = null;        // 已加载的日文对照(toJa;要与繁体转换器一起到位)
+let jaKanji = null;          // 日文汉字回落(toJaKanji:只换字形,逐码点等长)
+let jaFold = null;           // 日本字形折回繁体(foldJaForms:检索用,逐码点等长)
+let jaFormsOf = null;        // 一个日本字形的全部繁体来处(hantOfJaForm)
+let jaLoading = null;
 let wanted = SCRIPT_HANS;    // 最近一次请求的模式(加载期间来回切,以最后一次为准)
+let loadingWanted = false;   // 转换器正在加载、还没切到 wanted(targetScriptMode 用)
 let observer = null;
 let textRec = new WeakMap(); // 文字节点 → { orig, conv }
 let attrRec = new WeakMap(); // 元素 → { 属性名: { orig, conv } }
@@ -99,8 +114,6 @@ let holdActivity = 0;        // 暂停期间导出画布旁路画字的次数:�
 // (html2canvas / html-to-image / 合成图)只在暂停期间画。暂停之外画过字的记为「页面的」:暂停期间照常转换、
 // 不给看门狗续期 —— 否则页面上任何一次量字都给卡死的导出续一段,繁体界面一直解不开;导出期间图表量宽也会量成简体宽度
 let pageOwnedCanvas = new WeakMap();
-let rootLangOrig;            // <html lang> 的原始状态(undefined = 尚未记录;null = 原本没有)
-const extraDocs = new Set(); // 同源 iframe 的文档(attachScriptDocument 挂进来,与主文档同一套转换)
 const OBSERVE_OPTS = {
 	childList: true, subtree: true, characterData: true,
 	attributes: true, attributeFilter: TEXT_ATTRS.concat(['value', 'contenteditable']),
@@ -111,6 +124,11 @@ export function currentScriptMode(){
 }
 
 // 繁体档(检索的简繁归一、查询写法只在繁体档生效;英文档不改检索口径)
+// 此刻显示的是哪一档
+function shownMode(){ return active ? displayMode : SCRIPT_HANS; }
+function jaShown(){
+	return active && displayMode === UI_JA;
+}
 function hantShown(){
 	return active && displayMode === SCRIPT_HANT;
 }
@@ -119,12 +137,25 @@ export function isHantActive(){
 	return hantShown();
 }
 
-// 当前转换档的显示转换(繁体 = 简繁转换器;英文 = 对照表)
+// 按对照表整句换字的档(英文 / 日文):整句拼接、页面分区、手册对照这些机制两档共用
+function phraseMode(){
+	return displayMode === UI_EN || displayMode === UI_JA;
+}
+function phraseConv(v, scope, inHelp){
+	return displayMode === UI_EN ? enConvert(v, scope, inHelp) : jaConvert(v, scope, inHelp);
+}
+// 当前转换档的显示转换(繁体 = 简繁转换器;英文 / 日文 = 对照表)
 function displayReady(){
-	return displayMode === UI_EN ? !!enConvert : !!convert;
+	if(displayMode === UI_EN){ return !!enConvert; }
+	if(displayMode === UI_JA){ return !!(jaConvert && jaKanji && convert); }
+	return !!convert;
 }
 function displayConv(v, scope){
-	return displayMode === UI_EN ? enConvert(v, scope) : convert(v);
+	return phraseMode() ? phraseConv(v, scope) : convert(v);
+}
+// 画布上的字(罗盘 / 天文馆 / 3D 标签):日文档只换字形(画好的版面不因译文变长而挤);其余同 displayConv
+function canvasConv(v){
+	return displayMode === UI_JA ? jaKanji(v) : displayConv(v);
 }
 
 // 交给网页之外去画的文字(系统通知横幅、原生窗口标题这类壳侧原生界面;显示层的 DOM / canvas 转换够不着)按当前档转:
@@ -136,8 +167,35 @@ export function toDisplayScript(text, scope){
 	try{ return displayConv(s, scope); }catch(_){ return s; }
 }
 
+// 只要整句现成的译文(英文 / 日文档;没有就给空串):导出文档拿它与逐段拼出来的比,有现成的一律用现成的
+export function toDisplayWhole(text, scope){
+	const s = text === undefined || text === null ? '' : `${text}`;
+	const conv = displayMode === UI_EN ? enConvert : (displayMode === UI_JA ? jaConvert : null);
+	if(!active || !s || !conv || typeof conv.whole !== 'function'){ return ''; }
+	try{ return conv.whole(s, scope) || ''; }catch(_){ return ''; }
+}
+
+// 带占位的句子({0} {1} …)的译文句式,占位原样留着:占位处要放星体符号一类图形、不能先填成字再译的地方用。没有给空串
+export function toDisplayPattern(text, scope){
+	const s = text === undefined || text === null ? '' : `${text}`;
+	const conv = displayMode === UI_EN ? enConvert : (displayMode === UI_JA ? jaConvert : null);
+	if(!active || !s || !conv || typeof conv.pattern !== 'function'){ return ''; }
+	try{ return conv.pattern(s, scope) || ''; }catch(_){ return ''; }
+}
+
 const importConverter = ()=>import(/* webpackChunkName: "script-hant" */ './scriptConvert/hantConverter.js');
 let converterLoader = importConverter;
+
+// 古籍原文、干支这类只换字形、不翻译的文字(导出文档用):繁体 / 日文档换成当地字形,简体与英文档照原样
+export function toDisplayClassic(text){
+	const s = text === undefined || text === null ? '' : `${text}`;
+	if(!active || !s){ return s; }
+	try{
+		if(displayMode === SCRIPT_HANT){ return convertClassic ? convertClassic(s) : s; }
+		if(displayMode === UI_JA){ return jaKanji ? jaKanji(s, true) : s; }
+	}catch(_){ /* 照原样 */ }
+	return s;
+}
 
 // 远端检索(库里简繁混存)不论界面简繁都要带上其它写法:先按需加载转换器(加载失败回 false,调用方照常只发原词)
 export function ensureScriptConverter(){
@@ -158,12 +216,19 @@ function loadEnHelp(m, table){
 	enHelpLoading = (table || enHelpLoader()).then((t)=>{
 		m.setHelpTable((t && t.default) || t);
 		runFailed = new WeakMap();   // 手册对照到了:先前整句没对上的重试
-		if(active && displayMode === UI_EN && typeof document !== 'undefined' && document.documentElement){
-			convertSubtree(document.documentElement);
-			extraDocs.forEach((d)=>{ try{ convertSubtree(d.documentElement); }catch(_){ /* 文档已卸载 */ } });
-		}
+		pieceFailed = new WeakMap();
+		scriptGen += 1;   // 下拉搜索的译名也重取
+		reconvertFromOriginals(UI_EN);
 	}).catch(()=>{ enHelpLoading = null; });
 	return enHelpLoading;
+}
+// 手册对照迟到后整页从原文重转(与切档同一条路):已经换过的节点(日文按汉字回落、英文只译出半截)记着上次的结果,
+// 只补没换过的会让它们一直停在旧译法上
+function reconvertFromOriginals(mode){
+	if(!active || displayMode !== mode || typeof document === 'undefined' || !document.documentElement){ return; }
+	stopObserver(); restoreAll();
+	convertSubtree(document.documentElement);
+	startObserver(); queueTabStrips(mode);
 }
 function loadEnConverter(){
 	if(enConvert){ return Promise.resolve(enConvert); }
@@ -178,15 +243,61 @@ function loadEnConverter(){
 	return enLoading;
 }
 
+const importJaConverter = ()=>import(/* webpackChunkName: "ui-ja" */ './scriptConvert/jaConverter.js');
+let jaConverterLoader = importJaConverter;
+// 日文手册对照:与英文手册同理,单独一块、同时开始取、迟迟不到就先换字,到了再把页面过一遍
+const importJaHelp = ()=>import('./scriptConvert/ja/help.json', { with: { type: 'json' } });
+let jaHelpLoader = importJaHelp;
+let jaHelpLoading = null;
+function loadJaHelp(m, table){
+	if(jaHelpLoading || !m || typeof m.setHelpTable !== 'function'){ return jaHelpLoading || Promise.resolve(); }
+	jaHelpLoading = (table || jaHelpLoader()).then((t)=>{
+		m.setHelpTable((t && t.default) || t);
+		runFailed = new WeakMap();
+		pieceFailed = new WeakMap();
+		scriptGen += 1;
+		reconvertFromOriginals(UI_JA);
+	}).catch(()=>{ jaHelpLoading = null; });
+	return jaHelpLoading;
+}
+// 日文对照要先有繁体转换器(汉字回落 = 繁体再换日本字形):两块一起取,都到了才算到位
+function loadJaConverter(){
+	if(jaConvert && jaKanji && convert){ return Promise.resolve(jaConvert); }
+	if(!jaLoading){
+		const table = jaHelpLoader();
+		table.catch(()=>{ /* 由 loadJaHelp 收 */ });
+		jaLoading = Promise.all([loadConverter(), jaConverterLoader()])
+			.then(([, m])=>{
+				if(m && typeof m.setKanjiBase === 'function'){ m.setKanjiBase(convertGlyph || convert, convertClassic); }   // 日本字形从只换字形的繁体来:软件用语那张表是给繁体读者的(保存 ≠ 儲存)
+				return Promise.race([loadJaHelp(m, table), new Promise((r)=>setTimeout(r, EN_HELP_WAIT_MS))]).then(()=>m);
+			})
+			.then((m)=>{
+				jaConvert = (m && (m.toJa || m.default)) || null;
+				jaKanji = (m && typeof m.toJaKanji === 'function') ? m.toJaKanji : null;
+				jaFold = (m && typeof m.foldJaForms === 'function') ? m.foldJaForms : null;
+				jaFormsOf = (m && typeof m.hantOfJaForm === 'function') ? m.hantOfJaForm : null;
+				return jaConvert;
+			})
+			.catch((e)=>{ jaLoading = null; throw e; });
+	}
+	return jaLoading;
+}
+function loaderFor(mode){
+	if(mode === UI_EN){ return loadEnConverter(); }
+	if(mode === UI_JA){ return loadJaConverter(); }
+	return loadConverter();
+}
+
 function loadConverter(){
 	if(convert){ return Promise.resolve(convert); }
 	if(!loading){
 		loading = converterLoader()
 			.then((m)=>{
-				convert = (m && (m.toHant || m.default)) || null;
+				convert = (m && (m.toHantUi || m.toHant || m.default)) || null;
+				convertGlyph = (m && m.toHant) || null;
 				convertClassic = (m && typeof m.toHantClassic === 'function') ? m.toHantClassic : null;
 				matchKeyFn = (m && typeof m.toMatchKey === 'function') ? m.toMatchKey : null;
-				matchConv = convert ? { ...m, toHant: convert } : null;
+				matchConv = convert ? { ...m, toHant: convert, ...(convertGlyph ? { toHantGlyph: convertGlyph } : {}) } : null;
 				return convert;
 			})
 			.catch((e)=>{ loading = null; throw e; });
@@ -214,112 +325,53 @@ function isEditSurface(n){
 	return isEditable(n) || !!(n.classList && n.classList.contains('ql-editor'));
 }
 
-// 英文档的页面分区:同一个词在不同页意思不同(「六合」在占星页是六分相、在六壬页是天将),区内先查该区对照、再查全站对照。
-// 分区取法:① 最近的 I18N_SCOPE_ATTR 祖先(页面之外的固定区域,如导航分组名);
-// ② 所在主页签面板(id = MAIN_PANEL_PREFIX + 页键,主导航 XQTabs id="horosa-main" 给出)→ 页键。
-// 弹层 / 抽屉挂在 body 下、不在面板里,只查全站对照
-export const I18N_SCOPE_ATTR = 'data-horosa-i18n';
-// 帮助手册正文(HelpBook 根)里:加粗词之间单独成节点的连接字(和 / 与 / 或)才按连接词译,页面上同字不动
-const HELP_BOOK_SELECTOR = '.horosa-help-book';
-function inHelpBook(el){
-	try{ return !!(el && typeof el.closest === 'function' && el.closest(HELP_BOOK_SELECTOR)); }catch(_){ return false; }
-}
-const MAIN_PANEL_PREFIX = 'horosa-main-panel-';
-// 页里嵌的是另一页的整套内容:节气盘的星盘 / 三维盘两类子页与占星页同一套用语,先按占星页的对照查
-const PAGE_SCOPE_ALIAS = { jieqichart: 'astrochart jieqichart' };
-const pageScope = (key)=>PAGE_SCOPE_ALIAS[key] || key || undefined;
-const MAIN_TAB_PREFIX = 'horosa-main-tab-';
-const APP_ROOT_ID = 'root';
-// 盘图以外(不在 svg 里、也不是 HTML 画的盘面)的节点加一个「单字也译」的标记(规则见 scriptConvert/enGlyphText)
-const GLYPH_FACE_SELECTOR = 'svg, .horosa-wuzhao-grid, .horosa-castpad-toss-row, .horosa-huangji-gua-symbol, .horosa-glyph-board, .horosa-en-keep';
-function i18nScopeOf(el){
-	const sc = baseScopeOf(el);
-	if(!sc){ return sc; }
-	const pages = sc.split(/\s+/);
-	if(!pages.some((p)=>GLYPH_PAGES.indexOf(p) >= 0)){ return sc; }
-	if(!el.closest(GLYPH_FACE_SELECTOR)){ return `${sc} ${GLYPH_SCOPE}`; }
-	return pages.indexOf('zeri') >= 0 ? `${sc} ${BOARD_SCOPE}` : sc;
-}
-function baseScopeOf(el){
-	if(!el || typeof el.closest !== 'function'){ return undefined; }
-	const host = el.closest(`[${I18N_SCOPE_ATTR}]`);
-	if(host){ return host.getAttribute(I18N_SCOPE_ATTR) || undefined; }
-	const pane = el.closest(`[id^="${MAIN_PANEL_PREFIX}"]`);
-	if(pane){ return pageScope(pane.id.slice(MAIN_PANEL_PREFIX.length)); }
-	// 挂在 body 上的浮层(提示 / 弹窗 / 下拉,在应用根之外):跟当前主页签那一页取(盘上的提示与盘面同一口径)
-	const doc = el.ownerDocument;
-	const root = doc && typeof doc.getElementById === 'function' ? doc.getElementById(APP_ROOT_ID) : null;
-	if(!root || root.contains(el)){ return undefined; }
-	const tab = doc.querySelector(`[id^="${MAIN_TAB_PREFIX}"][aria-selected="true"]`);
-	return tab ? pageScope(tab.id.slice(MAIN_TAB_PREFIX.length)) : undefined;
-}
-
-// 英文档接缝补空格:中文一句被加粗 / 链接切成几个节点时原文接缝处不带空格,换成英文后词会粘在一起
-// (「设为<b>宿度制</b>时」→ "set toMansion Degree System")。译文在接缝那头是字母数字、
-// 相邻兄弟节点那头也是字母数字(或还是中文,稍后也会换成英文)才补;原文本来带空白、邻居是空的 / 图标 / 标点都不动
-const SEAM_WORD = /[A-Za-z0-9)\]”’%]/;
-const SEAM_WORD_START = /[A-Za-z0-9(\[“‘]/;
-const SEAM_CJK = /[㐀-鿿豈-﫿]/;
-// 句末 / 句中标点(邻居那侧可能还没换成英文,全角的也认);对面要是一段话(有单词或中文),纯数字 / 时刻不补
-const SEAM_STOP = /[:;,.!?…]/;
-const SEAM_STOP_PREV = /[:;,.!?…：；，。！？]/;
-const SEAM_WORDY = /[A-Za-z]{2}|[㐀-鿿豈-﫿]/;
-// 只穿过句内强调一类标签(span / label 是控件外壳,穿出去会把并排的控件当成一句)
-const SEAM_INLINE = new Set(['B', 'STRONG', 'EM', 'A', 'CODE', 'SMALL', 'MARK', 'U', 'SUB', 'SUP', 'FONT']);
-const SEAM_BLOCK = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'TABLE', 'TR', 'TD', 'TH', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'SECTION', 'BR', 'HR']);
-function seamText(n){
-	if(!n){ return ''; }
-	if(n.nodeType === 3){ return n.nodeValue || ''; }
-	return n.nodeType === 1 && !SEAM_BLOCK.has(n.tagName) ? n.textContent || '' : '';
-}
-// 本节点在那一侧没有兄弟时,沿句内强调父元素(加粗 / 链接一类)往外找邻居,最多两层
-function seamNeighbor(node, side){
-	let n = node;
-	for(let depth = 0; depth < 3 && n; depth += 1){
-		const sib = side === 'next' ? n.nextSibling : n.previousSibling;
-		if(sib){ return sib; }
-		const p = n.parentElement;
-		if(!p || !SEAM_INLINE.has(p.tagName)){ return null; }
-		n = p;
-	}
-	return null;
-}
-// 译文自带的首尾空格(为接缝预留的):原文这一侧没有空白、而邻居是标点 / 开括号 / 没有邻居时去掉(免得「The bottom :」)
-const SEAM_PUNCT_START = /[,.;:!?)\]，。；：！？）】、」』]/;
-const SEAM_OPEN_END = /[\s(\[（【「『“‘]/;
-function spaceAtSeams(node, v, out){
-	let s = out;
-	const next = seamText(seamNeighbor(node, 'next'));
-	// 「57'；」单独包在 span 里、span 后面才是「in ♄ bounds」:本节点没有兄弟,但标点后的空格要留,否则粘成「57';in」
-	const keepPunctSpace = !next && /[;,:] $/.test(s) && !node.nextSibling && node.parentElement
-		&& !SEAM_BLOCK.has(node.parentElement.tagName) && /^[A-Za-z0-9(\[“‘㐀-鿿]/.test(seamText(node.parentElement.nextSibling));
-	// 「<span>农历:</span><span>2026年…</span>」:标签与取值各包一个行内标签,冒号后补一格(弹性布局里行尾空格不占位,不影响已有间距)
-	const labelNext = !node.nextSibling && node.parentElement && !SEAM_BLOCK.has(node.parentElement.tagName) ? node.parentElement.nextSibling : null;
-	// 取值常比标签晚到:右邻是还空着的行内标签也先补上
-	const labelColon = !next && /[:：]$/.test(v) && /:$/.test(s) && !!labelNext
-		&& (/^[A-Za-z0-9([“‘㐀-鿿]/.test(seamText(labelNext)) || (labelNext.nodeType === 1 && labelNext.tagName === node.parentElement.tagName && !labelNext.textContent));
-	if(labelColon){ s = `${s} `; }
-	else if(!keepPunctSpace && /\s$/.test(s) && !/\s$/.test(v) && (!next || SEAM_PUNCT_START.test(next[0]))){ s = s.replace(/\s+$/, ''); }
-	const prev0 = seamText(seamNeighbor(node, 'prev'));
-	if(/^\s/.test(s) && !/^\s/.test(v) && (!prev0 || SEAM_OPEN_END.test(prev0.slice(-1)))){ s = s.replace(/^\s+/, ''); }
-	if(next && !/\s$/.test(v) && SEAM_WORD.test(s.slice(-1)) && (SEAM_WORD_START.test(next[0]) || SEAM_CJK.test(next[0]))){ s = `${s} `; }
-	// 原文以全角 / 紧排标点收尾(「写成一句话:」「……吗?」「……。」),后面紧接另一段话:英文标点后要空一格
-	if(next && SEAM_STOP.test(s.slice(-1)) && !/\s$/.test(v) && SEAM_WORDY.test(next) && (SEAM_WORD_START.test(next[0]) || SEAM_CJK.test(next[0]))){ s = `${s} `; }
-	const prev = seamText(seamNeighbor(node, 'prev'));
-	const last = prev.slice(-1);
-	if(last && SEAM_STOP_PREV.test(last) && !/^\s/.test(v) && SEAM_CJK.test(v[0]) && SEAM_WORD_START.test(s[0]) && SEAM_WORDY.test(prev)){ s = ` ${s}`; }
-	if(last && !/^\s/.test(v) && SEAM_WORD_START.test(s[0]) && (SEAM_WORD.test(last) || SEAM_CJK.test(last))){ s = ` ${s}`; }
-	return s;
-}
-
 // 逐字出图:父元素带整词与位次 → 按整词转,取对应那几位(转换逐码点等长)
 function afterNumber(node, v){
 	if(!/^\s*[月日]\s*$/.test(v)){ return false; }
 	const prev = node.previousSibling;
 	return !!(prev && prev.nodeType === 3 && /\d\s*$/.test(prev.nodeValue || ''));
 }
+// 日文档里只换字形、不按对照改写的地方:盘面(svg / HTML 画的盘;盘角标了 data-horosa-prose 的说明行除外)、古籍原文 / 引文、用户起的名字
+function keepsOrig(p){
+	try{ return !!(p && typeof p.closest === 'function' && p.closest(EN_ORIG_SELECTOR)); }catch(_){ return false; }
+}
+function jaShapeOnly(p){
+	try{ return keepsOrig(p) || !!(p && typeof p.closest === 'function' && onGlyphFace(p)); }catch(_){ return false; }
+}
+// 繁体档:用户自己起的名字、写的正文与 AI 的回答只换字形、不换用语(命盘叫「软件工程师」的,不替人改成「軟體工程師」)
+const HANT_GLYPH_ONLY = `.${EN_KEEP_CLASS},[${OWN_TEXT_ATTR}]`;
+function hantConv(p, v){
+	return convertGlyph && p && typeof p.closest === 'function' && p.closest(HANT_GLYPH_ONLY) ? convertGlyph(v) : convert(v);
+}
+// 盘面上的字(干支、星名、卦名)只换字形;可盘上也写着整句的话(「先在左边起盘」一类):
+// 八个字以上、整句在对照里有译文的,照界面文字译;没有译文的仍只换字形
+const BOARD_SENTENCE_MIN = 8;
+const HAN_ALL_RE = /[\u3400-\u9fff]/g;
+function boardSentence(v, p){
+	if((v.match(HAN_ALL_RE) || []).length < BOARD_SENTENCE_MIN || typeof jaConvert.whole !== 'function'){ return ''; }
+	try{ return jaConvert.whole(v, i18nScopeOf(p)) || ''; }catch(_){ return ''; }
+}
 function convertInContext(node, v){
 	const p = node.parentElement;
+	if(displayMode === UI_JA){
+		// 逐字出图:按整词换字形再取那一位(换形逐码点等长)
+		if(p && p.hasAttribute(SCRIPT_WORD_ATTR)){
+			const word = Array.from(p.getAttribute(SCRIPT_WORD_ATTR) || '');
+			const idx = parseInt(p.getAttribute(SCRIPT_IDX_ATTR), 10);
+			const part = Array.from(v);
+			if(idx >= 0 && word.slice(idx, idx + part.length).join('') === v){
+				const cw = Array.from(jaKanji(word.join('')));
+				if(cw.length === word.length){ return cw.slice(idx, idx + part.length).join(''); }
+			}
+			return jaKanji(v);
+		}
+		const classic = !!(p && typeof p.closest === 'function' && p.closest(`.${CLASSIC_SCOPE_CLASS}`));
+		if(classic || jaShapeOnly(p)){
+			const said = classic || keepsOrig(p) ? '' : boardSentence(v, p);
+			return said || jaKanji(v, classic);
+		}
+		return nameBreaks(jaConvert(v, afterNumber(node, v) ? undefined : i18nScopeOf(p), inHelpBook(p)), p);
+	}
 	// 英文档:古籍原文 / 引文不译;逐字出图(一个字一个节点)无法逐字对英文,保持原文
 	if(displayMode === UI_EN){
 		if(p && ((typeof p.closest === 'function' && p.closest(EN_ORIG_SELECTOR)) || p.hasAttribute(SCRIPT_WORD_ATTR))){ return v; }
@@ -340,7 +392,7 @@ function convertInContext(node, v){
 			if(cw.length === word.length){ return cw.slice(idx, idx + part.length).join(''); }
 		}
 	}
-	return convert(v);
+	return hantConv(p, v);
 }
 
 // 处理一批记录期间自己写出的改动,其记录要到下一批才回来:先记在 deferred,这批处理完再入账
@@ -360,6 +412,7 @@ function noteSelfAttr(el, name){
 function writeText(node, val){
 	if(observer){ noteSelfText(node); }
 	node.nodeValue = val;
+	if(displayMode === UI_JA){ markWholeWords(node.parentElement, val); }
 }
 
 function writeAttr(el, name, val){
@@ -388,11 +441,12 @@ function convertTextNode(node, fresh){
 		const rec = textRec.get(node);
 		if(fresh || !rec || (node.nodeValue || '') !== rec.conv){ batchDone.add(node); }
 	}
-	if(displayMode === UI_EN){
+	if(phraseMode()){
 		const run = textRun(node);
 		if(run){ convertRunOrSingles(run, node, fresh); return; }
 		const kids = mixedKids(node);
 		if(kids){ convertMixedOrSingles(kids, node, fresh); return; }
+		if(displayMode === UI_EN){ convertAmongBlocks(node, fresh); return; }
 	}
 	convertSingle(node, fresh);
 }
@@ -400,12 +454,12 @@ function convertTextNode(node, fresh){
 // 英文档整句对照:JSX「第 {n} 宫」「{n} 岁」渲染成一个元素里几个相邻文字节点("第 " "3" " 宫"),
 // 逐节点对照永远对不上(单个「第 」「 宫」没有意思)。元素里只有文字节点(2..RUN_MAX 个)时先按整句对照:
 // 对上了整句写进第一个节点、其余清空(各节点仍记着自己的原文,切回中文 / 导出放回原样);对不上照旧逐节点
-const RUN_MAX = 24;
 let batchDone = null;              // 观察者这一批里已按此刻的值处理过的文字节点(整句一并处理的兄弟节点也记上,批里后面的旧记录不再处理)
 // 「清空」写的是零宽连字符(U+2060,不占宽、不给断行点),不写 '':框架自己把某段改成 '' 时(如 {cond ? 'x' : ''})
 // 与「我们清空的」区分得开 —— 否则会把旧原文当成该节点此刻的原文写回去,切回中文也带着
 const RUN_FILL = '\u2060';
 let runFailed = new WeakMap();     // 元素 → 上次整句没对上的原文(同一句不再重试;对照表增补 / 复原时清掉)
+let pieceFailed = new WeakMap();   // 同上,一行里的某一截(键 = 那一截的第一个文字节点)
 function textRun(node){
 	const p = node && node.parentNode;
 	if(!p || p.nodeType !== 1){ return null; }
@@ -420,19 +474,23 @@ function nodeOrig(n, node, fresh){
 	const rec = textRec.get(n);
 	return rec && v === rec.conv ? rec.orig : v;
 }
-const NO_SEAM = { nextSibling: null, previousSibling: null, parentElement: null };
+// 日文档:整句结果与「只换字形」一样 = 对照里没有这句,交给逐节点(各节点各自换形,不把整句挤进第一个节点)
+function jaNoGain(joined, out){
+	return displayMode === UI_JA && out === jaKanji(joined);
+}
 function convertRun(run, node, fresh){
 	const p = node.parentElement;
 	if(!p || (typeof p.closest === 'function' && p.closest(EN_ORIG_SELECTOR)) || p.hasAttribute(SCRIPT_WORD_ATTR)){ return false; }
+	if(displayMode === UI_JA && jaShapeOnly(p)){ return false; }
 	const origs = run.map((n)=>nodeOrig(n, node, fresh));
 	const joined = origs.join('');
 	if(!CJK_RE.test(joined) || runFailed.get(p) === joined){ return false; }
-	const out = enConvert(joined, i18nScopeOf(p), inHelpBook(p));
-	if(out === joined){ runFailed.set(p, joined); return false; }
-	if(!guardGlyphFont(p)){ return false; }
+	const out = phraseConv(joined, i18nScopeOf(p), inHelpBook(p));
+	if(out === joined || jaNoGain(joined, out)){ runFailed.set(p, joined); return false; }
+	if(displayMode === UI_EN && !guardGlyphFont(p)){ return false; }
 	runFailed.delete(p);
-	// 接缝补空格:整句占满这个元素,邻居是元素自己的兄弟(句内强调一类才穿出去,同 spaceAtSeams)
-	const conv = spaceAtSeams(SEAM_INLINE.has(p.tagName) ? p : NO_SEAM, joined, out);
+	// 接缝补空格:整句占满这个元素,邻居是元素自己的兄弟(句内强调一类才穿出去,同 spaceAtSeams);日文不补
+	const conv = displayMode === UI_EN ? spaceAtSeams(outerSeam(p), joined, out) : nameBreaks(out, p);
 	run.forEach((n, i)=>{
 		if(batchDone){ batchDone.add(n); }
 		const c = i === 0 && conv ? conv : RUN_FILL;
@@ -451,36 +509,26 @@ function convertRunOrSingles(run, node, fresh){
 // 一行字夹着行内元素(「微宫 <b>巨蟹</b>」):照旧逐段转;有一段还露中文时,把行内元素当占位符、整行再对一次。
 // 译文里占位符一个不少、次序不变,且每段译文都有原来的文字节点可放,才采用;元素里面的字各转各的
 const MIXED_HOLE = 0xE000;         // 占位用的私有区字符,界面文字里不会有
-const MIXED_INLINE = new Set([...SEAM_INLINE, 'SPAN', 'I', 'IMG', 'svg']);
-function mixedKids(node){
-	const p = node && node.parentNode;
-	if(!p || p.nodeType !== 1){ return null; }
-	const kids = p.childNodes;
-	if(kids.length < 2 || kids.length > RUN_MAX){ return null; }
-	for(let i = 0; i < kids.length; i += 1){
-		if(kids[i].nodeType === 3){ continue; }
-		if(kids[i].nodeType !== 1 || !MIXED_INLINE.has(kids[i].tagName)){ return null; }
-	}
-	return Array.from(kids);
-}
 function convertMixed(kids, node, fresh){
 	const p = node.parentElement;
 	if(!p || (typeof p.closest === 'function' && p.closest(EN_ORIG_SELECTOR)) || p.hasAttribute(SCRIPT_WORD_ATTR)){ return false; }
+	if(displayMode === UI_JA && jaShapeOnly(p)){ return false; }
 	const origs = kids.map((n)=>(n.nodeType === 3 ? nodeOrig(n, node, fresh) : null));
 	let holes = 0;
 	const joined = origs.map((t)=>{ if(t !== null){ return t; } holes += 1; return String.fromCharCode(MIXED_HOLE + holes - 1); }).join('');
 	if(!CJK_RE.test(joined) || runFailed.get(p) === joined){ return false; }
 	const fail = ()=>{ runFailed.set(p, joined); return false; };
-	const out = enConvert(joined, i18nScopeOf(p), inHelpBook(p));
-	if(out === joined || CJK_RE.test(out)){ return fail(); }
-	const conv = spaceAtSeams(SEAM_INLINE.has(p.tagName) ? p : NO_SEAM, joined, out);
+	const out = phraseConv(joined, i18nScopeOf(p), inHelpBook(p));
+	// 英文:还带中文 = 没整行译成;日文:与只换字形相同 = 对照里没有这一行
+	if(out === joined || (displayMode === UI_EN && CJK_RE.test(out)) || jaNoGain(joined, out)){ return fail(); }
+	const conv = displayMode === UI_EN ? spaceAtSeams(outerSeam(p), joined, out) : nameBreaks(out, p);
 	const marks = (conv.match(/[\uE000-\uE0FF]/g) || []).map((c)=>c.charCodeAt(0) - MIXED_HOLE);
 	if(marks.length !== holes || marks.some((m, i)=>m !== i)){ return fail(); }
 	const segs = conv.split(/[\uE000-\uE0FF]/);
 	const groups = [[]];
 	kids.forEach((n, i)=>{ if(n.nodeType === 3){ groups[groups.length - 1].push(i); } else { groups.push([]); } });
 	if(groups.some((g, i)=>!g.length && segs[i].trim())){ return fail(); }
-	if(!guardGlyphFont(p)){ return false; }
+	if(displayMode === UI_EN && !guardGlyphFont(p)){ return false; }
 	runFailed.delete(p);
 	groups.forEach((g, gi)=>g.forEach((i, k)=>{
 		const n = kids[i];
@@ -491,44 +539,102 @@ function convertMixed(kids, node, fresh){
 	}));
 	return true;
 }
+// 日文档:图标 + 一段文字(图标里没有字),这一段就是整行。它已有自己的译文就到此为止 ——
+// 再把图标当占位符整行查,会撞上别处「{0}导入」这类句式,把对的译文换掉
+function jaLoneDone(kids, node){
+	if(kids.some((n)=>n !== node && (n.nodeType === 3 ? n.nodeValue : n.textContent || '').trim())){ return false; }
+	const rec = textRec.get(node);
+	return !!rec && rec.conv !== jaKanji(rec.orig);
+}
+// 日文档:这个字在它所标的分区里自己写了译法(行星名「☽ 月」「♅ 天」)—— 不再连前面的字形整行去套「{0} 月 → {0} か月」「{0} 天 → {0} 日」
+function jaKeptInScope(kids, node){
+	const p = node.parentElement;
+	if(!jaConvert || typeof jaConvert.keepsInScope !== 'function' || !p || !p.closest(`[${I18N_SCOPE_ATTR}]`)){ return false; }
+	return jaConvert.keepsInScope(kids.map((n)=>(n.nodeType === 3 ? nodeOrig(n, null, false) : '')).join(''), i18nScopeOf(p));   // 「{图标} {名}」会拆成空格与字两个节点,合起来看
+}
+// 英文档:整行没有对照、逐段又对不上时,把行里挨在一起的几个文字节点当一截再查一次 ——
+// 「第 {n} 爻 <b>飞来生伏</b> …」里「第」「3」「爻 」是三个节点,逐个查只译得出「爻」,屏幕上就成了「第3 Line」
+function convertPiece(kids, node){
+	if(displayMode !== UI_EN){ return false; }
+	const group = textGroupOf(kids, node);
+	const p = node.parentElement;
+	if(group.length < 2 || !p || !group.some((n)=>CJK_RE.test(n.nodeValue || ''))){ return false; }
+	if((typeof p.closest === 'function' && p.closest(EN_ORIG_SELECTOR)) || p.hasAttribute(SCRIPT_WORD_ATTR)){ return false; }
+	const origs = group.map((n)=>nodeOrig(n, null, false));
+	const joined = origs.join('');
+	if(pieceFailed.get(group[0]) === joined){ return false; }
+	const out = phraseConv(joined, i18nScopeOf(p), inHelpBook(p));
+	if(out === joined || CJK_RE.test(out) || !guardGlyphFont(p)){ pieceFailed.set(group[0], joined); return false; }
+	const conv = spaceAtSeams({ previousSibling: group[0].previousSibling, nextSibling: group[group.length - 1].nextSibling, parentElement: p }, joined, out);
+	group.forEach((n, i)=>{
+		if(batchDone){ batchDone.add(n); }
+		const c = i === 0 && conv ? conv : RUN_FILL;
+		textRec.set(n, { orig: origs[i], conv: c, piece: true });
+		if(n.nodeValue !== c){ writeText(n, c); }
+	});
+	return true;
+}
+// 逐段转这一个节点;它所在的一截上回是连着译的、现在有一段变了,就先放回原文、各自重来
+function convertSingleInGroup(kids, node, fresh){
+	const group = textGroupOf(kids, node);
+	if(group.some((n)=>{ const r = textRec.get(n); return r && r.piece; })){
+		dropRunRecs(group, node, fresh);
+		group.forEach((n)=>{ if(n !== node){ if(batchDone){ batchDone.add(n); } convertSingle(n, false); } });
+	}
+	convertSingle(node, fresh);
+}
+// 同一层还夹着整块(div 一类)的:不当一行看,只连自己挨着的几段
+function convertAmongBlocks(node, fresh){
+	const kids = node.parentNode && node.parentNode.nodeType === 1 ? node.parentNode.childNodes : [];
+	const near = (n)=>!!n && n.nodeType === 3;
+	if(kids.length < 2 || kids.length > RUN_MAX || !(near(node.previousSibling) || near(node.nextSibling))){ convertSingle(node, fresh); return; }
+	const rec = textRec.get(node);
+	if(!fresh && rec && rec.piece && (node.nodeValue || '') === rec.conv){ return; }
+	const list = Array.from(kids);
+	convertSingleInGroup(list, node, fresh);
+	convertPiece(list, node);
+}
 function convertMixedOrSingles(kids, node, fresh){
 	const rec = textRec.get(node);
-	if(!fresh && rec && rec.run && (node.nodeValue || '') === rec.conv){ return; }
+	if(!fresh && rec && (rec.run || rec.piece) && (node.nodeValue || '') === rec.conv){ return; }
 	const texts = kids.filter((n)=>n.nodeType === 3);
 	if(texts.some((n)=>{ const r = textRec.get(n); return r && r.run; })){
 		if(convertMixed(kids, node, fresh)){ return; }
 		dropRunRecs(kids, node, fresh);
 		texts.forEach((n)=>{ if(batchDone){ batchDone.add(n); } convertSingle(n, n === node ? fresh : false); });
+		texts.forEach((n)=>convertPiece(kids, n));
 		return;
 	}
-	convertSingle(node, fresh);
-	if(CJK_RE.test(node.nodeValue || '')){ convertMixed(kids, node, false); }
+	convertSingleInGroup(kids, node, fresh);
+	// 英文:这一段还露着中文才整行再试;日文:段段都是汉字,一律整行再试一次(整行没有对照就作罢)
+	if(displayMode === UI_JA ? !(jaLoneDone(kids, node) || jaKeptInScope(kids, node)) : CJK_RE.test(node.nodeValue || '')){ if(convertMixed(kids, node, false)){ return; } }
+	convertPiece(kids, node);
 }
 // 整句译文作废(某节点改了字 / 增删了节点后整句对不上):整句记录的节点先放回原文,再逐节点转
 function dropRunRecs(nodes, node, fresh){
 	nodes.forEach((n)=>{
 		const r = n.nodeType === 3 ? textRec.get(n) : null;
-		if(!r || !r.run){ return; }
+		if(!r || !(r.run || r.piece)){ return; }
 		textRec.delete(n);
 		if(!(n === node && fresh) && n.nodeValue === r.conv){ writeText(n, r.orig); }
 	});
 }
 // 元素的子节点增删后:里面若有整句记录,整句重来(删掉的节点不再算;加进元素节点则不再是整句、逐节点转)
 function rerunTextRun(el){
-	if(!el || el.nodeType !== 1 || displayMode !== UI_EN){ return; }
+	if(!el || el.nodeType !== 1 || !phraseMode()){ return; }
 	const kids = el.childNodes;
 	if(kids.length > RUN_MAX + 2){ return; }
 	let hit = null;
 	for(let i = 0; i < kids.length; i += 1){
 		const r = kids[i].nodeType === 3 ? textRec.get(kids[i]) : null;
-		if(r && r.run){ hit = kids[i]; break; }
+		if(r && (r.run || r.piece)){ hit = kids[i]; break; }
 	}
 	if(!hit){
 		// 原先不是整句(夹着元素节点)、删掉元素后成了纯文字:按整句转一次
 		const run = kids.length ? textRun(kids[0]) : null;
 		if(run && !(batchDone && run.every((n)=>batchDone.has(n)))){ convertTextNode(kids[0]); }
 		// 夹着行内元素、还露着中文的一行:元素换了,整行再试一次
-		const left = run ? null : Array.from(kids).find((n)=>n.nodeType === 3 && CJK_RE.test(n.nodeValue || ''));
+		const left = run ? null : Array.from(kids).find((n)=>n.nodeType === 3 && (displayMode === UI_JA ? CJK_RE.test(scriptOriginalNodeText(n)) : CJK_RE.test(n.nodeValue || '')));
 		if(left && mixedKids(left)){ convertTextNode(left); }
 		return;
 	}
@@ -565,54 +671,7 @@ function convertSingle(node, fresh){
 	writeText(node, conv);
 }
 
-// 占星符号字体(ywastro / ywastrochart)把拉丁字母画成星座 / 行星符号;不少卡片把它设在整块容器上,
-// 中文标签靠字体回退才显示正常。英文档下标签换成英文字母就会被画成一串符号 ——
-// 译出英文的那段字,若所在元素用的是符号字体、且元素里没有直接写着的符号字母(符号一般在自带字体的子元素里),
-// 给该元素挂 LATIN_FONT_ATTR 换回正文字体;切回中文时摘掉。
-// 用 data 属性不用 class:React 改写 className(选中 / 悬停态)会把外加的类一并冲掉,它不管自己没渲染的属性
-export const LATIN_FONT_ATTR = 'data-horosa-i18n-latin';
-const GLYPH_FONT = /^\s*["']?ywastro/i;
-const CJK_RE = /[㐀-鿿]/;
-// 返回 true = 可以显示英文(不是符号字体,或已换回正文字体);false = 换字体会毁掉符号、该段保持原文。
-// 不留元素集合(卸载的节点不被拖住):属性本身就是记号;每次转换都复核(内容会被 React 改)
-function guardGlyphFont(el){
-	if(!el || typeof el.hasAttribute !== 'function' || typeof window === 'undefined' || typeof window.getComputedStyle !== 'function'){ return true; }
-	const ours = el.hasAttribute(LATIN_FONT_ATTR);
-	if(!ours && !GLYPH_FONT.test(computedFont(el))){ return true; }
-	// 换字体前:子孙里按符号字体画的符号字母(继承来的)记下来,换完若跟着变成正文字体 = 会毁符号
-	const glyphHosts = ours ? [] : glyphLetterHosts(el);
-	if(glyphHosts === null || glyphHosts.indexOf(el) >= 0){ return false; }
-	if(!ours){
-		el.setAttribute(LATIN_FONT_ATTR, '');
-		if(glyphHosts.some((h)=>!GLYPH_FONT.test(computedFont(h)))){
-			el.removeAttribute(LATIN_FONT_ATTR);
-			return false;
-		}
-	}
-	return true;
-}
-function computedFont(el){
-	try{ return window.getComputedStyle(el).fontFamily || ''; }catch(_){ return ''; }
-}
-// el 子树里写着拉丁字母(且不含中文)、按符号字体画的文字节点所在元素;节点太多回 null(保守:不换字体)
-const GLYPH_SCAN_MAX = 200;
-function glyphLetterHosts(el){
-	const out = [];
-	let seen = 0;
-	const walk = (n)=>{
-		for(let c = n.firstChild; c; c = c.nextSibling){
-			seen += 1;
-			if(seen > GLYPH_SCAN_MAX){ return false; }
-			if(c.nodeType === 3){
-				const rec = textRec.get(c);
-				const t = rec && c.nodeValue === rec.conv ? rec.orig : c.nodeValue || '';
-				if(/[A-Za-z]/.test(t) && !CJK_RE.test(t) && GLYPH_FONT.test(computedFont(c.parentElement)) && out.indexOf(c.parentElement) < 0){ out.push(c.parentElement); }
-			}else if(c.nodeType === 1 && !walk(c)){ return false; }
-		}
-		return true;
-	};
-	return walk(el) ? out : null;
-}
+const guardGlyphFont = (el)=>guardGlyphFontOf(el, (c)=>nodeOrig(c, null, false));
 // 元素里的字变了(没经转换,如换成符号字母):已换字体的元素复核,换不了就摘类、把子树里的译文写回原文
 // (换了字体的是最近的带属性祖先:子孙继承它的字体)
 function recheckGlyphFont(start){
@@ -631,12 +690,6 @@ function recheckGlyphFont(start){
 		}
 	};
 	revert(el);
-}
-function clearGlyphFontGuards(){
-	const docs = [document].concat(Array.from(extraDocs));
-	docs.forEach((d)=>{
-		try{ d.querySelectorAll(`[${LATIN_FONT_ATTR}]`).forEach((el)=>el.removeAttribute(LATIN_FONT_ATTR)); }catch(_){ /* 文档已卸载 */ }
-	});
 }
 
 // 观察者这一批里已按此刻的值处理过的属性:同批后面的旧记录不再处理,否则刚写上的译文会被当成新原文,切回中文也带着英文
@@ -660,7 +713,11 @@ function convertAttr(el, name, fresh){
 		return;
 	}
 	if(!fresh && rec && v === rec.conv){ return; }
-	const conv = displayMode === UI_EN && enConvert ? enConvert(v, i18nScopeOf(el), inHelpBook(el)) : displayConv(v);
+	// 悬停与朗读文字不占盘面版位:日文档里盘图上的也整句译,只有古籍原文 / 引文 / 用户起的名字换字形
+	let conv;
+	if(!phraseMode() || !displayReady()){ conv = !phraseMode() && convert ? hantConv(el, v) : displayConv(v); }
+	else if(displayMode === UI_JA && keepsOrig(el)){ conv = jaKanji(v); }
+	else{ conv = phraseConv(v, i18nScopeOf(el), inHelpBook(el)); }
 	if(conv === v){
 		if(rec){ delete map[name]; }
 		return;
@@ -713,6 +770,13 @@ function convertSubtree(root){
 		else{ convertElementAttrs(n); }
 		n = walker.nextNode();
 	}
+}
+
+// 当场把一棵子树按当前档转好(不等观察者下一批):导出交互盘面网页时,临时切主题重画出来的盘面、
+// 临时挂上的说明片段都要在同一段同步代码里取下,等不到观察者。简体档 / 转换器没到 = 不动。
+export function convertForDisplayNow(root){
+	if(!active || !displayReady() || !root){ return; }
+	try{ convertSubtree(root); }catch(_){ /* 转不了照原样 */ }
 }
 
 function handleRecords(records){
@@ -789,13 +853,12 @@ function startObserver(){
 	if(observer || typeof MutationObserver === 'undefined' || typeof document === 'undefined'){ return; }
 	observer = new MutationObserver(handleRecords);
 	observer.observe(document.documentElement, OBSERVE_OPTS);
-	extraDocs.forEach((d)=>{ try{ observer.observe(d.documentElement, OBSERVE_OPTS); }catch(_){ /* 文档已卸载 */ } });
 }
 
-// 记录是否属于在管的文档(主文档或已挂的同源 iframe;摘掉的 iframe 之后的变动不再处理)
+// 记录是否属于本页文档(打印 / 导出用的临时文档不处理)
 function inManagedDoc(node){
 	const d = node && node.ownerDocument;
-	return !d || d === document || extraDocs.has(d);
+	return !d || d === document;
 }
 
 function stopObserver(){
@@ -850,11 +913,12 @@ function releaseSubtree(root){
 function restoreAll(){
 	if(typeof document === 'undefined'){ return; }
 	swapToOriginal(document.documentElement, []);
-	extraDocs.forEach((d)=>{ try{ swapToOriginal(d.documentElement, []); }catch(_){ /* 文档已卸载 */ } });
 	textRec = new WeakMap();
 	attrRec = new WeakMap();
 	runFailed = new WeakMap();
+	pieceFailed = new WeakMap();
 	clearGlyphFontGuards();
+	clearWholeWords();
 }
 
 // 画布是否挂在页面上(导出用的画布都是新建、不挂文档的;OffscreenCanvas 没有 isConnected = 不挂)
@@ -882,7 +946,7 @@ function patchCanvas(){
 					return fn.call(this, text, ...rest);
 				}
 			}
-			return fn.call(this, displayConv(text), ...rest);
+			return fn.call(this, canvasConv(text), ...rest);
 		}
 		return fn.call(this, text, ...rest);
 	};
@@ -900,18 +964,15 @@ function unpatchCanvas(){
 	canvasOrig = null;
 }
 
-// 根属性:data-horosa-script 标当前档;lang 只在繁体时写 zh-Hant,简体档恢复模板原状(原本没有就去掉)
+// 根属性:data-horosa-script 标当前档;lang 四档各标各的 —— 简体也要标:不标时系统按「首选语言」的先后挑中文字体,
+// 首选里繁体在前的机器会把简体界面画成台湾字形、逗号句号居中
+const ROOT_LANG = { [SCRIPT_HANS]: 'zh-Hans', [SCRIPT_HANT]: 'zh-Hant', [UI_EN]: 'en', [UI_JA]: 'ja' };
 function setRootAttrs(mode){
 	if(typeof document === 'undefined' || !document.documentElement){ return; }
 	const root = document.documentElement;
 	root.setAttribute('data-horosa-script', mode);
-	if(mode === SCRIPT_HANT || mode === UI_EN){
-		if(rootLangOrig === undefined){ rootLangOrig = root.getAttribute('lang'); }
-		root.setAttribute('lang', mode === UI_EN ? 'en' : 'zh-Hant');
-	}else if(rootLangOrig !== undefined){
-		if(rootLangOrig === null){ root.removeAttribute('lang'); }else{ root.setAttribute('lang', rootLangOrig); }
-		rootLangOrig = undefined;
-	}
+	root.setAttribute('lang', ROOT_LANG[mode] || 'zh-Hans');
+	setScriptFonts(mode === UI_JA ? 'ja' : (mode === SCRIPT_HANT ? 'hant' : ''));
 }
 
 function setPending(){
@@ -932,81 +993,12 @@ function clearPending(){
 }
 
 function broadcast(mode, extra){
+	scriptGen += 1;   // 档 / 对照换过:下拉搜索的译名重取
 	try{
 		if(typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function'){
 			window.dispatchEvent(new CustomEvent(SCRIPT_APPLIED_EVENT, { detail: { mode, ...(extra || {}) } }));
 		}
 	}catch(_){ /* noop */ }
-}
-
-// 中英互换后让表格重新量一次高:英文折行多、表格行被撑高,换回中文时 WebKit 留着旧行高不收(DOM 一字不差,
-// 表格下面的内容却比没切过时低几像素)。给根元素加一下标记(样式里表格下内边距 1px)、量一次、再撤掉即可;
-// 只加 1px 再撤,滚动位置不动。盘与页面收到通知后会再画一遍,所以过一会儿再量一次。
-const RELAYOUT_ATTR = 'data-horosa-relayout';
-const RELAYOUT_AGAIN_MS = 400;
-let relayoutTimer = null;
-function relayoutTablesOnce(){
-	const root = typeof document === 'undefined' ? null : document.documentElement;
-	if(!root){ return; }
-	// 重排期间短暂不显示的板块会丢滚动位置:先记下,排完放回
-	const scrolled = Array.from(document.querySelectorAll('.horosa-kinastro-board, .horosa-kinastro-board *'))
-		.filter((el)=>el.scrollTop || el.scrollLeft).map((el)=>[el, el.scrollTop, el.scrollLeft]);
-	root.setAttribute(RELAYOUT_ATTR, '1');
-	void root.offsetHeight;
-	root.removeAttribute(RELAYOUT_ATTR);
-	void root.offsetHeight;
-	scrolled.forEach(([el, top, left])=>{ el.scrollTop = top; el.scrollLeft = left; });
-}
-function relayoutTables(){
-	relayoutTablesOnce();
-	if(relayoutTimer){ clearTimeout(relayoutTimer); }
-	relayoutTimer = setTimeout(()=>{ relayoutTimer = null; relayoutTablesOnce(); }, RELAYOUT_AGAIN_MS);
-}
-
-// 中英互换后把页签条放回原来的位置:英文页签长、会自己滚一段让当前页签露出来,换回中文后停在半路。
-// 每一条记「哪一档、停在哪个页签、偏移多少」;回到同一档、页签没换过,就放回那一次的偏移。
-// 偏移在页签条组件自己的状态里,经它认的滚轮事件改(会按可滚范围收住);等它按新字宽量完再放,所以放两次。
-const TAB_LIST = '.ant-tabs-nav > .ant-tabs-nav-wrap > .ant-tabs-nav-list';
-const TAB_RESTORE_MS = [120, 450];
-const tabStrips = new WeakMap();
-let tabTimers = [];
-function tabStripState(list){
-	const m = /translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px\s*\)/.exec(list.style.transform || '');
-	const tabs = Array.from(list.children).filter((el)=>el.classList.contains('ant-tabs-tab'));
-	return { x: m ? Number(m[1]) : 0, y: m ? Number(m[2]) : 0, tab: tabs.findIndex((el)=>el.classList.contains('ant-tabs-tab-active')), count: tabs.length };
-}
-function rememberTabStrips(){
-	const mode = active ? displayMode : SCRIPT_HANS;
-	// 上一次切换还没放完就又切:现在的偏移是半路的,不记
-	const settled = !tabTimers.length;
-	tabTimers.forEach(clearTimeout);
-	tabTimers = [];
-	if(!settled){ return; }
-	Array.from(document.querySelectorAll(TAB_LIST)).forEach((list)=>{
-		const seen = tabStrips.get(list) || {};
-		seen[mode] = tabStripState(list);
-		tabStrips.set(list, seen);
-	});
-}
-function restoreTabStrips(mode){
-	Array.from(document.querySelectorAll(TAB_LIST)).forEach((list)=>{
-		const was = (tabStrips.get(list) || {})[mode];
-		if(!was){ return; }
-		const now = tabStripState(list);
-		if(now.tab !== was.tab || now.count !== was.count || (now.x === was.x && now.y === was.y)){ return; }
-		// 只看自己这一层:页签条可能套在外层竖排页签里
-		const own = list.closest('.ant-tabs');
-		const vertical = !!own && (own.classList.contains('ant-tabs-left') || own.classList.contains('ant-tabs-right'));
-		const delta = vertical ? now.y - was.y : now.x - was.x;
-		if(!delta || typeof WheelEvent !== 'function'){ return; }
-		list.parentElement.dispatchEvent(new WheelEvent('wheel', { deltaX: vertical ? 0 : delta, deltaY: vertical ? delta : 0, bubbles: false, cancelable: true }));
-	});
-}
-function queueTabStrips(mode){
-	tabTimers = TAB_RESTORE_MS.map((ms, i)=>setTimeout(()=>{
-		if(i === TAB_RESTORE_MS.length - 1){ tabTimers = []; }
-		restoreTabStrips(mode);
-	}, ms));
 }
 
 // 结束全部进行中的 withOriginalScript(切换简繁时):暂停计数归零、去掉 keep 类;接着由切换本身整页转换 / 还原
@@ -1018,11 +1010,11 @@ function releaseAllHolds(){
 }
 
 function enableNow(mode){
-	const want = mode === UI_EN ? UI_EN : SCRIPT_HANT;
+	const want = mode === UI_EN || mode === UI_JA ? mode : SCRIPT_HANT;
 	releaseAllHolds();
 	if(active && displayMode === want){ return; }
-	const fromEnglish = active && displayMode === UI_EN;
-	rememberTabStrips();
+	const fromEnglish = active && phraseMode();
+	rememberTabStrips(shownMode());
 	if(active){
 		// 繁体 ↔ 英文:先把原文全部放回,再按新的一档整页转换(两档都从简体原文转,不在转换结果上再转)
 		stopObserver();
@@ -1033,7 +1025,6 @@ function enableNow(mode){
 	active = true;
 	patchCanvas();
 	convertSubtree(document.documentElement);
-	extraDocs.forEach((d)=>{ try{ convertSubtree(d.documentElement); }catch(_){ /* 文档已卸载 */ } });
 	startObserver();
 	setRootAttrs(want);
 	broadcast(want);
@@ -1044,8 +1035,8 @@ function enableNow(mode){
 function disableNow(){
 	releaseAllHolds();
 	if(!active){ setRootAttrs(SCRIPT_HANS); return; }
-	const fromEnglish = displayMode === UI_EN;
-	rememberTabStrips();
+	const fromEnglish = phraseMode();
+	rememberTabStrips(shownMode());
 	stopObserver();
 	active = false;
 	displayMode = SCRIPT_HANS;
@@ -1063,27 +1054,39 @@ export function applyScriptMode(mode, { boot = false } = {}){
 	wanted = want;
 	if(typeof document === 'undefined' || !document.documentElement){ return Promise.resolve(SCRIPT_HANS); }
 	if(want === SCRIPT_HANS){
+		loadingWanted = false;
 		clearPending();
 		disableNow();
 		return Promise.resolve(SCRIPT_HANS);
 	}
-	const ready = ()=>(want === UI_EN ? !!enConvert : !!convert);
+	const ready = ()=>(want === UI_EN ? !!enConvert : (want === UI_JA ? !!(jaConvert && jaKanji && convert) : !!convert));
 	if(ready()){
+		loadingWanted = false;
 		enableNow(want);
 		clearPending();
 		return Promise.resolve(want);
 	}
 	if(boot){ setPending(); }
-	return (want === UI_EN ? loadEnConverter() : loadConverter()).then(()=>{
+	loadingWanted = true;
+	return loaderFor(want).then(()=>{
 		if(wanted === want && ready()){ enableNow(want); }
+		if(wanted === want){ loadingWanted = false; }
 		clearPending();
 		return currentScriptMode();
 	}).catch(()=>{
+		if(wanted === want){ loadingWanted = false; }
 		clearPending();
 		const actual = currentScriptMode();
 		broadcast(actual, { failed: true });
 		return actual;
 	});
+}
+
+// 正在去的那一档:转换器还在加载(开机回放 / 刚切换)时 = 最近一次请求的档,其余 = 当前生效档。
+// 给桌面壳报档用:开机时转换器还没到,报 currentScriptMode() 会先报简体、再报真档 —— 原生菜单闪一下,
+// 壳记下的档也先被写成简体。加载失败时照常广播实际档(subscribeScriptMode 收得到),壳随之改回。
+export function targetScriptMode(){
+	return loadingWanted ? wanted : currentScriptMode();
 }
 
 // 用户切换:应用 + 写存储(只在真正生效后写,失败不留下「设了却没变」的存档)。
@@ -1095,18 +1098,41 @@ export function setScriptMode(mode){
 	});
 }
 
-// 简 ↔ 繁(英文档下 = 回到繁体)
-export function toggleScriptMode(){
-	return setScriptMode(hantShown() ? SCRIPT_HANS : SCRIPT_HANT);
+// 开机取档:安装器这次选过界面语言(壳交来没采用过的选择编号)→ 采用一次壳的档,盖过本地存的;
+// 否则本地存过就用存的;本机第一次开(还没存过)时用桌面壳按系统语言定下的档并记下 ——
+// 壳只在全新安装时按系统首选语言定档(用过本应用的老用户壳给简体,照旧),经初始化脚本交给页面(window.__HOROSA_SHELL_SCRIPT)。
+// 网页版 / 测试没有这两个量 = 简体(原样)。
+export function bootStoredScriptMode(){
+	try{
+		if(typeof window === 'undefined' || !window.localStorage){ return SCRIPT_HANS; }
+		const raw = window.localStorage.getItem(SCRIPT_LS_KEY);
+		const shellMode = window.__HOROSA_SHELL_SCRIPT;
+		const choice = window.__HOROSA_INSTALLER_SCRIPT_CHOICE;
+		if(typeof choice === 'string' && choice
+			&& (shellMode === SCRIPT_HANS || shellMode === SCRIPT_HANT || shellMode === UI_EN || shellMode === UI_JA)
+			&& window.localStorage.getItem(SCRIPT_INSTALLER_CHOICE_LS_KEY) !== choice){
+			safeLocalStorageSet(SCRIPT_LS_KEY, shellMode);
+			safeLocalStorageSet(SCRIPT_INSTALLER_CHOICE_LS_KEY, choice);
+			return shellMode;
+		}
+		if(raw === null){
+			const fromShell = shellMode;
+			if(fromShell === SCRIPT_HANT || fromShell === UI_EN || fromShell === UI_JA){
+				safeLocalStorageSet(SCRIPT_LS_KEY, fromShell);
+				return fromShell;
+			}
+		}
+		return normalizeScriptMode(raw);
+	}catch(_){ return SCRIPT_HANS; }
 }
 
 // 首帧前(global.js 里同步调用):存的是繁体就先遮住页面、提前加载转换器;bootScriptMode 再接手。
 export function prebootScriptMode(){
 	if(typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement){ return; }
-	const stored = getStoredScriptMode();
+	const stored = bootStoredScriptMode();
 	if(stored === SCRIPT_HANS){ return; }
 	setPending();
-	(stored === UI_EN ? loadEnConverter() : loadConverter()).catch(()=>{ clearPending(); });
+	loaderFor(stored).catch(()=>{ clearPending(); });
 }
 
 // 开机回放 + 跟随别的窗口改了设置(同源多窗口共用 localStorage;别处整个清空存储 = 复位到简体)
@@ -1114,7 +1140,7 @@ let bootDone = false;
 export function bootScriptMode(){
 	if(bootDone || typeof window === 'undefined'){ return; }
 	bootDone = true;
-	const stored = getStoredScriptMode();
+	const stored = bootStoredScriptMode();
 	if(stored !== SCRIPT_HANS){ applyScriptMode(stored, { boot: true }); }
 	else{ setRootAttrs(SCRIPT_HANS); }
 	try{
@@ -1159,7 +1185,8 @@ export function scriptNodeOffset(node, origIndex, edge){
 	if(!node || node.nodeType !== 3){ return 0; }
 	const cur = node.nodeValue || '';
 	const orig = scriptOriginalNodeText(node);
-	if(active && displayMode === UI_EN && orig !== cur){   // 译过的节点:与原文没有逐字对应(等长也不对应,如「确定」→ OK)
+	// 译过的节点:与原文没有逐字对应(等长也不对应,如「确定」→ OK);日文档只换了字形的节点(= 汉字回落的结果)照逐字对应
+	if(active && orig !== cur && (displayMode === UI_EN || (displayMode === UI_JA && !(jaKanji && jaKanji(orig) === cur)))){
 		if(edge === 'start'){ return 0; }
 		if(edge === 'end'){ return cur.length; }
 	}
@@ -1271,8 +1298,13 @@ export function withOriginalScript(fn, { roots, maxHoldMs = ORIGINAL_SCRIPT_MAX_
 // 工具层 / 计算层不直接用本文件,也不直接调 scriptMatch 的纯函数:一律经 scriptNeutralMatch(恒 anyScript,与界面档位无关)。
 
 // 比对方案:null = 原样比(简体界面且不带 anyScript,或什么转换器都没装);否则 { conv, relaxFold }。
-// 只装了归一函数(无头空壳 / 测试桩)时,三个入口都退回两边归一(= 放宽一档、没有显示空间)
+// 只装了归一函数(无头空壳 / 测试桩)时,三个入口都退回两边归一(= 放宽一档、没有显示空间)。
+// 日文档按看到的日本字形比(不带 anyScript 时;anyScript 的调用方不对着屏幕,照旧走繁简口径)
 function matchPlan(anyScript){
+	if(!anyScript && jaShown()){
+		const ja = jaMatchConvOf(matchConv, jaKanji);
+		if(ja){ return { conv: ja, relaxFold: false }; }
+	}
 	if(!hantShown() && !anyScript){ return null; }
 	if(matchConv){ return { conv: matchConv, relaxFold: !!anyScript }; }
 	if(matchKeyFn){ return { conv: { toMatchKey: matchKeyFn }, relaxFold: true }; }
@@ -1285,6 +1317,8 @@ function matchPlan(anyScript){
 // 检索词可能是繁体也可能是简体,与界面当前显示无关;调用前先 await ensureScriptConverter())。
 export function scriptMatchKey(s, { anyScript = false } = {}){
 	const str = s === undefined || s === null ? '' : `${s}`;
+	// 日文档:照屏幕输入的日本字形(暦 / 択)先折回繁体,再归一成简体
+	if(!anyScript && jaShown() && matchKeyFn && jaFold){ return matchKeyFn(jaFold(str)); }
 	if((!hantShown() && !anyScript) || !matchKeyFn){ return str; }
 	return matchKeyFn(str);
 }
@@ -1335,8 +1369,10 @@ export function scriptTextEquals(hay, query, { ci = true, anyScript = false } = 
 // 不发「整串繁 → 简」(那会把「乾」变成「干」、「著」变成「着」,远端结果凭空扩张)。
 export function scriptQueryVariants(query, { anyScript = false } = {}){
 	const raw = `${query === undefined || query === null ? '' : query}`.trim();
-	if(!raw || (!hantShown() && !anyScript) || !matchKeyFn || !matchConv){ return []; }
-	return queryVariantsAcrossScripts(raw, matchConv);
+	if(!raw || (!hantShown() && !anyScript && !jaShown()) || !matchKeyFn || !matchConv){ return []; }
+	const out = queryVariantsAcrossScripts(raw, matchConv);
+	if(jaFold && jaFormsOf){ addJaFormVariants(out, raw, { matchConv, matchKeyFn, jaFormsOf }); }
+	return out;
 }
 
 function nodeText(v){
@@ -1347,21 +1383,14 @@ function nodeText(v){
 	return '';
 }
 
-// antd Select 的 filterOption(单源):与组件缺省同口径(取 prop 那一栏、不分大小写),只多一步简繁归一。
-// prop 缺省按组件缺省:选项组看 label,其余看 value;'children' / 'label' 是 React 节点时取其中文字。
-const filterCache = {};
-export function scriptFilterBy(prop){
-	const k = prop || '';
-	if(!filterCache[k]){
-		filterCache[k] = function scriptFilterOption(input, option){
-			if(!option){ return false; }
-			const key = prop || (option.options ? 'label' : 'value');
-			return matchesUserQuery(nodeText(option[key]), input);
-		};
-	}
-	return filterCache[k];
-}
-export const scriptFilterOption = scriptFilterBy();
+// 选项搜索(matchesOptionQuery / scriptFilterBy / scriptFilterOption)实现在 scriptModeOptionSearch.js,由此处注入依赖后导出
+// (调用方照旧从 scriptMode 取;子模块不回头 import 本文件,免得循环引用)
+const optionSearch = createOptionSearch({
+	matchesUserQuery, toDisplayScript, nodeText, currentScriptMode,
+	phraseShown: ()=>active && phraseMode() && displayReady(),   // 整句换的档(英文 / 日文)且已能换
+	generation: ()=>scriptGen,   // 档 / 对照每换一次加一:选项译名缓存跟着作废
+});
+export const { matchesOptionQuery, scriptFilterBy, scriptFilterOption } = optionSearch;
 
 // ── 订阅切换(单源;与 appearance.subscribeAppearance 同范式:合帧、同值不回调)─────────────────
 // canvas 上的字(天文馆标签 / 3D 标签 / 风水罗盘 / echarts)画好后不会自己变,宿主在这里订阅后重画。
@@ -1393,49 +1422,26 @@ export function subscribeScriptMode(fn){
 	};
 }
 
-// 逐字出图时给每个字的节点带上整词与位次(React:展开到元素属性上;d3:attr 逐个设)
-export function scriptWordAttrs(word, idx){
-	if(!word || idx === undefined || idx === null || idx < 0){ return {}; }
-	return { [SCRIPT_WORD_ATTR]: `${word}`, [SCRIPT_IDX_ATTR]: `${idx}` };
-}
-
-// 同源 iframe(名人库页一类)的文档挂进来,与主文档同一套转换;回摘除函数(iframe 换页 / 卸载时调)。
-// 跨源或拿不到文档的静默跳过。iframe 自己的 canvas 不在补丁范围内(另一个窗口的原型)。
-export function attachScriptDocument(doc){
-	if(typeof document === 'undefined' || !doc || doc === document || !doc.documentElement){ return ()=>{}; }
-	extraDocs.add(doc);
-	if(active && displayReady()){
-		convertSubtree(doc.documentElement);
-		if(observer){ try{ observer.observe(doc.documentElement, OBSERVE_OPTS); }catch(_){ /* noop */ } }
-	}
-	return ()=>{
-		if(!extraDocs.has(doc)){ return; }
-		if(active){ try{ swapToOriginal(doc.documentElement, []); }catch(_){ /* 文档已卸载 */ } }
-		extraDocs.delete(doc);
-	};
-}
-
 // 测试用:复位运行态(不碰存储)
 export function __resetScriptModeForTest(){
+	scriptGen += 1;
 	stopObserver();
 	unpatchCanvas();
 	clearPending();
 	active = false;
 	displayMode = SCRIPT_HANS;
 	wanted = SCRIPT_HANS;
+	loadingWanted = false;
 	textRec = new WeakMap();
 	attrRec = new WeakMap();
 	runFailed = new WeakMap();
+	pieceFailed = new WeakMap();
 	pauseDepth = 0;
 	holds.forEach((h)=>{ try{ h.release(false); }catch(_){ /* noop */ } });
 	holds.clear();
 	holdBypassed = false;
 	pageOwnedCanvas = new WeakMap();
-	extraDocs.clear();
-	if(typeof document !== 'undefined' && document.documentElement && rootLangOrig !== undefined){
-		if(rootLangOrig === null){ document.documentElement.removeAttribute('lang'); }else{ document.documentElement.setAttribute('lang', rootLangOrig); }
-	}
-	rootLangOrig = undefined;
+	if(typeof document !== 'undefined' && document.documentElement){ document.documentElement.removeAttribute('lang'); }
 	bootDone = false;
 }
 
@@ -1443,9 +1449,10 @@ export function __resetScriptModeForTest(){
 // 传真转换器模块即可),缺省只有 toHant / toMatchKey 两样
 export function __setConverterForTest(fn, keyFn, extra){
 	convert = fn;
+	convertGlyph = (extra && typeof extra.toHant === 'function') ? extra.toHant : null;
 	convertClassic = (extra && typeof extra.toHantClassic === 'function') ? extra.toHantClassic : null;
 	matchKeyFn = keyFn === undefined ? null : keyFn;
-	matchConv = fn ? { ...(extra || {}), toHant: fn, ...(matchKeyFn ? { toMatchKey: matchKeyFn } : {}) } : null;
+	matchConv = fn ? { ...(extra || {}), toHant: fn, ...(convertGlyph ? { toHantGlyph: convertGlyph } : {}), ...(matchKeyFn ? { toMatchKey: matchKeyFn } : {}) } : null;
 }
 
 // 测试用:换掉转换器的加载方式(缺省 = 动态 import 分包);传空复原
@@ -1457,6 +1464,7 @@ export function __setConverterLoaderForTest(loader){
 // 测试用:换掉英文对照(fn = toEn;传空 = 未加载)
 export function __setEnConverterForTest(fn){
 	enConvert = typeof fn === 'function' ? fn : null;
+	scriptGen += 1;
 	enLoading = null;
 }
 
@@ -1464,6 +1472,22 @@ export function __setEnConverterForTest(fn){
 export function __setEnConverterLoaderForTest(loader){
 	enConverterLoader = typeof loader === 'function' ? loader : importEnConverter;
 	enLoading = null;
+}
+// 测试用:换掉日文对照(fn = toJa,kanji = toJaKanji;传空 = 未加载)
+export function __setJaConverterForTest(fn, kanji, fold, formsOf){
+	jaConvert = typeof fn === 'function' ? fn : null;
+	scriptGen += 1;
+	jaKanji = typeof kanji === 'function' ? kanji : null;
+	jaFold = typeof fold === 'function' ? fold : null;
+	jaFormsOf = typeof formsOf === 'function' ? formsOf : null;
+	jaLoading = null;
+}
+// 测试用:换掉日文对照 / 日文手册对照的加载方式;传空复原
+export function __setJaConverterLoaderForTest(loader, helpLoader){
+	jaConverterLoader = typeof loader === 'function' ? loader : importJaConverter;
+	jaHelpLoader = typeof helpLoader === 'function' ? helpLoader : importJaHelp;
+	jaLoading = null;
+	jaHelpLoading = null;
 }
 // 测试用:换掉帮助手册对照的加载方式;传空复原
 export function __setEnHelpLoaderForTest(loader){

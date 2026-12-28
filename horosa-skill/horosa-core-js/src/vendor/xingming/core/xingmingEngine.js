@@ -6,9 +6,7 @@
 //   单姓 / 单名时在姓上 / 名下各加「假定之一」:天格 = 姓 + 1、地格 = 名 + 1;外格把假数一并算进,总格不加假数。
 //   合起来即:外格 = 天格 + 地格 − 人格(天、地格含假数)—— 单姓单名得 2,与原书所说一致。
 // 吉凶:天格不论吉凶(第 43 页「凶数でも運命には差支へありません」),其余四格都要吉数(第 44 页)。
-import {
-	STROKE_GROUPS, TRAD_OF, SURNAME_PICK, BJX_COMPOUND, BJX_SINGLE, GB_LEVEL1, RADICAL_CHARS, RADICAL_STROKES, RADICAL_GROUPS,
-} from '../data/kangxiStrokes.js';
+import { STROKE_GROUPS, TRAD_OF, SURNAME_PICK, BJX_COMPOUND, GB_LEVEL1, RADICAL_CHARS, RADICAL_STROKES, RADICAL_GROUPS } from '../data/kangxiStrokes.js';
 import { shuliOf, reduceNumber, wuxingOfNumber, LEADER_FEMALE_XIONG, SHORT_LIFE, DESTRUCTION } from '../data/shuli81.js';
 import { judgeSancai } from '../data/sancai.js';
 
@@ -86,12 +84,6 @@ const COMPOUND_SET = new Set();
 const COMPOUND_ORIGINAL = new Map();
 BJX_COMPOUND.forEach(([t, h])=>{ COMPOUND_SET.add(t); COMPOUND_SET.add(h); COMPOUND_ORIGINAL.set(t, t); COMPOUND_ORIGINAL.set(h, t); });
 export function isCompoundSurname(s){ return COMPOUND_SET.has(s); }
-export function compoundOriginal(s){ return COMPOUND_ORIGINAL.get(s) || ''; }
-export function isBaijiaxingSurname(s){
-	if(!s){ return false; }
-	if(Array.from(s).length === 2){ return COMPOUND_SET.has(s); }
-	return BJX_SINGLE.includes(s) || BJX_SINGLE.includes(defaultTrad(s, 'surname'));
-}
 
 // 只留汉字(空格、间隔号、字母等都去掉)
 export function hanOnly(text){

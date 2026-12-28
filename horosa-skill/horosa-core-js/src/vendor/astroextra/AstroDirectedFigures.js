@@ -10,7 +10,6 @@
 
 
 
-
 // headless stub：AstroExtraCommon 是页面公共件；纯逻辑段只在请求型包装 fetchDirectedFigure 里用 unwrapResult / chartParams。
 // skill 的请求在 Python 侧发（AGENTS §4.2：JS 层不发 HTTP），这条路径不可达——调到即抛明确错误，不留空 stub。
 const headlessUnreachable = (name) => () => { throw new Error(`headless: AstroExtraCommon.${name} 不可达（请求在 Python 侧发，见 service/runners/predictive.py）`); };

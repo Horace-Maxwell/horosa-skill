@@ -1,15 +1,17 @@
 // 本地供数层:chartObj-lite 合成(替代后端 /liureng 响应的排盘消费面)。
 // 判定单源:排盘=LiuRengMain 加性导出的 buildLiuRengLayout/buildKeData/buildSanChuanData
 // (与主六壬页同一函数,涉害 byte-perfect 三传在 ChuangChart);此处只产它们的输入:
-// ①四柱 nongli(buildLocalNongliLite 同源) ②月将(两档:中气=太阳过宫,与主页日躔星历
-// 同定义,lunar-js 中气时刻天文精确,仅换将时刻分钟级窗差;节气=按节提前换将流派)
-// ③昼夜(标准日出方程,与后端星历地平判秒级差;|lat|≥65° 高纬/极圈回退卯酉并标注)
+// ①四柱 nongli(buildLocalNongliLite 同源) ②月将(两档:中气=太阳此刻所在的宫,节气=提前 15° 换将;
+// 与主页同一判据,按绝对时刻算太阳黄经,不经真太阳时坐标 —— 换将那一刻全世界是同一刻)
+// ③昼夜(太阳中心过地平,与主功能的盘同一条式子、翻在同一秒)
 // ④神煞(fillLrGods/fillLrXun=Java LiuReng.fillGods/fillXun 逐构 JS 化,表=liurengGodsData
 //   生成物,liurengGodsParity 直读 Java 资源机械同源)。
 import { buildLocalNongliLite } from '../../bazi/baziLunarLocal.js';
 import { zoneOffsetMinutes } from './hourlyScanEngine.js';
 import { parseDateParts } from '../../bazi/dateStrSafe.js';
-import { civilJdnOfYmd, gregYmdOfJdn, gregJdnOfYmd } from '../../utils/civilCalendar.js';
+import { civilWallMs } from '../../utils/civilCalendar.js';
+import { sunAboveHorizon, sunLongitudeAt } from '../../bazi/baziLunarLocal/timeFrame.js';
+import { SignZiList } from '../../liureng/LRConst.js';
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../../bazi/dayBoundary.js';
 import { LR_GODS_RULES, LR_TAISUI_GODS } from './liurengGodsData.js';
 
@@ -72,59 +74,51 @@ export function fillLrGods(fc){
 	const godsZi = findLrGods(dayZhi, ['金神', '亡神', '劫煞', '咸池', '华盖', '支将', '日破']);
 	const gods = findLrGods(dayGan, ['日德', '禄勋']);
 	Object.assign(gods, findLrGods(dayZhi, ['驿马']));
-	return { gods, godsZi, godsGan, godsMonth, godsYear };
+	return { gods, godsZi, godsGan, godsMonth, godsYear, season: seasonStateOf(gz('month').charAt(1)) };
 }
 
 // ── 月将(两档) ──
-// 中气档(默认;=主页日躔太阳过宫的本地精确实现):中气名→月将支(太阳入宫)。
-export const YUE_BY_ZHONGQI = {
-	雨水: '亥', 春分: '戌', 谷雨: '酉', 小满: '申', 夏至: '未', 大暑: '午',
-	处暑: '巳', 秋分: '辰', 霜降: '卯', 小雪: '寅', 冬至: '丑', 大寒: '子',
-};
-// 节气档(流派:按节提前换将):节名→月将支。
-export const YUE_BY_JIEQI = {
-	立春: '亥', 惊蛰: '戌', 清明: '酉', 立夏: '申', 芒种: '未', 小暑: '午',
-	立秋: '巳', 白露: '辰', 寒露: '卯', 立冬: '寅', 大雪: '丑', 小寒: '子',
-};
+// 中气档(默认)= 太阳此刻所在的宫;节气档(流派:立节就换将)= 黄经加 15° 再取宫。与主页 getYueJiangByMethod 同式。
+export function yueJiangAt(utcMs, mode){
+	return SignZiList[Math.floor(((sunLongitudeAt(utcMs) + (mode === 'jieqi' ? 15 : 0)) % 360) / 30) % 12];
+}
+// 当地这一天里交的节气(没有 → '');主页的「节气」一栏也是按日给的
+const TERM_BY_LON = ['春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至', '小寒', '大寒', '立春', '雨水', '惊蛰'];
+export function termOfCivilDay(dateStr, zoneHours){
+	const d = parseDateParts(dateStr);
+	if(!d){ return ''; }
+	const from = civilWallMs(d.year, d.month, d.day, 0, 0, 0) - zoneHours * 3600000;
+	const at = (ms)=>Math.floor(sunLongitudeAt(ms) / 15) % 24;
+	const last = at(from + 86400000 - 1000);
+	return at(from) === last ? '' : TERM_BY_LON[last];
+}
 
-// ── 昼夜(标准日出方程;分昼夜=日出后~日落前) ──
-// 与后端星历地平判同定义(几何日出,太阳中心过地平);大气折射差≈2-3 分钟窗。
+// ── 旺相休囚死 ── 按月支分季,土在四季月恒旺(与计算服务 season.json 同表,liurengZeriEngine.test 逐格核对)
+const SEASON_STATE = [
+	{ 木: '王', 火: '相', 水: '休', 金: '囚', 土: '死' },   // 寅卯辰
+	{ 火: '王', 土: '相', 木: '休', 水: '囚', 金: '死' },   // 巳午未
+	{ 金: '王', 水: '相', 土: '休', 火: '囚', 木: '死' },   // 申酉戌
+	{ 水: '王', 木: '相', 金: '休', 土: '囚', 火: '死' },   // 亥子丑
+];
+export function seasonStateOf(monthZhi){
+	const i = LR_ZHI12.indexOf(monthZhi);
+	if(i < 0){ return {}; }
+	const state = SEASON_STATE[Math.floor(((i + 10) % 12) / 3)];
+	return i % 3 === 1 ? { ...state, 土: '王' } : { ...state };
+}
+
+// ── 昼夜 ──
+// 与主功能的盘(/chart 的 isDiurnal)同一条式子:太阳中心过地平的那一秒翻昼夜,不计大气折射(看得见的日出早约 4 分钟)。
+// 高纬照算:极昼恒昼、极夜恒夜,同主盘。经纬度认不出才按钟点(05–19 为昼)。
 export function isDiurnalLocal(dateStr, timeStr, gpsLat, gpsLon, zoneHours){
 	const lat = Number(gpsLat);
 	const lon = Number(gpsLon);
-	// 🔴 回退阈值 65°(曾 66.5°=极圈线):65.7-66.5° 带夏至前后夜长 <1h(66.1°N 实测
-	// ≈24 分钟),小时采样两端同「昼」→夜窗整段被吞、贵人环错(外壳明文迁移前提
-	// 「昼或夜短于 1 小时须强制卯酉档」,审查实抓未强制)。65° 以内夜恒 >1h。
-	if(!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) >= 65.0){
-		// 高纬/极圈:回退卯酉近似(卯05-酉19 边界按当地钟表;工作台标注)
-		const hh = Number(`${timeStr}`.slice(0, 2));
+	const dp = parseDateParts(dateStr);
+	const [hh, mm, ss] = `${timeStr}`.split(':').map(Number);
+	if(!dp || !Number.isFinite(lat) || !Number.isFinite(lon)){
 		return hh >= 5 && hh < 19;
 	}
-	const dp = parseDateParts(dateStr);
-	const [hh, mm] = `${timeStr}`.split(':').map(Number);
-	// 当日太阳赤纬(简化 Cooper 公式,±0.5° 内)+均时差(分)。公式按回归年内的日序拟合,日序要取「格里历年内第几天」:
-	// 民用日期(1582 以前儒略历、公元前历史纪年)先换成真实日序数,再按外推格里历数年内日序,季节才对得上。
-	const jdn = dp ? civilJdnOfYmd(dp.year, dp.month, dp.day) : NaN;
-	const g = gregYmdOfJdn(jdn);
-	const n0 = jdn - gregJdnOfYmd(g.astroYear, 1, 1) + 1;
-	const gamma = 2 * Math.PI / 365 * (n0 - 1 + (hh - 12) / 24);
-	const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
-		- 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
-		- 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
-	const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
-		- 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
-	const latR = lat * Math.PI / 180;
-	// 标准日出角 zenith=90.833°(太阳上边缘+大气折射)——与民用/星历日出对齐(几何中心版偏晚 ~4 分)
-	const zen = 90.833 * Math.PI / 180;
-	const cosH = (Math.cos(zen) - Math.sin(latR) * Math.sin(decl)) / (Math.cos(latR) * Math.cos(decl));
-	if(cosH <= -1){ return true; }	// 极昼
-	if(cosH >= 1){ return false; }	// 极夜
-	const ha = Math.acos(cosH) * 180 / Math.PI;	// 半昼弧(度)
-	const solarNoonMin = 720 - 4 * (lon - zoneHours * 15) - eot;	// 当地钟表分
-	const riseMin = solarNoonMin - ha * 4;
-	const setMin = solarNoonMin + ha * 4;
-	const nowMin = hh * 60 + mm;
-	return nowMin >= riseMin && nowMin < setMin;
+	return sunAboveHorizon(civilWallMs(dp.year, dp.month, dp.day, hh, mm, ss || 0) - zoneHours * 3600000, lat, lon);
 }
 
 // ── chartObj-lite 合成:主六壬页排盘函数(buildLiuRengLayout/buildKeData/buildSanChuanData/
@@ -148,24 +142,14 @@ export function buildLrChartLite(geoParams, options, dateStr, timeStr){
 	const fc = lite.bazi.fourColumns || {};
 	const nl = lite.bazi.nongli || {};
 	const gz = (k)=>(fc[k] && (fc[k].ganzi || fc[k].ganZhi)) || '';
-	// 月将:lunar-js 上一个「气/节」名→映射表(中气档跳过节名取上一中气;节气档反之)。
-	const mode = o.yueMode === 'jieqi' ? 'jieqi' : 'zhongqi';
-	const table = mode === 'jieqi' ? YUE_BY_JIEQI : YUE_BY_ZHONGQI;
-	let yue = table[nl.jieqi] || '';
-	if(!yue){
-		// nl.jieqi 是「上一节令名」——若属另一族(中气档遇节名/节气档遇中气名),按节序表回退一位取本族。
-		const seq = ['小寒', '大寒', '立春', '雨水', '惊蛰', '春分', '清明', '谷雨', '立夏', '小满', '芒种', '夏至', '小暑', '大暑', '立秋', '处暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至'];
-		const i = seq.indexOf(nl.jieqi);
-		if(i >= 0){
-			const prev = seq[(i + 23) % 24];
-			yue = table[prev] || '';
-		}
-	}
 	// 🔴 zone 解析走外壳 zoneOffsetMinutes(兼容 8/8.5/-3/'8' 历史数字形态——外壳明文
 	// 承诺支持;曾自带正则强制「符号+两位」,数字 zone 静默回落 +8 → 昼夜界整小时偏移,
 	// 四柱对而昼夜贵错,审查实抓)。
 	const zoneHours = zoneOffsetMinutes((geoParams && geoParams.zone)) / 60;
 	const diurnal = isDiurnalLocal(dateStr, timeStr, geoParams && geoParams.gpsLat, geoParams && geoParams.gpsLon, zoneHours);
+	const dp = parseDateParts(dateStr);
+	const [hh, mm, ss] = `${timeStr}`.split(':').map(Number);
+	const yue = yueJiangAt(civilWallMs(dp.year, dp.month, dp.day, hh || 0, mm || 0, ss || 0) - zoneHours * 3600000, o.yueMode);
 	const chartLite = {
 		nongli: {
 			yearGanZi: gz('year'),
@@ -175,6 +159,7 @@ export function buildLrChartLite(geoParams, options, dateStr, timeStr){
 			year: gz('year'),
 			month: gz('month'),
 			day: gz('day'),
+			jieqi: termOfCivilDay(dateStr, zoneHours),
 		},
 		isDiurnal: diurnal,
 	};

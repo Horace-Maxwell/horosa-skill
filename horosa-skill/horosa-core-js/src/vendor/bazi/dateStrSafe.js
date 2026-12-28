@@ -133,9 +133,21 @@ export function datePartOf(str){
 	return m ? m[1] : s.slice(0, 10);
 }
 
+/** 日期时刻串到「分」为止,原样不改写(替代 slice(0, 16));没有时刻的只取日期段,认不出时退回前 16 个字符(旧口径)。比「同一分钟」用 minuteKeyOf。 */
+export function minutePartOf(str){
+	const s = `${str === undefined || str === null ? '' : str}`;
+	const m = /^\s*[+-]?\d{1,6}[-/]\d{1,2}[-/]\d{1,2}[ T]\d{1,2}:\d{1,2}/.exec(s);
+	return m ? m[0] : s.slice(0, 16);
+}
+
 /** 日期分隔符 '-' → '/',只换数字之间的那个(公元前前导负号保留);时刻段不受影响。 */
 export function toSlashDate(str){
 	return `${str === undefined || str === null ? '' : str}`.replace(/(\d)-(?=\d)/g, '$1/');
+}
+
+/** 日期分隔符 '/' → '-'(界面上日期统一写法);只换数字之间的那个,时刻段不受影响。 */
+export function toDashDate(str){
+	return `${str === undefined || str === null ? '' : str}`.replace(/(\d)\/(?=\d)/g, '$1-');
 }
 
 /** 带符号年月日 → 紧凑日期键:公元 1000–9999 年与旧写法 'YYYYMMDD' 逐字相同;公元前前导负号、年补到 4 位、五位年原样。 */
@@ -252,4 +264,16 @@ export function civilDateTimeStrOfWallMs(ms){
 export function civilShiftDateTimeStr(str, deltaMs){
 	const ms = civilWallMsOfStr(`${str === undefined || str === null ? '' : str}`.trim());
 	return Number.isFinite(ms) && Number.isFinite(Number(deltaMs)) ? civilDateTimeStrOfWallMs(ms + Number(deltaMs)) : '';
+}
+
+// 「年-月-日 时:分」比对键(年带符号、1–5 位;月日时补两位;没有时刻只回日期)。
+// 认「同一分钟」一律用它:按定长截前 16 位在公元前四位年 / 五位年会截掉分钟的个位(-1000-01-01 08:01 与 08:05 被认成同一刻)。
+export function minuteKeyOf(str){
+	const s = `${str === undefined || str === null ? '' : str}`.trim();
+	const m = /^(-?\d{1,5})[-/](\d{1,2})[-/](\d{1,2})(?:[ T]+(\d{1,2}):(\d{1,2}))?/.exec(s);   // 斜杠写法同认
+	if(!m){ return s; }
+	const p = (x)=>`${x}`.padStart(2, '0');
+	// 年去掉补位零:AI 建档写「-0300 / 0050」(补足四位),界面 / 表格建档写「-300 / 50」,同一年要得同一个键
+	const y = `${Number(m[1]) || 0}`;
+	return `${y}-${p(m[2])}-${p(m[3])}${m[4] !== undefined ? ` ${p(m[4])}:${p(m[5])}` : ''}`;
 }

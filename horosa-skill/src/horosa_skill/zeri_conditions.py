@@ -20,14 +20,15 @@ from horosa_skill.errors import bilingual
 DATA_PATH = Path(__file__).resolve().parent / "data" / "zeri_condition_meanings.json"
 # 说明里逐条列出的自带判法：选项不超过这么多（判法 / 极性 / 模式）；更长的是值域（相位角、星座…），见 agent_guidance 的条件说明。
 MAX_LISTED_CHOICES = 6
+MAX_LISTED_OPTIONS = 12   # 岁差制有 47 种：指引里列前几项
 NEGATE_RULE = (
     "negate: true 把这一项（或整组）取反：不满足它的才算命中。条件自带判法时（如冲煞生肖的 mode：without = 不冲所选肖，缺省；"
-    "with = 冲所选肖）先按判法读，再看 negate——「避开冲马」写 mode 缺省、不加 negate；两者都加等于双重否定。连接词 joiner 写在后一项上，"
-    "从上到下依次结合（A 或 B 且 C = (A 或 B) 且 C）。",
+    "with = 冲所选肖）先按判法读，再看 negate——「避开冲马」写 mode 缺省、不加 negate；两者都加等于双重否定。组内怎么连写在组的 op 上"
+    "（all 且 / any 或 / xor 异或）；「A 或 B，并且 C」是 {op:'all', conditions:[{op:'any', conditions:[A, B]}, C]}。",
     "negate: true inverts a leaf (or a whole group): it matches only where the condition fails. When a condition has its own mode "
     "(e.g. chong_shengxiao mode: without = the day does not clash the chosen signs, the default; with = it does), read the mode first, "
-    "then negate — to avoid days clashing 马 keep the default mode and no negate; using both is a double negative. A joiner sits on the "
-    "later item and items combine top to bottom (A OR B AND C = (A OR B) AND C).",
+    "then negate — to avoid days clashing 马 keep the default mode and no negate; using both is a double negative. A group's op says how "
+    "its items combine (all / any / xor); '(A or B) and C' is {op:'all', conditions:[{op:'any', conditions:[A, B]}, C]}.",
 )
 
 
@@ -50,7 +51,19 @@ def meaning_lines(entry: dict[str, Any]) -> tuple[str, str]:
     return zh + "。negate:true = 取反。", en + ". negate:true inverts it."
 
 
-def build_meanings(catalog: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+def option_lines(entry: dict[str, Any]) -> dict[str, str]:
+    """工作台参数表的一家 → options_keys 的几行：键 → 名称与可选值；各技法页自己的键只列名、词表指过去。"""
+    out = {}
+    for field in entry["fields"]:
+        choices = field.get("options") or []
+        shown = " / ".join(f"{c['value']}={c['label']}" for c in choices[:MAX_LISTED_OPTIONS]) or "自由填写"
+        out[f"options.{field['key']}"] = f"{field['label']}：{shown}" + (f" …共 {len(choices)} 项（填错会列出全部）" if len(choices) > MAX_LISTED_OPTIONS else "")
+    if entry["page_keys"]:
+        out["options（页面键）"] = f"{' / '.join(entry['page_keys'])}：取值同 {entry['page_tool']}"
+    return out
+
+
+def build_meanings(catalog: dict[str, list[dict[str, Any]]], options: dict[str, Any]) -> dict[str, Any]:
     return {
         "_generated_by": "scripts/gen_zeri_condition_meanings.py (horosa-core-js zeri_conditions catalog)",
         "negate_rule": {"zh": NEGATE_RULE[0], "en": NEGATE_RULE[1]},
@@ -58,6 +71,7 @@ def build_meanings(catalog: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
             technique: [{"type": entry["type"], "zh": meaning_lines(entry)[0], "en": meaning_lines(entry)[1]} for entry in entries]
             for technique, entries in sorted(catalog.items())
         },
+        "options": {technique: option_lines(entry) for technique, entry in sorted(options.items())},
     }
 
 
@@ -82,6 +96,10 @@ def guidance_block(tool_name: str) -> dict[str, Any] | None:
         "negate_rule": bilingual(rule.get("zh", ""), rule.get("en", "")),
         "types": {row["type"]: bilingual(row["zh"], row["en"]) for row in rows},
     }
+
+
+def options_doc(tool_name: str) -> dict[str, str]:
+    return dict((meanings().get("options") or {}).get(tool_name) or {})
 
 
 def echo_summary_line(lines: list[dict[str, Any]], *, limit: int = 360) -> str:

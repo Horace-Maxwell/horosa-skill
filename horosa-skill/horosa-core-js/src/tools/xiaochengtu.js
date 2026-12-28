@@ -4,6 +4,7 @@
 // 后作 number 模式传入。大衍 dayan / 摇钱 yaoqian（v3.15.0 同上游页面）：不给 seed / manualCounts 即取系统随机源当场起卦
 // （vendored rollSource → trueRandom，取不到就报错、绝不退回伪随机）；回传六爻之数 counts，作 manualCounts 传回即原样重开。
 import { qiGuaManual, qiGuaByNumbers, qiGuaByStock, qiGuaByDaYan, qiGuaByYaoQian } from '../vendor/xiaochengtu/xiaochengtuQiGua.js';
+import { castTimeLines } from '../shared/castTime.js';
 import { buildPan } from '../vendor/xiaochengtu/xiaochengtuPan.js';
 import { buildXiaoChengTuSnapshotText } from '../vendor/xiaochengtu/xiaochengtuSnapshot.js';
 
@@ -22,7 +23,7 @@ export function runXiaoChengTu(payload) {
   const fa = input.qiguaFa || 'manual';
   const yongGong = input.yongGong != null ? Math.trunc(Number(input.yongGong)) : 1;
   const askEvent = `${input.askEvent ?? ''}`.trim();
-  const timeLines = Array.isArray(input.timeLines) ? input.timeLines : [];
+  const timeLines = castTimeLines(input.castAt);
   const kline = input.kline && typeof input.kline === 'object' ? input.kline : null;
   // 「闢(离心)」一象之辞两传本相反：zheng 正传(乙本原文:得配害/失配利，缺省) / yiwen 异文
   // （上游 XiaoChengTuMain DEFAULT_SETTINGS.piKoujing + 挂载 schema xiaochengtu.piKoujing）。

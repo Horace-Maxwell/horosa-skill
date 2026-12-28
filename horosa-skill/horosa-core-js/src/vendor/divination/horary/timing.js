@@ -22,8 +22,8 @@ const SIBLY_UNIT_TABLE = {
 	cadent: { cardinal: null, mutable: null, fixed: null },
 };
 const SIBLY_NO_UNIT_TEXT = {
-	succedent: '续宫固定座:所有希望都过去之后才成,若能成的话',
-	cadent: '果宫:几乎不成,或至少在所有希望过去之后、伴着忧虑烦恼才成',
+	succedent: '续宫固定座：所有希望都过去之后才成，若能成的话',
+	cadent: '果宫：几乎不成，或至少在所有希望过去之后、伴着忧虑烦恼才成',
 };
 
 // 双体（变动）座主「变慢」注记的星座集合。
@@ -64,7 +64,7 @@ export function timingFrom(facts, sigKey, orbDeg, opts){
 	const out = {
 		unit, quantity: qty, hopeless,
 		text: noUnit
-			? `按 Sibly 表此格不给时间单位(${SIBLY_NO_UNIT_TEXT[p.angularity] || '难期'})${qty !== null ? `；征象星距准确相位 ${qty}°,不折算数目` : ''}`
+			? `按 Sibly 表此格不给时间单位(${SIBLY_NO_UNIT_TEXT[p.angularity] || '难期'})${qty !== null ? `；征象星距准确相位 ${qty}°，不折算数目` : ''}`
 			: qty !== null
 			? (hopeless
 				? `约 ${qty} ${unit}，且征象星居果宫固定座 → 应期极久、事多迁延难期（数目仅供参考）`
@@ -103,7 +103,7 @@ export function timingFrom(facts, sigKey, orbDeg, opts){
 	// 留驻修正(timingStationAware 门控,default 关=零回归):后端 stationState('S'留/'D'回顺)
 	// 在场时,留驻星主导的应期附「临留驻,事有停滞/转折」注记。
 	if(opts.timingStationAware && p.stationState){
-		out.stationNote = p.stationState === 'S' ? '入相星临留驻(将转向)→ 事有停滞,应期常另起算' : '入相星刚回顺 → 停滞方过,事渐启动';
+		out.stationNote = p.stationState === 'S' ? '入相星临留驻(将转向)→ 事有停滞，应期常另起算' : '入相星刚回顺 → 停滞方过，事渐启动';
 	}
 	// —— 第二法：实时凌犯折算（门控;t=Δ/|相对速度|,只作枝节参考绝不替代主法）——
 	if(opts.timingSecondLaw && qty !== null && opts.otherKey && facts.planets[opts.otherKey]){

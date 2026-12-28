@@ -226,3 +226,16 @@ def test_dispatch_discloses_what_it_took_from_the_question(service) -> None:
     assert result.ok and result.selected_tools == ["fengshui"], result.error
     joined = "\n".join(result.warnings)
     assert all(part in joined for part in ("坐向取自问句", "建成 / 入住年取自问句", "命主取自出生数据")), joined
+
+
+@pytest.mark.parametrize("school, options", [("zeri", {"zr": {"laiLong": "乾"}}), ("mingli", {"ml": {"mingYear": 1990, "isMale": True}}), ("jingyin", {"jy": {"long": "乾", "water": "坤"}})])
+def test_a_detail_setting_is_not_mistaken_for_the_orientation(service, school: str, options: dict) -> None:
+    """细项里没有坐向就得问：以前给了 options.zr 里任何一项都算给了坐向，照页面初值「子山」排。"""
+    result = service.run_tool("fengshui", {"school": school, "options": options, "agent_confirmed_settings": True}, save_result=False)
+    assert result.ok is False and "facing" in result.error.details["missing" if "missing" in result.error.details else "field"], result.error
+
+
+def test_the_orientation_may_be_given_in_the_schools_own_words(service) -> None:
+    options = {"jy": {"long": "乾", "xiang": "甲", "water": "坤"}}
+    result = service.run_tool("fengshui", {"school": "jingyin", "options": options, "agent_confirmed_settings": True}, save_result=False)
+    assert result.ok, result.error

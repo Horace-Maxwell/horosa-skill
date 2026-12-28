@@ -117,14 +117,8 @@ from horosa_skill.service.text.predictive import (
 from horosa_skill.service.text.western import (
     _build_otherbu_snapshot_text,
     _build_relative_snapshot_text,
-    _dial_antiscion,
-    _dial_mid,
-    _dial_planetary_pictures,
-    _dial_sep,
     _dice_chart_aspect_lines,
     _dice_chart_object_lines,
-    _germany_house_frames_lines,
-    _germany_rectify_lines,
 )
 from horosa_skill.time_basis import build_time_basis_line
 from horosa_skill.tracing import TraceRecorder
@@ -219,17 +213,11 @@ __all__ = [
     "_degrade_collector",
     "_derive_changed_gua_code",
     "_derive_gua_code",
-    "_dial_antiscion",
-    "_dial_mid",
-    "_dial_planetary_pictures",
-    "_dial_sep",
     "_dice_chart_aspect_lines",
     "_dice_chart_object_lines",
     "_fixed_star_orb_params",
     "_full_years_between",
     "_gender_label",
-    "_germany_house_frames_lines",
-    "_germany_rectify_lines",
     "_guolao_limit_table",
     "_india_chart_remote_payload",
     "_java_chart_payload",

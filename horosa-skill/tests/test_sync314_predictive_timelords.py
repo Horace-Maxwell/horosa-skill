@@ -310,7 +310,7 @@ def test_python_tables_equal_the_vendored_tables() -> None:
         "import * as T from './src/vendor/utils/timeLordTables.js';"
         "import * as D from './src/vendor/utils/directedFigures.js';"
         "console.log(JSON.stringify({methods: T.TIMELORD_METHODS, defaults: T.TIMELORD_DEFAULTS, options: T.TIMELORD_OPTIONS,"
-        " fields: T.TIMELORD_METHOD_FIELDS, keys: D.DIRECTED_FIGURE_KEYS, endpoint: D.DIRECTED_FIGURES.timelords.endpoint, polar: T.TIMELORD_POLAR_NOTE}))",
+        " fields: T.TIMELORD_METHOD_FIELDS, keys: Object.keys(D.DIRECTED_FIGURES), endpoint: D.DIRECTED_FIGURES.timelords.endpoint, polar: T.TIMELORD_POLAR_NOTE}))",
         cwd=CORE_JS, timeout=60,
     ))
 
@@ -340,7 +340,7 @@ def test_python_tables_equal_the_vendored_tables() -> None:
     assert set(R._TIMELORD_REQUEST_KEYS) == {f for _year, fields in TIMELORD_METHOD_FIELDS.values() for f in fields}
     assert all(page_key(request) == page for page, request in R._TIMELORD_REQUEST_KEYS.items())
     assert "timelords" in js["keys"] and js["endpoint"] == R._DIRECTED_FIGURE_ENDPOINTS["timelords"] == ENDPOINT
-    assert js["polar"] == "极圈内斜升不单调,上升时档不成立,已改按度数"
+    assert js["polar"] == "极圈内斜升不单调，上升时档不成立，已改按度数"
     kinds = {method: _scenario(method, "default")["response"]["kind"] for method in METHODS}
     assert {m for m, k in kinds.items() if k == "periods"} == set(TIMELORD_PERIOD_METHODS)
     assert {m for m, k in kinds.items() if k == "events"} == set(TIMELORD_EVENT_METHODS)
@@ -534,7 +534,7 @@ def test_polar_circle_note_is_printed_and_the_table_falls_back_to_degrees() -> N
     assert polar["body"]["lat"] == "70n00" and polar["request_fields"]["nineTime"] == "ascension"
     assert polar["response"]["polar"] is True and polar["response"]["time"] == "degree"
     head = _section(polar["upstream"]["text"], "时主轮转")
-    assert "时间：度数(1° = 1 年)" in head and head.splitlines()[-1] == "极圈内斜升不单调,上升时档不成立,已改按度数"
+    assert "时间：度数(1° = 1 年)" in head and head.splitlines()[-1] == "极圈内斜升不单调，上升时档不成立，已改按度数"
     assert plain["response"]["polar"] is False and plain["response"]["time"] == "ascension"
     assert "极圈内" not in plain["upstream"]["text"] and "时间：上升时" in plain["upstream"]["text"]
     # 度数档 1° = 1 年：极圈盘每段长恒为 10⁄9 年（首段只走余量）；上升时档的段长随斜升差变。
@@ -551,7 +551,7 @@ def test_boundary_targets_are_worded_like_upstream() -> None:
     assert _section(after["upstream"]["text"], "当前时段") == "目标时刻不在列表范围内" and after["upstream"]["text"].endswith("[后续]")
     assert before["response"]["pastEnd"] is False and before["response"]["currentIndex"] == -1
     assert _section(before["upstream"]["text"], "当前时段") == "目标时刻不在列表范围内"
-    assert _section(before["upstream"]["text"], "后续").splitlines()[0] == "金:1975-02-10 起,0.00 岁"
+    assert _section(before["upstream"]["text"], "后续").splitlines()[0] == "金：1975-02-10 起，0.00 岁"
     first = _scenario("moving", "before_first")
     assert first["response"]["currentIndex"] == 0
     assert _section(first["upstream"]["text"], "当前时段") == "目标时刻之前没有事件"
@@ -975,16 +975,16 @@ def test_traditional_script_keeps_diurnal_and_cycle_wording() -> None:
     def hant(text: str) -> str:
         return ts.convert(text, ts.TRADITIONAL)
 
-    assert hant(_scenario("diurnal", "custom")["upstream"]["text"].splitlines()[1]) == "方法：周日象限(移動點從上升起順時針走,依次過 12、11 … 1 宮)"
+    assert hant(_scenario("diurnal", "custom")["upstream"]["text"].splitlines()[1]) == "方法：周日象限(移動點從上升起順時針走，依次過 12、11 … 1 宮)"
     assert hant("速率：72 年一周") == "速率：72 年一周" and hant("速率：28 年一周") == "速率：28 年一周"
     assert "盤面一周按對數時標換成一生" in hant(_scenario("lifetime", "default")["upstream"]["text"])
     from horosa_skill.service.text.predictive import _PREDICTIVE_METHOD_NOTES
 
     assert "事件類(勻速點、發展年齡、周日象限、對數時標、月亮日)" in hant(_PREDICTIVE_METHOD_NOTES["timelords"][0])
-    assert hant("极圈内斜升不单调,上升时档不成立,已改按度数") == "極圈內斜升不單調,上升時檔不成立,已改按度數"
-    assert hant("方法：轮主(一年一段,沿所选次序循环)") == "方法：輪主(一年一段,沿所選次序循環)"
-    assert hant("方法：轨主(从出生时的行星时主起,一年一段)") == "方法：軌主(從出生時的行星時主起,一年一段)"
-    assert hant("冥 248 年一周),交点与阿拉伯点不向运") == "冥 248 年一周),交點與阿拉伯點不向運"
+    assert hant("极圈内斜升不单调，上升时档不成立，已改按度数") == "極圈內斜升不單調，上升時檔不成立，已改按度數"
+    assert hant("方法：轮主(一年一段，沿所选次序循环)") == "方法：輪主(一年一段，沿所選次序循環)"
+    assert hant("方法：轨主(从出生时的行星时主起，一年一段)") == "方法：軌主(從出生時的行星時主起，一年一段)"
+    assert hant("冥 248 年一周)，交点与阿拉伯点不向运") == "冥 248 年一周)，交點與阿拉伯點不向運"
     assert hant("下周日见") == "下週日見"   # 星期日仍照词典
     # 段名来回：AI 从繁体输出里抄回来的段名对回原名。
     from horosa_skill.exports.registry import AI_EXPORT_PRESET_SECTIONS
@@ -1091,6 +1091,6 @@ def test_live_polar_circle_through_the_tool(tmp_path: Path) -> None:
     ~10 s（47°N 0.06 s；66°N 2.6 s；纬度越高越慢，与宫制无关），本条原先十二法 × 两次请求 = 本机 145–260 s、windows-11-arm 约 6×。"""
     nine = _live(tmp_path, "nineparts", "polar", tlNineTime="ascension")
     assert nine.data["raw"]["rows"] and nine.data["raw"]["polar"] is True
-    assert "极圈内斜升不单调,上升时档不成立,已改按度数" in nine.data["snapshot_text"]
+    assert "极圈内斜升不单调，上升时档不成立，已改按度数" in nine.data["snapshot_text"]
     moving = _live(tmp_path, "moving", "polar")
     assert moving.data["raw"]["rows"]

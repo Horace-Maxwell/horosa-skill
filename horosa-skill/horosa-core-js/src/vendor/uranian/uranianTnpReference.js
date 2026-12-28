@@ -19,19 +19,19 @@ export const TNP_DATASET_LABELS = {
 };
 
 // 口径提示(面板顶部固定一行)。
-export const TNP_CALIBRE_NOTE = '位置计算采用现代精算值(数据集乙);甲/丙并列仅供参考,不合并、不影响落点。';
+export const TNP_CALIBRE_NOTE = '位置计算采用现代精算值(数据集乙)；甲/丙并列仅供参考，不合并、不影响落点。';
 
 // 每颗:periodA/B/C=三套轨道周期(年;C 仅后四星);motionA=甲组年运动;au=距日(仅乙有);
 // glyphDesc=字形构造描述。keyword 不物理复制,经 tnpReference() 从 FACTOR_MEANINGS 引用。
 export const TNP_REFERENCE = {
 	[AstroConst.CUPIDO]: {
 		id: AstroConst.CUPIDO, label: '丘比特', group: 'first',
-		glyphDesc: '木星与金星复合,金星"挂"于木星之内("超级金星")',
+		glyphDesc: '木星与金星复合，金星"挂"于木星之内("超级金星")',
 		periodA: 262, periodB: 262.5, periodC: null, motionA: '1°23′', au: 41.0,
 	},
 	[AstroConst.HADES]: {
 		id: AstroConst.HADES, label: '哈迪斯', group: 'first',
-		glyphDesc: '十字加左倾下弦月,月之下角与十字下横相交',
+		glyphDesc: '十字加左倾下弦月，月之下角与十字下横相交',
 		periodA: 360, periodB: 360.6, periodC: null, motionA: '1°01′', au: 50.7,
 	},
 	[AstroConst.ZEUS]: {
@@ -51,7 +51,7 @@ export const TNP_REFERENCE = {
 	},
 	[AstroConst.ADMETOS]: {
 		id: AstroConst.ADMETOS, label: '阿德墨托斯', group: 'second',
-		glyphDesc: '金牛座亲缘记号加底线(铁砧状,喻不动)',
+		glyphDesc: '金牛座亲缘记号加底线(铁砧状，喻不动)',
 		periodA: 617, periodB: 631.7, periodC: 617, motionA: '0°35′', au: 73.7,
 	},
 	[AstroConst.VULCANUS]: {
@@ -61,7 +61,7 @@ export const TNP_REFERENCE = {
 	},
 	[AstroConst.POSEIDON]: {
 		id: AstroConst.POSEIDON, label: '波塞冬', group: 'second',
-		glyphDesc: '两枚相背新月由横杠相连(双鱼亲缘;与海王星记号须明显区分)',
+		glyphDesc: '两枚相背新月由横杠相连(双鱼亲缘；与海王星记号须明显区分)',
 		periodA: 720, periodB: 765.3, periodC: 745, motionA: '0°29′', au: 83.5,
 	},
 };

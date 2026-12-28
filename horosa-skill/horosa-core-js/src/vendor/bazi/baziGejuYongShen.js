@@ -35,10 +35,6 @@ const YANG_REN_GAN = { 甲: '乙', 丙: '丁', 戊: '己', 庚: '辛', 壬: '癸
 // 取用与成败按哪一类看:月劫与建禄同类(禄劫不立格,另取财官食伤),阳刃另论
 const gejuKind = (geju)=>(geju && geju.lujie ? '比' : (geju && geju.tenGod));
 
-// 禄刃定格两种取法(八字左栏「禄刃定格」,参数 luRenGe):
-//   luren(缺省)= 按禄刃位(《三命通會》〈論十干祿〉〈論羊刃〉):见下;
-//   benqi = 按月令本气比劫:月令本气是比肩即建禄格、是劫财即阳刃格(阴干、四库月同论,不另立月劫 / 杂气),余同透干取格。
-export const LU_REN_GE_OPTIONS = ['luren', 'benqi'];
 export function resolveLuRenGe(v){ return v === 'benqi' ? 'benqi' : 'luren'; }
 
 // 正格定格（§9.2.1 优先级）：月令是日主禄位 → 建禄格;是阳干刃位 → 阳刃格;否则本气透干→本气十神；
@@ -379,8 +375,8 @@ function computeChengBai(four, geju, gejuYong){
 
 	let verdict, reason;
 	if(breaks.length){
-		const whys = breaks.map((b) => b.why).join('、');
-		if(rescues.length){ verdict = '败中复成'; reason = `${whys}；幸 ${rescues.join('、')}，破而有救。`; }
+		const whys = breaks.map((b) => b.why).filter((w, i, all) => all.indexOf(w) === i).join('、');   // 两个忌神同一条理由只说一次
+		if(rescues.length){ verdict = '败中复成'; reason = `${whys}；幸 ${rescues.filter((x, i)=>rescues.indexOf(x) === i).join('、')}，破而有救。`; }
 		else { verdict = '破格'; reason = `${whys}，忌神坏格无救。`; }
 	}else if(xiang){
 		verdict = '成格';

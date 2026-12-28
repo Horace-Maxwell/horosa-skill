@@ -418,34 +418,36 @@ class GuolaoRunners:
                 )
         return js
 
-    def _guolao_attach_life_master(
+    def _guolao_attach_java_layer(
         self, response: dict[str, Any], remote_payload: dict[str, Any], settings: dict[str, Any]
     ) -> dict[str, Any]:
-        """七政命度点（LifeMasterDeg74）：上游的 /chart 是 Java ChartController（ChartController.java:96 → BaZi.genLifeMasterDeg，
-        按 guolaoLifeMode 日出安命/赤黄转换/遇卯/自定命宫各有专算法）在 Python 排盘之上**追加**的一个盘面对象；本仓 /chart 走
-        Python 排盘服务，响应里没有它。命度法非「占星上升」时向 Java /chart（backend="java"，同一请求体）取该点挂进 chart.objects，
-        下游（vendored lifeDegree / 宫位表宫序 / [大限] / [三主与化曜] / Moira 规则层 firstPresent）即按上游同一回退序拿到命度点。
-        守卫：Java 盘与 Python 盘必须是同一张（太阳/上升黄经逐值相等，Java 只是聚合层）；不一致不采用（说出来），Java 不可用
-        → 留给 _guolao_warn_missing_life_master 告警、命度按上游同一回退序落回上升。"""
+        """上游的 /chart 是 Java ChartController，在 Python 排盘之上再加两样；本仓 /chart 走 Python 排盘服务，缺了就向 Java 要同一张盘补上：
+
+        - **命度点** LifeMasterDeg74（BaZi.genLifeMasterDeg）：命度法非「占星上升」才要。按 guolaoLifeMode 日出安命 / 赤黄转换 / 遇卯 /
+          自定命宫各有专算法；下游（vendored lifeDegree / 宫位表宫序 / [大限] / [三主与化曜] / Moira 规则层）按上游同一回退序拿它。
+        - **恒星制（doubingSu28=4）的二十八宿**（applyZhengSiderealSu28）：宿界换成郑式恒星制的固定距星，各星按赤经重新归宿。
+          只用 Python 盘 = 拿到的是另一套宿界，表头却写着恒星制。
+
+        守卫：两边必须是同一张盘（太阳 / 上升黄经逐值相等）；不一致不采用（说出来）。Java 不可用 → 命度由
+        _guolao_warn_missing_life_master 说明并落回上升，宿界在这里说明。"""
         mode = f"{settings.get('guolaoLifeMode') or 'asc'}".strip() or "asc"
         chart = response.get("chart") if isinstance(response, dict) else None
         objects = chart.get("objects") if isinstance(chart, dict) else None
-        if mode == "asc" or not isinstance(objects, list):
+        if not isinstance(objects, list):
             return response
-        if any(isinstance(obj, dict) and obj.get("id") == "LifeMasterDeg74" for obj in objects):
+        needs_life = mode != "asc" and not any(isinstance(obj, dict) and obj.get("id") == "LifeMasterDeg74" for obj in objects)
+        needs_su28 = remote_payload.get("doubingSu28") == 4 and chart.get("su28Mode") != 4
+        if not (needs_life or needs_su28):
             return response
+        no_su28 = "恒星制二十八宿要 Java 服务按郑式距星重算，本次没取到 → 宿位按排盘服务的距星给，和星阙桌面版不同。"
         try:
-            java = self._call_remote("/chart", remote_payload, backend="java")
+            java = _apply_guolao_node_mode(self._call_remote("/chart", remote_payload, backend="java"), settings)   # 罗计对调两边都做
         except Exception as exc:  # noqa: BLE001 — Java 不可用：命度回落上升，由 _guolao_warn_missing_life_master 说出来
-            _degrade("guolao LifeMasterDeg74 via Java /chart failed: %s", exc)
+            _degrade("guolao: Java /chart failed: %s", exc, note=no_su28 if needs_su28 else None)
             return response
         java_chart = java.get("chart") if isinstance(java, dict) else None
         java_objects = java_chart.get("objects") if isinstance(java_chart, dict) else None
         by_id_java = {obj.get("id"): obj for obj in (java_objects or []) if isinstance(obj, dict)}
-        life = by_id_java.get("LifeMasterDeg74")
-        if not isinstance(life, dict):
-            _degrade("guolao: Java /chart returned no LifeMasterDeg74 for lifeMode=%s", mode)
-            return response
         by_id = {obj.get("id"): obj for obj in objects if isinstance(obj, dict)}
         for anchor in ("Sun", "Asc"):
             mine, theirs = by_id.get(anchor), by_id_java.get(anchor)
@@ -455,18 +457,32 @@ class GuolaoRunners:
                 same = False
             if not same:
                 _degrade(
-                    "guolao: Java /chart %s lon differs from python chart; LifeMasterDeg74 not adopted", anchor,
-                    note=f"七政命度点：Java /chart 与本盘的 {anchor} 黄经不一致，命度点不采用（两端盘面不是同一张），命度按上升计。",
+                    "guolao: Java /chart %s lon differs from python chart; not adopted", anchor,
+                    note=f"七政：Java /chart 与本盘的 {anchor} 黄经不一致（两端盘面不是同一张），命度点与恒星制宿界都不采用。",
                 )
                 return response
-        enriched = dict(response)
-        enriched_chart = dict(chart)
-        enriched_chart["objects"] = [*objects, copy.deepcopy(life)]
+        enriched, enriched_chart = dict(response), dict(chart)
+        if needs_su28:
+            if isinstance(java_chart.get("fixedStarSu28"), list) and java_chart.get("su28Mode") == 4:
+                enriched_chart.update({k: java_chart[k] for k in ("fixedStarSu28", "su28Mode", "su28ModeName", "su28Ayanamsha") if k in java_chart})
+                objects = [
+                    {**obj, **{k: by_id_java[obj["id"]][k] for k in ("su28", "su28Mode") if k in by_id_java[obj["id"]]}}
+                    if isinstance(obj, dict) and obj.get("id") in by_id_java else obj
+                    for obj in objects
+                ]
+            else:
+                _degrade("guolao: Java /chart returned no zheng-sidereal su28", note=no_su28)
+        life = by_id_java.get("LifeMasterDeg74")
+        if needs_life and isinstance(life, dict):
+            objects = [*objects, copy.deepcopy(life)]
+            enriched["lifeMasterPoint"] = {
+                "source": "java:/chart", "lifeMode": mode, "lon": life.get("lon"), "sign": life.get("sign"),
+                "signlon": life.get("signlon"), "house": life.get("house"),
+            }
+        elif needs_life:
+            _degrade("guolao: Java /chart returned no LifeMasterDeg74 for lifeMode=%s", mode)
+        enriched_chart["objects"] = objects
         enriched["chart"] = enriched_chart
-        enriched["lifeMasterPoint"] = {
-            "source": "java:/chart", "lifeMode": mode, "lon": life.get("lon"), "sign": life.get("sign"),
-            "signlon": life.get("signlon"), "house": life.get("house"),
-        }
         return enriched
 
     def _run_guolao_chart_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -493,7 +509,7 @@ class GuolaoRunners:
         )
         # 命度法非「占星上升」→ 命度点 LifeMasterDeg74 由 Java /chart（上游 ChartController → BaZi.genLifeMasterDeg）算，Python
         # 排盘服务不出；向 Java 取同一张盘的该点挂进 objects（盘面一致性有守卫），取不到才落回上升并告警。
-        response = self._guolao_attach_life_master(response, remote_payload, guolao_settings)
+        response = self._guolao_attach_java_layer(response, remote_payload, guolao_settings)
         _guolao_warn_missing_life_master(response, guolao_settings.get("guolaoLifeMode", "asc"))
         # 政余格局 (星阙 v2.6.x Moira DSL)：vendored JS buildLocalMoiraPatterns 评估盘面物象格局。
         # 失败不阻塞既有段（→ '无'），与 星阙 buildGuolaoPatternSection 的 try/catch 一致。
@@ -575,7 +591,7 @@ class GuolaoRunners:
                             "electionData": ele_pan, "transitChartObj": transit_chart, "moiraRules": rules if isinstance(rules, dict) else {},
                             "election": wheel_election, "transitDate": transit_date,
                             "gpsLat": transit_params.get("gpsLat"), "gpsLon": transit_params.get("gpsLon"),
-                            "at": f"{transit_date} {transit_time}".strip(), "lifeMode": wheel_life,
+                            "at": f"{_guolao_slash_date(transit_date)} {transit_time}".strip(), "lifeMode": wheel_life,
                         })
                         wheel_text = f"{(ele_js or {}).get('text') or ''}".strip() if isinstance(ele_js, dict) else ""
                     except Exception as exc:  # noqa: BLE001 — 双轮段缺席并说明，其余段不受影响
@@ -650,11 +666,11 @@ class GuolaoRunners:
     def _aux_guolao_moira(self, payload: dict[str, Any], stored: dict[str, Any]) -> dict[str, Any]:
         """GuoLaoMoiraWheel 要整张七政盘 + 流年盘 + Moira 规则全集 + 择日端点的静盘宫位（页面 requestElectionData）；结果只留正文
         用的那几键。在补算作用域里按同一载荷重起一次 guolao_chart（不存档），runner 交出规则全集与流年盘；流年时刻钉回原结果
-        起盘那一刻（缺省「今天」，否则隔天出报告流年就变了）。重起的盘与规则须与存档逐键一致，否则不画。"""
+        起盘那一刻（缺省「此刻」，否则过后出报告流年就变了）。重起的盘与规则须与存档逐键一致，否则不画。"""
         payload = dict(payload)
         generated = f"{(stored.get('technique_card') or {}).get('generated_at') or ''}"
         if not payload.get("moiraTransitDate") and generated:
-            payload["moiraTransitDate"] = _moira_transit_moment(payload, now=datetime.fromisoformat(generated))[0]
+            payload["moiraTransitDate"], payload["moiraTransitTime"] = _moira_transit_moment(payload, now=datetime.fromisoformat(generated))
         with figure_capture() as captured:
             env = self.run_tool("guolao_chart", payload, save_result=False, gate="checked")
         moira = captured.get("guolao_moira")
@@ -788,15 +804,15 @@ class GuolaoRunners:
                 )
             remote_payload["nongliTimeAlg"] = int(nongli_alg)
         java_failed = False
-        if house_start == 0:
+        if house_start == 0 or su28 == 4:   # 四柱（八字公式起盘）与恒星制宿界（applyZhengSiderealSu28）都只有 Java 层给
             try:
                 response = self._call_remote("/chart", remote_payload, backend="java")
             except HorosaSkillError as exc:
                 java_failed = True
                 _degrade(
                     "suzhan Java /chart unavailable, falling back to chart service: %s", exc,
-                    note="宿占「八字公式起盘」要 Java /chart 的农历四柱，本次 Java 不可用 → 改由 chart 服务起盘，"
-                         f"人事十二宫按 ASC 起（上游缺农历时同）。原因：{exc}",
+                    note="宿占「八字公式起盘」的农历四柱与恒星制的二十八宿都要 Java /chart，本次 Java 不可用 → 改由 chart 服务起盘，"
+                         f"人事十二宫按 ASC 起（上游缺农历时同）、宿位按排盘服务的距星给。原因：{exc}",
                 )
                 response = self._call_remote("/chart", remote_payload)
         else:

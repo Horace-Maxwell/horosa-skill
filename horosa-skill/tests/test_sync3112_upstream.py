@@ -96,5 +96,5 @@ def test_guidance_asks_about_south_month_only_for_southern_births() -> None:
 
 def test_time_basis_label_follows_v3112_upstream() -> None:
     """timeBasisLine.js:5（9cd9078f）把 '2' 的标签改成「春分定卯时(尚无独立换算,按钟表时刻)」；Python 港口逐字跟。"""
-    assert TIME_ALG_LABEL["2"] == "春分定卯时(尚无独立换算,按钟表时刻)"
+    assert TIME_ALG_LABEL["2"] == "春分定卯时(尚无独立换算，按钟表时刻)"
     assert time_basis_label(2) == TIME_ALG_LABEL["2"] and time_basis_label("0") == "真太阳时(经度+均时差校正)"

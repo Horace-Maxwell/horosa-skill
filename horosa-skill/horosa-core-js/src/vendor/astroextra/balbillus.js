@@ -76,15 +76,15 @@ export const BALBILLUS_PERIOD_BASE = {
 
 // 子限铺法
 export const BALBILLUS_SUB_RULES = {
-	once: '一轮（各子限 = 该星上一层时长 ÷ 12,不填满父期）',
+	once: '一轮（各子限 = 该星上一层时长 ÷ 12，不填满父期）',
 	cycle: '循环（一轮接一轮直到父期末）',
-	fill: '填满（一轮,末段拉长到父期末）',
+	fill: '填满（一轮，末段拉长到父期末）',
 };
 
 // 距离口径：nearest 最近角距；forward 自擢升度顺黄道到本命星。
 export const BALBILLUS_MODES = {
-	nearest: '最近角距（nearest）',
-	forward: '顺黄道距（forward）',
+	nearest: '最近角距',
+	forward: '顺黄道距',
 };
 
 export const BALBILLUS_DEFAULT_OPTS = {

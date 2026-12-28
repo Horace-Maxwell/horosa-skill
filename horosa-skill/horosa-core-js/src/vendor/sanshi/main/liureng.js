@@ -30,7 +30,7 @@ export function pickSanshiLiurengCastOpts(opts, nongli){
 	};
 }
 
-export const SANSHI_TRUE_SOLAR_FALLBACK_NOTE = '(历法服务暂不可用,本次农历按真太阳时)';
+export const SANSHI_TRUE_SOLAR_FALLBACK_NOTE = '(历法服务暂不可用，本次农历按真太阳时)';
 
 export function buildSanshiLiuRengCastOverride(chartObj, opts){
 	opts = opts || {};

@@ -16,6 +16,14 @@ const LORE_MONTH_LABELS = ['', '正月', '二月', '三月', '四月', '五月',
 const ZODIAC_TO_BRANCH = {};
 ZODIAC.forEach((z, i) => { ZODIAC_TO_BRANCH[z] = BRANCHES[i]; });
 
+// 定时支用的那个时间(时间算法选真太阳时 / 平太阳时就是换算后的);「初 / 中 / 末」、子时早晚都从它取,与时支同一个时间。
+// 老数据没有这一项的,用钟表时间。
+export function hourBasisOf(bazi) {
+	const nl = (bazi && bazi.nongli) || {};
+	const pick = (t) => (/(\d{1,2}):(\d{2})/.test(`${t || ''}`) ? `${t}` : '');
+	return pick(nl.birth) || pick(nl.clockTime);
+}
+
 // 从 baziLunarLocal 的 bazi 结果解析一掌经四宫入参（正月初一年支 + 农历月/日 + 时支）。
 // 岁首＝正月初一(shengXiaoLunar/yearGZByLunar)，非立春——一掌经口径，异八字。
 export function resolveLunarInput(bazi, opts) {
@@ -45,14 +53,14 @@ export function resolveLunarInput(bazi, opts) {
 		}
 	} else if (lb.leap) {
 		// 闰月归属：默认十五折半（十五含前作本月、后作下月）；
-		// 夜半折半（leapRule='midnight'）：十五当日且生时=子且钟面 00:xx(夜半后的早子;非全局「晚子时」所指 23 时)→作下月，余同十五折半。
+		// 夜半折半（leapRule='midnight'）：十五当日且生时=子且定时支用的时间是 00:xx(夜半后的早子;非全局「晚子时」所指 23 时)→作下月，余同十五折半。
 		const day = lb.dayNum || 0;
 		const leapRule = opts && opts.leapRule === 'midnight' ? 'midnight' : 'half';
 		let toNext = day > 15;
 		let note = day > 15 ? '闰月·十五后作下月' : '闰月·十五前作本月';
 		if (leapRule === 'midnight' && day === 15) {
 			const hb15 = gz(fc.time).charAt(1);
-			const hm = /(\d{1,2}):/.exec(`${nl.clockTime || ''}`);
+			const hm = /(\d{1,2}):/.exec(hourBasisOf(bazi));
 			const afterMidnightZi = hb15 === '子' && hm && parseInt(hm[1], 10) === 0; // 夜半后 00:xx 的子时(早子)
 			if (afterMidnightZi) { toNext = true; note = '闰月·十五夜半(早子)作下月'; }
 		}
@@ -179,7 +187,10 @@ function dayStarRound(dayNum) {
 	return arr[(d - 1) % 6] || null;
 }
 
-// 时辰细分 初/中/末：由钟表时分定位在本时辰(2h)内的三分段（0-40/40-80/80-120 分）。
+// 文献里的「約於01:40-02:20」是整段原文的字;当时段标注时写「约 01:40-02:20」
+export function hourRangeText(range){ return `${range || ''}`.replace(/^[約约][於于]\s*/, '约 '); }
+
+// 时辰细分 初/中/末：由定时支用的时间定位在本时辰(2h)内的三分段（0-40/40-80/80-120 分）。
 function hourSubKey(clockTime, hourBranch) {
 	const zi = BRANCHES.indexOf(`${hourBranch || ''}`);
 	const m = /(\d{1,2}):(\d{2})/.exec(`${clockTime || ''}`);
@@ -310,10 +321,10 @@ export function buildYizhangjingModel(bazi, opts) {
 		prevLife: ((DATA.daoTraits && DATA.daoTraits[dao]) || {}).prevLife || [],
 	}));
 	// 逐日值星 / 时辰细断 / 时组诗 / 星名映射
-	const clockTime = (bazi && bazi.nongli && bazi.nongli.clockTime) || '';
-	const cm = /(\d{1,2}):(\d{2})/.exec(clockTime);
+	const basis = hourBasisOf(bazi);
+	const cm = /(\d{1,2}):(\d{2})/.exec(basis);
 	const ziSub = cm ? ziSubPeriod(parseInt(cm[1], 10), parseInt(cm[2], 10)) : null;
-	const hourSub = hourSubKey(clockTime, input.hourBranch);
+	const hourSub = hourSubKey(basis, input.hourBranch);
 	const hourDetailNode = ((LORE.poems && LORE.poems.hourDetail && LORE.poems.hourDetail[input.hourBranch]) || {})[hourSub] || null;
 	const dayStarPick = dayStarRound(input.day);
 	const hourGroupPick = hourGroupOf(input.hourBranch);
@@ -331,6 +342,7 @@ export function buildYizhangjingModel(bazi, opts) {
 		brothers, polarity, clashes, pairHits: pairHitList, nianyun, posQuick, pillarQuickHits,
 		daoRows, liunianYunshi, aliasMap,
 		ziSub, hourSub, hourDetail: hourDetailNode, dayStarPick, hourGroupPick,
+		basisTime: cm ? cm[0] : '', clockTime: (/(\d{1,2}):(\d{2})/.exec(`${(bazi && bazi.nongli && bazi.nongli.clockTime) || ''}`) || [''])[0],
 	};
 }
 
@@ -583,7 +595,7 @@ export function buildYizhangjingSnapshotText(model) {
 		L.push('');
 		L.push('【时辰细断】');
 		L.push('（古本时辰细断含旧时代观念，仅作文献保留）');
-		L.push(`◆ ${c.input.hourBranch}时${model.hourSub}${model.hourDetail.range ? '（' + model.hourDetail.range + '）' : ''}`);
+		L.push(`◆ ${c.input.hourBranch}时${model.hourSub}${model.hourDetail.range ? '（' + hourRangeText(model.hourDetail.range) + '）' : ''}`);
 		if (model.hourDetail.prose) L.push(model.hourDetail.prose);
 		(model.hourDetail.poems || []).forEach((pm) => L.push(pm));
 	}

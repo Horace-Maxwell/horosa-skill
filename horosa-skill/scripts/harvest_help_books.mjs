@@ -101,7 +101,8 @@ const proxy = new Proxy(function helpStub() {}, handler);
 module.exports = proxy;
 `;
 
-const REAL_PACKAGES = /^(react|react\/jsx-runtime|react\/jsx-dev-runtime|object-assign)$/;
+// lunar-javascript:手册经注册表牵进的历法模块(v3.18.0)在载入时就拿它的常量拼表,桩在那儿会被当成文字
+const REAL_PACKAGES = /^(react|react\/jsx-runtime|react\/jsx-dev-runtime|object-assign|lunar-javascript)$/;
 const ASSET = /\.(less|css|scss|png|jpe?g|gif|svg|webp|woff2?|ttf|otf|mp3|wav)(\?.*)?$/;
 
 async function bundle(source) {
@@ -155,7 +156,7 @@ async function bundle(source) {
 }
 
 // ---- 元素树 → Markdown。走树规则与上游 helpText.js 的 walk 相同;差别只在排版记号(标题层级、加粗、表格)。 ----
-const BLOCK = new Set(['div', 'p', 'ul', 'ol', 'section', 'table', 'thead', 'tbody', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'nav', 'main']);
+const BLOCK = new Set(['div', 'p', 'details', 'ul', 'ol', 'section', 'table', 'thead', 'tbody', 'blockquote', 'pre', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'nav', 'main']);
 const INLINE = new Set(['span', 'i', 'em', 'u', 'small', 'sub', 'sup', 'a', 'label', 'code', 'kbd']);
 const HEADING_TAG = { h1: '# ', h2: '## ', h3: '### ', h4: '#### ', h5: '#### ', h6: '#### ' };
 
@@ -265,6 +266,12 @@ function makeWalker(mod, where) {
     if (type === 'b' || type === 'strong') {
       const text = inline(props.children);
       if (text) out.push(`**${text}**`);
+      return;
+    }
+    if (type === 'summary') {
+      // 折叠小节的标题(v3.18.0):知识包里没有「点开」,标题写成一行加粗,正文照排在下面
+      const text = inline(props.children).replace(/\*\*/g, '');
+      if (text) out.push(ctx.inline ? ` ${text} ` : `\n\n**${text}**\n\n`);
       return;
     }
     if (type === 'ol' && !ctx.inline) {

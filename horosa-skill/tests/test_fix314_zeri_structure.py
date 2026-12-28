@@ -20,7 +20,7 @@ const { checkConditionValues, exampleTree } = await import(process.argv[2]);
 const problems = [];
 for (const [tech, reg] of Object.entries(ZERI_REGISTRIES)) {
   const ex = exampleTree(reg);
-  if (!ex.children.length) problems.push(`${tech}: no example`);
+  if (!ex.conditions.length) problems.push(`${tech}: no example`);
   const r = checkConditionValues(reg, ex);
   if (r.structural.length || r.invalid.length) problems.push(`${tech}: example not clean`);
   for (const [type, spec] of Object.entries(reg)) {
@@ -49,8 +49,8 @@ console.log(JSON.stringify({ flat: flat.structural.map((r) => r.problem), exampl
     assert out["flat"] == ["flat_array"] and out["example"] is True
     problems = {row[0]: row for row in out["wrong"]}
     assert "chong_shengxiao" in problems["unknown_type"][2]
-    assert problems["unknown_params"][1] == "conditions.children[1]" and problems["unknown_params"][3] == ["value"]
-    assert problems["missing_type"][1] == "conditions.children[2]"
+    assert problems["unknown_params"][1] == "conditions[1]" and problems["unknown_params"][3] == ["value"]
+    assert problems["missing_type"][1] == "conditions[2]"
 
 
 @requires_node
@@ -60,4 +60,4 @@ def test_the_tool_error_carries_the_example(tmp_path: Path) -> None:
     assert result.ok is False and result.error.code == "tool.huanglizeri_invalid_conditions"
     assert result.error.details["structural"][0]["problem"] == "flat_array"
     example = json.dumps(result.error.details, ensure_ascii=False)
-    assert '"joiner": "all"' in example and "undefined" not in result.error.message
+    assert '"op": "all"' in example and "undefined" not in result.error.message

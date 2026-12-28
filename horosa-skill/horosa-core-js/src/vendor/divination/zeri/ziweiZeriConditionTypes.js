@@ -174,7 +174,7 @@ export const ZIWEI_CONDITION_TYPES = {
 			{ key: 'values', kind: 'multiselect', label: '态', options: opt(CHANGSHENG12) },
 		],
 		validate: needValues,
-		summary(p){ return `命宫长生:${(p.values || []).join('/')}`; },
+		summary(p){ return `命宫长生：${(p.values || []).join('/')}`; },
 		evaluate(pan, p){
 			const h = houseOf(pan, pan.lifeHouseIndex);
 			const ph = (h && h.phase) || '?';
@@ -301,8 +301,8 @@ export const ZIWEI_CONDITION_TYPES = {
 		label: '星曜亮度',
 		defaults: { star: '紫微', values: ['庙', '旺'] },
 		fields: [
-			{ key: 'star', kind: 'select', label: '星', options: opt([...ZW_MAIN14, '左辅', '右弼', '文昌', '文曲', '天魁', '天钺', '禄存', '天马', '擎羊', '陀罗', '火星', '铃星', '地空', '地劫']), hint: '工作台「空劫名=全书天空」时盘上为「天空」,此处「地空」在该档无值;「星集=精简18星」时六吉六煞禄马空劫不上盘' },	// 扩六吉六煞禄马空劫(亮度基表有值面)
-			{ key: 'values', kind: 'multiselect', label: '亮度(庙旺地平闲陷)', options: opt(BRIGHT_LEVELS), hint: '基础亮度(中州基表口径,主页默认盘同源;《全书》亮度源为显示层覆盖,不入扫描)' },
+			{ key: 'star', kind: 'select', label: '星', options: opt([...ZW_MAIN14, '左辅', '右弼', '文昌', '文曲', '天魁', '天钺', '禄存', '天马', '擎羊', '陀罗', '火星', '铃星', '地空', '地劫']), hint: '工作台「空劫名=全书天空」时盘上为「天空」，此处「地空」在该档无值；「星集=精简18星」时六吉六煞禄马空劫不上盘' },	// 扩六吉六煞禄马空劫(亮度基表有值面)
+			{ key: 'values', kind: 'multiselect', label: '亮度(庙旺地平闲陷)', options: opt(BRIGHT_LEVELS), hint: '基础亮度(中州基表口径，主页默认盘同源；《全书》亮度源为显示层覆盖，不入扫描)' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.star}${(p.values || []).join('/')}`; },
@@ -362,7 +362,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		defaults: { gong: '命宫', stars: ['左辅', '右弼'], mode: 'all' },
 		fields: [
 			{ key: 'gong', kind: 'select', label: '本宫', options: opt(ZW_HOUSE_NAMES) },
-			{ key: 'stars', kind: 'multiselect', label: '星集', options: opt(ZW_ALL_STARS), hint: '随工作台参数:「星集=精简18星」时只有十四正曜+四化四星上盘(其余 41 个星名恒不命中);「空劫名=全书天空」时盘上为「天空」而非「地空」' },
+			{ key: 'stars', kind: 'multiselect', label: '星集', options: opt(ZW_ALL_STARS), hint: '随工作台参数：「星集=精简18星」时只有十四正曜+四化四星上盘(其余 41 个星名恒不命中)；「空劫名=全书天空」时盘上为「天空」而非「地空」' },
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'all', label: '会齐全部' }, { value: 'any', label: '会任一' }, { value: 'none', label: '全不会(避)' }] },
 		],
 		validate: (p)=>((!p.stars || !p.stars.length) ? '至少选择一星' : ''),
@@ -404,7 +404,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		defaults: { gong: '命宫', max: 1 },
 		fields: [
 			{ key: 'gong', kind: 'select', label: '本宫', options: opt(ZW_HOUSE_NAMES) },
-			{ key: 'max', kind: 'number', label: '≤颗', min: 0, max: 6, hint: '六煞=羊陀火铃+空(地空/全书天空随工作台「空劫名」自动对应)+劫;「星集=精简18星」时煞星不上盘,恒 0 颗' },
+			{ key: 'max', kind: 'number', label: '≤颗', min: 0, max: 6, hint: '六煞=羊陀火铃+空(地空/全书天空随工作台「空劫名」自动对应)+劫；「星集=精简18星」时煞星不上盘，恒 0 颗' },
 		],
 		summary(p){ return `${p.gong}三方六煞≤${p.max}`; },
 		evaluate(pan, p, ctx){
@@ -494,10 +494,10 @@ export const ZIWEI_CONDITION_TYPES = {
 		fields: [
 			{ key: 'mode', kind: 'select', label: '判法', options: [{ value: 'with', label: '命中任一' }, { value: 'without', label: '全不命中(避格)' }] },
 			{ key: 'broken', kind: 'select', label: '破格档', options: [{ value: 'any', label: '不论破格' }, { value: 'intact', label: '仅算不破之格' }, { value: 'broken', label: '仅算已破之格' }], showIf: (p)=>p.mode !== 'without' },
-			{ key: 'values', kind: 'multiselect', label: '格局(任一)', options: Object.keys(GE_PATTERNS).map((n)=>({ value: n, label: n })), hint: '判定=主页格局 tab detectPatterns 同函数(ziweige 全表);破格档按 broken 字段过滤' },
+			{ key: 'values', kind: 'multiselect', label: '格局(任一)', options: Object.keys(GE_PATTERNS).map((n)=>({ value: n, label: n })), hint: '判定=主页格局 tab detectPatterns 同函数(ziweige 全表)；破格档按 broken 字段过滤' },
 		],
 		validate: needValues,
-		summary(p){ return `${p.mode === 'without' ? '避' : ''}格局:${(p.values || []).slice(0, 3).join('/')}${(p.values || []).length > 3 ? '…' : ''}${p.mode !== 'without' && p.broken === 'intact' ? '(不破)' : (p.mode !== 'without' && p.broken === 'broken' ? '(已破)' : '')}`; },
+		summary(p){ return `${p.mode === 'without' ? '避' : ''}格局:${(p.values || []).join('/')}${p.mode !== 'without' && p.broken === 'intact' ? '(不破)' : (p.mode !== 'without' && p.broken === 'broken' ? '(已破)' : '')}`; },
 		evaluate(pan, p, ctx){
 			const all = ctx.geju();
 			const scoped = p.mode === 'without' || p.broken === 'any' || !p.broken
@@ -542,7 +542,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		label: '身宫落位(宫名/地支)',
 		defaults: { values: ['迁移'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '落位(宫名或地支,任一)', options: [...opt(['命宫', '夫妻', '财帛', '迁移', '官禄', '福德']), ...opt(ZHI12)], hint: '身宫只落六宫之一(千年结构);地支档判身宫干支' },
+			{ key: 'values', kind: 'multiselect', label: '落位(宫名或地支，任一)', options: [...opt(['命宫', '夫妻', '财帛', '迁移', '官禄', '福德']), ...opt(ZHI12)], hint: '身宫只落六宫之一(千年结构)；地支档判身宫干支' },
 		],
 		validate: needValues,
 		summary(p){ return `身宫:${(p.values || []).join('/')}`; },
@@ -566,7 +566,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		defaults: { gong: '命宫', phases: ['长生', '帝旺'] },
 		fields: [
 			{ key: 'gong', kind: 'select', label: '宫', options: opt(['命宫', '兄弟', '夫妻', '子女', '财帛', '疾厄', '迁移', '交友', '官禄', '田宅', '福德', '父母']) },
-			{ key: 'phases', kind: 'multiselect', label: '长生态(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '宫 phase=五行局长生环(houses[i].phase);既有 ming_changsheng 只判命宫' },
+			{ key: 'phases', kind: 'multiselect', label: '长生态(任一)', options: opt(['长生', '沐浴', '冠带', '临官', '帝旺', '衰', '病', '死', '墓', '绝', '胎', '养']), hint: '宫 phase=五行局长生环(houses[i].phase)；既有 ming_changsheng 只判命宫' },
 		],
 		validate: (p)=>(!p.phases || !p.phases.length) ? '至少选择一项' : '',
 		summary(p){ return `${p.gong}:${(p.phases || []).join('/')}`; },
@@ -583,7 +583,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		label: '来因宫(生年干落宫)',
 		defaults: { values: ['命宫'] },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '来因宫(任一)', options: opt(['命宫', '兄弟', '夫妻', '子女', '财帛', '疾厄', '迁移', '交友', '官禄', '田宅', '福德', '父母']), hint: '宫干=生年干的宫(千年定义;candidate 年干×宫干匹配)' },
+			{ key: 'values', kind: 'multiselect', label: '来因宫(任一)', options: opt(['命宫', '兄弟', '夫妻', '子女', '财帛', '疾厄', '迁移', '交友', '官禄', '田宅', '福德', '父母']), hint: '宫干=生年干的宫(千年定义；candidate 年干×宫干匹配)' },
 		],
 		validate: needValues,
 		summary(p){ return `来因:${(p.values || []).join('/')}`; },
@@ -622,7 +622,7 @@ export const ZIWEI_CONDITION_TYPES = {
 		defaults: { gong: '财帛', values: ['寅'] },
 		fields: [
 			{ key: 'gong', kind: 'select', label: '宫', options: opt(['命宫', '兄弟', '夫妻', '子女', '财帛', '疾厄', '迁移', '交友', '官禄', '田宅', '福德', '父母']) },
-			{ key: 'values', kind: 'multiselect', label: '地支(任一)', options: opt(ZHI12), hint: '「财帛宫在寅」类;既有类只能从星出发' },
+			{ key: 'values', kind: 'multiselect', label: '地支(任一)', options: opt(ZHI12), hint: '「财帛宫在寅」类；既有类只能从星出发' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.gong}在${(p.values || []).join('/')}`; },

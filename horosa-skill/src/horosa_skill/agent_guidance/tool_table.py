@@ -1,6 +1,7 @@
 """TOOL_GUIDANCE：每个技法工具一条指引，以及注入到条目里的 options_keys 文档与记忆 / 报告门面的指引。"""
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from horosa_skill.agent_guidance.base import (
@@ -56,6 +57,7 @@ from horosa_skill.auxlab_vocab import (
     ZODIAC_VERSION_DEFAULT,
     ZODIAC_VERSIONS,
 )
+from horosa_skill.cn_vocab import MEIHUA_TOPICS, SIXYAO_CAST_INPUTS
 
 # 大六壬起课法全 26 法（键序 = 上游 LiuRengMain.js:3860 QI_METHODS；tests/test_sync311_sanshi.py 对 vendored 表锚定）。
 LIURENG_CAST_METHODS: tuple[tuple[str, str], ...] = (
@@ -95,6 +97,12 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "shiftZhiFuMode follow/recalc；kongMode/yimaMode day/time 等。"
         "附加层（v3.15.0，缺省关，开了才进快照、不改排盘）：showJiGan 寄干 / showTianQin 天禽落宫（飞盘无）/ tuiYanView off|fan 翻宫|"
         "zhuan 转宫 + tuiYanGong shigan(缺省)|zhifu|zhishi|洛书宫数 / showJianChu 十二建星（日值按逢节重复，同黄历）。"
+        "按盘式才生效的口径：月家（paiPanType 1）yueJiaQiJuType 0 年符头(缺省)/1 年支/2 逐月换局；年家（0）yearJiaJu sanyuan 六十年一局(缺省)/yinian 一年一局；"
+        "日家（2）dayJiaJu yiyuan 六十日一局(缺省)/shitian 十日一局/yitian 一日一局；刻家（4）keJiaFenDun zihou 子后阳·午后阴(缺省)/jieqi 按节气、"
+        "keZiZhengHuanShi 1 子正换时(缺省 0 = 23 点起)；金函（6）jinhanMenPai book 书表(缺省)/shun 全顺；"
+        "飞盘 / 混合：feiXingShun、feiMenShun、feiShenShun 1 = 两遁皆顺飞(缺省 0 阳顺阴逆)，feiMenZhongCan 0 = 八门跳中(缺省 1 九门含中；此时 feiMenZhongShow 1 标「中」字)；"
+        "混合盘四层各自 zhuan 转 / fei 飞：mixTian、mixXing(缺省转)，mixMen、mixShen(缺省飞)。"
+        "标注：chartCategory shi 事盘(缺省)/ming 命盘；fengJu true 已封局；showAllKong 1 列年月日时四空；showAnZhi 暗支(随暗干)。"
         "路由同上游 isQimenLocalRoute：paiPanType∉{3,5}、飞盘/混合、shuzi，或 zhiShiType/zhirunLeapDays/godsPreset/"
         "jiGongMode/anGanMode/kongMarkBoth/shiftZhiFuMode=recalc 任一非缺省 → 本地 calcDunJia（不打 ken，data.route.local=true，"
         "compute_sources.pan=local_route_calcDunJia）；其余由 ken 算盘。"
@@ -103,7 +111,7 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
     "taiyi": (
         "options：style 3 时计(缺省，0 年计/1 月计/2 日计/4 分计/5 命法)；tn 0 统宗(缺省)/1 金镜/2 淘金歌/3 太乙局；"
         "timeBasis direct 直接时间=钟表时(缺省)/trueSolar 真太阳时（ken 按 nongli.birth 真太阳时起局，四柱随之）；"
-        "gameTheory 0/1；school 流派五轴对象 {jishen 逆/顺, wenchang 重留/无重留, keJianChen 加一/无加一, "
+        "gameTheory 0/1；sex 男/女（命法盘；缺省随顶层 gender）；school 流派五轴对象 {jishen 逆/顺, wenchang 重留/无重留, keJianChen 加一/无加一, "
         "sanji 淘金歌/金镜, youshen 顺/逆}（缺省各轴 default=从盘；也认 options 里平铺的轴键；上游 v3.16.1 撤去 shijiCoord 始击坐标，给了也忽略）。"
         "yearBound 年月计交界 pillar 随四柱(缺省：立春换年、交节换月)/lunar 按农历(正月初一换年、农历月；命法盘不涉)；"
         "dayConst 日计积日 sync 与日辰同步(缺省)/literal 各派原常数(只作用于 style=2 日计)。"
@@ -117,6 +125,9 @@ _SANSHI_OPTIONS_KEYS: dict[str, str] = {
         "路由同上游：五键全缺省且两源日柱对齐 → ken(kinjinkou) 盘；任一非缺省 → 本地 buildJinKouData"
         "（compute_sources.jinkou=local_route_buildJinKouData）。timeBasis 两条路由都生效（v3.12.0：/liureng/gods 按它取四柱 / 占时）；"
         "贵神昼夜按真实地平（未给 isDiurnal 时取 /chart）。"
+        "按所问出的段（缺省不出）：topicKey 专题 yunyu 孕育/xuntiangang 寻天罡·失物/jiazhai 家宅/guijian 贵贱/banzhi 瘢痣/dajing 打井/fujiashi 复加时；"
+        "askKey 所问类别 qiucai 财/guantu 官/guansi 官司/xueye 功名/jibing 病/hunyue 婚/huaiyun 孕；timeScope default 常规(缺省)/day 日内/year 一年；"
+        "shiJianKind year 测一年/month 测一月/day 测一日。"
     ) + _QUERENT_KEYS,
     "liureng_gods": _LIURENG_OPTIONS_KEYS + _QUERENT_KEYS,
     "liureng_runyear": _LIURENG_OPTIONS_KEYS + "行年盘：date/time=问测人出生，guaDate/guaTime=起课时刻（课盘按起课时刻起）。",
@@ -185,8 +196,8 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "以 compute_sources.pan 为准），扫描与展示盘吃同一份已校验口径；"
             "**区间搜索用本地引擎**——ken 无区间扫描端点，一个月窗口走 HTTP 是约 44,000 次往返；"
             "上游对本地排盘与后端做过 42,731 点 0 差 parity 锚。结果里 compute_sources 逐项写明。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
-            "叶 {type:'<键>', params:{…}}。常用条件类键（完整表见 vendored qimenConditionTypes）："
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
+            "叶 {type:'<键>', negate?, params?:{只写与缺省不同的}}。常用条件类键（完整表见 vendored qimenConditionTypes）："
             "pattern_ji/pattern_xiong（格局，params.names 必填）、tian_gan/di_gan（天/地盘干）、"
             "door（八门）、star（九星）、god（八神）、palace_flag（宫位标记）、men_gong_relation（门宫关系）、"
             "zhifu/zhishi（值符值使）、ju_info（局象：dun/juShu/sanYuan 至少给一项）。"
@@ -223,7 +234,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "\n日粒度：命中的是整**日**，不是时辰。通书五流派口径由 school 决定，结果敏感。"
             "\n九星值日（nine_star 条件与展示盘的「九星值日」行）按日紫白：离冬至 / 夏至最近的甲子换遁，遇闰在甲午先换"
             "（与风水紫白飞星同一口径，上游 v3.14.0）；闰期那 30 天（如 2020-06-20 … 07-19）与通行历算库的九星不同。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "yi_has（宜含事项） / ji_not（忌避事项） / jianchu（建除十二神） / tianshen_dao（黄黑道） / zhixiu（值宿(廿八宿)） / jishen_has（吉神宜趋） / xiongsha_not（凶煞回避） / nine_star（九星值日） / chong_shengxiao（冲煞生肖） / day_ganzhi（日干支） / nayin_wuxing（日纳音五行） / liuyao（六曜）；…共 26 类，完整表见 vendored huangliZeriConditionTypes。"
         ),
@@ -254,7 +265,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "\n起局三开关（timeAlg/after23NewDay/lateZiHourUseNextDay）顶层与 options 双读，options 优先；真太阳时会改时支，改它命中集就变。"
             "\n内嵌八字页四键（southMonth none|chong · minggongMethod tongxing|shufa|fengyou · tianyiSchool xieji|ziping · jieqiFrame apparent|absolute，"
             "词表同 bazi_birth）同样双读：扫描按它起盘 / 查神煞，展示盘同口径（星阙 v3.13.1 BAZI_PAGE_SCAN_KEYS）。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "day_ganzhi（日柱干支） / hour_ganzhi（时柱干支） / month_year_gz（年月柱干支） / zhi_relation（支间关系） / gan_wuhe（天干五合） / sanhe_ju（地支三合局） / shensha_has（吉神在柱） / shensha_not（凶煞回避） / nayin_wuxing（柱纳音五行） / changsheng（日干长生态） / xunkong（旬空） / wuxing_day（日主五行）；…共 26 类，完整表见 vendored baziZeriConditionTypes。"
         ),
@@ -284,7 +295,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 taiyi 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n太乙时基是**钟表时**（上游口径，与后端 kentang 太乙一致），故 timeAlg 在本技法不改盘。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "yinyang_ju（阴阳遁） / ju_num（局数） / taiyi_gong（太乙落宫） / wenchang_gong（文昌(天目)落宫） / shiji_gong（始击落宫） / jishen_gong（计神/合神落宫） / youshen_gong（游神落宫(五福/大游/小游)） / geju_kind（格局(掩迫关囚格对提挟击)） / victory_side（主客胜负） / suan_range（主客算区间） / suan_parity（算数阴阳(奇偶)） / dajiang_gong（主客大将宫）；…共 24 类，完整表见 vendored taiyiZeriConditionTypes。"
         ),
@@ -315,7 +326,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 ziwei_birth 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n格局条件含**破格**判定；宫干四化与来因宫都可作条件。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "wuxing_ju（五行局） / ming_gong_zhi（命宫地支） / ming_zhu_xing（命宫正曜） / shen_zhu_xing（身宫正曜） / ming_changsheng（命宫长生态） / star_in_gong（星落宫名） / star_in_zhi（星落地支） / star_tong_gong（两星同宫） / sihua_star（生年四化为星） / sihua_in_gong（生年四化入宫） / sihua_dui_ming（四化会命宫(同宫/对照)） / star_brightness（星曜亮度）；…共 28 类，完整表见 vendored ziweiZeriConditionTypes。"
         ),
@@ -346,7 +357,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 liureng_gods 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n贵人昼夜会切分区间；不涉贵人的条件不会被日出日落切碎（上游的行粒度折叠）。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "ke_name（课名(九宗门)） / chuan_zhi（三传含支） / chuan_jiang（三传天将） / chuan_liuqin（三传六亲） / chuan_kong（三传旬空） / chuan_ju（三传合局） / fa_yong（发用(初传)神煞） / tianpan_at（天盘乘临） / guiren_pos（贵人临支·顺逆） / jiang_at（天将临支） / yue_jiang_is（月将） / zhou_ye（昼占/夜占）；…共 27 类，完整表见 vendored liurengZeriConditionTypes。"
         ),
@@ -376,7 +387,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 sanshi_united 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n70 个条件类，前缀标明来自哪一式：lr_=六壬、qm_=奇门、ty_=太乙，可跨式自由组合。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "lr_ke_name（六壬·课名(九宗门)） / lr_chuan_zhi（六壬·三传含支） / lr_chuan_jiang（六壬·三传天将） / lr_chuan_liuqin（六壬·三传六亲） / lr_chuan_kong（六壬·三传旬空） / lr_chuan_ju（六壬·三传合局） / lr_fa_yong（六壬·发用(初传)神煞） / lr_tianpan_at（六壬·天盘乘临） / lr_guiren_pos（六壬·贵人临支·顺逆） / lr_jiang_at（六壬·天将临支） / lr_yue_jiang_is（六壬·月将） / lr_zhou_ye（六壬·昼占/夜占）；…共 70 类，完整表见 vendored sanshiZeriConditionTypes。"
         ),
@@ -406,7 +417,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 guolao_chart 自己的算源铸**（与直接调该工具逐字同段）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n判定与搜索**都在后端**，不是本地重算；窗口超 93 天时 skill 自动按月切分再缝合。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "body_in_gong（曜落地支宫） / body_in_xiu（曜落二十八宿） / dignity（曜庙旺状态） / dignity_seven（曜七态(殿垣庙旺乐喜怒)） / deg_lord（所在宿度主） / speed_state（曜行度态） / combust（合日伏焦） / day_night（昼占/夜占） / asc_gong（命宫(上升)落支） / body_rel（两曜宫位关系） / hua_lu（化曜(年干禄主)落处）。"
         ),
@@ -439,7 +450,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "**展示盘按 india_chart 自己的算源铸**（与直接调该工具逐字同段，岁差制 / 罗计交点跟扫描口径）；"
             "结果里 compute_sources 逐项写明，切勿把搜索结果说成别的引擎算的。"
             "\n正文 = 印占全文 + 择时三段（上游 v3.14.0 起；此前只有择时三段）。展示盘的分宫制是印占缺省整宫，过运日 / 年盘年份取今天。条件覆盖 Panchanga 五肢（tithi/vara/nakshatra/yoga/karana）+ Lagna + 日凶段 + 三十须臾等。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
             "叶 {kind:'leaf', type:'<键>', negate?, params:{…}}。条件类键（引擎自带词表，非本文件手抄）："
             "tithi（Tithi(月相日)） / vara（Vara(曜日·日出界)） / nakshatra（Nakshatra(月宿)） / yoga（Yoga(日月合行)） / karana（Karana(半日)） / lagna（Lagna(上升星座)） / planet_sign（曜落星座） / retro（曜顺逆） / day_kalam（日凶段(Rahu Kalam 类)） / tara_bala（Tara Bala(宿力)） / chandra_bala（Chandra Bala(月力)） / muhurta_seg（三十须臾(Muhurta/Abhijit)）；…共 18 类，完整表见 vendored indiaZeriConditionTypes。"
         ),
@@ -467,8 +478,8 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             "天星择日·征象搜索：在一段时间窗内扫出满足西占征象条件树的时段"
             "（[起盘信息]/[征象搜索配置]/[征象条件]/[命中区间]）。搜索由 Python 端 /electionscan/scan 计算；"
             "窗口超 93 天时 skill 自动按月切分再缝合。"
-            "\n条件树形状：组 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
-            "叶 {type:'<键>', params:{…}}。32 个条件类键（运行时孪生：GET /electionscan/conditiontypes）："
+            "\n条件树形状：组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
+            "叶 {type:'<键>', negate?, params?:{只写与缺省不同的}}。32 个条件类键（运行时孪生：GET /electionscan/conditiontypes）："
             "aspect(planetA,planetB,angle,orb)、in_sign(planet,signs=星座序号 0-11)、"
             "numeric(planet,field,op,value)、midpoint(a,b,target,modulus,orb)、"
             "point_relation(planet,point,relation)、in_house(planet,houses)、reception(planetA,planetB)、"
@@ -489,7 +500,6 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {"field": "hsys", "question": "宫制是否沿用默认？", "options": ["默认", "指定宫制"]},
         ],
         safe_defaults=[
-            {"field": "precision", "value": "minute", "meaning": "扫描到分钟"},
             {"field": "lotReversal/lotFortuneVariant/hermeticLotsReversal", "value": "1/standard/1",
              "meaning": "希腊点口径与主排盘同式（上游缺省：福点昼夜反转、标准福点式、六星点反转）；顶层或 options 传入即进扫描与 [选中时刻星盘]"},
             {"field": "userAyanT0/userAyanDeg", "value": None,
@@ -694,7 +704,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "sixyao": _policy(
         intent=(
             "六爻/易卦。"
-            "\n判读口径 liuyaoSettings = 上游六爻挂载齿轮 24 键（扁平形；选 school 即按上游 mergeLiuyaoGearSettings "
+            "\n判读口径 liuyaoSettings = 上游六爻挂载齿轮 26 键（扁平形；选 school 即按上游 mergeLiuyaoGearSettings "
             "套该派细项，其余键再叠上；v3.13.0 起任一细项偏离该派预设即回报 school=custom）：school=default 通用·卜筮正宗口径（缺省）/zengshan 增删卜易/yiyin 易隐/"
             "xinpai 邵伟华新派/mangpai 盲派/tianji 断易天机；askType 占测事项(定用神)=self（缺省）、opponent、wealth、"
             "career、marriage_m、marriage_f、illness、parents、children、doctor、sibling、thief、weather_rain、weather_sun、"
@@ -717,7 +727,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         required_context=COMMON_LOCATION_FIELDS + ["question", "lines or gua_code"],
         ask_if_missing=[
             {"field": "question", "question": "这卦要问什么事？"},
-            {"field": "lines/gua_code", "question": "卦怎么来？", "options": ["用户给六爻阴阳动静", "用户给本卦/变卦", "以起卦时刻时间起卦（不给 lines，同星阙 AI 挂载）"]},
+            {"field": "lines/gua_code", "question": "卦怎么来？", "options": ["用户给六爻阴阳动静", "用户给本卦/变卦", "软件替用户真随机起一卦（不给 lines）", "用户报数 / 写字 / 看见听见了什么（castMethod + castInput）", "按此刻的年月日时起（castMethod=time）"]},
             {"field": "liuyaoSettings.askType", "question": "所问归哪一类？（决定用神取用）", "options": ["自身/综合 self", "求财 wealth", "功名/工作 career", "婚姻（男测 marriage_m / 女测 marriage_f）", "疾病 illness", "其他（见 intent 全表）"]},
             {"field": "liuyaoSettings.school", "question": "断卦流派沿用星阙默认吗？", "options": ["通用·卜筮正宗口径（默认）", "增删卜易 zengshan", "易隐 yiyin", "邵伟华新派 xinpai", "盲派 mangpai", "断易天机 tianji"]},
             {"field": "timeAlg", "question": "占时用真太阳时还是直接时间？", "options": ["真太阳时（星阙默认）", "直接时间（钟表时）"]},
@@ -821,14 +831,14 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "fenyeVersion/ichingMerge/hsys",
                 "question": "算命学藏干表、易卦星盘合卦方式与宫制是否沿用星阙默认？",
-                "options": ["沿用默认（藏干通行版 · 按地平上下合卦 · 宫制 1 Alcabitus）", "指定（键见 options_keys）"],
+                "options": ["沿用默认（藏干通行版 · 按地平上下合卦 · 宫制 1 Alcabitius）", "指定（键见 options_keys）"],
             },
         ],
         safe_defaults=[
             {"field": "flowYear", "value": None, "meaning": "未给 = 今年（上游页面流年框留空 / 挂载齿轮「留空 = 今年」）；实际用的年份在 data.dongya.settings.flowYear"},
             {"field": "fenyeVersion", "value": "common", "meaning": "算命学藏干表通行版（上游 EAST_ASIA_PAGE_SETTINGS 出厂值；fajue = 法诀版，改 [算命学] 藏干行）"},
             {"field": "ichingMerge", "value": "horizon", "meaning": "星卦按地平上下合入：7–12 宫合上卦、1–6 宫合下卦（upper 恒合上卦 / lower 恒合下卦；改 [易卦星盘] 各行「→」后的卦）"},
-            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitus（星阙 DefaultHouseSystem）：决定七政落宫 → [易卦星盘] 的宫卦与按地平合卦"},
+            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitius（星阙 DefaultHouseSystem）：决定七政落宫 → [易卦星盘] 的宫卦与按地平合卦"},
             {"field": "zodiacal", "value": 0, "meaning": "回归黄道；1 = 恒星黄道（[易卦星盘] 的度卦 / 座卦按恒星黄经取，同上游页面读当前盘）"},
         ],
         do_not_assume=["gender", "flow year when the user asks about a specific year"],
@@ -847,14 +857,14 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "mayanCorrelation/hdTrueNode/spiritQuadrant/hsys",
                 "question": "玛雅历关联常数、人类图交点、灵名字母象限与宫制是否沿用星阙默认？",
-                "options": ["沿用默认（584283 · 真交点 · 象限 1（1·4·7·10 宫）· 宫制 1 Alcabitus）", "指定（键见 options_keys）"],
+                "options": ["沿用默认（584283 · 真交点 · 象限 1（1·4·7·10 宫）· 宫制 1 Alcabitius）", "指定（键见 options_keys）"],
             },
         ],
         safe_defaults=[
             {"field": "mayanCorrelation", "value": 584283, "meaning": "GMT 关联常数（2012-12-21 = 13.0.0.0.0）；584285 / 584286 让长历日数与卓尔金 / 哈布各退 2 / 3 日"},
             {"field": "hdTrueNode", "value": True, "meaning": "人类图用真交点（false = 平交点；只改个人 / 设计两组的北交 / 南交闸门，可能连带改通道与类型）"},
             {"field": "spiritQuadrant", "value": 1, "meaning": "灵名字母象限取 1·4·7·10 宫（2 = 2·5·8·11 宫，3 = 3·6·9·12 宫）"},
-            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitus（星阙 DefaultHouseSystem）：决定十一宫与象限四宫的宫头 → [灵名字母] 的度数主星行"},
+            {"field": "hsys", "value": 1, "meaning": "宫制 1 Alcabitius（星阙 DefaultHouseSystem）：决定十一宫与象限四宫的宫头 → [灵名字母] 的度数主星行"},
         ],
     ),
     "acg": _policy(
@@ -939,7 +949,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
         safe_defaults=[
             {"field": "doubingSu28", "value": 0, "meaning": "星阙默认：宿法 0（荀爽距星）；0–8 九档见 options_keys"},
             {"field": "houseStartMode", "value": 0, "meaning": "星阙默认：八字公式起盘（1=ASC 起盘）"},
-            {"field": "hsys", "value": 1, "meaning": "星阙页面缺省宫制 1（Alcabitus）"},
+            {"field": "hsys", "value": 1, "meaning": "星阙页面缺省宫制 1（Alcabitius）"},
         ],
     ),
     "hellen_chart": ASTRO_CHART_POLICY,
@@ -1226,7 +1236,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "cetian": SHENSHU_PLACE_POLICY,
     "qizhengkin": SHENSHU_PLACE_POLICY,
     "mundane": _policy(
-        intent="世俗入宫盘 / mundane ingress：在某年某节气(春分/夏至/秋分/冬至)的精确入宫时刻排世俗盘。",
+        intent="世俗盘 / mundane：某年某节气(春分/夏至/秋分/冬至)入宫时刻的盘（缺省），或新月 / 满月 / 日食 / 月食 / 恒星入境 / 地区建置 / 问事时刻的盘（mundaneType）。",
         required_context=["year", "入宫节气(春分/夏至/秋分/冬至)", "观测地点 lon/lat/zone"],
         ask_if_missing=[
             {"field": "year", "question": "要看哪一年的入宫盘？"},
@@ -1238,7 +1248,9 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "mundaneType",
                 "value": "ingress",
-                "meaning": "入宫底盘；newmoon/fullmoon/solecl/lunecl/cycles/solunar/vedicmundane/mundanehorary 另加该盘型专属段；region（地区盘）改以 regionKey 指定的预置建置盘为底盘、year 为推运目标年",
+                "meaning": "入宫盘；其余盘种在各自的时刻起盘：newmoon/fullmoon/solecl/lunecl = date+time 之前最近的一次（只给 year 则以那年入宫为准）；"
+                "solunar/vedicmundane = year 的恒星入境；cycles = date+time；mundanehorary（世运卜卦）= 问事时刻，date/time/地点必填；"
+                "region（地区盘）= regionKey 的建置时刻与地点（不给就用 date/time/地点），year 为推运目标年",
             },
         ],
         do_not_assume=["year", "location"],
@@ -1379,7 +1391,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
                     "5 等宫 / Lagna Bhava",
                     "7 Sripati（Bhāva Chalit）",
                     "3 KP / Placidus",
-                    "其它（2 Regio / 4 Koch / 6 Vehlow / 8 Alcabitus / 10 Campanus / 13 Topocentric 等，见 INDIA_HOUSE_SYSTEM_LABELS）",
+                    "其它（2 Regio / 4 Koch / 6 Vehlow / 8 Alcabitius / 10 Campanus / 13 Topocentric 等，见 INDIA_HOUSE_SYSTEM_LABELS）",
                 ],
             },
             {
@@ -1612,7 +1624,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "liuYueBasis": "doujun（缺省）| taisui（只影响 [运限] 流月）",
         "liunianSihuaGan": "year_gan（缺省）| ming_gong_gan（只影响 [运限] 流年）",
         "xiaoxianMode": "'0' 男顺女逆（缺省）| '1' 阳男阴女顺（= ziweiXiaoxianYinyang；只影响流年段小限行）",
-        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）",
+        "开关(0/1，缺省 0)": "childLimit, zhongxian, huoPan, qishuWei, borrowPalace, taiSuiRuGua, flowLuanXi, flowHuoLing, flowShenshaOnChart, feihuaTable（宫干飞化表）, showDaySihua / showYearAges / showXiaoxianAges（宫位总览加日干四化括注 / 流年岁数列 / 小限岁数列）",
         "taijiPalace": "活盘太极点（配 huoPan=1）：宫名如 官禄 / 财帛，以该宫为新命宫逆布十二人事宫名（星曜不动）",
         "taiSuiRelatives": "「午:母:female 子」或 [{branch,role,sex}]（配 taiSuiRuGua=1）",
         "period": "公历日期 {from:'2027-03-01', to:'2027-03-07'} 或 {liuri:['2027-03-15']}（自动换成农历的年月日）；也可按序号 {daxian:[宫序0–11], daxianOrd:[第几限1–12], liunian:[公历年], liuyue:[农历月1–12], liuri:[农历日1–30], liushi:[0–11]} → [运限] 段",
@@ -1645,7 +1657,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "houseStartMode": "0 八字公式起盘（缺省，读 Java /chart 农历时支）| 1 ASC 起盘（此档下 ascRaMode 生效：[起盘信息] 多一行「上升取法：…」，"
         "命宫与「上升」所落宿度随档位；data.ascRaMode = 实际生效档）",
         "nongliTimeAlg": "0 真太阳时（缺省）| 1 直接时间 | 3 平太阳时（只作用于八字公式所读的农历时支）",
-        "szchart/szshape": "外盘 0–7 / 盘型 0 圆 1 方：只进 [起盘信息] 标签行（缺省不出该行，同星阙）",
+        "szchart/szshape": "外盘 0–7（决定正文里的「外盘对照」表；缺省星座外盘）/ 盘型 0 圆 1 方（缺省方形，只进 [起盘信息] 标签行）",
         "hsys": "缺省 1（星阙页面缺省宫制）",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
@@ -1668,7 +1680,7 @@ _MINGLI_OPTIONS_KEYS["dongya"] = {
     "flowYear": "流年，1–9999 的整数；缺省 = 今年。藏占（流年八卦 / 当年九宫）按藏历年，洛书流年 / 天中杀近年按公历年；早于出生的年份段内写明「早于出生」",
     "fenyeVersion": "算命学藏干表：common 通行版（缺省）| fajue 法诀版（与八字页「月律分野」同一张表）",
     "ichingMerge": "易卦星盘星卦合入：horizon 地平上（7–12 宫）合上卦、地平下合下卦（缺省）| upper 恒合上卦 | lower 恒合下卦",
-    "hsys": "宫制（缺省 1 Alcabitus）：七政落宫 → 宫卦与按地平合卦；全表同西占 hsys",
+    "hsys": "宫制（缺省 1 Alcabitius）：七政落宫 → 宫卦与按地平合卦；全表同西占 hsys",
     "zodiacal / siderealAyanamsa": "缺省 0 回归黄道；1 = 恒星黄道（易卦星盘的度卦 / 座卦按恒星黄经取）",
     "response_sections": "只取其中几段：[\"藏历\", \"藏占\", \"蒙古 Zurkhai\", \"算命学\", \"九星气学\", \"洛书流年\", \"易卦星盘\"] 的子集（段名或序号 1–7）",
 }
@@ -1676,7 +1688,7 @@ _MINGLI_OPTIONS_KEYS["zhufang"] = {
     "mayanCorrelation": "玛雅历关联常数：584283（GMT，缺省）| 584285 | 584286",
     "hdTrueNode": "人类图交点：true 真交点（缺省）| false 平交点（也收 mean）",
     "spiritQuadrant": "灵名字母象限：1 = 1·4·7·10 宫（缺省）| 2 = 2·5·8·11 宫 | 3 = 3·6·9·12 宫",
-    "hsys": "宫制（缺省 1 Alcabitus）：灵名字母读上升与宫头；全表同西占 hsys。人类图不读宫位",
+    "hsys": "宫制（缺省 1 Alcabitius）：灵名字母读上升与宫头；全表同西占 hsys。人类图不读宫位",
     "zodiacal": "不生效：人类图按定义用回归黄经，灵名字母后端固定回归黄道（给 1 进 warnings）",
     "response_sections": "只取其中几段：[\"玛雅历\", \"十三月亮历\", \"人类图\", \"灵名字母\"] 的子集（段名或序号 1–4）",
 }
@@ -1739,7 +1751,18 @@ REPORT_AND_MEMORY_GUIDANCE: dict[str, dict[str, Any]] = {
 
 # 非神数工具的 options 键说明（键集锚引擎；此处只是给 agent 看的索引，取值裁决在引擎侧）。
 _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
+    "sixyao": {
+        "castMethod + castInput": "不给 lines / gua_code 时怎么起卦。yarrow 大衍蓍草（缺省，真随机）/ coins 三钱（真随机）/ time 年月日时，这三种不用 castInput。"
+                                  "其余照用户说的填 castInput：" + " · ".join(f"{key} {label} {json.dumps(example, ensure_ascii=False)}" for key, (label, example) in SIXYAO_CAST_INPUTS.items()),
+        "timeYear / timeLeap / timeDayRoll": "用到年月日时之数的起法：timeYear lichun 立春换年（缺省）/ lunar 正月初一；timeLeap same 闰月按本月（缺省）/ half 过十五算下月；"
+                                             "timeDayRoll none 23 点后仍算当日（缺省）/ follow 跟随 after23NewDay",
+        "meihua": "梅花易数那一份（正文 [梅花体用] / [梅花断语] / [梅花应期]）：{topic 看成哪一占 " + "/".join(f"{key} {name}" for key, name in MEIHUA_TOPICS.items()) + "，"
+                  "posture zuo 坐/li 站（缺省）/xing 走（应期折算），ying 当时看见听见的（至多 3 条）[{kind 天时/地理/人事/时令/方卦/动物/静物/言语/声音/五色, gua 八卦名, note}]，"
+                  "multiDong 不止一爻动 auto 同在一半一起变、否则按卦数取（缺省）/shu 按卦数取一爻/top 取最上动爻/pick 自选（配 pick 1–6），"
+                  "tiRule jing 动者为用（缺省）/dong 动者为体，ziShi 字占动爻加时辰 true/false}；multiDong / tiRule 也可写在 liuyaoSettings 里",
+    },
     "tarot": {
+        "options.clarifier": "true = 解读后再抽一张澄清牌（缺省不抽）",
         "spread": "牌阵键（引擎 SPREADS）：single/three/three_sit/three_mbs/three_pcs/three_choice/horseshoe/celtic/relation/croix/tree_of_life/zodiac/annual…；须在该牌组 caps.spreads 允许表内",
         "verdictMode": "定局法（YESNO_MODES）：majority/orientation/single/numeric/polarity/weighted_center/anchor/single3",
         "options.meaningSystem": "manual/waite/degrees", "options.reversalMode": "stored/blocked/internal/opposite/reduced/excess/delayed/projection/misuse/negation/breakthrough/re_words/retreat",
@@ -1747,6 +1770,11 @@ _EXTRA_OPTIONS_DOC: dict[str, dict[str, str]] = {
         "options.<其余>": "showCorrespondences/sig/suitElementSwap/ookTable/reversalGen/crossingUpright/quintMode/showBottomCard/edVersion/astroModern/majorsOverlay/showCutCard/includeBlank/courtElementSystem/courtZodiacSystem（引擎 resolveSettings 键集；值不被接受即报错）",
         "birth": "生命牌 / 流年牌用的出生日期：1990-05-15，或 {year, month, day, refYear 哪一年的流年牌} → [生命牌] 段；不给就没有这一段",
         "seed": "显式种子；缺省 = name|date|time|lat|lon（上游「生辰」种子）",
+    },
+    "lingqi": {
+        "category": "问哪一类：general 通用（缺省）/ career 仕途 / wealth 求财 / marriage 婚姻 / health 疾病 / travel 行人 / lawsuit 官讼 / home 家宅",
+        "zhuVisible": "{yan 颜幼明注, he 何承天注, chen 陈师凯解, liu 刘基注, ke 课断, shi 断诗: true/false}：各家注显不显示，缺省都显示",
+        "counts": "用户自己掷的十二棋：[上, 中, 下] 各层正面枚数 0–4；给了就照这一卦排",
     },
     "lingqian": {
         "category": "general 通用 / career 功名 / wealth 求财 / marriage 婚姻 / child 六甲 / health 疾病 / lawsuit 官司 / travel 出行 / lost 失物 / home 家宅 / farm 农牧 / fortune 时运",

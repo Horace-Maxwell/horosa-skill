@@ -114,7 +114,7 @@ export function buildTongshuSnapshotText(settings, ymd, ui) {
 	lines.push('');
 	lines.push('[方法说明]');
 	lines.push(`${school.note || ''}`);
-	lines.push('通书择日须与老黄历日课、坐向、主事年命合参；本地历算引擎推得。');
+	lines.push('通书择日须与老黄历日课、坐向、主事年命合参。');
 	return lines.join('\n');
 }
 
@@ -141,7 +141,7 @@ registerTongshuSection('sanyuanliexiu', (settings, ymd)=>{
 			USE_FIELDS.forEach((k)=>{ if (s[k]) { lines.push(`　${k}：${s[k]}`); } });
 		});
 	} else {
-		lines.push('本日非天帝加临（古法仅天帝有节气定位：芒种+4日 / 大雪+3日；余十五曜精确加临须七政星历，本地不臆造）。');
+		lines.push('本日非天帝加临（古法只有天帝以节气定日：芒种后四日、大雪后三日；其余十五曜须按七政星历另算）。');
 		// 补最近加临与全年加临清单(中栏渲染有快照无;与页面同引擎 sanyuanYearPoints 重推)。
 		try {
 			const points = sanyuanYearPoints(y);
@@ -185,7 +185,7 @@ registerTongshuSection('sanyuan', (settings, ymd, ui)=>{
 	const { y, m, d } = parseYmd(ymd);
 	const D = xuankongDay({ y, m, d }, settings.mingYear);
 	const lines = [];
-	lines.push(`日课四柱：年${D.year.gz}(${D.year.gua}·${D.year.wxNum}·${D.year.yun}运) 月${D.month.gz}(${D.month.gua}) 日${D.day.gz}(${D.day.gua}·${D.day.wxNum}·${D.day.yun}运)`);
+	lines.push(`日课四柱：年${D.year.gz}(${D.year.gua}·${D.year.wxNum}·${D.year.yun}运) 月${D.month.gz}(${D.month.gua}·${D.month.wxNum}·${D.month.yun}运) 日${D.day.gz}(${D.day.gua}·${D.day.wxNum}·${D.day.yun}运)`);
 	if (D.ming) { lines.push(`主事仙命：${D.ming.gz}（${D.ming.gua}·${D.ming.wxNum}）`); }
 	lines.push(`宜用时辰（上吉+）：${D.bestHours.join('、') || '（本日无上吉时）'}`);
 	// 此前写死午时 → 用户在页面选了别的时辰,AI 读到的却是午时日课(真值口径分叉)。

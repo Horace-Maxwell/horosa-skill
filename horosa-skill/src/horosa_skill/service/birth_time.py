@@ -53,7 +53,7 @@ _LOT_WORDS = re.compile(r"(?:福|灵|弱|爱|勇|赢|罪|信心|占有|婚姻|�
 _HOUSE_MARK = re.compile(r"\s*\(\d+(?:st|nd|rd|th);[^)]*\)")
 # 表头里这些列只有知道时刻才有意义：落宫 / 宫位、地平坐标（随钟点转）、含日夜三分的禀赋分值
 _BLANK_COLUMNS = frozenset({"落宫", "入垣宫", "擢升宫", "宫主落宫(整宫)", "真地平纬度", "视地平纬度", "地坪经度", "分值"})
-_HEADER_DROP = re.compile(r"^(?:直接时间：|钟表时间：|时间：|说明：.*宫主宫位标记|时主星：|命主星：|排盘规则：)")
+_HEADER_DROP = re.compile(r"^(?:直接时间：|钟表时间：|时间：|说明：.*宫主宫位标记|时主星：|命主星：|排盘规则：|四轴：)")
 
 
 def family(tool_name: str) -> str | None:

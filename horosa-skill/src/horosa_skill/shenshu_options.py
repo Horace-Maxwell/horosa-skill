@@ -62,7 +62,8 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
     "wangji": {
         "historyYear": _k("year_or_random", "所推之年（元会运世值卦；缺省=盘面年；\"random\" = 软件以系统随机源在 1900–2100 等概率取一年，同上游「随机历史年」）",
                           lo=-4712, hi=9999),
-        "classicKey": _k("enum", "典籍", choices=("huangji_jingshi_shu", "xinyi_fawei", "guanwu_yanyi")),
+        "classicKey": _k("enum", "典籍（给了它或 classicSectionIndex 才出 [经典原文] 段）", choices=("huangji_jingshi_shu", "xinyi_fawei", "guanwu_yanyi")),
+        "classicSectionIndex": _k("int", "[经典原文] 取第几章（0 起；缺省首章，章名见该段的章节目录）", lo=0, hi=999, layer="skill"),
     },
     # webwuzhaosrv.py:476-506,650-667；上游 WuZhaoMain.normalizeCalcOptions（:296-322）同域。
     "wuzhao": {
@@ -220,6 +221,7 @@ _RAW_KNOBS: dict[str, dict[str, Knob]] = {
     },
     # webqizhengkinsrv.py:481-585。
     "qizhengkin": {
+        "timeAlg": _k("int", "时辰按哪种钟：0 真太阳时（缺省）/ 1 钟表时间；只动四柱、命宫一类，星曜位置不变", lo=0, hi=1),
         "qizhengKinCurrentYear": _k("int", "大运所在年（缺省=今年，skill 显式钉住并记入技法卡）", lo=1, hi=9999, aliases=("currentYear",)),
         "qizhengKinTransitMode": _k("enum", "过运（none/now 此刻/same 出生时刻/custom 指定时刻）", choices=("none", "now", "same", "custom"), aliases=("transitMode",)),
         "qizhengKinTransitDate": _k("date", "过运日期（custom）", aliases=("transitDate",)),

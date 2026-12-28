@@ -11,6 +11,15 @@ export const ZERI_SNAPSHOT_EXPLAIN_ROWS_DEFAULT = 3;
 export const ZERI_SNAPSHOT_EXPLAIN_ROWS_MIN = 0;
 export const ZERI_SNAPSHOT_EXPLAIN_ROWS_MAX = 20;
 
+// 存完整文件的那一次:清单一段不少、每一段都附逐条核对(只在这一次取正文期间开着,见 aiExport/pipeline 的 zeriFullContent)
+export const ZERI_FULL_EXPLAIN_ROWS = 1000;
+let fullDepth = 0;
+export const zeriFullWanted = ()=>fullDepth > 0;
+export async function withFullZeriRows(fn){
+	fullDepth += 1;
+	try{ return await fn(); }finally{ fullDepth -= 1; }
+}
+
 function clampInt(v, dflt, min, max){
 	if(v === undefined || v === null || `${v}`.trim() === ''){ return dflt; }
 	const n = Number(v);
@@ -38,11 +47,13 @@ function readGlobalSetup(){
 }
 
 export function readGlobalZeriSnapshotMaxRows(){
+	if(zeriFullWanted()){ return Infinity; }
 	const g = readGlobalSetup();
 	return normalizeZeriSnapshotMaxRows(g ? g.zeriSnapshotMaxRows : undefined);
 }
 
 export function readGlobalZeriSnapshotExplainRows(){
+	if(zeriFullWanted()){ return ZERI_FULL_EXPLAIN_ROWS; }
 	const g = readGlobalSetup();
 	return normalizeZeriSnapshotExplainRows(g ? g.zeriSnapshotExplainRows : undefined);
 }

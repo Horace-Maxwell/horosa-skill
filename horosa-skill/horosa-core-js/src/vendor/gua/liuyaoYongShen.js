@@ -34,13 +34,13 @@ export const YONGSHEN_CATEGORIES = [
 	{ key: 'thief', label: '盗贼/鬼祟/官非', yong: '官鬼', note: '官鬼亦主盗贼鬼祟' },
 	{ key: 'weather_rain', label: '天气·雨/消息', yong: '父母', note: '雨、消息属父母' },
 	{ key: 'weather_sun', label: '天气·晴', yong: '子孙', note: '晴天属子孙' },
-	{ key: 'lost', label: '失物/寻物', yong: '妻财', note: '财为物;鬼为贼;玄武临主盗失' },
-	{ key: 'travel', label: '出行/行人', yong: '世', secondary: '父母', note: '出行以世为己;行人取对应六亲,父母为音信行李' },
-	{ key: 'lawsuit', label: '官司/词讼', yong: '官鬼', secondary: '父母', note: '世为己应为对方;官鬼为官府、父母为状文' },
-	{ key: 'home', label: '家宅/田土', yong: '父母', secondary: '官鬼', note: '父母为宅,兼看二爻宅位与官鬼动静' },
-	{ key: 'guishen', label: '鬼神/怪异/梦寐', yong: '官鬼', note: '官鬼为祟;配六神五行八卦定祟类' },
-	{ key: 'study', label: '学问/求师', yong: '父母', note: '父母为师为文;朱雀为文章' },
-	{ key: 'guochao', label: '国朝/时局', yong: '世', secondary: '官鬼', note: '五爻为尊位;财福文书各安其位' },
+	{ key: 'lost', label: '失物/寻物', yong: '妻财', note: '财为物；鬼为贼；玄武临主盗失' },
+	{ key: 'travel', label: '出行/行人', yong: '世', secondary: '父母', note: '出行以世为己；行人取对应六亲，父母为音信行李' },
+	{ key: 'lawsuit', label: '官司/词讼', yong: '官鬼', secondary: '父母', note: '世为己应为对方；官鬼为官府、父母为状文' },
+	{ key: 'home', label: '家宅/田土', yong: '父母', secondary: '官鬼', note: '父母为宅，兼看二爻宅位与官鬼动静' },
+	{ key: 'guishen', label: '鬼神/怪异/梦寐', yong: '官鬼', note: '官鬼为祟；配六神五行八卦定祟类' },
+	{ key: 'study', label: '学问/求师', yong: '父母', note: '父母为师为文；朱雀为文章' },
+	{ key: 'guochao', label: '国朝/时局', yong: '世', secondary: '官鬼', note: '五爻为尊位；财福文书各安其位' },
 ];
 
 export function getYongShenCategory(key){

@@ -4,6 +4,8 @@
 
 // ── 九宫洛书（数→方位名）+ 飞泊对宫 ──────────────────────────────────────
 // 1坎北 2坤西南 3震东 4巽东南 5中 6乾西北 7兑西 8艮东北 9离南
+import { WUXING_COLOR as WUXING_INK } from '../constants/wuxingColors.js';
+
 export const GONG_NAME = { 1: '坎北', 2: '坤西南', 3: '震东', 4: '巽东南', 5: '中', 6: '乾西北', 7: '兑西', 8: '艮东北', 9: '离南' };
 export const GONG_GUA = { 1: '坎', 2: '坤', 3: '震', 4: '巽', 5: '中', 6: '乾', 7: '兑', 8: '艮', 9: '离' };
 // 对宫（坐↔向）。
@@ -301,7 +303,7 @@ export const GUA8_WUXING = { 乾: '金', 兑: '金', 离: '火', 震: '木', 巽
 // 五行方位/颜色/河图数（1.1）。
 export const WUXING_FANGWEI = { 木: '东', 火: '南', 土: '中', 金: '西', 水: '北' };
 export const WUXING_COLOR = { 木: '青绿', 火: '赤红', 土: '土黄', 金: '素白', 水: '玄黑' };
-export const WUXING_HEX = { 木: '#3f9a63', 火: '#c0392b', 土: '#b8862f', 金: '#8b93a5', 水: '#2f5fa8' };
+export const WUXING_HEX = WUXING_INK;   // 画字用的颜色 = 全站五行色(上一行是书里的五色名)
 export const WUXING_HETU_NUM = { 水: '一·六', 火: '二·七', 木: '三·八', 金: '四·九', 土: '五·十' };
 export const WUXING_SHENG = { 木: '火', 火: '土', 土: '金', 金: '水', 水: '木' };   // 我生
 export const WUXING_KE = { 木: '土', 土: '水', 水: '火', 火: '金', 金: '木' };       // 我克

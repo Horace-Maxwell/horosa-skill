@@ -125,7 +125,7 @@ export function tibetanYearInfo(year){
 // 胜生周文字:1027 年以前没有胜生周纪年,如实写明,不出「第 -8 胜生周」
 export function rabjungText(info){
 	if(!info){ return ''; }
-	if(info.rabjung < 1){ return `早于胜生周纪年(第一胜生周始于 1027 年),六十年周期中第 ${info.rabjungYear} 年`; }
+	if(info.rabjung < 1){ return `早于胜生周纪年(第一胜生周始于 1027 年)，六十年周期中第 ${info.rabjungYear} 年`; }
 	return `第 ${info.rabjung} 胜生周第 ${info.rabjungYear} 年`;
 }
 

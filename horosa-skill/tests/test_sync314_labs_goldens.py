@@ -107,7 +107,7 @@ def _house_number(house: dict) -> int:
 
 def _position_line(lines: list[str], name: str) -> tuple[float, float]:
     """`名:本命黄经 a° → b°` → (a, b)。"""
-    hits = [re.fullmatch(rf"{re.escape(name)}:本命黄经 (-?[\d.]+)° → (-?[\d.]+)°", line) for line in lines]
+    hits = [re.fullmatch(rf"{re.escape(name)}：本命黄经 (-?[\d.]+)° → (-?[\d.]+)°", line) for line in lines]
     found = [m for m in hits if m]
     assert len(found) == 1, (name, [line for line in lines if line.startswith(name)])
     return float(found[0].group(1)), float(found[0].group(2))
@@ -173,7 +173,7 @@ def test_transform_section_lines_carry_the_upstream_golden_longitudes(key: str) 
     out = transform_outputs()[key]
     lines = out["lines"]
     assert out["title"] == "变换盘"
-    assert lines[0].startswith(f"变换:{V.TRANSFORM_KIND_LABELS[kind]}。")
+    assert lines[0].startswith(f"变换：{V.TRANSFORM_KIND_LABELS[kind]}。")
     table = golden()["transform_full_B"]
     # 星不动的盘（地理盘只挪四轴与宫头）给出十星的本命黄经——与本例无关的另一条金标。
     natal = dict(table["geodeticLong/improved"]["positions"])
@@ -181,7 +181,7 @@ def test_transform_section_lines_carry_the_upstream_golden_longitudes(key: str) 
     for point in _TEN:
         if point not in want:      # 行星中心盘不列中心星
             assert kind == "planetCentered" and point == "Moon", (key, point)
-            assert not any(line.startswith(f"{_NAME[point]}:本命黄经") for line in lines)
+            assert not any(line.startswith(f"{_NAME[point]}：本命黄经") for line in lines)
             continue
         before, after = _position_line(lines, _NAME[point])
         assert before == pytest.approx(natal[point], abs=0.0051), (key, point)
@@ -191,13 +191,13 @@ def test_transform_section_lines_carry_the_upstream_golden_longitudes(key: str) 
     # 用到的选项才写（上游 transformSnapshotLines 按 transformKindDef(kind).options）。
     options = V.TRANSFORM_KIND_OPTIONS[kind]
     text = "\n".join(lines)
-    assert ("基准星:月亮" in lines) is ("planet" in options)
-    assert ("宫位:不动" in lines) is ("shift" in options)
+    assert ("基准星：月亮" in lines) is ("planet" in options)
+    assert ("宫位：不动" in lines) is ("shift" in options)
     assert ("对应本命第 4 宫头" in lines) is ("house" in options)
     if "variant" in options:
-        assert ("口径:改进" if variant == "improved" else "口径:经典(四轴留在本命;现代宫主表白羊主冥王、天蝎主火星)") in lines
+        assert ("口径：改进" if variant == "improved" else "口径：经典(四轴留在本命；现代宫主表白羊主冥王、天蝎主火星)") in lines
     else:
-        assert "口径:" not in text
+        assert "口径：" not in text
     assert out["request_fields"] == live()["transform_requests"][key]
 
 
@@ -206,7 +206,7 @@ def test_moment_kinds_write_the_upstream_golden_moment() -> None:
     assert table["persona/improved"]["moment"] == "1976-02-11 02:38:17" and table["epoch/improved"]["moment"] == "1974-05-10 01:39:26"
     for kind in ("persona", "epoch"):
         lines = transform_outputs()[f"{kind}/improved"]["lines"]
-        assert f"起盘时刻:{table[f'{kind}/improved']['moment']}" in lines
+        assert f"起盘时刻：{table[f'{kind}/improved']['moment']}" in lines
         # 另起时刻的盘没有「坐标口径」两句（那是把本命盘换算出来的盘才有的说明）。
         assert not any("本来的位置" in line or "得时失时" in line for line in lines)
     assert not any(line.startswith("起盘时刻") for line in transform_outputs()["inverted/improved"]["lines"])
@@ -214,8 +214,8 @@ def test_moment_kinds_write_the_upstream_golden_moment() -> None:
 
 def test_coordinate_notes_follow_the_backend_flags() -> None:
     """后端 _result(physical=…, natal_horizon=…)：整体旋转 / 镜像 / 换地方的盘赤经赤纬跟着重算，其余盘的黄经是换算出来的量。"""
-    moved_note = "这张盘的黄经是换算出来的量,赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。"
-    horizon_note = "地平上下和得时失时取出生时的值,不随变换改。"
+    moved_note = "这张盘的黄经是换算出来的量，赤经赤纬、方位高度、出界和赤纬平行仍按星体本来的位置。"
+    horizon_note = "地平上下和得时失时取出生时的值，不随变换改。"
     rigid = {"inverted", "sunRise", "superimposed", "antiscia", "contraAntiscia", "geodeticLong", "geodeticRa", "localityArmc", "localityMc"}
     for key in KEYS:
         kind = key.split("/")[0]
@@ -236,7 +236,7 @@ def test_vertical_chart_lists_the_two_solutions_from_the_upstream_golden() -> No
     inside = [row for row in rows if not row["outside"]]
     assert len(rows) == 10 and inside
     for row in inside:
-        hit = [re.fullmatch(rf"{_NAME[row['id']]} 赤纬 (-?[\d.]+)°:两解 ([\d.]+)° / ([\d.]+)°", line) for line in lines]
+        hit = [re.fullmatch(rf"{_NAME[row['id']]} 赤纬 (-?[\d.]+)°：两解 ([\d.]+)° / ([\d.]+)°", line) for line in lines]
         found = [m for m in hit if m]
         assert len(found) == 1, row["id"]
         got = [float(found[0].group(i)) for i in (1, 2, 3)]
@@ -270,7 +270,7 @@ def test_modern_ruler_and_golden_section_lines() -> None:
     ruler_lines = [line for line in lines if line.startswith("本命第 ")]
     assert len(ruler_lines) == 12 == len(want["rulers"])
     for row, line in zip(want["rulers"], ruler_lines):
-        assert line.startswith(f"本命第 {row['house']} 宫现代宫主:主星 "), line
+        assert line.startswith(f"本命第 {row['house']} 宫现代宫主：主星 "), line
         for point in row["inside"]:
             assert _NAME[point] in line.split("宫内 ", 1)[1], (row["house"], point)
         assert ("宫内 " in line) is bool(row["inside"]) and ("宫头前 3° " in line) is bool(row["nearCusp"])
@@ -278,7 +278,7 @@ def test_modern_ruler_and_golden_section_lines() -> None:
     golden_lines = [line for line in lines if line.startswith("黄金分割点 ")]
     assert len(golden_lines) == len(near)
     for row, line in zip(near, golden_lines):
-        m = re.fullmatch(r"黄金分割点 ([\d.]+)°\(比例 ([\d.]+)\):(.+)", line)
+        m = re.fullmatch(r"黄金分割点 ([\d.]+)°\(比例 ([\d.]+)\)：(.+)", line)
         assert float(m.group(1)) == pytest.approx(row["lon"], abs=0.0051) and float(m.group(2)) == pytest.approx(row["ratio"], abs=0.00051)
         assert m.group(3) == "、".join(_NAME[i] for i in row["near"])
 
@@ -314,7 +314,7 @@ def test_each_zodiac_version_places_the_points_where_the_version_table_says(vers
     out = zodiac_outputs()[version]
     lines = out["lines"]
     assert out["title"] == "黄道制" and out["version"] == {"value": version, "label": V.ZODIAC_VERSION_LABELS[version]}
-    assert lines[0] == f"黄道版本:{V.ZODIAC_VERSION_LABELS[version]}(黄经不变,只换分段)"
+    assert lines[0] == f"黄道版本：{V.ZODIAC_VERSION_LABELS[version]}(黄经不变，只换分段)"
     # 各点的回归黄经取上游变换盘金标里的本命位置（地理盘：星不动），与黄道制这一路的结果互为旁证。
     natal = dict(golden()["transform_full_B"]["geodeticLong/improved"]["positions"])
     for point in _TEN:
@@ -342,7 +342,7 @@ def test_constellation_galactic_and_thirteen_house_lines_match_the_upstream_back
     sun = next(line for line in lines if line.startswith("太阳:回归黄经"))
     assert "· 星座 摩羯 · 银河黄道 " in sun and "(黄道外)" not in sun
     # 银心回归黄经：J2000 约 266.84°（上游 test_galactic_center_is_near_the_known_longitude）+ 1975 年的岁差 ≈ −0.349°。
-    center = float(re.fullmatch(r"银心回归黄经 ([\d.]+)°", lines[1]).group(1))
+    center = float(next(m for m in (re.fullmatch(r"银心回归黄经 ([\d.]+)°", line) for line in lines) if m).group(1))
     assert center == pytest.approx(266.84 + _precession(_JD), abs=0.06)
     galactic = re.search(r"银河黄道 (\S+) ([\d.]+)°", sun)
     natal_sun = dict(golden()["transform_full_B"]["geodeticLong/improved"]["positions"])["Sun"]
@@ -350,8 +350,8 @@ def test_constellation_galactic_and_thirteen_house_lines_match_the_upstream_back
     twelve = ("白羊", "金牛", "双子", "巨蟹", "狮子", "处女", "天秤", "天蝎", "射手", "摩羯", "水瓶", "双鱼")
     assert galactic.group(1) == twelve[int(span // 30)] and float(galactic.group(2)) == pytest.approx(span % 30.0, abs=0.011)
     # test_thirteen_houses_in_payload / test_thirteen_houses_follow_thirteen_sign_lengths：
-    houses = next(line for line in lines if line.startswith("十三宫(上升起按十三星座各座长度排宫):"))
-    got = {name: (int(house), float(folded)) for name, house, folded in re.findall(r"([^、:]+?) (\d+) 宫\(宫内折 30° 为 ([\d.]+)°\)", houses.split(":", 1)[1])}
+    houses = next(line for line in lines if line.startswith("十三宫(上升起按十三星座各座长度排宫)："))
+    got = {name: (int(house), float(folded)) for name, house, folded in re.findall(r"([^、：]+?) (\d+) 宫\(宫内折 30° 为 ([\d.]+)°\)", houses.split("：", 1)[1])}
     assert [got[_NAME[p]][0] for p in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter")] == [5, 5, 5, 6, 4, 6]
     assert got["太阳"][1] == pytest.approx(22.848, abs=0.051) and got["火星"][1] == pytest.approx(15.744, abs=0.051)
     assert got["上升"] == (1, 0.0)
@@ -364,7 +364,7 @@ def test_crossing_lines_cover_every_planet_and_agree_with_the_current_constellat
     assert [row["id"] for row in around] == list(_TEN)
     for row in around:
         assert row["last"]["to"] == row["con"] == row["next"]["from"] and row["last"]["from"] != row["last"]["to"]
-        assert f"{_NAME[row['id']]} 上次换星座:{row['last']['date']} 自{row['last']['fromName']}" in lines
-        assert f"{_NAME[row['id']]} 下次换星座:{row['next']['date']} 入{row['next']['toName']}" in lines
+        assert f"{_NAME[row['id']]} 上次换星座：{row['last']['date']} 自{row['last']['fromName']}" in lines
+        assert f"{_NAME[row['id']]} 下次换星座：{row['next']['date']} 入{row['next']['toName']}" in lines
     # 一年跨界表只留页面（上游 aiExportContentAudit：「一年跨界表只留页面」）
     assert live()["zodiac"]["year"] and not any("一年" in line for line in lines)

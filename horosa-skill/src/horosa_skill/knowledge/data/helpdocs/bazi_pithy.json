@@ -5,10 +5,10 @@
  "source": {
   "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
   "upstream_source_marker": "xingque_bazi_pithy",
-  "upstream_app_version": "3.17.0",
-  "upstream_git_sha": "f35d2f1dda1b"
+  "upstream_app_version": "3.18.0",
+  "upstream_git_sha": "66a0d6d05238"
  },
- "generated_at": "2026-02-22T18:12:59-08:00",
+ "generated_at": "2026-12-27T07:13:11-05:00",
  "categories": [
   {
    "name": "三字诀",
@@ -410,7 +410,7 @@
     },
     {
      "key": "火",
-     "text": "- 火太旺似水\n- 水旺极似木\n- 火太衰似木\n- 火衰极似金",
+     "text": "- 火太旺似水\n- 火旺极似土\n- 火太衰似木\n- 火衰极似金",
      "source": {
       "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
       "tab": "五行颠倒",
@@ -761,15 +761,15 @@
    ]
   },
   {
-   "name": "寒暖调侯",
+   "name": "寒暖调候",
    "entries": [
     {
      "key": "01",
      "text": "暖虽甚，要寒有根",
      "source": {
       "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
-      "tab": "寒暖调侯",
-      "category": "寒暖调侯",
+      "tab": "寒暖调候",
+      "category": "寒暖调候",
       "key": "01"
      }
     },
@@ -778,8 +778,8 @@
      "text": "寒虽至，要暖有气",
      "source": {
       "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
-      "tab": "寒暖调侯",
-      "category": "寒暖调侯",
+      "tab": "寒暖调候",
+      "category": "寒暖调候",
       "key": "02"
      }
     }
@@ -1040,7 +1040,7 @@
     },
     {
      "key": "05",
-     "text": "干支都浊，按严重情况，1.非贫即夭；2.牢狱；3无财与事业，无配偶",
+     "text": "干支都浊，按严重情况，1.非贫即夭；2.牢狱；3.无财与事业，无配偶",
      "source": {
       "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
       "tab": "清浊层次",
@@ -1480,7 +1480,7 @@
     },
     {
      "key": "26",
-     "text": "必须参看食伤状态，起到的作用是好还是坏，",
+     "text": "必须参看食伤状态，起到的作用是好还是坏",
      "source": {
       "file": "Horosa-Web/astrostudysrv/astrostudy/src/main/java/spacex/astrostudy/helper/bazipithy.json",
       "tab": "子息",

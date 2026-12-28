@@ -1,7 +1,7 @@
 // AI 快照正文(buildDunJiaSnapshotText)
 // 从 DunJiaCalc.js 按职责拆出(门面保留原导入路径与对外导出;读源码的检查读「子模块 + 门面」全集,见 scripts/source-sets.json)。
 import { JINHAN_STAR_JI } from '../jinhanRiJia.js';
-import { buildQimenOverviewSummary, buildQimenFuShiYiGua, buildQimenBaGongSnapshotLines, buildQimenBaGongKeYingSnapshotLines } from '../DunJiaBaGongRules.js';
+import { xunHeads, buildQimenOverviewSummary, buildQimenFuShiYiGua, buildQimenBaGongSnapshotLines, buildQimenBaGongKeYingSnapshotLines } from '../DunJiaBaGongRules.js';
 import { LUOSHU_NUM } from '../DunJiaFaDoc.js';
 import { buildFaQimenAnalysis } from '../DunJiaFaCalc.js';
 import { QIMEN_WU_HE, buildQimenWangShuai } from './tables.js';
@@ -9,6 +9,7 @@ import { joinList } from './shensha.js';
 import { godsPresetApplies } from './options.js';
 import { jiGanLines, tuiYanLines, anGanLines } from './overlay.js';
 import { jianChuLines } from '../../utils/jianChu.js';
+import { placeSnapshotLines } from '../../utils/fieldsDateTime.js';
 
 // GFM 表化同构数据行(空 cell → —),供 AI 导出/挂载可读化;数据层零变化——表行可逆变换逐字复原旧格式行。
 const MD_DASH = '—';
@@ -53,6 +54,7 @@ export function buildDunJiaSnapshotText(pan){
 	lines.push('[起盘信息]');
 	lines.push(`日期：${directDateTime}`);
 	lines.push(`直接时间：${directDateTime || '—'}`);
+	lines.push(...placeSnapshotLines(pan.place));
 	lines.push(`真太阳时：${pan.realSunTime || '—'}`);
 	lines.push(`计算基准：${timeAlgLabel}`);
 	if(pan.lunarText){
@@ -63,7 +65,7 @@ export function buildDunJiaSnapshotText(pan){
 	}
 	lines.push(`干支：年${pan.ganzhi.year || ''} 月${pan.ganzhi.month || ''} 日${pan.ganzhi.day || ''} 时${pan.ganzhi.time || ''}`);
 	lines.push(`空亡：${pan.kongWang}`);
-	lines.push(`旬首：${pan.xunShou}`);
+	lines.push(`旬首：${xunHeads(pan).map((x)=>x.join('')).join(' ') || pan.xunShou}`);
 	lines.push('');
 
 	lines.push('[盘型]');

@@ -378,8 +378,8 @@ def test_zhufang_offline_chain_sends_the_upstream_request_and_every_knob_changes
     text = base.data["snapshot_text"]
     bodies = [body for endpoint, body in client.calls if endpoint == "/astroextra/zhufang"]
     assert bodies[0] == ZHUFANG_LIVE["default"]["request"] == base.data["request"]
-    assert _section(text, "玛雅历")[0].startswith("长历 12.18.1.10.11(关联常数 584283);卓尔金 7 Chuwen 猴")
-    assert _section(text, "十三月亮历")[0].startswith("Kin 168:水晶调性 12 · 黄星星")
+    assert _section(text, "玛雅历")[0].startswith("长历 12.18.1.10.11(关联常数 584283)；卓尔金 7 Chuwen 猴")
+    assert _section(text, "十三月亮历")[0].startswith("Kin 168：水晶调性 12 · 黄星星")
     assert _section(text, "人类图")[0] == "类型 投射者 · 内在权威 直觉(脾) · 人生角色 4/6(机会主义者 / 角色模范) · 二分人"
     assert _section(text, "灵名字母")[1] == "十一宫度数主星 土星(巨蟹 12.82°)→ מ Mem"
     assert base.data["zhufang"]["settings"] == {"mayanCorrelation": 584283, "hdTrueNode": True, "spiritQuadrant": 1}
@@ -388,14 +388,14 @@ def test_zhufang_offline_chain_sends_the_upstream_request_and_every_knob_changes
     assert base.warnings == []
 
     maya = _ok(service, "zhufang", {**ZHUFANG, "mayanCorrelation": 584285})
-    assert _section(maya.data["snapshot_text"], "玛雅历")[0].startswith("长历 12.18.1.10.9(关联常数 584285);卓尔金 5 Muluk 水")
+    assert _section(maya.data["snapshot_text"], "玛雅历")[0].startswith("长历 12.18.1.10.9(关联常数 584285)；卓尔金 5 Muluk 水")
     mean = _ok(service, "zhufang", {**ZHUFANG, "hdTrueNode": False})
     assert client.calls[-1][1]["hdTrueNode"] == 0
     assert _section(mean.data["snapshot_text"], "人类图")[1].endswith("交点 平交点")
     assert "北交 9.1" in _section(mean.data["snapshot_text"], "人类图")[4] and "北交 9.2" in _section(text, "人类图")[4]
     quad = _ok(service, "zhufang", {**ZHUFANG, "spiritQuadrant": 2})
     assert client.calls[-1][1]["spiritQuadrant"] == 2
-    assert _section(quad.data["snapshot_text"], "灵名字母")[2].startswith("象限 2:2 宫 ")
+    assert _section(quad.data["snapshot_text"], "灵名字母")[2].startswith("象限 2：2 宫 ")
     alcabitius = _ok(service, "zhufang", {**ZHUFANG, "hsys": 1})
     assert client.calls[-1][1]["hsys"] == 1
     assert _section(alcabitius.data["snapshot_text"], "灵名字母")[1] == "十一宫度数主星 木星(双鱼 21.60°)→ ל Lamed"
@@ -448,7 +448,7 @@ def test_zhufang_backend_failure_degrades_visibly_starting_runtime_does_not_and_
     _clean(result, ZHUFANG_SECTIONS)
     text = result.data["snapshot_text"]
     assert _section(text, "人类图") == ["人类图未算出。"] and _section(text, "灵名字母") == ["灵名字母未算出。"]
-    assert _section(text, "十三月亮历")[0].startswith("Kin 168:")
+    assert _section(text, "十三月亮历")[0].startswith("Kin 168：")
     assert len(result.warnings) == 1 and "transport.http_error" in result.warnings[0] and "[人类图]" in result.warnings[0]
     assert result.data["remote"] is None and result.data["compute_sources"]["humanDesign"] == "unavailable"
 
@@ -496,7 +496,7 @@ def test_every_sub_art_routes_to_its_tool_and_only_to_it(query: str, tool: str) 
 @pytest.mark.parametrize("query, tools", [
     ("六爻起一卦看工作", ["sixyao"]), ("易卦占卜一下", ["sixyao"]), ("i ching reading", ["sixyao"]),
     ("这个月的月历", ["calendar_month"]), ("万年历", ["calendar_month"]),
-    ("今天黄历宜忌，九星值日是什么", ["huangli"]), ("奇门遁甲看八门九星", ["qimen"]),
+    ("今天黄历宜忌,九星值日是什么", ["huangli"]), ("奇门遁甲看八门九星", ["qimen"]),
     ("易卦星盘和六爻一起看", ["sixyao", "dongya"]), ("河洛理数", ["heluo"]), ("八字流年", ["bazi_birth"]),
 ])
 def test_neighbouring_words_keep_their_own_tools(query: str, tools: list[str]) -> None:
@@ -510,7 +510,7 @@ def test_neighbouring_words_keep_their_own_tools(query: str, tools: list[str]) -
 def test_upstream_presets_mount_schema_and_page_texts_still_say_what_this_port_assumes() -> None:
     """skill 侧手写的那几样（段表、词表标签来源、流年值域、拒绝文案、请求体抽出件）逐条锚到上游源。"""
     presets = upstream_source(UPSTREAM_UI / "utils" / "aiExport" / "presets.js")
-    assert "dongya: ['藏历', '藏占', '蒙古 Zurkhai', '算命学', '九星气学', '洛书流年', '易卦星盘']," in presets
+    assert "dongya: ['藏历', '藏占', '蒙古 Zurkhai', '算命学', '九星气学', '洛书流年', '五运六气', '易卦星盘']," in presets
     assert "zhufang: ['玛雅历', '十三月亮历', '人类图', '灵名字母']," in presets
     assert "{ key: 'dongya', label: '东亚诸术' }" in presets and "{ key: 'zhufang', label: '诸方杂术' }" in presets
     mount = upstream_source(UPSTREAM_UI / "utils" / "techniqueMountSettings.js")
@@ -524,7 +524,7 @@ def test_upstream_presets_mount_schema_and_page_texts_still_say_what_this_port_a
         assert literal in mount, literal
     page = upstream_source(UPSTREAM_UI / "components" / "dongya" / "EastAsiaMain.js")
     tool = (CORE_JS / "src" / "tools" / "dongya.js").read_text(encoding="utf-8")
-    for sentence in ("公元前出生暂不排东亚诸术:干支历只覆盖公元 1 年以后。", "这份出生资料排不出东亚诸术(日期超出干支历范围)。"):
+    for sentence in ("公元前出生暂不排东亚诸术：干支历只覆盖公元 1 年以后。", "这份出生资料排不出东亚诸术(日期超出干支历范围)。"):
         assert sentence in page and sentence in tool, sentence
     assert "<XQInputNumber min={1} max={9999} value={this.state.flowYear" in page   # v3.15.0 全站统一控件（InputNumber → XQInputNumber）
     # 无头挂载取本命盘、取不到只少那一段；诸方取不到写未算出——本仓 runner 的降级口径照这两处。

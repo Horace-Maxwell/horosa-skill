@@ -305,17 +305,17 @@ export function groundingVerdict(items, mode){
 function groundingVerdictLadder(items, m){
 	const hits = (items || []).filter((c)=>c && c.hit && !c.mitigated && c.severity === 'warn' && !c.notCounted);
 	const n = hits.length;
-	const clear = { tone: 'pos', icon: '✓', word: '可判', sub: '未见未救济的判前考量命中,盘面可径行判读。', counted: n };
+	const clear = { tone: 'pos', icon: '✓', word: '可判', sub: '未见未救济的判前考量命中，盘面可径行判读。', counted: n };
 	if(n === 0){ return clear; }
 	if(m === 'lenient'){
-		return { tone: 'pos', icon: '✓', word: '可判（宽松档）', sub: `宽松档:${n} 条考量命中一律降为注记,不阻断判读——下断语自行斟酌。`, counted: n };
+		return { tone: 'pos', icon: '✓', word: '可判（宽松档）', sub: `宽松档：${n} 条考量命中一律降为注记，不阻断判读——下断语自行斟酌。`, counted: n };
 	}
 	if(m === 'strict'){
-		return n === 1 ? { tone: 'mid', icon: '◑', word: '慎判（严格档）', sub: '严格档零容忍:已有考量命中且未救济——断语须显著收敛。', counted: n }
-			: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '严格档:两条以上考量命中——此盘不宜径判,宜改述问题或改日再问。', counted: n };
+		return n === 1 ? { tone: 'mid', icon: '◑', word: '慎判（严格档）', sub: '严格档零容忍：已有考量命中且未救济——断语须显著收敛。', counted: n }
+			: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '严格档：两条以上考量命中——此盘不宜径判，宜改述问题或改日再问。', counted: n };
 	}
-	return n <= 2 ? { tone: 'mid', icon: '◑', word: '慎判', sub: '有少量考量命中且未救济——可判,但下断语须收敛、注明保留。', counted: n }
-		: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '多条考量命中——按传统此盘根基不稳,宜重新表述问题或改日再问。', counted: n };
+	return n <= 2 ? { tone: 'mid', icon: '◑', word: '慎判', sub: '有少量考量命中且未救济——可判，但下断语须收敛、注明保留。', counted: n }
+		: { tone: 'neg', icon: '⚠', word: '建议改述问题或另择时', sub: '多条考量命中——按传统此盘根基不稳，宜重新表述问题或改日再问。', counted: n };
 }
 
 // 痣验证（可选增强）：列出对应身体部位 + 颜色 + 左右 + 前后 + 上中下

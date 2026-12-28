@@ -125,7 +125,8 @@ function evalCellValueCondition(pan, params, getVals, valueLabel){
 	if(hitSegs.length){
 		actual = `命中 ${hitSegs.join('、')}${pass ? '' : '(未足全部在场)'}`;
 	}else if(scope.length && scope.length <= 3){
-		actual = scope.map((cell)=>`${qimenPalaceShort(cell.palaceNum)}=${getVals(cell).map(cn).join('') || '—'}`).join('、');
+		// 一宫几样标记之间用「+」隔开(驿马+门迫);单字的(芮禽)照旧连写
+		actual = scope.map((cell)=>{ const l = getVals(cell).map(cn); return `${qimenPalaceShort(cell.palaceNum)}=${l.join(l.some((x)=>`${x}`.length > 1) ? '+' : '') || '—'}`; }).join('、');
 	}else{
 		actual = '范围内未出现';
 	}
@@ -208,7 +209,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { names: ['青龙回首'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'names', kind: 'multiselect', label: '格局', options: QIMEN_JI_PATTERN_NAMES.map((n)=>({ value: n, label: n })) },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫;格局只判外八宫' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫；格局只判外八宫' },
 			MATCH_MODE_FIELD,
 		],
 		validate(p){ return (!p.names || !p.names.length) ? '至少选择一个格局' : ''; },
@@ -230,7 +231,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { names: ['伏吟'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'names', kind: 'multiselect', label: '格局', options: QIMEN_XIONG_PATTERN_NAMES.map((n)=>({ value: n, label: n })) },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫;格局只判外八宫' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫；格局只判外八宫' },
 			MATCH_MODE_FIELD,
 		],
 		validate(p){ return (!p.names || !p.names.length) ? '至少选择一个格局' : ''; },
@@ -246,7 +247,7 @@ export const QIMEN_CONDITION_TYPES = {
 		label: '天盘干',
 		defaults: { values: ['丙'], palaces: [], matchMode: 'any' },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '天盘', options: NINE_GAN.map((g)=>({ value: g, label: g })), hint: '甲为遁仪永不上盘,故不列' },
+			{ key: 'values', kind: 'multiselect', label: '天盘', options: NINE_GAN.map((g)=>({ value: g, label: g })), hint: '甲为遁仪永不上盘，故不列' },
 			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫' },
 			MATCH_MODE_FIELD,
 		],
@@ -262,7 +263,7 @@ export const QIMEN_CONDITION_TYPES = {
 		label: '地盘干',
 		defaults: { values: ['戊'], palaces: [], matchMode: 'any' },
 		fields: [
-			{ key: 'values', kind: 'multiselect', label: '地盘', options: NINE_GAN.map((g)=>({ value: g, label: g })), hint: '甲为遁仪永不上盘,故不列' },
+			{ key: 'values', kind: 'multiselect', label: '地盘', options: NINE_GAN.map((g)=>({ value: g, label: g })), hint: '甲为遁仪永不上盘，故不列' },
 			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫' },
 			MATCH_MODE_FIELD,
 		],
@@ -279,7 +280,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { values: ['开'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'values', kind: 'multiselect', label: '门', options: DOOR_OPTIONS },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫;转盘中宫无门' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫；转盘中宫无门' },
 			MATCH_MODE_FIELD,
 		],
 		validate: needValues,
@@ -295,7 +296,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { values: ['辅'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'values', kind: 'multiselect', label: '星', options: STAR_OPTIONS },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫;转盘中宫无星' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫；转盘中宫无星' },
 			MATCH_MODE_FIELD,
 		],
 		validate: needValues,
@@ -311,7 +312,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { values: ['符'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'values', kind: 'multiselect', label: '神', options: GOD_OPTIONS },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫;转盘的虎/玄↔勾/雀 随「八神取神」档互换(缺省=两遁恒白虎玄武)' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫；转盘的虎/玄↔勾/雀 随「八神取神」档互换(缺省=两遁恒白虎玄武)' },
 			MATCH_MODE_FIELD,
 		],
 		validate: needValues,
@@ -354,7 +355,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { values: ['sheng'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'values', kind: 'multiselect', label: '关系', options: RELATION_OPTIONS },
-			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫;中宫无门不参与' },
+			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: OUTER_PALACE_OPTIONS, hint: '空=任意宫；中宫无门不参与' },
 			MATCH_MODE_FIELD,
 		],
 		validate: needValues,
@@ -464,7 +465,7 @@ export const QIMEN_CONDITION_TYPES = {
 		fields: [
 			{ key: 'pillar', kind: 'select', label: '柱', options: PILLAR_OPTIONS },
 			{ key: 'gans', kind: 'multiselect', label: '干', options: TEN_GAN.map((g)=>({ value: g, label: g })), hint: '空=不限干' },
-			{ key: 'zhis', kind: 'multiselect', label: '支', options: TWELVE_ZHI.map((z)=>({ value: z, label: z })), hint: '空=不限支;时支即时辰筛选' },
+			{ key: 'zhis', kind: 'multiselect', label: '支', options: TWELVE_ZHI.map((z)=>({ value: z, label: z })), hint: '空=不限支；时支即时辰筛选' },
 		],
 		validate(p){
 			const empty = (!p.gans || !p.gans.length) && (!p.zhis || !p.zhis.length);
@@ -495,7 +496,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { road: 'door', states: ['旺', '相'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'road', kind: 'select', label: '判路', options: [{ value: 'star', label: '九星' }, { value: 'door', label: '八门' }, { value: 'tianGan', label: '天盘干' }, { value: 'diGan', label: '地盘干' }, { value: 'gong', label: '宫' }] },
-			{ key: 'states', kind: 'multiselect', label: '旺衰态(任一)', options: opt(['旺', '相', '休', '囚', '死']), hint: '月令五行定态;判定=主页「看旺衰」buildQimenWangShuai 同函数' },
+			{ key: 'states', kind: 'multiselect', label: '旺衰态(任一)', options: opt(['旺', '相', '休', '囚', '死']), hint: '月令五行定态；判定=主页「看旺衰」buildQimenWangShuai 同函数' },
 			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫' },
 			MATCH_MODE_FIELD,
 		],
@@ -542,7 +543,7 @@ export const QIMEN_CONDITION_TYPES = {
 		label: '伏吟/反吟局(全盘)',
 		defaults: { value: 'none' },
 		fields: [
-			{ key: 'value', kind: 'select', label: '局态', options: [{ value: 'none', label: '非伏非反(正局)' }, { value: '伏吟', label: '天地伏吟局' }, { value: '反吟', label: '反吟局' }], hint: '全盘级(computePanType 法奇门同函数);与宫级「伏吟格」不同判面' },
+			{ key: 'value', kind: 'select', label: '局态', options: [{ value: 'none', label: '非伏非反(正局)' }, { value: '伏吟', label: '天地伏吟局' }, { value: '反吟', label: '反吟局' }], hint: '全盘级(computePanType 法奇门同函数)；与宫级「伏吟格」不同判面' },
 		],
 		validate: ()=>'',	// 奇门契约:每类必有 validate(单选类恒过)
 		summary(p){ return ({ none: '正局(非伏反)', 伏吟: '伏吟局', 反吟: '反吟局' })[p.value] || p.value; },
@@ -559,7 +560,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { dim: 'shikong', values: ['子'] },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'rikong', label: '日空(旬空)' }, { value: 'shikong', label: '时空' }, { value: 'year', label: '年柱空亡' }, { value: 'month', label: '月柱空亡' }, { value: 'day', label: '日柱空亡' }, { value: 'time', label: '时柱空亡' }] },
-			{ key: 'values', kind: 'multiselect', label: '空亡支(任一)', options: opt(['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']), hint: 'pan.xunkong{日空,时空}+allKong 四柱全览同源;palace_flag 只判宫是否空亡,此类判空亡支本身' },
+			{ key: 'values', kind: 'multiselect', label: '空亡支(任一)', options: opt(['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']), hint: 'pan.xunkong{日空，时空}+allKong 四柱全览同源；palace_flag 只判宫是否空亡，此类判空亡支本身' },
 		],
 		validate: needValues,
 		summary(p){ return `${({ rikong: '日空', shikong: '时空', year: '年柱空', month: '月柱空', day: '日柱空', time: '时柱空' })[p.dim] || '时空'}:${(p.values || []).join('/')}`; },
@@ -585,7 +586,7 @@ export const QIMEN_CONDITION_TYPES = {
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'xunShou', label: '旬首' }, { value: 'fuTou', label: '符头' }] },
 			// 旬首恒六甲、符头为「甲X / 己X」干支,文本从不含六仪 → 戊/庚/辛/壬/癸 此前恒假。
 			// 六仪档改按「旬首遁仪」判(甲子戊 / 甲戌己 / 甲申庚 / 甲午辛 / 甲辰壬 / 甲寅癸);符头面加「甲」(与「己」按首字含判)。
-			{ key: 'values', kind: 'multiselect', label: '取值(任一;含判)', options: opt(['甲子', '甲戌', '甲申', '甲午', '甲辰', '甲寅', '甲', '戊', '己', '庚', '辛', '壬', '癸']), hint: '旬首=六甲,六仪按旬首遁仪判(甲子戊…甲寅癸);符头=甲X/己X 干支,选「甲」「己」按首字含判' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一；含判)', options: opt(['甲子', '甲戌', '甲申', '甲午', '甲辰', '甲寅', '甲', '戊', '己', '庚', '辛', '壬', '癸']), hint: '旬首=六甲，六仪按旬首遁仪判(甲子戊…甲寅癸)；符头=甲X/己X 干支，选「甲」「己」按首字含判' },
 		],
 		validate: needValues,
 		summary(p){ return `${p.dim === 'fuTou' ? '符头' : '旬首'}:${(p.values || []).join('/')}`; },
@@ -604,7 +605,7 @@ export const QIMEN_CONDITION_TYPES = {
 		defaults: { dim: 'anGan', values: ['甲'], palaces: [], matchMode: 'any' },
 		fields: [
 			{ key: 'dim', kind: 'select', label: '判面', options: [{ value: 'anGan', label: '暗干' }, { value: 'anZhi', label: '暗支' }] },
-			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']), hint: '暗干随 anGanMode 开关产出、暗支还需另开「暗支显示」(showAnZhi);未开启则各宫为空恒不命中(三式择日奇门家由三式合一页左栏同名开关驱动)' },
+			{ key: 'values', kind: 'multiselect', label: '取值(任一)', options: opt(['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸', '子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']), hint: '暗干随 anGanMode 开关产出、暗支还需另开「暗支显示」(showAnZhi)；未开启则各宫为空恒不命中(三式择日奇门家由三式合一页左栏同名开关驱动)' },
 			{ key: 'palaces', kind: 'multiselect', label: '宫位', options: QIMEN_PALACE_OPTIONS, hint: '空=任意宫' },
 			MATCH_MODE_FIELD,
 		],

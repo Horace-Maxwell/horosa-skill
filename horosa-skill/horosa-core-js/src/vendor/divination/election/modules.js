@@ -14,12 +14,12 @@ import { PLANETARY_HOURS } from '../data/planetaryHours.js';
 import { mansionOf, MANSION_ELECTION_SETS, TOPIC_MANSION_MAP } from '../data/lunarMansions.js';
 import { paransAt } from '../engine/paransLocal.js';
 import { radicality, viaCombustaRange } from '../engine/radicality.js';
-
 import { almutenFiguris } from '../engine/almuten.js';
 import { filterAspects } from './orbPolicy.js';
 import { bonificationReport } from './dignityReport.js';
 
 function cn(k){ return (PLANETS[k] || {}).cn || k; }
+const MODALITY_CN = { cardinal: '基本', fixed: '固定', mutable: '变动' };
 // 流派口径读取（facts.eff 由 electionEngine 注入;直接调 runModules 的旧路径无此键 → 全默认）。
 function effOf(facts){ return (facts && facts.eff) || null; }
 // 按口径过滤后的相位组（'modern'/缺省 = 后端表原样,零回归）。
@@ -72,7 +72,7 @@ function moonModule(facts){
 	let calibreNote = '';
 	if(eff && (eff.vocMode !== 'classic' || eff.viaCombustaVariant !== 'standard')){
 		const vc = viaCombustaRange(eff.viaCombustaVariant);
-		calibreNote = `（本档口径:空亡=${eff.vocMode}·火道 ${vc[0]}°–${vc[1]}°）`;
+		calibreNote = `（本档口径：空亡=${eff.vocMode}·火道 ${vc[0]}°–${vc[1]}°）`;
 	}
 	return { key: 'moon', title: '月亮（第一考量）', verdict: verdictOf(score), score, findings, detail_md: `月落 ${SIGNS[facts.planets.moon.sign] ? SIGNS[facts.planets.moon.sign].cn : ''}，${r.phase === 'waxing' ? '盈' : '亏'}。${calibreNote}` };
 }
@@ -99,7 +99,7 @@ function ascendantModule(facts, topic){
 	const mod = SIGNS[sg] ? SIGNS[sg].modality : null;
 	const pref = (topic.preferred_asc_modality) || [];
 	if(mod && pref.length){
-		if(pref.indexOf(mod) >= 0) findings.push(mkFinding('positive', `命宫三方四正(${mod})匹配本用事偏好`, 2));
+		if(pref.indexOf(mod) >= 0) findings.push(mkFinding('positive', `命宫三方四正(${MODALITY_CN[mod] || mod})匹配本用事偏好`, 2));
 		else if(mod === 'mutable' && (topic.topic_id === 'marriage' || topic.topic_id === 'business')) findings.push(mkFinding('negative', '变动宫坐命（婚姻/事业忌）', 2));
 	}
 	const ad = facts.meta.ascDegree;
@@ -133,12 +133,12 @@ function anglesModule(facts){
 		const p = facts.planets[k];
 		if(p.angularity !== 'angular') return;
 		if(BENEFICS.indexOf(k) >= 0 && p.dignityScore >= 0) findings.push(mkFinding('positive', `吉星 ${cn(k)} 入角宫`, 2));
-		if(MALEFICS.indexOf(k) >= 0 && (p.dignityScore <= 0 || p.retro)) findings.push(mkFinding('negative', `凶星 ${cn(k)} 受剋入角宫`, 2));
+		if(MALEFICS.indexOf(k) >= 0 && (p.dignityScore <= 0 || p.retro)) findings.push(mkFinding('negative', `凶星 ${cn(k)} 受克入角宫`, 2));
 		// 七曜档(classical7)不出三王星条目(红线层仍按流派 annotate 降级另行注记)。
 		if(!sevenOnly && k === 'uranus' && (p.house === 1 || p.house === 7)) findings.push(mkFinding('negative', '天王星在 1/7 宫（变动/分离）', 2));
 	});
 	// [重标定] 良态确认:四角无受剋凶星=「排凶」已成(择日角宫铁律的正面态)。
-	if(!findings.some((f) => f.polarity === 'negative')) findings.push(mkFinding('positive', '四角无受剋凶星', 1));
+	if(!findings.some((f) => f.polarity === 'negative')) findings.push(mkFinding('positive', '四角无受克凶星', 1));
 	const score = scoreFromFindings(findings, 60);
 	return { key: 'angles', title: '角宫吉凶分布（纳吉排凶）', verdict: verdictOf(score), score, findings, detail_md: '' };
 }
@@ -162,21 +162,21 @@ function topicSigModule(facts, topic){
 	(topic.natural_significators || []).forEach((k) => {
 		const p = facts.planets[k]; if(!p) return;
 		const c = planetCondition(k, facts);
-		if(c.score > 0) findings.push(mkFinding('positive', `自然徵象星 ${cn(k)} 有力(+${c.score})`, 2));
-		else if(c.score < 0) findings.push(mkFinding('negative', `自然徵象星 ${cn(k)} 受剋(${c.score})`, 2));
-		if(p.retro) findings.push(mkFinding('negative', `自然徵象星 ${cn(k)} 逆行`, 2));
-		else findings.push(mkFinding('positive', `自然徵象星 ${cn(k)} 顺行`, 0.5));   // [重标定] 良态确认
+		if(c.score > 0) findings.push(mkFinding('positive', `自然征象星 ${cn(k)} 有力(+${c.score})`, 2));
+		else if(c.score < 0) findings.push(mkFinding('negative', `自然征象星 ${cn(k)} 受克(${c.score})`, 2));
+		if(p.retro) findings.push(mkFinding('negative', `自然征象星 ${cn(k)} 逆行`, 2));
+		else findings.push(mkFinding('positive', `自然征象星 ${cn(k)} 顺行`, 0.5));   // [重标定] 良态确认
 	});
 	(topic.key_houses || []).slice(0, 2).forEach((hn) => {
 		const lord = facts.houses[hn] && facts.houses[hn].ruler;
 		if(lord && facts.planets[lord]){
 			const c = planetCondition(lord, facts);
-			if(c.score < 0) findings.push(mkFinding('negative', `${hn}宫主 ${cn(lord)} 受剋`, 1));
+			if(c.score < 0) findings.push(mkFinding('negative', `${hn}宫主 ${cn(lord)} 受克`, 1));
 			else if(c.score > 0) findings.push(mkFinding('positive', `${hn}宫主 ${cn(lord)} 有力`, 1));
 		}
 	});
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'topic_significators', title: '徵象星（自然+宫主）', verdict: verdictOf(score), score, findings, detail_md: '' };
+	return { key: 'topic_significators', title: '征象星（自然+宫主）', verdict: verdictOf(score), score, findings, detail_md: '' };
 }
 
 function topicHouseModule(facts, topic){
@@ -223,7 +223,7 @@ function aspectPatternsModule(facts){
 			}
 		}
 	}
-	if(tsquare){ findings.push(mkFinding('negative', `三刑会沖 T 格局（${tsquare.map(cn).join('·')}，张力·避）`, 2)); }
+	if(tsquare){ findings.push(mkFinding('negative', `三刑会冲 T 格局（${tsquare.map(cn).join('·')}，张力·避）`, 2)); }
 	// 大十字：≥2 组对冲
 	const oppPairs = [];
 	for(let i = 0; i < ps.length; i++){ for(let j = i + 1; j < ps.length; j++){ if(has(ps[i], ps[j], 180)){ oppPairs.push([ps[i], ps[j]]); } } }
@@ -233,7 +233,7 @@ function aspectPatternsModule(facts){
 	ps.forEach((k) => { const s = facts.planets[k].sign; if(s){ (bySign[s] = bySign[s] || []).push(k); } });
 	Object.keys(bySign).forEach((s) => { if(bySign[s].length >= 3){ findings.push(mkFinding('neutral', `星聚 ${SIGNS[s] ? SIGNS[s].cn : s}（${bySign[s].map(cn).join('·')}，能量集中）`, 1)); } });
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'aspect_patterns', title: '相位格局', verdict: verdictOf(score), score, findings, detail_md: '大三角 / 风筝 / 三刑会沖 / 大十字 / 星聚' };
+	return { key: 'aspect_patterns', title: '相位格局', verdict: verdictOf(score), score, findings, detail_md: '大三角 / 风筝 / 三刑会冲 / 大十字 / 星聚' };
 }
 
 function receptionModule(facts, topic){
@@ -263,7 +263,7 @@ function fixedStarsModule(facts, topic){
 	// 命主星
 	const l1 = lord1Of(facts);
 	if(l1 && facts.planets[l1]){ points[`命主星(${cn(l1)})`] = facts.planets[l1].lon; }
-	// 用事自然徵象星
+	// 用事自然征象星
 	(topic && topic.natural_significators || []).forEach((k) => { const p = facts.planets[k]; if(p && p.lon != null){ points[`用事星(${cn(k)})`] = p.lon; } });
 	// 容许度:默认平轨 1°(零回归);全局仓改「恒星容许度/按星等」后随动(starOrbFor 单一真值)。
 	const eff = effOf(facts);
@@ -433,7 +433,7 @@ function moonMechanicsModule(facts){
 
 	if(!findings.length) findings.push(mkFinding('neutral', '月相机制平顺：无传光/收光/阻碍/挫败/围攻诸象', 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'moon_mechanics', title: '月相机制（传光·收光·围攻）', verdict: verdictOf(score), score, findings, detail_md: '中世纪择日核心:月为万事之引线;凡涉先后成相者按现盘入相差推断。' };
+	return { key: 'moon_mechanics', title: '月相机制（传光·收光·围攻）', verdict: verdictOf(score), score, findings, detail_md: '中世纪择日核心：月为万事之引线；凡涉先后成相者按现盘入相差推断。' };
 }
 
 
@@ -450,7 +450,7 @@ function planetaryHourModule(facts, topic){
 	}
 	const themes = PLANETARY_HOURS[hr];
 	findings.push(mkFinding('neutral', `现值 ${cn(hr)} 之时、${dr ? cn(dr) : '—'} 之日${themes ? `；此时主题：${themes.join(' / ')}` : ''}`, 1));
-	if(sigs.indexOf(hr) >= 0) findings.push(mkFinding('positive', `用事星 ${cn(hr)} 正当其时（首选:择事项主星之行星时）`, 2));
+	if(sigs.indexOf(hr) >= 0) findings.push(mkFinding('positive', `用事星 ${cn(hr)} 正当其时（首选：择事项主星之行星时）`, 2));
 	if(dr && sigs.indexOf(dr) >= 0){
 		findings.push(mkFinding('positive', `值日星 ${cn(dr)} 即用事星`, 1));
 		if(dr === hr) findings.push(mkFinding('positive', '日时合一：值日星与时主同星，其力尤强', 2));
@@ -464,7 +464,7 @@ function planetaryHourModule(facts, topic){
 	}
 	if((hr === 'mars' || hr === 'saturn') && sigs.indexOf(hr) < 0) findings.push(mkFinding('negative', `凶星 ${cn(hr)} 之时（非其所辖用事宜避）`, 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'planetary_hours', title: '行星时（时主/日主）', verdict: verdictOf(score), score, findings, detail_md: '值日星序:日月火水木金土(周日起);行星时按迦勒底序自日出轮转。' };
+	return { key: 'planetary_hours', title: '行星时（时主/日主）', verdict: verdictOf(score), score, findings, detail_md: '值日星序：日月火水木金土(周日起)；行星时按迦勒底序自日出轮转。' };
 }
 
 // ===== WP-4 月宿(西方28宿·Agrippa 白羊0°均分) =====
@@ -495,7 +495,7 @@ function mansionModule(facts, topic){
 	const anchorNote = anchor === 'sheratan'
 		? '实星锚（宿1起于 Sheratan 当年岁差实位）12°51′26″/宿'
 		: 'Agrippa 白羊0°均分 12°51′26″/宿';
-	return { key: 'mansions', title: '月宿（西方28宿）', verdict: verdictOf(score), score, findings, detail_md: `${anchorNote}；通则:择月入所选宿、增光不受克、不空亡。` };
+	return { key: 'mansions', title: '月宿（西方28宿）', verdict: verdictOf(score), score, findings, detail_md: `${anchorNote}；通则：择月入所选宿、增光不受克、不空亡。` };
 }
 
 // ===== WP-5 映点隐合/隐冲(≤1°):映点=关于巨蟹0°轴对称(180−λ);反映点=关于白羊0°轴(360−λ) =====
@@ -532,7 +532,7 @@ function antisciaModule(facts){
 	const orbTxt = antiOrb === 1 ? '≤1°' : `≤${antiOrb}°`;
 	if(!findings.length) findings.push(mkFinding('neutral', `无 ${orbTxt} 映点隐合/隐冲`, 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'antiscia', title: '映点（隐合/隐冲）', verdict: verdictOf(score), score, findings, detail_md: `映点=关于巨蟹0°—摩羯0°轴对称;反映点=关于白羊0°—天秤0°轴。仅 ${orbTxt} 计。` };
+	return { key: 'antiscia', title: '映点（隐合/隐冲）', verdict: verdictOf(score), score, findings, detail_md: `映点=关于巨蟹0°—摩羯0°轴对称；反映点=关于白羊0°—天秤0°轴。仅 ${orbTxt} 计。` };
 }
 
 // ===== WP-6 恒星交映(parans·Brady 口径·固定地点) =====
@@ -568,7 +568,7 @@ function paransModule(facts, topic){
 	});
 	if(!Object.keys(seen).length) findings.push(mkFinding('neutral', '本时刻本地无紧恒星交映（≤8 分钟）', 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'parans', title: '恒星交映（parans）', verdict: verdictOf(score), score, findings, detail_md: '固定地点:恒星与七曜四轴（升/中天/落/天底）恒星时差 ≤8 分钟判交映;行星按黄纬≈0 近似;主用 10 星。' };
+	return { key: 'parans', title: '恒星交映（parans）', verdict: verdictOf(score), score, findings, detail_md: '固定地点：恒星与七曜四轴（升/中天/落/天底）恒星时差 ≤8 分钟判交映；行星按黄纬≈0 近似；主用 10 星。' };
 }
 
 
@@ -585,7 +585,7 @@ function radicalityModule(facts){
 	}
 	if(!findings.length) findings.push(mkFinding('neutral', '无可判性警告', 1));
 	const score = scoreFromFindings(findings, 62);
-	return { key: 'radicality', title: '可判性（盘之可靠）', verdict: verdictOf(score), score, findings, detail_md: '命度过早/过晚、月空/月燃、土星落一宫等——提示这一时刻的盘是否「可托付判断」,警告不阻断。' };
+	return { key: 'radicality', title: '可判性（盘之可靠）', verdict: verdictOf(score), score, findings, detail_md: '命度过早/过晚、月空/月燃、土星落一宫等——提示这一时刻的盘是否「可托付判断」，警告不阻断。' };
 }
 
 // ===== WP-10b→R2 胜利星(Almuten Figuris·五命点权威实现,与寿命/卜卦共用 engine/almuten) =====
@@ -628,7 +628,7 @@ function almutenModule(facts){
 		if(runner.length) findings.push(mkFinding('neutral', `次位：${runner.map((k) => `${cn(k)}(${af.totals[k]})`).join('、')}`, 1));
 	}
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'almuten', title: '胜利星（Almuten Figuris）', verdict: verdictOf(score), score, findings, detail_md: '五命点(日/月/上升/福点/产前朔望)逐点五尊贵计分:庙5旺4三分3界2面1,跨点累计最高者为全盘胜利星;界/三分随流派口径。' };
+	return { key: 'almuten', title: '胜利星（Almuten Figuris）', verdict: verdictOf(score), score, findings, detail_md: '五命点(日/月/上升/福点/产前朔望)逐点五尊贵计分：庙5旺4三分3界2面1，跨点累计最高者为全盘胜利星；界/三分随流派口径。' };
 }
 
 // ===== R2 吉化/凶化模块(engine 与「尊贵强弱」页共用 dignityReport.bonificationReport) =====
@@ -637,7 +637,7 @@ function bonificationModule(facts){
 	const findings = items.map((it) => mkFinding(it.polarity, it.text, it.kind === 'maltreat' ? 2 : 1));
 	if(!findings.length) findings.push(mkFinding('neutral', '无吉化/凶化条件命中（凌制/围合/背离/执矛/日心均未见）', 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'bonification', title: '吉化 / 凶化（凌制·围合·背离）', verdict: verdictOf(score), score, findings, detail_md: '吉化=3°内入相合吉星/优位四分三分凌制/吉围合/执矛/日心;凶化=凶星同度/优位凌制/围攻/背离其定位星。凌制取整宫口径,黄道在先者为主。' };
+	return { key: 'bonification', title: '吉化 / 凶化（凌制·围合·背离）', verdict: verdictOf(score), score, findings, detail_md: '吉化=3°内入相合吉星/优位四分三分凌制/吉围合/执矛/日心；凶化=凶星同度/优位凌制/围攻/背离其定位星。凌制取整宫口径，黄道在先者为主。' };
 }
 
 // ===== R2 阿拉伯点模块:福/精神状态 + 用事关联分科点(facts.lots 由 electionEngine 组装) =====
@@ -683,7 +683,7 @@ function lotsModule(facts, topic){
 	});
 	if(!findings.length) findings.push(mkFinding('neutral', '福/精神点无紧密受照，状态平平', 1));
 	const score = scoreFromFindings(findings, 60);
-	return { key: 'lots', title: '阿拉伯点（福·精神·分科）', verdict: verdictOf(score), score, findings, detail_md: '福点=后端盘面同源;精神点=福点关于上升之镜像;受照按 ±3° 紧接触计。全谱见右栏「阿拉伯点」页。' };
+	return { key: 'lots', title: '阿拉伯点（福·精神·分科）', verdict: verdictOf(score), score, findings, detail_md: '福点=后端盘面同源；精神点=福点关于上升之镜像；受照按 ±3° 紧接触计。全谱见右栏「阿拉伯点」页。' };
 }
 
 // school:westernSchools 五档之一(红线/权重/口径的流派载体;缺省=modern_main 行为)。

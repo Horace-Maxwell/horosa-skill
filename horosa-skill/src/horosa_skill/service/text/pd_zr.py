@@ -22,7 +22,6 @@ from horosa_skill.service.text.astro_core import (
     _append_planet_house_info,
     _build_aspect_section,
     _build_star_and_lot_position_lines,
-    _chart_position_table_lines,
     _normalize_ai_planet_label,
     _top_level_chart_wrap,
 )
@@ -755,8 +754,10 @@ def _build_primarydirect_snapshot_text(
     proj_label = _pd_projection_label_with_geometry(params, params.get("pdGeometry")) or projection or "Ptolemy（半弧）"
     proj_label += _pd_type_baseline_note(pdtype_raw, projection, frame)
     # 旧单维「推运方法」只在没有显式弧算法时决定弧；有显式两维时由「弧算法 / 盘面宫制」两行表达（上游 :363-367）。
-    # skill 的显式 = 调用载荷 / 本命回显里带了 pdProjection（_pd_effective_params 补的推导值不算）。
-    setting = [] if explicit_projection else [f"推运方法：{_primary_direction_method_text(method)}"]
+    # skill 的显式 = 调用载荷 / 本命回显里带了 pdProjection（_pd_effective_params 补的推导值不算）。页面与挂载没选时恒显式补
+    # 缺省 ptolemy（pdRequest.js / regenChart.js），所以缺省也不写；只有点名要旧单维 pdMethod（非缺省）才写它。
+    legacy_method = not explicit_projection and f"{params.get('pdMethod') or 'core_alchabitius'}" != "core_alchabitius"
+    setting = [f"推运方法：{_primary_direction_method_text(method)}"] if legacy_method else []
     setting += [
         f"度数换算：{_primary_direction_time_key_text(time_key)}",
         f"方向类型：{_PD_TYPE_LABELS[_pd_normalize_type(pdtype_raw)]}",
@@ -832,7 +833,7 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
     [主限法盘设置] 7 行（v3.13.0 AstroPrimaryDirectionChart.js:361-370 / aiAnalysisContext/primaryDirection.js:172-184）：
     时间选择 / 弧算法（主限法表用，带几何口径）/ 盘面宫制（外圈宫头）/ 度数换算 / 向运方向 / 日期年长 / 当前Arc「X度Y分」
     （Arc 取推导盘回的 arc [Q-171/T-112]）。旧「推运方法」行撤掉：外圈按主限弧在赤经上整体推进，与弧算法无关，宫头只看
-    盘面宫制（上游挂载同改用 pdFrame 不用 pdMethod）。skill 自有 [本命盘星与虚点]/[主限法盘星体表格]/[主限法盘相位] 保留（registry 注记）。
+    盘面宫制（上游挂载同改用 pdFrame 不用 pdMethod）。skill 自有的只有 [主限法盘相位]。
     """
     natal_wrap = _natal_chart_wrap(response)
     params = _pd_effective_params(response, payload)
@@ -844,7 +845,6 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
         [
             ("出生时间", f"出生时间：{params.get('birth') or '无'}"),
             ("星盘信息", _join_lines(_pdchart_chart_info_lines(natal_wrap, params))),
-            ("本命盘星与虚点", _join_lines(_build_star_and_lot_position_lines(natal_wrap)) or "无"),
             (
                 "主限法盘设置",
                 _join_lines(
@@ -860,11 +860,9 @@ def _build_pdchart_snapshot_text(payload: dict[str, Any], response: dict[str, An
                 ),
             ),
             # 上游这两段是「本命盘配置(内圈)」与「主限法盘配置(外圈/时段盘)」，各含 星与虚点 + 宫位宫头
-            # 两个子块（AstroPrimaryDirectionChart.js:351-366）。本仓原有的 主限法盘星体表格 / 主限法盘相位
-            # 是 skill-extra，保留在后面。
+            # 两个子块（AstroPrimaryDirectionChart.js:351-366）。主限法盘相位 是 skill 自有的，排在后面。
             ("本命盘配置", _join_lines(_natal_config_lines(natal_wrap)) or "无"),
             ("主限法盘配置", _join_lines(_directed_config_lines(pd_wrap)) or "无"),
-            ("主限法盘星体表格", _join_lines(_chart_position_table_lines(pd_wrap)) or "无"),
             ("主限法盘相位", _join_lines(_build_aspect_section(pd_wrap)) or "无"),
             (
                 "主限法盘说明",
@@ -1001,8 +999,21 @@ def _zr_natal_params(chart_wrap: dict[str, Any], payload: dict[str, Any]) -> dic
     }
 
 
-def _zr_body_lines(base_point: str, items: list[dict[str, Any]], ai_state: dict[str, Any]) -> list[str]:
-    """AstroZR.js:238-311 buildZRAISnapshotBody（[基于X推运] 段正文，按输出层级逐层钻取）。"""
+def _zr_place_from_fortune(sign: Any, fortune_sign: Any) -> int:
+    """utils/zodiacalReleasingPeriods.js zrPlaceFromFortune（v3.18.0）：从福点所在星座数起是第几座；只报四正（1 / 4 / 7 / 10）。"""
+    signs = _ptext.LIST_SIGNS
+    if sign not in signs or fortune_sign not in signs:
+        return 0
+    place = (signs.index(sign) - signs.index(fortune_sign)) % 12 + 1
+    return place if place % 3 == 1 else 0
+
+
+def _zr_body_lines(base_point: str, items: list[dict[str, Any]], ai_state: dict[str, Any], fortune_sign: Any = None) -> list[str]:
+    """AstroZR.js buildZRAISnapshotBody（[基于X推运] 段正文，按输出层级逐层钻取）。v3.18.0：L1 / L2 落在福点四正座的标明第几座。"""
+    def placed(item: dict[str, Any] | None) -> str:
+        place = _zr_place_from_fortune(item.get("sign"), fortune_sign) if item else 0
+        return f"{_zr_node_line(item)}（福点第{place}座）" if place else _zr_node_line(item)
+
     lines = [f"[基于{_ptext.UPSTREAM_ASTRO_TXT_MSG.get(base_point) or base_point}推运]"]
     ai_mode = ai_state.get("aiMode")
     lines.append(f"AI输出模式：{_ZR_AI_MODES.get(ai_mode, _ZR_AI_MODES['l1_all'])}")
@@ -1011,7 +1022,7 @@ def _zr_body_lines(base_point: str, items: list[dict[str, Any]], ai_state: dict[
         lines.append("无推运数据")
         return lines
     if ai_mode == "l1_all":
-        lines.extend(f"L1-{i + 1}：{_zr_node_line(item)}" for i, item in enumerate(l1_list))
+        lines.extend(f"L1-{i + 1}：{placed(item)}" for i, item in enumerate(l1_list))
         return lines
     l1_idx = _zr_safe_idx(ai_state.get("aiL1Idx"), len(l1_list))
     l1 = l1_list[l1_idx] if l1_list else None
@@ -1024,17 +1035,17 @@ def _zr_body_lines(base_point: str, items: list[dict[str, Any]], ai_state: dict[
     if not l1:
         lines.append("未找到L1数据")
         return lines
-    lines.append(f"L1-{l1_idx + 1}：{_zr_node_line(l1)}")
+    lines.append(f"L1-{l1_idx + 1}：{placed(l1)}")
     if ai_mode == "l2_in_l1":
         if not l2_list:
             lines.append("无L2数据")
         else:
-            lines.extend(f"L2-{i + 1}：{_zr_node_line(item)}" for i, item in enumerate(l2_list))
+            lines.extend(f"L2-{i + 1}：{placed(item)}" for i, item in enumerate(l2_list))
         return lines
     if not l2:
         lines.append("未找到L2数据")
         return lines
-    lines.append(f"L2-{l2_idx + 1}：{_zr_node_line(l2)}")
+    lines.append(f"L2-{l2_idx + 1}：{placed(l2)}")
     if ai_mode == "l3_in_l2":
         if not l3_list:
             lines.append("无L3数据")
@@ -1053,33 +1064,39 @@ def _zr_body_lines(base_point: str, items: list[dict[str, Any]], ai_state: dict[
     return lines
 
 
-def _zr_period_bounds(items: list[dict[str, Any]], now: datetime | float) -> dict[str, Any] | None:
-    """AstroZR.js zrLocateCurrent（v3.12.0）：期起 = civilWallMsOfStr(date)（民用历墙钟轴：公元前历史纪年、1582 以前儒略历；
-    严格 ISO 纯日期与旧 Date.parse 的 UTC 零点逐值相同），期讫 = 下一期起 / 末期 date + days 天；与 Date.now() 比。
+def _zr_end_text(items: Any, index: int, parent_end: str) -> str:
+    """utils/zodiacalReleasingPeriods.js zrEndText（v3.18.0）：一段的结束日 = 下一段的起始日；末段 = 起始日 + 天数，
+    后端按上级期截断的那一段（truncated）不越过上级期的结束日。"""
+    siblings = [item if isinstance(item, dict) else {} for item in items] if isinstance(items, list) else []
+    if index + 1 < len(siblings) and siblings[index + 1].get("date"):
+        return f"{siblings[index + 1]['date']}"
+    item = siblings[index] if 0 <= index < len(siblings) else {}
+    if item.get("truncated") and parent_end:
+        return parent_end
+    start, days = _zr_period_start_ms(item), _finite_number(item.get("days"))
+    return _civil_date_str_of_ms(start + days * 86400000) if start is not None and days is not None and days > 0 else parent_end
+
+
+def _zr_current_index(items: Any, now: datetime | float) -> int:
+    """zodiacalReleasingPeriods.js zrCurrentIndex：含此刻的那一段在同级里的下标，没有 = -1。期起 = civilWallMsOfStr(date)
+    （民用历墙钟轴：公元前历史纪年、1582 以前儒略历），期讫 = 下一期起 / 末期 date + days 天；与 Date.now() 比。
     `now` 可直接给毫秒（= 上游 nowMs 形参；datetime 只能表示公元 1–9999 年）。"""
     if isinstance(now, datetime):
         now_utc = now.astimezone(timezone.utc) if now.tzinfo else now.replace(tzinfo=timezone.utc)
         now_ms = now_utc.timestamp() * 1000
     else:
         now_ms = float(now)
-    for index, item in enumerate(items):
-        if not isinstance(item, dict):
-            continue
+    siblings = items if isinstance(items, list) else []
+    for index, item in enumerate(siblings):
         start = _zr_period_start_ms(item)
-        if start is None:
+        if start is None or now_ms < start:
             continue
-        nxt = items[index + 1] if index + 1 < len(items) and isinstance(items[index + 1], dict) else None
-        next_start = _zr_period_start_ms(nxt) if nxt else None
+        next_start = _zr_period_start_ms(siblings[index + 1]) if index + 1 < len(siblings) else None
         days = _finite_number(item.get("days"))
         end = next_start if next_start is not None else (start + days * 86400000 if days is not None else None)
-        if end is not None and start <= now_ms < end:
-            return {
-                "item": item,
-                "startText": f"{item.get('date')}",
-                # zrFmtDayUTC = civilDateStrOfMs（墙钟轴 → 民用历日期标签）
-                "endText": f"{nxt.get('date')}" if next_start is not None and nxt else _civil_date_str_of_ms(end),
-            }
-    return None
+        if end is not None and now_ms < end:
+            return index
+    return -1
 
 
 def _zr_period_start_ms(item: Any) -> int | None:
@@ -1087,19 +1104,18 @@ def _zr_period_start_ms(item: Any) -> int | None:
     return _civil_wall_ms_of_moment(f"{(item.get('date') if isinstance(item, dict) else None) or ''}".strip())
 
 
-def _zr_current_period_line(items: Any, now: datetime | None = None) -> str:
-    """AstroZR.js:217-227 zrCurrentPeriodLine：「当前所处：L1 X期（…至…）/ L2 Y期（…至…）」。"""
-    if not isinstance(items, list):
+def _zr_current_period_line(items: Any, now: datetime | float | None = None) -> str:
+    """AstroZR.js zrCurrentPeriodLine：「当前所处：L1 X期（…至…）/ L2 Y期（…至…）」。"""
+    moment = _clock.now().astimezone() if now is None else now
+    i = _zr_current_index(items, moment)
+    if i < 0:
         return ""
-    moment = now or _clock.now().astimezone()
-    l1 = _zr_period_bounds(items, moment)
-    if not l1:
-        return ""
-    text = f"当前所处：L1 {_zr_sign_name(l1['item'].get('sign'))}期（{l1['startText']} 至 {l1['endText']}）"
-    sub = l1["item"].get("sublevel")
-    l2 = _zr_period_bounds(sub, moment) if isinstance(sub, list) else None
-    if l2:
-        text += f" / L2 {_zr_sign_name(l2['item'].get('sign'))}期（{l2['startText']} 至 {l2['endText']}）"
+    l1_end = _zr_end_text(items, i, "")
+    text = f"当前所处：L1 {_zr_sign_name(items[i].get('sign'))}期（{items[i].get('date')} 至 {l1_end}）"
+    subs = items[i].get("sublevel")
+    j = _zr_current_index(subs, moment)
+    if j >= 0:
+        text += f" / L2 {_zr_sign_name(subs[j].get('sign'))}期（{subs[j].get('date')} 至 {_zr_end_text(subs, j, l1_end)}）"
     return text
 
 
@@ -1131,5 +1147,8 @@ def _build_zr_snapshot_text(payload: dict[str, Any], response: dict[str, Any]) -
     }
     lines = _zr_birth_and_chart_lines(source, _zr_natal_params(source, payload))
     lines.append("")
-    lines.extend(_zr_body_lines(base_point, _zr_items(response), ai_state))
+    objects = (source.get("chart") or {}).get("objects") if isinstance(source.get("chart"), dict) else None
+    fortune = next((obj for obj in objects or [] if isinstance(obj, dict) and obj.get("id") == "Pars Fortuna"), None) or next(
+        (lot for lot in source.get("lots") or [] if isinstance(lot, dict) and lot.get("id") == "Pars Fortuna"), {})
+    lines.extend(_zr_body_lines(base_point, _zr_items(response), ai_state, fortune.get("sign")))
     return "\n".join(lines).strip()

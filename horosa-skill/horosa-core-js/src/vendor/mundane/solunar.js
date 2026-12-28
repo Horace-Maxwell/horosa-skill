@@ -3,7 +3,6 @@
 // 求根用 chartAtMoment 牛顿迭代(恒星盘直读恒星黄经,差值交后端零近似);
 // 角化在 Campanus 宫框上按宫内比例插值成 mundo 度(宫头=卯酉圈等分,忠实量角化口径)。
 
-
 import { civilShiftDateTimeStr } from '../bazi/dateStrSafe.js';
 
 const norm360 = (x) => (((x % 360) + 360) % 360);
@@ -32,7 +31,7 @@ export const PLANET_ANGULAR_OMEN = {
 	saturn: { tone: 'malefic', text: '重大伤亡、哀悼、艰难与紧缩' },
 	mars: { tone: 'malefic', text: '火灾、暴力、毁灭性冲突' },
 	venus: { tone: 'benefic', text: '和好、庆典、愉悦之事' },
-	jupiter: { tone: 'benefic', text: '扩张顺遂;并且唯一对暴雨洪水有主导性' },
+	jupiter: { tone: 'benefic', text: '扩张顺遂；并且唯一对暴雨洪水有主导性' },
 	uranus: { tone: 'upheaval', text: '剧变、颠覆、灾难性突发' },
 	pluto: { tone: 'upheaval', text: '剧变、颠覆、深层重构' },
 	neptune: { tone: 'confusion', text: '群体混乱、恐慌、迷雾' },

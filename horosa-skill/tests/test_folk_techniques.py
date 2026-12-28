@@ -57,7 +57,7 @@ def test_a_drawn_lot_is_random_and_comes_back_with_everything_needed_to_reopen_i
     _assert_clean_export(first)
     cast = first.data["cast"]
     assert cast["random"] is True and cast["method"] == "random" and cast["replay"]["seed"].startswith("tr1-")
-    assert "问类:功名" in text(first) and "确认:一次圣筊" in text(first)
+    assert "问类：功名" in text(first) and "确认:一次圣筊" in text(first)
     again = run(service, "lingqian", question="能不能升职", category="事业", **cast["replay"])
     assert text(again) == text(first) and again.data["cast_method"] == "seed"
     assert len({run(service, "lingqian", question="x").data["seed"] for _ in range(3)}) == 3
@@ -82,7 +82,7 @@ def test_a_lot_cast_by_time_is_the_same_within_the_minute(service) -> None:
 
 
 @pytest.mark.parametrize(("query", "found"), [
-    ("帮我求一支关帝灵签，问事业", {"set": "guandi", "category": "career"}), ("抽到關帝第二十三籤，什麼意思", {"set": "guandi", "no": 23}),
+    ("帮我求一支关帝灵签,问事业", {"set": "guandi", "category": "career"}), ("抽到關帝第二十三籤，什麼意思", {"set": "guandi", "no": 23}),
     ("注生娘娘第64签", {"set": "zhusheng", "no": 64}), ("求签问姻缘", {"category": "marriage"}), ("求一支签", {}),
 ])
 def test_what_the_question_says_about_the_lot(query, found) -> None:
@@ -145,8 +145,8 @@ def test_dropped_candidates_are_mentioned(service) -> None:
 
 @pytest.mark.parametrize(("query", "found"), [
     ("张伟这个名字好不好", {"name": "张伟"}), ("張子涵和張宇軒哪個名字好", {"name": "張子涵", "candidates": ["張子涵", "張宇軒"]}),
-    ("给宝宝起名，姓王，男孩", {"surname": "王", "pickLen": 2, "gender": "男"}), ("姓李女宝宝起单名", {"surname": "李", "pickLen": 1, "gender": "女"}),
-    ("名字打分 李小龙", {"name": "李小龙"}), ("我叫欧阳修远，测一下名字", {"name": "欧阳修远"}), ("给宝宝起名", {}),
+    ("给宝宝起名,姓王,男孩", {"surname": "王", "pickLen": 2, "gender": "男"}), ("姓李女宝宝起单名", {"surname": "李", "pickLen": 1, "gender": "女"}),
+    ("名字打分 李小龙", {"name": "李小龙"}), ("我叫欧阳修远,测一下名字", {"name": "欧阳修远"}), ("给宝宝起名", {}),
 ])
 def test_what_the_question_says_about_the_name(query, found) -> None:
     assert name_in(query) == found and select_tools(DispatchInput(query=query)) == ["xingming"]

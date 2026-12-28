@@ -134,18 +134,12 @@ def _auto_snapshot_text_for_tool(tool_name: str, input_normalized: dict[str, Any
         return _build_india_snapshot_text(input_normalized, response_data)
     if tool_name in _CHART_FAMILY_SNAPSHOT_TOOLS and tool_name != "harmonic" and _is_astro_chart_payload(response_data):
         return _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
-    # 调波盘：上游 v50 的 `harmonic` 键要求整套本命盘段 + 调波专属段。盘面本就在响应里（已在
-    # `_run_harmonic_tool` 摊平到顶层），所以走通用盘面渲染器，再把 [调波位置]/[同频合相] 接在后面。
-    # 这两段由 `_build_harmonic_snapshot_text` 出，它自带的 [起盘信息] 与通用器重复，故只取尾两段。
+    # 调波盘：盘面已在 `_run_harmonic_tool` 摊平到顶层，走通用盘面渲染器（[调波盘] 由 _derivedSelf 带出）。
+    # 后端只回了调波数据、没回盘面时退回「起盘信息 + 调波盘」。
     if tool_name == "harmonic":
-        extra = _build_harmonic_snapshot_text(input_normalized, response_data)
-        # 后端只回了调波数据、没回盘面时（老响应形状 / 降级），退回「起盘信息 + 调波两段」的旧行为，
-        # 而不是整个不出快照。
         if not _is_astro_chart_payload(response_data):
-            return extra
-        base = _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
-        tail = [block for block in extra.split("\n[") if block.startswith(("调波位置]", "同频合相]"))]
-        return "\n".join([base] + [f"[{block.rstrip()}" for block in tail]) if tail else base
+            return _build_harmonic_snapshot_text(input_normalized, response_data)
+        return _build_astro_snapshot_text(_chart_family_snapshot_fields(input_normalized), response_data)
     if tool_name in {"solarreturn", "lunarreturn", "solararc", "givenyear", "profection"}:
         return _build_predictive_snapshot_text(tool_name, input_normalized, response_data)
     if tool_name == "pd":
@@ -218,6 +212,24 @@ _DEFAULT_OFF_REASON = "默认关段（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS：�
 FENGSHUI_FLOOR_PLAN_SECTIONS = frozenset({"风水·纳气盘", "风水·八卦阳宅"})
 
 
+_OFF = ("0", "false", "False")
+_JINHAN_SECTION = "日家占方（古籍金函系）"   # 奇门 paiPanType=6：上游 buildDunJiaSnapshotText 在 pan.isJinhan 时提前返回
+# 神数设置关掉 / 换掉的段（上游：该段直接不出）：{技法: [(设置键, 哪些值, 受影响的段（None = 这次缺的全算）, 理由)]}。
+_SECTIONS_OFF_BY_SETTING: dict[str, list[tuple[str, tuple[str, ...], tuple[str, ...] | None, str]]] = {
+    "tieban": [("method", ("suanpan",), None, "算盘定部法（method=suanpan）不排这一段")],
+    "cetian": [
+        ("method", ("kentang",), None, "kentang 算法（method=kentang）不排这一段"),
+        ("palaceNameMode", ("monk",), None, "僧道宫名（palaceNameMode=monk）下没有这一宫"),
+        ("showLiunian", _OFF, ("流年飞星", "流年七煞", "十七飞星"), "showLiunian 关了"),
+        ("showShensha", _OFF, ("神煞·岁前", "神煞·岁后", "神煞·年干", "神煞·月煞"), "showShensha 关了"),
+        ("showZaYao", _OFF, ("杂曜",), "showZaYao 关了"),
+        ("showDuanjue", _OFF, ("断诀",), "showDuanjue 关了"),
+        ("showXiu", _OFF, ("三日宫", "廿八宿分野"), "showXiu 关了"),
+        ("showBianyao", _OFF, ("十干变曜",), "showBianyao 关了"),
+    ],
+}
+
+
 def _sections_not_requested(
     technique: str, input_normalized: dict[str, Any], preset_sections: list[str], *, tool_name: str | None = None,
     produced: set[str] | frozenset[str] = frozenset(),
@@ -230,6 +242,8 @@ def _sections_not_requested(
     - 多重回归：日月返照年表、指定日期后的回归都是给了参数才出。
     - 时主轮转：月亮日一法（`tlMethod=moondays`）没有 [当前时段] / [后续]。
     - 这个工具按设计永不产出的段（exports.registry.SECTIONS_NOT_PRODUCED_BY_DESIGN，逐段带理由）——只在确实缺席时归入。
+    - 神数设置关掉 / 换掉的段（_SECTIONS_OFF_BY_SETTING）。
+    - 奇门的日家占方（金函）：出了它就没有别的段。
     - 默认关段缺席时（上游 AI_EXPORT_DEFAULT_OFF_SECTIONS）。"""
     from horosa_skill.exports.registry import AI_EXPORT_DEFAULT_OFF_SECTIONS, SECTIONS_NOT_PRODUCED_BY_DESIGN
 
@@ -260,6 +274,12 @@ def _sections_not_requested(
         # 18 派选几派出几段；户型图点位标注那半边的段（标记判定 … 改运建议、纳气盘、八卦阳宅）只来自外部粘贴的导出。
         out.update({title: "这次没选这一派" if title.startswith("风水·") and title not in FENGSHUI_FLOOR_PLAN_SECTIONS else "要在户型图上点位标注（星阙桌面版）"
                     for title in preset_sections if title != "起盘信息" and title not in produced})
+    options = input_normalized.get("options") if isinstance(input_normalized.get("options"), dict) else {}
+    for key, values, titles, reason in _SECTIONS_OFF_BY_SETTING.get(technique, []):
+        if f"{options.get(key, input_normalized.get(key))}" in values:
+            out.update({title: reason for title in titles or preset_sections if title in preset_sections and title not in produced})
+    if _JINHAN_SECTION in produced:
+        out.update({title: "日家占方（古籍金函系）是独立体系，只出它自己这一段" for title in preset_sections if title not in produced})
     for title, reason in SECTIONS_NOT_PRODUCED_BY_DESIGN.get(tool_name or "", {}).items():
         if title in preset_sections and title not in produced:
             out[title] = reason
@@ -309,16 +329,17 @@ def _build_generated_export_snapshot(
     if technique_info["supports_astro_meaning"] or technique_info["supports_hover_meaning"]:
         settings_used["astroMeaning"][technique] = technique_info["astro_meaning_default"]
 
-    parsed_sections_by_title = {}
+    # 同一个登记名可以有好几段（[座运·Narayana]、[座运·Drig] … 都归在「座运·X」名下）：按原次序全留，不能后来的盖掉前面的。
+    parsed_sections_by_title: dict[str, list[dict[str, Any]]] = {}
     detected_titles: list[str] = []
     unknown_detected_sections: list[str] = []
     missing_selected_sections: list[str] = []
     if isinstance(parsed_snapshot, dict):
         for section in parsed_snapshot.get("sections", []):
             if isinstance(section, dict) and section.get("title"):
-                parsed_sections_by_title[section["title"]] = section
                 title = f"{section['title']}".strip()
-                if title and title not in forbidden_sections:
+                parsed_sections_by_title.setdefault(title, []).append(section)
+                if title and title not in forbidden_sections and title not in detected_titles:
                     detected_titles.append(title)
         if detected_titles:
             merged_sections = list(preset_sections)
@@ -331,7 +352,7 @@ def _build_generated_export_snapshot(
         missing_selected_sections = list(parsed_snapshot.get("missing_selected_sections", []) or [])
 
     # 这次调用没要的段（节气盘只查「立春」/ seedOnly：二分二至的盘本就不算）：不选、不占位、不算缺。
-    produced = {title for title, section in parsed_sections_by_title.items() if f"{section.get('body') or ''}".strip()}
+    produced = {title for title, group in parsed_sections_by_title.items() if any(f"{section.get('body') or ''}".strip() for section in group)}
     not_requested = _sections_not_requested(technique, input_normalized, preset_sections, tool_name=tool_name, produced=produced)
     if not_requested:
         selected_sections = [title for title in selected_sections if title not in not_requested]
@@ -342,39 +363,38 @@ def _build_generated_export_snapshot(
     rendered_blocks: list[str] = []
     optional = set(AI_EXPORT_OPTIONAL_SECTIONS.get(technique, [])) if detected_titles else set()
     absent_conditional: list[str] = []
-    for title in selected_sections:
-        parsed_section = parsed_sections_by_title.get(title, {})
-        body = f"{parsed_section.get('body') or ''}".strip()
-        if not body:
-            # 段未进快照时才生成兜底正文。
-            section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
-            if isinstance(section_data, dict) and "__export_body__" in section_data:
-                body = _stringify_export_body(section_data.get("__export_body__"))
-            else:
-                body = _stringify_export_body(section_data)
-                # 守卫按**字节+行数**双判：单行 JSON dump 曾靠「只数行」漏进 export_text（303 KB）。
-                if body and (len(body.encode("utf-8")) > 2048 or len(body.splitlines()) > 80):
-                    body = _missing_detail_text(title)
-            # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
-            # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
-            if not body and title in optional and not _conditional_section_failed(title):
-                absent_conditional.append(title)   # 条件段没触发：列名，不占位（以前世俗盘一份印 28 句「未返回」，读起来像算坏了）
-                continue
-            if not body:
-                body = _missing_detail_text(title)
-        content = parsed_section.get("content") or (f"[{title}]\n{body}".strip() if body else f"[{title}]")
+
+    def add_section(title: str, raw_title: str, body: str, content: str) -> None:
         rendered_blocks.append(content)
         # 段只存 body（content 可由 "[title]\nbody" 推导）；全文只存 export_text 一份；引擎对象只在
-        # data.<key> 存一份 —— 段不再带 data 键（envelope schema 0.8.0）。
-        sections.append(
-            {
-                "index": len(sections) + 1,
-                "raw_title": parsed_section.get("raw_title", title),
-                "title": title,
-                "included": True,
-                "body": body,
-            }
-        )
+        # data.<key> 存一份 —— 段不再带 data 键（envelope schema 0.8.0）。整族占位名（「座运·X」）对读者没有意义，段名用实际段头。
+        sections.append({"index": len(sections) + 1, "raw_title": raw_title, "title": raw_title if title.endswith("·X") else title,
+                         "included": True, "body": body})
+
+    for title in selected_sections:
+        group = [section for section in parsed_sections_by_title.get(title, []) if f"{section.get('body') or ''}".strip()]
+        for section in group:
+            body = f"{section['body']}".strip()
+            add_section(title, section.get("raw_title", title), body, section.get("content") or f"[{title}]\n{body}")
+        if group:
+            continue
+        if title in optional and not _conditional_section_failed(title):
+            absent_conditional.append(title)   # 条件段没触发：列名，不占位、也不另拼一份（正文故意不出的段不能从这里又冒出来）
+            continue
+        # 段未进快照时才生成兜底正文。
+        section_data = _pick_section_data(title, input_normalized=input_normalized, response_data=response_data)
+        if isinstance(section_data, dict) and "__export_body__" in section_data:
+            body = _stringify_export_body(section_data.get("__export_body__"))
+        else:
+            body = _stringify_export_body(section_data)
+            # 守卫按**字节+行数**双判：单行 JSON dump 曾靠「只数行」漏进 export_text（303 KB）。
+            if body and (len(body.encode("utf-8")) > 2048 or len(body.splitlines()) > 80):
+                body = _missing_detail_text(title)
+        # 段既不在快照里、又无可生成正文 → 明示「未产出」占位（旧实现靠整份 dump 触发 80 行守卫才得到同一
+        # 占位；段正文绝不裸空——faithfulness/报告/「不得臆造依赖」检查都以非空正文为前提）。
+        body = body or _missing_detail_text(title)
+        empty = next(iter(parsed_sections_by_title.get(title, [])), {})
+        add_section(title, empty.get("raw_title", title), body, empty.get("content") or f"[{title}]\n{body}".strip())
 
     if absent_conditional:
         selected_sections = [title for title in selected_sections if title not in absent_conditional]

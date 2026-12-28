@@ -24,7 +24,7 @@ export const DEFAULT_GUICE_SETTINGS = {
 	shiyingSet: 'xinyifawei', // 十应名目：心易发微版★ / 梅花原书版 / 日辰秘文版
 };
 // 🔴 何以无「加时」一项:加与不加由起卦法【自身定死】——年月日时起例加时、丈尺占不加时、
-//    尺寸占加时…,且多数法之下卦即时数,关之连卦都起不出。做成开关必是死控件(它曾是:
+//    字占不加时、尺寸占加时…,且多数法之下卦即时数,关之连卦都起不出。做成开关必是死控件(它曾是:
 //    有控件、入选项键、进储存,而引擎零消费,翻之毫无动静)。今改由左栏 hint 照实说其法
 //    加时与否(见 schoolNeeds().addHour),不做成可翻之项。
 
@@ -63,9 +63,11 @@ export const GUICE_OPTION_META = [
  * 声明式互斥/联动 —— 死控件隐藏，不留「勾了不生效」之惑。
  *   · 梅花数系 → 神煞与时方强制关且置灰（两书明载梅花不用时方应）
  *   · 五与十之寄宫 → 仅后天正数与九畴数用得着（五行生成数无寄宫）
- *   · 加时 → 丈尺占本不加时，其法下此开关无用
+ *   · 加时 → 丈尺占、字占本不加时，其法下此开关无用
  *   · 六十甲子定数 → 唯大定用之
  */
+// 本不加时的两法：丈尺占「合丈尺之数取爻，寸数不用」；字占「合二卦总数取爻」，西林寺额十五画取三爻即是
+const NO_HOUR_FA = { zhangchi: '丈尺占本不加时，寸数亦不用', zizhan: '字占本不加时' };
 export function schoolNeeds(settings) {
 	const s = normalizeGuiceSettings(settings);
 	const meihua = s.shuXi === 'meihua';
@@ -74,12 +76,12 @@ export function schoolNeeds(settings) {
 		shenSha: !meihua,
 		shiFang: !meihua,
 		// 「本法加时否」只作照实之说明(左栏 hint),非控件之显隐 —— 其非可选项
-		addHour: s.qiguaFa !== 'zhangchi',
+		addHour: !NO_HOUR_FA[s.qiguaFa],
 		dading: s.qiguaShu === 'jiuchou' || s.school === 'dading',
 		disabled: {
 			shenSha: meihua ? '梅花不用神煞' : null,
 			shiFang: meihua ? '梅花不用时方' : null,
-			addHour: s.qiguaFa === 'zhangchi' ? '丈尺占本不加时' : null,
+			addHour: NO_HOUR_FA[s.qiguaFa] || null,
 		},
 	};
 }

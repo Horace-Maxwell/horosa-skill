@@ -59,13 +59,28 @@ function normalizeBackendRow(row, fallbackRow){
 	};
 }
 
+// 两边的四位(干与支)是不是同一课。计算服务按钟点分昼夜,本机按太阳在不在地平线上分:清早、傍晚两边会起出不同的贵神,
+// 那时整张课都用本机算的,题头写的昼夜、四位与各项解读才是一致的。缺行时无从比对,当作一致。
+export function sameFourPositions(backendPan, local){
+	const a = backendPan && Array.isArray(backendPan.rows) ? backendPan.rows : [];
+	const b = local && Array.isArray(local.rows) ? local.rows : [];
+	if(a.length !== 4 || b.length !== 4){ return true; }
+	const key = (r)=>{ const g = cleanDisplay(r.gan, '-'); const c = cleanDisplay(r.content, '—'); return `${g === c ? '-' : g}${c}`; };
+	return b.every((r)=>{ const t = a.find((x)=>x && x.label === r.label); return !t || key(t) === key(r); });
+}
+
 export function normalizeKinjinkouData(backendPan, fallbackData){
 	if(!backendPan || !backendPan.rows){
 		return fallbackData;
 	}
 	const fallback = fallbackData || {};
 	const fallbackRows = fallback.rows || [];
-	const rows = backendPan.rows.map((row, idx)=>normalizeBackendRow(row, fallbackRows[idx]));
+	// 四位旺衰整份快照只用一张表(本机那张:用神强弱、合占、应期都按它写),不然「状态」写死、「用神强弱」写旺
+	const wangMap = fallback.wangShuai && fallbackRows.length === 4 ? fallback.wangShuai : null;
+	const rows = backendPan.rows.map((row, idx)=>{
+		const r = normalizeBackendRow(row, fallbackRows[idx]);
+		return wangMap && r.elem && wangMap[r.elem] ? { ...r, season: wangMap[r.elem], power: `${r.elem}${wangMap[r.elem]}` } : r;
+	});
 	const yongRow = rows.find((row)=>row.isYong);
 	// 解读层随「显示行(后端)」重算，避免与本地 fallback 行（月将/将神可能不同）不一致
 	const reYongLabel = (yongRow && yongRow.label) || (backendPan.yongYao && backendPan.yongYao.label) || (fallback.yongYao && fallback.yongYao.label) || '';
@@ -86,6 +101,8 @@ export function normalizeKinjinkouData(backendPan, fallbackData){
 		yongYao: {
 			...(fallback.yongYao || {}),
 			...(backendPan.yongYao || {}),
+			// 判定的依据写规则本身;两边取的位相同就用本机那句
+			...(fallback.yongYao && fallback.yongYao.reason && yongRow && fallback.yongYao.label === yongRow.label ? { reason: fallback.yongYao.reason } : {}),
 			label: yongRow ? yongRow.label : (backendPan.yongYao ? backendPan.yongYao.label : ''),
 			sign: yongRow ? yongRow.sign : (backendPan.yongYao ? backendPan.yongYao.sign : ''),
 		},

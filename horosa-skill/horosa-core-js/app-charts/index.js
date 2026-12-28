@@ -37,6 +37,13 @@ import { RARE_CHARS } from '@horosa-app/utils/rareChars.js';
 import THEME from 'horosa-theme-tokens';
 import SCOPES from 'horosa-theme-scopes';
 
+/** Runs inside one line (`0` `°` `00` `′` on the 90° dial's hub): svglib anchors every <tspan> on its own, so they print on top of
+ * each other. A <text> whose tspans carry no position of their own becomes plain text; positioned ones (multi-line) stay. */
+export function mergeInlineSpans(svg) {
+  return svg.replace(/(<text\b[^>]*>)((?:<tspan\b[^>]*>[^<]*<\/tspan>)+)(<\/text>)/g, (whole, open, spans, close) => (
+    /<tspan\b[^>]*\s(?:x|y|dx|dy)=/.test(spans) ? whole : `${open}${spans.replace(/<\/?tspan\b[^>]*>/g, '')}${close}`));
+}
+
 const VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*((?:[^()]|\([^()]*\))*))?\)/g;
 
 /** Resolve `var(--x, fallback)` the way the app's light theme does (tokens from its own stylesheets, see theme.mjs). */
@@ -48,7 +55,13 @@ export function resolveThemeVars(svg, scope) {
   const tokens = scopes.length ? Object.assign({}, THEME, ...scopes.map((name) => SCOPES[name])) : THEME;
   let out = svg;
   for (let round = 0; round < 6; round += 1) {
-    const next = out.replace(VAR, (_m, name, fallback) => (tokens[name] !== undefined ? tokens[name] : (fallback || '').trim()));
+    // a name nobody defines and no fallback: an empty paint prints solid black (the 巴比伦 ring did when its page moved its colours
+    // into a component stylesheet) — no figure is better than a wrong one, and the fixtures' test names the missing token
+    const next = out.replace(VAR, (_m, name, fallback) => {
+      if (tokens[name] !== undefined) return tokens[name];
+      if (fallback === undefined) throw new Error(`theme token ${name} is not defined in the light theme`);
+      return fallback.trim();
+    });
     if (next === out) break;
     out = next;
   }
@@ -110,7 +123,7 @@ export function renderCharts(requests) {
     try {
       const drawn = render(request.data, request.options || {});
       const { themeScope, ...rest } = drawn;
-      return { ok: true, ...rest, svg: resolveThemeVars(drawn.svg, themeScope) };
+      return { ok: true, ...rest, svg: mergeInlineSpans(resolveThemeVars(drawn.svg, themeScope)) };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }

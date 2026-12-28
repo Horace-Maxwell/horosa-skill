@@ -22,6 +22,7 @@ from fakes import FakeClient
 from skips import needs_upstream, upstream_path
 
 from horosa_skill.config import Settings
+from horosa_skill.errors import ToolValidationError
 from horosa_skill.exports.registry import AI_EXPORT_OPTIONAL_SECTIONS, AI_EXPORT_PRESET_SECTIONS
 from horosa_skill.memory.store import MemoryStore
 from horosa_skill.service import HorosaSkillService
@@ -60,6 +61,18 @@ def _parse_moment(payload: dict) -> datetime:
 
 def _short_delta(target: float, cur: float) -> float:
     return ((target - cur + 540) % 360) - 180
+
+
+# 引擎真实行（vendored 实例 2025-02-10 → 2025-04-10、+08:00），只留四相里的朔望与两行弦月。
+LUNAR_PHASES = [
+    {"datetime": "2025-02-12 21:53:24", "phase": "Full Moon", "moonLon": 144.1, "sunLon": 324.1},
+    {"datetime": "2025-02-28 08:44:50", "phase": "New Moon", "moonLon": 339.675, "sunLon": 339.675},
+    {"datetime": "2025-03-07 00:31:38", "phase": "First Quarter", "moonLon": 76.35, "sunLon": 346.35},
+    {"datetime": "2025-03-14 14:54:39", "phase": "Full Moon", "moonLon": 173.94, "sunLon": 353.94},
+    {"datetime": "2025-03-22 19:29:27", "phase": "Last Quarter", "moonLon": 272.09, "sunLon": 2.09},
+    {"datetime": "2025-03-29 18:57:48", "phase": "New Moon", "moonLon": 9.0, "sunLon": 9.0},
+    {"datetime": "2025-04-13 08:22:20", "phase": "Full Moon", "moonLon": 203.33, "sunLon": 23.33},
+]
 
 
 class ScriptedClient(FakeClient):
@@ -118,7 +131,7 @@ class ScriptedClient(FakeClient):
                 return {"type": "full", "date": "2025-03-14", "time": "14:54:44", "datetime": "2025-03-14 14:54:44", "sunLon": 353.99, "moonLon": 173.99}
             return {"type": "new", "date": "2025-02-28", "time": "08:44:39", "datetime": "2025-02-28 08:44:39", "sunLon": 340.0, "moonLon": 340.0}
         if endpoint == "/astroextra/ephemeris":
-            return {"eclipses": copy.deepcopy(self.eclipses), "lunarPhases": []}
+            return {"eclipses": copy.deepcopy(self.eclipses), "lunarPhases": copy.deepcopy(LUNAR_PHASES)}
         if endpoint == "/astroextra/eclipsedetail":
             solar = payload.get("eclipseKind") != "lunar"
             return {"kind": payload.get("eclipseKind"), "durationHours": 3.88 if solar else 3.49,
@@ -172,8 +185,7 @@ def _section(text: str, title: str) -> list[str]:
 def _clean(env) -> None:
     exp = env.data["export_snapshot"]
     assert exp["missing_selected_sections"] == [] and exp["unknown_detected_sections"] == [], exp
-    # 同名段只许出现一次：盘型轮只留专属卡，本命式卡（四轴特殊点/盘型格局…）只取入宫底盘那一轮——
-    # 否则同一段名在快照里出现两次、且第二份算的是另一张盘（解析器按段名去重，missing/unknown 看不出来）。
+    # 同名段只许出现一次（解析器按段名去重，missing/unknown 看不出来）。
     headers = [line for line in env.data["snapshot_text"].split("\n") if _HEADER.match(line.strip())]
     dupes = sorted({h for h in headers if headers.count(h) > 1})
     assert not dupes, dupes
@@ -184,13 +196,43 @@ MUNDANE = {"year": 2025, "ingressTerm": "春分", "zone": "+08:00", "lat": "31n1
 # ────────────────────────────── 契约锚点（无网络、无 node） ──────────────────────────────
 
 
-def test_mundane_type_cards_are_registered_in_preset_and_optional() -> None:
-    preset = set(AI_EXPORT_PRESET_SECTIONS["mundane"])
-    optional = set(AI_EXPORT_OPTIONAL_SECTIONS["mundane"])
-    for mtype, titles in HorosaSkillService._MUNDANE_TYPE_CARDS.items():
-        for title in titles:
-            assert title in preset, (mtype, title)
-            assert title in optional, (mtype, title)  # 盘型专属卡 = 条件段 → 双登记
+# 每个盘种**必须**出的段（按出现次序；看盘面数据的会合指示星 / 世运恒星命中 / 赤纬平行除外）。盘种专属段在登记表里都是条件段，
+# 缺了不会报 missing —— 靠这张表守：离线用例与 live 用例都逐盘种核对。
+_ANALYSIS, _BODY = ("世俗宫义", "定局·年主/盘主"), ("起盘信息", "行星", "寿命格局")
+MUST_HAVE: dict[str, tuple[str, ...]] = {
+    "ingress": ("世俗入宫", "新月图", "满月图", "日食图", "月食图", "地区盘", "行星周期", *_ANALYSIS, "入境骨架", "地理分野", "地区盘推运",
+                "年盘概要", "四季入境盘", "天气占星", "四轴特殊点", "盘型格局", *_BODY),
+    "newmoon": ("新月图", *_ANALYSIS, "新月图判读", "天气占星", "四轴特殊点", "盘型格局", *_BODY),
+    "fullmoon": ("满月图", *_ANALYSIS, "满月图判读", "天气占星", "四轴特殊点", "盘型格局", *_BODY),
+    "solecl": ("日食图", *_ANALYSIS, "日食图判读", "食族 Saros", "天象占参考", "四轴特殊点", "盘型格局", *_BODY),
+    "lunecl": ("月食图", *_ANALYSIS, "月食图判读", "食族 Saros", "天象占参考", "四轴特殊点", "盘型格局", *_BODY),
+    "region": ("地区盘", *_ANALYSIS, "地理分野", "地区盘推运", "地区盘·12世俗宫", "四轴特殊点", "盘型格局", *_BODY),
+    "cycles": ("行星周期", *_ANALYSIS, "木土纪元", "大年时代", "世运周期表", "Barbault 聚散指数", *_BODY),
+    "solunar": ("恒星派入境", *_ANALYSIS, "角化", "四轴特殊点", "盘型格局", "恒星派入境·概览", *_BODY),
+    "vedicmundane": ("吠陀世运", *_ANALYSIS, "年之九主", "四轴特殊点", "盘型格局", "吠陀世运·年度盘", "世运大运", "KP 副主链", *_BODY),
+    "mundanehorary": ("世运卜卦", *_ANALYSIS, "世运问判", "四轴特殊点", "盘型格局", "世运问判·得力明细", *_BODY),
+}
+CAST = {"date": "2025-04-05", "time": "10:20:30"}
+
+
+def _assert_sections_of(text: str, mundane_type: str) -> None:
+    titles = [m.group(1) for m in map(_HEADER.match, text.split("\n")) if m]
+    want = MUST_HAVE[mundane_type]
+    assert [t for t in titles if t in want] == list(want), (mundane_type, titles)
+    # 别的盘种的段头不许混进来（入宫盘自己附的朔望 / 食 / 地区 / 周期子盘除外）。
+    heads = set(HorosaSkillService._MUNDANE_TITLES.values()) - {HorosaSkillService._MUNDANE_TITLES[mundane_type]}
+    assert mundane_type == "ingress" or not heads & set(titles), (mundane_type, heads & set(titles))
+
+
+def test_every_mundane_section_is_registered_and_type_sections_are_optional() -> None:
+    preset, optional = AI_EXPORT_PRESET_SECTIONS["mundane"], set(AI_EXPORT_OPTIONAL_SECTIONS["mundane"])
+    assert set(MUST_HAVE) == set(HorosaSkillService._MUNDANE_SUPPORTED_TYPES)
+    for mundane_type, titles in MUST_HAVE.items():
+        assert set(titles) <= set(preset), mundane_type
+    everywhere = set.intersection(*(set(titles) for titles in MUST_HAVE.values()))
+    for title in {t for titles in MUST_HAVE.values() for t in titles} - everywhere:
+        assert title in optional, title
+    assert not everywhere & optional, everywhere & optional
     assert "回归与主限" in AI_EXPORT_PRESET_SECTIONS["election"] and "回归与主限" in AI_EXPORT_OPTIONAL_SECTIONS["election"]
 
 
@@ -202,7 +244,8 @@ def test_mundane_and_election_presets_mirror_upstream_order() -> None:
     from _upstream_preset import load_upstream_aiexport
 
     _version, upstream = load_upstream_aiexport(UPSTREAM_AIEXPORT)
-    assert AI_EXPORT_PRESET_SECTIONS["mundane"] == upstream["mundane"]
+    # 世俗：上游段序逐字 + [月宿]（恒星黄道的盘种才有，skill 照盘给；v0.58.1-dev 起登记，否则报成「认不出的段」）。
+    assert AI_EXPORT_PRESET_SECTIONS["mundane"] == [*upstream["mundane"], "月宿"]
     # 择日：上游段序逐字 + skill 段 [择优扫描] 缀后（scanMode，上游 v3.15.0 scan_election_moments 走 AI 工具 JSON、不进 aiExport）。
     assert AI_EXPORT_PRESET_SECTIONS["election"] == [*upstream["election"], "择优扫描"]
 
@@ -254,7 +297,7 @@ def test_mundane_ingress_cards_come_from_the_vendored_builder_with_python_fetche
     # [盘型格局] 相位格局行（:387-395）：patData = /astroextra/analysis 的 patterns，世运义取上游 PATTERN_MUNDANE。
     pattern = _section(text, "盘型格局")
     assert "相位格局：" in pattern
-    assert "- 大三角：三方和谐自足之局——某领域顺遂自洽,但易自满停滞、缺推动力。" in pattern
+    assert "- 大三角：三方和谐自足之局——某领域顺遂自洽，但易自满停滞、缺推动力。" in pattern
     assert "- T 三角（顶点 土星）：顶点星(apex)为张力出口——该星所主议题成为冲突焦点与行动驱力。" in pattern
     # 相位格局请求体照 AstroExtraCommon.chartParams：入宫盘时刻/地点 + tradition=false·predictive=false。
     (analysis,) = client.requests("/astroextra/analysis")
@@ -287,8 +330,8 @@ def test_mundane_cycles_cards_request_the_upstream_page_defaults(tmp_path) -> No
     _clean(env)
 
 
-def test_mundane_solar_eclipse_card_uses_the_eclipse_eclipsedetail_finds(tmp_path) -> None:
-    # 与 skill [日食图] 段同一次食：eclipsedetail 自「入宫 − 2 日」起搜（astroextra.compute_eclipse_detail jd−2）。
+def test_mundane_solar_eclipse_of_a_year_is_the_first_after_the_ingress(tmp_path) -> None:
+    # 只给年份：那一年入宫（前两日）起的第一次日食。
     # 03-18 10:00 早于下限（入宫 03-20 17:01:41 − 2 日）→ 跳过；03-19 12:00 在下限之后、入宫之前 → 选中。
     eclipses = [
         {"type": "lunar_eclipse", "eclipseType": "total", "datetime": "2025-03-19 06:00:00", "lon": 178.0},
@@ -301,30 +344,148 @@ def test_mundane_solar_eclipse_card_uses_the_eclipse_eclipsedetail_finds(tmp_pat
     assert env.ok, env.error
     text = env.data["snapshot_text"]
     card = _section(text, "日食图判读")
-    assert card[0] == "时刻 2025-03-19 12:00:00 · annular"
+    assert card[0] == "时刻 2025-03-19 12:00:00 · 环食"
     assert "时长：约 3.88 小时 → 影响约 3.9 年（食时长定则）" in card
     detail = [p for p in client.requests("/astroextra/eclipsedetail") if p.get("date") == "2025-03-19"]
     assert detail and detail[-1]["time"] == "12:00:00" and detail[-1]["eclipseKind"] == "solar"
-    # 食盘 = 该食时刻起盘（/chart 走 Java 日期口径时会被改写成 YYYY/MM/DD，比对前归一）。
-    assert any(
-        str(p.get("date")).replace("/", "-") == "2025-03-19" and p.get("time") == "12:00:00" for p in client.requests("/chart")
-    )
+    # 整份正文就是食那一刻的盘（不再是入宫盘加一张食卡）。
+    assert _chart_moments(client) == ["2025-03-19 12:00:00"]
+    assert env.data["chartMoment"] == "2025-03-19 12:00:00" and "2025/03/19 12:00:00 周六" in _section(text, "起盘信息")
+    assert any("以 2025 年春分入宫时刻（2025-03-20 17:01:41）为准" in w for w in env.warnings), env.warnings
     for title in ("食族 Saros", "天象占参考"):
         _section(text, title)
     assert "[月食图判读]" not in text
     _clean(env)
 
 
-def test_mundane_newmoon_card_reads_the_syzygy_subchart(tmp_path) -> None:
+def _chart_moments(client: ScriptedClient) -> list[str]:
+    return [f"{str(p['date']).replace('/', '-')} {p['time']}" for p in client.requests("/chart")]
+
+
+@pytest.mark.parametrize(("mundane_type", "extra", "moment"), [
+    # 上游 pickLatestEvent：起课时刻之前最近的一次（2025-04-05 10:20:30 之前）。
+    ("newmoon", CAST, "2025-03-29 18:57:48"), ("fullmoon", CAST, "2025-03-14 14:54:39"),
+    # 起课那天、事件之后 / 之前一分钟：事件刚过就算它，没到就取上一次。
+    ("newmoon", {"date": "2025-03-29", "time": "18:58"}, "2025-03-29 18:57:48"),
+    ("newmoon", {"date": "2025-03-29", "time": "18:57"}, "2025-02-28 08:44:50"),
+    # 没给钟点按正午（上游 cutoffOf）。
+    ("newmoon", {"date": "2025-03-29"}, "2025-02-28 08:44:50"),
+    # 只给年份：入宫（2025-03-20 17:01:41）之前最近的一次。
+    ("newmoon", {}, "2025-02-28 08:44:50"), ("fullmoon", {}, "2025-03-14 14:54:39"),
+])
+def test_mundane_lunation_chart_is_cast_at_the_lunation_before_the_question(tmp_path, mundane_type, extra, moment) -> None:
+    """负向对照：旧代码恒以入宫盘为底、只加一张朔望卡（_chart_moments 首项是入宫时刻）→ 红。"""
     client = ScriptedClient()
-    env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, "mundaneType": "newmoon"}, save_result=False)
+    env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, **extra, "mundaneType": mundane_type}, save_result=False)
     assert env.ok, env.error
-    card = _section(env.data["snapshot_text"], "新月图判读")
-    # selectedMoment = [新月图] 子盘那一次朔（入宫前最近的新月）。
-    assert card[0] == "时刻 2025-02-28 08:44:39"
-    assert card[-1] == "新月（日月合相）影响约一个月，主新启与变动；与当季入宫盘对照（入宫为时针、朔望为分针）。"
-    assert "[满月图判读]" not in env.data["snapshot_text"]
+    text = env.data["snapshot_text"]
+    assert _chart_moments(client) == [moment] and env.data["chartMoment"] == moment
+    title = HorosaSkillService._MUNDANE_TITLES[mundane_type]
+    assert f"时刻：{moment}" in _section(text, title) and _section(text, f"{title}判读")[0] == f"时刻 {moment}"
+    assert not client.requests("/jieqi/year") or not extra
+    (sky,) = client.requests("/astroextra/ephemeris")
+    assert sky["tables"] == ["lunarPhases"]
+    _assert_sections_of(text, mundane_type)
     _clean(env)
+
+
+def test_mundane_eclipse_before_the_question_is_the_latest_one(tmp_path) -> None:
+    eclipses = [
+        {"type": "solar_eclipse", "eclipseType": "partial", "datetime": "2024-04-09 02:17:16", "lon": 19.4},
+        {"type": "solar_eclipse", "eclipseType": "annular", "datetime": "2024-10-03 02:45:00", "lon": 190.1},
+        {"type": "lunar_eclipse", "eclipseType": "total", "datetime": "2025-03-14 14:58:46", "lon": 173.98},
+        {"type": "solar_eclipse", "eclipseType": "partial", "datetime": "2025-03-29 18:47:26", "lon": 8.99},
+        {"type": "solar_eclipse", "eclipseType": "partial", "datetime": "2025-09-22 03:41:50", "lon": 179.1},
+    ]
+    for mundane_type, extra, moment, kind in (
+        ("solecl", CAST, "2025-03-29 18:47:26", "类型：偏食"), ("lunecl", CAST, "2025-03-14 14:58:46", "类型：全食"),
+        ("solecl", {"date": "2025-03-28"}, "2024-10-03 02:45:00", "类型：环食"),
+    ):
+        client = ScriptedClient(eclipses=eclipses)
+        env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, **extra, "mundaneType": mundane_type}, save_result=False)
+        assert env.ok, env.error
+        assert _chart_moments(client) == [moment]
+        head = _section(env.data["snapshot_text"], HorosaSkillService._MUNDANE_TITLES[mundane_type])
+        assert head[1:3] == [f"时刻：{moment}", kind], head
+        _assert_sections_of(env.data["snapshot_text"], mundane_type)
+        _clean(env)
+    none = _service(tmp_path, ScriptedClient()).run_tool("mundane", {**MUNDANE, **CAST, "mundaneType": "solecl"}, save_result=False)
+    assert not none.ok and none.error.code == "tool.mundane_event_unavailable" and none.error.details["searched"] == ["2023-10-03", "2025-04-05"]
+
+
+@pytest.mark.parametrize("mundane_type", ["cycles", "mundanehorary", "region"])
+def test_mundane_question_moment_charts(tmp_path, mundane_type) -> None:
+    """行星周期 / 世运卜卦 / 没给地区键的地区盘：起课时刻本身（上游 cutoffOf(divTime)）。"""
+    client = ScriptedClient()
+    env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, **CAST, "mundaneType": mundane_type, "regionTargetYear": 2035}, save_result=False)
+    assert env.ok, env.error
+    text = env.data["snapshot_text"]
+    assert _chart_moments(client) == ["2025-04-05 10:20:30"] and not client.requests("/jieqi/year")
+    if mundane_type == "region":
+        assert _section(text, "地区盘")[1] == "地区：本盘时间地点为建置"
+        assert _section(text, "地区盘推运")[0] == "盘龄 10 年（建置 2025 → 目标 2035）"
+    _assert_sections_of(text, mundane_type)
+    _clean(env)
+
+
+@pytest.mark.parametrize("mundane_type", ["cycles", "newmoon"])
+def test_a_year_that_is_not_used_is_said(tmp_path, mundane_type) -> None:
+    """按 date 起盘的几种盘又给了别的年份：以前要 1701 年的千年表，出来的是 2025 年的，一声不吭。负向对照：`_note_unused_year` 不调 → 红。"""
+    def notes(**extra) -> list[str]:
+        env = _service(tmp_path, ScriptedClient()).run_tool("mundane", {**MUNDANE, **CAST, "mundaneType": mundane_type, **extra}, save_result=False)
+        assert env.ok, env.error
+        return [w for w in env.warnings if "没有用上" in w and "year=" in w]
+
+    assert notes(year=2025) == [] and len(notes(year=1701)) == 1
+
+
+def test_world_horary_needs_the_moment_and_place_of_the_question(tmp_path) -> None:
+    """世运卜卦是问事那一刻的盘：没给时刻不许拿入宫盘顶替（旧代码就是这么做的，照样 ok）。"""
+    client = ScriptedClient()
+    for payload, missing in (({**MUNDANE, "mundaneType": "mundanehorary"}, ["date", "time"]), ({"zone": "+08:00", "agent_confirmed_settings": True}, ["year"])):
+        with pytest.raises(ToolValidationError) as caught:
+            _service(tmp_path, client).run_tool("mundane", payload, save_result=False)
+        assert caught.value.details["missing"] == missing and not client.calls
+
+
+def test_the_year_can_come_from_the_question_date(tmp_path) -> None:
+    client = ScriptedClient()
+    payload = {k: v for k, v in MUNDANE.items() if k != "year"}
+    env = _service(tmp_path, client).run_tool("mundane", {**payload, "date": "2025-08-01"}, save_result=False)
+    assert env.ok, env.error
+    assert env.data["ingressYear"] == "2025" and env.data["ingressMoment"] == "2025-03-20 17:01:41"
+    assert client.requests("/jieqi/year")[0]["year"] == "2025"
+
+
+def test_solunar_chart_is_cast_at_the_sidereal_ingress(tmp_path) -> None:
+    """恒星派入境：盘 = 入境时刻、恒星黄道 Fagan/Bradley、Campanus；步速同 vendored solunar.js 的 MEAN_SPEED（旧 0.9856 差 1 秒）。"""
+    text = (VENDOR / "mundane" / "solunar.js").read_text(encoding="utf-8")
+    sun, moon = re.search(r"const MEAN_SPEED = \{ sun: ([\d.]+), moon: ([\d.]+) \};", text).groups()
+    assert HorosaSkillService._SOLUNAR_MEAN_SPEED == {"sun": float(sun), "moon": float(moon)}
+    client = ScriptedClient(vedic=True)
+    env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, "mundaneType": "solunar", "solunarType": "arisolar"}, save_result=False)
+    assert env.ok, env.error
+    assert env.data["chartMoment"] == "2025-04-14 06:00:00"
+    cast = client.requests("/chart")[-1]
+    assert (cast["zodiacal"], cast["siderealAyanamsa"], cast["hsys"], cast["time"]) == (1, "fagan_bradley", 10, "06:00:00")
+    out = env.data["snapshot_text"]
+    assert _section(out, "恒星派入境")[1] == "盘种：Arisolar（太阳入恒星白羊）"
+    assert "恒星黄道·Fagan/Bradley，Campanus" in _section(out, "起盘信息")
+    _assert_sections_of(out, "solunar")
+    _clean(env)
+
+
+def test_navanayaka_king_comes_from_a_new_moon_and_readings_follow_the_year(tmp_path) -> None:
+    """「王」取梅沙入境（2025-04-14）前最后一次**新月**（2025-03-29 周六 → 土）。旧代码取「之前最近一次朔望」= 04-13 的满月（周日 → 日）。
+    判语按本年各职推出（上游 computeNavanayaka 的 readings），不再每年印同样几条说明。"""
+    env = _service(tmp_path, ScriptedClient(vedic=True)).run_tool("mundane", {**MUNDANE, "mundaneType": "vedicmundane"}, save_result=False)
+    assert env.ok, env.error
+    lines = _section(env.data["snapshot_text"], "年之九主")
+    assert lines[0] == "王：土 · 全年总基调、统治者、国运"
+    # 桩星历里太阳日行 0.98565°、04-14 06:00（周一）过 0°：双子 60° 在 60.87 日后 = 06-14（周六）→ 土；天秤 180° 在 182.6 日后 = 10-13（周一）→ 月。
+    assert lines[1].startswith("相：月 ") and lines[5].startswith("价主：土 ") and lines[7].startswith("汁主：月 ")
+    assert lines[9:] == ["汁主为月 → 油糖类趋涨", "（九主属后世历书传统，非出自某一原典）"]
+    _assert_sections_of(env.data["snapshot_text"], "vedicmundane")
 
 
 def test_mundane_vedic_head_and_card_share_the_faithful_mesha_ingress(tmp_path) -> None:
@@ -334,20 +495,23 @@ def test_mundane_vedic_head_and_card_share_the_faithful_mesha_ingress(tmp_path) 
     env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, "mundaneType": "vedicmundane"}, save_result=False)
     assert env.ok, env.error
     text = env.data["snapshot_text"]
-    assert "梅沙入境时刻：2025-04-14 06:00:00" in _section(text, "吠陀世运")
+    assert _section(text, "吠陀世运")[1:] == ["年份：2025", "体系：恒星黄道 Lahiri · 梅沙入境为年度主盘"]
+    assert env.data["chartMoment"] == "2025-04-14 06:00:00"
     assert _section(text, "吠陀世运·年度盘")[0] == "当前入境时刻：2025-04-14 06:00:00"
     _section(text, "世运大运")
     _section(text, "KP 副主链")
     _clean(env)
 
 
-def test_mundane_unsupported_type_is_reported_not_silently_ingress(tmp_path) -> None:
-    """认不出的盘型不许静默当入宫盘：出段照旧、warnings 说出来。上游 MUNDANE_TYPES 十种自 v0.40.0（wave 3b）起全部可达
-    （region 走建置盘流程，见 test_sync311_w3b_gim），所以对照用一个上游没有的盘型。"""
-    env = _service(tmp_path, ScriptedClient()).run_tool("mundane", {**MUNDANE, "mundaneType": "cometchart"}, save_result=False)
-    assert env.ok
-    assert any("不支持的盘型 mundaneType=cometchart" in w for w in env.warnings), env.warnings
-    assert "region" in HorosaSkillService._MUNDANE_SUPPORTED_TYPES
+@pytest.mark.parametrize("bad", [{"mundaneType": "cometchart"}, {"mundaneType": "solunar", "solunarType": "capmars"},
+                                 {"mundaneType": "solunar", "solunarWeights": "scheme_z"}])
+def test_mundane_unknown_type_or_solunar_option_is_refused(tmp_path, bad) -> None:
+    """盘种决定在哪一刻起盘：认不出就报错、列出可选值，不许拿入宫盘顶替（以前照出入宫盘、只在 warnings 里说一句）。"""
+    client = ScriptedClient()
+    env = _service(tmp_path, client).run_tool("mundane", {**MUNDANE, **bad}, save_result=False)
+    assert not env.ok and env.error.code == "tool.mundane_invalid_setting" and not client.calls
+    (item,) = env.error.details["invalid"]
+    assert item["value"] == list(bad.values())[-1] and len(item["allowed"]) >= 2
 
 
 # ────────────────────────────── 择日：本命合参 + 回归与主限 ──────────────────────────────
@@ -514,25 +678,13 @@ def test_election_without_natal_is_unchanged_and_incomplete_natal_is_an_input_er
 
 from test_local_js_tools import make_service, requires_chart  # noqa: E402
 
-_LIVE_TYPE_CARDS = {
-    "ingress": ["年盘概要", "四季入境盘", "天气占星", "四轴特殊点", "盘型格局"],
-    **{k: list(v) for k, v in HorosaSkillService._MUNDANE_TYPE_CARDS.items() if k != "vedicmundane"},
-    "vedicmundane": ["吠陀世运·年度盘", "世运大运", "KP 副主链"],  # 天气与农业须手填受孕日 → 永不产
-}
-
-
 @requires_chart
-@pytest.mark.parametrize("mundane_type", sorted(_LIVE_TYPE_CARDS))
-def test_live_mundane_cards_per_type(tmp_path, mundane_type) -> None:
-    payload = {**MUNDANE, "hsys": 1}
-    if mundane_type != "ingress":
-        payload["mundaneType"] = mundane_type
-    env = make_service(tmp_path).run_tool("mundane", payload, save_result=False)
+@pytest.mark.parametrize("mundane_type", sorted(MUST_HAVE))
+def test_live_mundane_sections_per_type(tmp_path, mundane_type) -> None:
+    env = make_service(tmp_path).run_tool("mundane", {**MUNDANE, **CAST, "hsys": 1, "mundaneType": mundane_type}, save_result=False)
     assert env.ok, env.error
-    detected = env.data["export_snapshot"]["section_titles_detected"]
-    for title in _LIVE_TYPE_CARDS[mundane_type]:
-        assert title in detected, (mundane_type, title)
-    assert not [w for w in env.warnings if "mundane card" in w], env.warnings
+    _assert_sections_of(env.data["snapshot_text"], mundane_type)
+    assert not [w for w in env.warnings if "mundane" in w], env.warnings
     _clean(env)
 
 

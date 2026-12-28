@@ -108,8 +108,8 @@ class ZeriScanInput(BirthInput):
     conditions: Any | None = Field(
         default=None,
         description=(
-            "条件树。组节点 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
-            "叶节点 {kind:'leaf', type:'<条件类键>', negate?, params:{…}}。"
+            "条件树。组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
+            "叶 {type:'<条件类键>', negate?, params?:{只写与缺省不同的}}。"
             "条件类键与参数见本工具的 agent_guidance。"
         ),
     )
@@ -117,7 +117,7 @@ class ZeriScanInput(BirthInput):
         default=None, description="起局/判读口径覆写；与顶层同名字段双读合并，options 优先。"
     )
     natal: dict[str, Any] | None = Field(
-        default=None, description="本命盘上下文（部分条件类按本命比对时需要，如八字/紫微/六壬的本命组）。"
+        default=None, description="用事人本命，「本命」类条件要它：{date,time,zone,gender}；印度也可 {moonNak 1-27,moonSign 1-12}。"
     )
     maxHits: int | None = Field(default=None, description="命中上限（缺省用引擎自带上限）。")
     maxSpanDays: int | None = Field(
@@ -127,6 +127,7 @@ class ZeriScanInput(BirthInput):
     # [Q-452/Q-453] 快照「命中清单」两旋钮（上游 zeriSnapshotPrefs：60 行·10–500；判读树 3 行·0–20）。
     zeriSnapshotMaxRows: int | None = Field(default=None, description="清单行数10-500(缺省60)")
     zeriSnapshotExplainRows: int | None = Field(default=None, description="判读树行数0-20(缺省3)")
+    explainAt: str | None = _unadvertised()   # 对这一刻逐条判读（[单时判读] 段）；说明在 guidance
 
 
 class HuangliZeriInput(ZeriScanInput):
@@ -236,8 +237,8 @@ class QimenZeriInput(QimenInput):
     conditions: Any | None = Field(
         default=None,
         description=(
-            "条件树。组节点 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
-            "叶节点 {type:'<条件类键>', params:{…}}。条件类键与参数见本工具的 agent_guidance。"
+            "条件树。组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
+            "叶 {type:'<条件类键>', negate?, params?:{只写与缺省不同的}}。条件类键与参数见本工具的 agent_guidance。"
         ),
     )
     maxSpanDays: int | None = Field(
@@ -247,6 +248,7 @@ class QimenZeriInput(QimenInput):
     maxHits: int | None = Field(default=None, description="命中区间数上限，缺省 1000")
     zeriSnapshotMaxRows: int | None = Field(default=None, description="清单行数10-500(缺省60)")
     zeriSnapshotExplainRows: int | None = Field(default=None, description="判读树行数0-20(缺省3)")
+    explainAt: str | None = _unadvertised()   # 同择日其余各家
 
 
 class TianxingInput(BirthInput):
@@ -268,11 +270,10 @@ class TianxingInput(BirthInput):
     conditions: Any | None = Field(
         default=None,
         description=(
-            "征象条件树。组节点 {kind:'group', joiner:'all'|'any'|'xor', negate?, children:[…]}；"
-            "叶节点 {type:'<条件类键>', params:{…}}。32 个条件类键见本工具的 agent_guidance。"
+            "征象条件树。组 {op:'all'|'any'|'xor', negate?, conditions:[…]}；"
+            "叶 {type:'<条件类键>', negate?, params?:{只写与缺省不同的}}。32 个条件类键见本工具的 agent_guidance。"
         ),
     )
-    precision: str | None = Field(default=None, description="扫描精度，缺省 minute")
     explainAt: str | None = Field(
         default=None,
         description=(

@@ -373,6 +373,8 @@ class MingliRunners:
             "gender": data.get("gender"),
             "local": local,
             "compute_sources": {"bazi": "lunar-local" if local else "java"},
+            # 盘图抬头的「计算基准」：图与正文同一档（以前图上写死真太阳时）
+            "board_context": {"timeAlg": params.get("timeAlg", 0)},
             "snapshot_text": text,
             "export_snapshot": self._augment_export_payload(technique="bazi", snapshot_text=text),
         }
@@ -427,6 +429,8 @@ class MingliRunners:
         "ziweiXiaoxianYinyang", "sihuaSchool", "sihuaCustomTable", "brightnessCustomTable",
         # 上游 v3.16.0 挂载键（紫微无头挂载透传给快照 builder）：活盘太极点（配 huoPan=1，宫名）与宫干飞化表开关
         "taijiPalace", "feihuaTable",
+        # 上游 v3.18.0：宫位总览的显示开关（日干四化括注 / 流年岁数 / 小限岁数）
+        "showDaySihua", "showYearAges", "showXiaoxianAges",
     )
 
     def _ziwei_params(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -617,8 +621,8 @@ class MingliRunners:
         candidate_lines = [f"{index}. {c['datetime']}" for index, c in enumerate(candidates, start=1)]
         snapshot_text = _render_snapshot_text([
             ("反查条件", "\n".join(condition_lines)),
-            ("候选时刻", "\n".join(candidate_lines) if candidate_lines else "无（该四柱在起始年前后未找到匹配时刻）"),
-            ("口径说明", "候选由后端按四柱干支自起始年起逐年匹配（BaZiHelper.getBirthes）；同一四柱约每 60 年重现；时刻取该时辰的代表时间，实际排盘请以候选时刻附近的真实钟表时间与地点重新起盘。"),
+            ("候选时刻", "\n".join(candidate_lines) if candidate_lines else "无（换起始年份或方向再试；四柱本身也可能不成立，如月柱与年干对不上）"),
+            ("口径说明", "候选由后端按四柱干支自起始年起逐年匹配，按 23 点换日、夜子时次日干起时柱的口径；同一四柱约每 60 年重现；时刻取该时辰的代表时间。别的口径、或要落到真实钟表时间与地点，请用候选时刻起八字盘核对。"),
         ])
         return {
             "bazi_inverse": {"pillars": cleaned, "count": count, "desc": desc, "fromYear": from_year, "candidates": candidates},
@@ -758,7 +762,7 @@ class MingliRunners:
         # 诸方杂术：玛雅历 / 十三月亮历 JS 进程内算；人类图 / 灵名字母由后端 astrostudy/zhufang_arts.py 算
         # （/astroextra/zhufang）。请求体取自上游映射（tools/zhufang.js request_only：zhufangParamsFromFields + zhufangRemote 的
         # body 映射），回包原样交给上游 zhufangSnapshotLines 排版。
-        js_payload = {key: payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad", "hsys", "gender", *self._ZHUFANG_KNOBS)}
+        js_payload = {key: payload.get(key) for key in ("date", "time", "zone", "lat", "lon", "ad", "hsys", *self._ZHUFANG_KNOBS)}
         probe = self.js_client.run("zhufang", {**js_payload, "request_only": True})
         self._raise_mingother_js_failure("zhufang", probe)
         request = probe.get("request") if isinstance(probe, dict) else None

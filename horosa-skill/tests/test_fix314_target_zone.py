@@ -31,12 +31,22 @@ def _service(tmp_path: Path, client=None) -> HorosaSkillService:
 
 
 @requires_node
-@pytest.mark.parametrize("tool", ["givenyear", "solarreturn", "prog", "timelords"])
+@pytest.mark.parametrize("tool", ["givenyear", "solarreturn"])
 def test_target_clock_time_is_read_in_the_birthplace_zone_of_that_date(tmp_path: Path, tool: str) -> None:
     result = _service(tmp_path).run_tool(tool, {**BIRTH, "datetime": "2026-11-13 10:00"}, save_result=False)
     assert result.input_normalized["zone"] == "+09:00"          # 出生那天上海在行夏令时
     assert result.input_normalized["dirZone"] == "+08:00", tool  # 2026-11-13 上海是 +08:00
     assert any("推运目标时刻 2026-11-13 10:00:00 按出生地当日时区 +08:00" in w for w in result.warnings)
+
+
+@requires_node
+@pytest.mark.parametrize("tool", ["prog", "timelords"])
+def test_a_technique_without_a_target_zone_makes_no_zone_claim(tmp_path: Path, tool: str) -> None:
+    """这几法的目标是 targetDate + targetTime，请求里没有目标时区（后端恒按本命时区读，上游同）。以前 datetime 原样留着、
+    还附一句「按出生地当日时区 +08:00 读」——而这两个值它们都不读，那句话是假的。"""
+    result = _service(tmp_path).run_tool(tool, {**BIRTH, "datetime": "2026-11-13 10:00"}, save_result=False)
+    assert (result.input_normalized["targetDate"], result.input_normalized["targetTime"]) == ("2026-11-13", "10:00:00")
+    assert "dirZone" not in result.input_normalized and not any("推运目标时刻" in w for w in result.warnings)
 
 
 @requires_node

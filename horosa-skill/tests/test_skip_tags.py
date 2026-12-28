@@ -105,3 +105,27 @@ def test_an_untagged_skip_fails_the_run_and_tagged_ones_are_counted(tmp_path: Pa
     assert "untagged skip: 'backend unavailable'" in done.stdout
     assert "1 failed, 2 skipped" in done.stdout
     assert "skipped by reason: platform 1, upstream-checkout 1" in done.stdout
+
+
+def test_running_upstream_code_without_the_mark_fails_even_where_it_would_work(tmp_path: Path) -> None:
+    """`run_upstream` 要上游检出装过 node_modules；CI 的没有。漏标的用例在维护机上也要当场红（v0.58.1-dev：首推 CI 红 3 条，本机全绿）。
+    经 fixture 间接调用的一样要拦。"""
+    (tmp_path / "test_probe.py").write_text(
+        "import pytest\nfrom skips import needs_upstream_run, run_upstream\n"
+        "def test_bare():\n    run_upstream('hant', {})\n"
+        "@pytest.fixture\ndef text():\n    return run_upstream('hant', {})\n"
+        "def test_through_a_fixture(text):\n    pass\n"
+        "@needs_upstream_run\ndef test_marked():\n    run_upstream('hant', {})\n",
+        encoding="utf-8",
+    )
+    env = {key: value for key, value in os.environ.items() if key != "HOROSA_SOURCE_ROOT"}
+    env["PYTHONPATH"] = os.pathsep.join([str(TESTS), env.get("PYTHONPATH", "")])
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skips", "--rootdir", str(tmp_path),
+         "-c", os.devnull, str(tmp_path / "test_probe.py")],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(tmp_path), timeout=120,
+    )
+    # 认展开后的用例名：只找「mark it …」会被回显的源码骗过（守卫去掉也绿）
+    named = [name for name in ("test_bare", "test_through_a_fixture", "test_marked") if f"{name} runs upstream code" in done.stdout]
+    assert named == ["test_bare", "test_through_a_fixture"], done.stdout[-2000:]
+    assert "1 failed, 1 skipped, 1 error" in done.stdout, done.stdout[-600:]

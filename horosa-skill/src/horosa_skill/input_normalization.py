@@ -65,6 +65,10 @@ NON_TECHNIQUE_KEYS = frozenset({
     "clarification_notes", "response_view", "geoZone", "zoneAdvisory", "placeResolution", "cnUnifiedZone", "request",
     "tool_name", "save_result", "subject", "query", "group_id", "_place_records", "zone_confirmed",
 })
+# 原样写进结果正文某一行的自由文字：多行的并成一行（上游 v3.18.0 utils/oneLineText.js；上游只在地占 / 骰子 / 鬼策 / 卜卦四处做）。
+# 正文是「[段名] + 一行一项」：所问的第二行若写成「[起盘信息]」，解析时就成了一个假段，后面的真段被它吃掉。在入口做一次，各技法都不用管。
+ONE_LINE_KEYS = ("question", "askEvent", "questionText", "name", "pos")
+_LINE_BREAKS = re.compile(r"\s*[\r\n]+\s*")
 # 只有用户知道的事实：缺了要问用户，不是改写法。
 USER_FACT_FIELDS = frozenset({"date", "time", "zone", "lat", "lon", "gender", "guaDate", "guaTime", "guaZone", "guaLat", "guaLon", "relocPlace"})
 
@@ -112,6 +116,47 @@ def _month_only_date(payload: Any, model: Any) -> Any:
     return payload
 
 
+def _own_target(payload: Any, model: Any) -> Any:
+    """目标不叫 datetime 的推运（二次推运 targetDate、行星年龄 asOf、星历 startDate、返照时间线 startYear …）：给了 datetime /
+    target_year 一类写法就换到它自己的键上。以前照 `TARGET_ALIASES` 换成 datetime，而这些技法不读它——「按 datetime 读」之后仍按今天算。"""
+    from horosa_skill.engine import time_roles
+
+    tool = _model_tool_name(model)
+    own = time_roles.target_fields(tool) if tool else ()
+    if not isinstance(payload, dict) or not own or own[0] in ("datetime", "guaDate") or not F.is_blank(payload.get(own[0])):
+        return payload
+    fields = getattr(model, "model_fields", None) or {}
+    given = next((key for key in ("datetime", *TARGET_ALIASES, "year") if key != own[0] and not (key == "year" and key in fields)
+                  and not F.is_blank(payload.get(key))), None)
+    if given is None:
+        return payload
+    out = {key: value for key, value in payload.items() if key != given}
+    value: Any = payload[given]
+    if own[0].lower().endswith("year"):
+        found = re.match(r"\s*(-?\d{1,4})(?!\d)", f"{value}")
+        out[own[0]] = int(found.group(1)) if found else value
+    else:
+        try:
+            parsed = F.parse_date(value)
+        except F.FieldIssue:
+            out[own[0]] = value   # 只有年份或写不清：交给下面这个键自己的校验去问
+        else:
+            out[own[0]] = parsed.value
+            if parsed.extra.get("time") and len(own) > 1 and F.is_blank(out.get(own[1])):
+                out[own[1]] = parsed.extra["time"]
+    F.add_input_note(f"参数 `{given}` 按 `{own[0]}` 读。", f"Argument `{given}` was read as `{own[0]}`.")
+    return out
+
+
+def _option_keys(model: Any) -> frozenset[str]:
+    """神数各门的细项（options 里那张表）写在顶层一样生效（resolve_shenshu_options），不是「没人读的键」；几门共用一个模型时取并集，
+    用在别门上的由 resolve_shenshu_options 自己回执。"""
+    from horosa_skill.engine.registry import TOOL_DEFINITIONS
+    from horosa_skill.shenshu_options import SHENSHU_OPTION_KNOBS
+
+    return frozenset(key for tool, knobs in SHENSHU_OPTION_KNOBS.items() if TOOL_DEFINITIONS[tool].input_model is model for key in knobs)
+
+
 def _model_tool_name(model: Any) -> str | None:
     """技法模型 → 注册表键（一个模型只被一个技法用时）；门面模型 / 共享模型 → None。"""
     if model is None:
@@ -141,7 +186,7 @@ def normalize_collecting_issues(
     if not isinstance(payload, dict):
         return _legacy_normalize(payload), issues.items
     fields, required = _model_fields(model)
-    normalized = _normalize_party(payload, path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place)
+    normalized = _normalize_party(_own_target(payload, model), path="", issues=issues, fields=fields, required=required, filled_by_place=filled_by_place | _option_keys(model))
     return normalized, issues.items
 
 
@@ -162,6 +207,9 @@ def _normalize_party(
             out[key] = _normalize_party(value, path=f"{path}{key}.", issues=issues, fields=None)
         else:
             out[key] = _legacy_normalize(value)
+    for key in ONE_LINE_KEYS:
+        if isinstance(out.get(key), str) and _LINE_BREAKS.search(out[key]):
+            out[key] = _LINE_BREAKS.sub(" ", out[key]).strip()
     if fields is not None:
         _lift_nested_party(out, fields)
     _apply_aliases(out, path=path, fields=fields)
@@ -172,6 +220,8 @@ def _normalize_party(
         era_explicit = out.get(era_key) is not None
         _strict(out, date_key, path, issues, lambda v, explicit=era_explicit: F.parse_date(v, era_explicit=explicit), extras=True)
         _fold_era(out, date_key, era_key, path, issues, fields)
+    if fields is not None and {"year", "ad"} <= fields and F.is_blank(out.get("date")):
+        _fold_year_era(out, path, issues)
     if fields is not None:
         _lift_day_switches(out, path, issues, fields)
     for key in F.DAY_SWITCH_KEYS:
@@ -323,6 +373,18 @@ def _fold_era(out: dict[str, Any], date_key: str, era_key: str, path: str, issue
         )
     if fields is not None and era_key not in fields:
         del out[era_key]  # 纪元已折进日期；本技法本来就不读 ad
+
+
+def _fold_year_era(out: dict[str, Any], path: str, issues: _Issues) -> None:
+    """按年起盘的技法（节气盘 / 世俗盘）：没有日期时，`ad=-1` 说的是 `year`。后端只看年份的正负号、整个不理 `ad`——
+    `year: 500, ad: -1` 以前照样出公元 500 年的盘（v3.18.0 同步时发现）。"""
+    _strict(out, "year", path, issues, F.parse_year)
+    year, era = out.get("year"), out.get("ad")
+    if era != -1 or year is None or path + "year" in {item["field"] for item in issues.items} or f"{year}".startswith("-"):
+        return
+    out["year"] = -int(year)
+    F.add_input_note(f"`{path}ad`=-1：`{path}year` 按公元前读作 {out['year']}（历史纪年，没有公元 0 年）。",
+                     f"`{path}ad`=-1: `{path}year` was read as {out['year']} (BCE, historical numbering, no year 0).")
 
 
 # 技法的口径对象里也可能写日界两开关（上游奇门 / 太乙 options 就带）；三式合一另有三层口径对象。
@@ -607,7 +669,9 @@ def _apply_place_alias(out: dict[str, Any], *, path: str, fields: frozenset[str]
 
 
 def _apply_aliases(out: dict[str, Any], *, path: str, fields: frozenset[str] | None) -> None:
-    aliases = {**FIELD_ALIASES, **(TARGET_ALIASES if fields is not None and "datetime" in fields else {})}
+    # 目标另有其键的推运由 `_own_target` 换到它自己的键上，不经 datetime 转手
+    to_datetime = fields is not None and "datetime" in fields and not fields & {"targetDate", "asOf", "startDate", "startYear", "timelineStartYear"}
+    aliases = {**FIELD_ALIASES, **(TARGET_ALIASES if to_datetime else {})}
     for alias, canonical in aliases.items():
         if alias not in out or (fields is not None and (alias in fields or canonical not in fields)):
             continue  # 模型自己声明了别名键，或根本没有规范键（改名只会把「没人读」的提示换成另一个名字）

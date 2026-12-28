@@ -26,7 +26,7 @@ export const DECAN_IMAGES_AGRIPPA = {
 		{ agrippa: '躁动男子持金镯、红衣、如怒', picatrix: '同式——持金镯红衣、欲行善而不能', meaning: '机敏而求善不得' },
 	],
 	taurus: [
-		{ agrippa: '裸男为弓手/收割者/农夫,出而播种耕建', picatrix: '卷发女、伴一火衣之子', meaning: '农耕、营建、几何、播种' },
+		{ agrippa: '裸男为弓手/收割者/农夫，出而播种耕建', picatrix: '卷发女、伴一火衣之子', meaning: '农耕、营建、几何、播种' },
 		{ agrippa: '裸男持钥', picatrix: '驼身男、指如牛蹄、披破麻布', meaning: '权力、贵显、统御万民' },
 		{ agrippa: '男手持蛇与镖', picatrix: '赤色男、露白大齿、象身长腿、伴马犬犊', meaning: '必然与利益、亦贫苦奴役' },
 	],
@@ -48,7 +48,7 @@ export const DECAN_IMAGES_AGRIPPA = {
 	virgo: [
 		{ agrippa: '善良少女与播种之男', picatrix: '裹麻布披旧袍之少女、持石榴', meaning: '敛财、调饮食、耕播' },
 		{ agrippa: '披皮黑男、与蓬发持袋之男', picatrix: '肤色佳男、着皮革', meaning: '获利、聚财、贪婪' },
-		{ agrippa: '白衣聋女(或老人倚杖)', picatrix: '倚杖老人,或聋哑白女', meaning: '虚弱、疾病、肢残' },
+		{ agrippa: '白衣聋女(或老人倚杖)', picatrix: '倚杖老人，或聋哑白女', meaning: '虚弱、疾病、肢残' },
 	],
 	libra: [
 		{ agrippa: '怒男持笛、与读书之男', picatrix: '右手持矛、左手持倒挂之鸟', meaning: '扶弱抗暴、正义善判' },
@@ -56,7 +56,7 @@ export const DECAN_IMAGES_AGRIPPA = {
 		{ agrippa: '呕吐之男(或聋老倚杖)', picatrix: '男骑驴、前有狼', meaning: '祛恶、亦虚弱毁损' },
 	],
 	scorpio: [
-		{ agrippa: '容貌端好之女、二男击之', picatrix: '一手持矛、一手提断首之男', meaning: '美貌,亦争斗奸诈毁谤' },
+		{ agrippa: '容貌端好之女、二男击之', picatrix: '一手持矛、一手提断首之男', meaning: '美貌，亦争斗奸诈毁谤' },
 		{ agrippa: '裸男裸女、与坐地男、前有二犬相咬', picatrix: '骑驼男、持蝎', meaning: '无耻、欺诈、人间争斗' },
 		{ agrippa: '跪伏之男、女以杖击之', picatrix: '一马与一兔', meaning: '醉酒、淫乱、怒、暴' },
 	],

@@ -20,15 +20,6 @@ export function resolveLateZiHourUseNextDay(v){
 	return defaultLateZiHourUseNextDay();
 }
 
-// 选项对象 → 两键(缺键取全局现值);用于构请求体与引擎入口归一
-export function resolveDayBoundaryOptions(options){
-	const o = options || {};
-	return {
-		after23NewDay: resolveAfter23NewDay(o.after23NewDay),
-		lateZiHourUseNextDay: resolveLateZiHourUseNextDay(o.lateZiHourUseNextDay),
-	};
-}
-
 // 本盘(表单 fields)→ 两键:本盘有值用本盘,没有才用全局现值。命类各页面(八字 / 七政 / 正传 / kinastro 系 / 参评 / 河洛 / 一掌经)
 // 与 AI 无头重算一律经这里取,同一张盘页面与挂载同口径(此前 kinastro 系页面只读全局、无头读本盘 → 23 点档两套四柱)。
 //   fields:{ after23NewDay: { value }, lateZiHourUseNextDay: { value }, … };缺键 / 空值 / 非 0·1 形 → 全局现值。

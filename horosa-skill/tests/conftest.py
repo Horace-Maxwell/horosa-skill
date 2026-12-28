@@ -172,4 +172,4 @@ def pytest_configure(config: pytest.Config) -> None:
 # ---- skip reasons carry a tag (tests/skips.py; v0.50.0-dev, C-18 #2 / #10) ----------------------------------------
 # An untagged skip is turned into a failure, and the run ends with the skips counted per tag. The hooks live in
 # tests/skips.py so tests/test_skip_tags.py can load them as a plugin into a throwaway pytest run.
-from skips import pytest_runtest_makereport, pytest_terminal_summary  # noqa: E402,F401
+from skips import pytest_runtest_makereport, pytest_runtest_protocol, pytest_terminal_summary  # noqa: E402,F401

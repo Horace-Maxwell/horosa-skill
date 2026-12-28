@@ -74,7 +74,7 @@ def test_dongya_live_reads_the_natal_planets_and_follows_gender_house_system_and
     assert _section(male, "藏占")[0].startswith("2026 年 53 岁(男命):流年八卦 坎")
     diff = [(a, b) for a, b in zip(text.split("\n"), male.split("\n"), strict=True) if a != b]
     assert len(diff) == 1 and diff[0][0].startswith("2026 年 53 岁")
-    # 宫制：上海 1998-02-20 20:48 的太阳在整宫制（0）落 6 宫、Alcabitus（1，缺省）落 5 宫 → 宫卦按十二辟卦序
+    # 宫制：上海 1998-02-20 20:48 的太阳在整宫制（0）落 6 宫、Alcabitius（1，缺省）落 5 宫 → 宫卦按十二辟卦序
     # （1 宫泰、2 大壮、3 夬、4 乾、5 姤、6 遁 …）从「33 遁」变「44 姤」；六段本机算的不变。
     shanghai = {**CONFIRMED, "date": "1998-02-20", "time": "20:48:00", "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gender": 1, "flowYear": 2026}
     whole = _ok(service, "dongya", {**shanghai, "hsys": 0})
@@ -108,8 +108,8 @@ def test_zhufang_live_human_design_gates_follow_the_public_definition(tmp_path: 
     # 这张盘的手推结论（与 selfcheck 的排版金标同盘）：太阳 321.85° → 49.4；通道 4-63 / 23-43 / 28-38 → 投射者、脾权威、4/6、二分人。
     lines = _section(result.data["snapshot_text"], "人类图")
     assert lines[0] == "类型 投射者 · 内在权威 直觉(脾) · 人生角色 4/6(机会主义者 / 角色模范) · 二分人"
-    assert lines[3] == "通道:4-63、23-43、28-38"
-    assert lines[4].startswith("个人(出生):太阳 49.4 · 地球 4.4 · ")
+    assert lines[3] == "通道：4-63、23-43、28-38"
+    assert lines[4].startswith("个人(出生)：太阳 49.4 · 地球 4.4 · ")
     assert result.warnings == [] and result.data["compute_sources"]["humanDesign"] == "chart_service"
     # 平交点：只动交点两行的数（上游 test_mean_node_option_changes_only_the_nodes）。
     mean = _ok(service, "zhufang", {**CONFIRMED, **BIRTH, "hsys": 3, "hdTrueNode": False})
@@ -136,7 +136,7 @@ def test_zhufang_live_reproduces_the_upstream_spirit_name_goldens(tmp_path: Path
         assert [int(part.rsplit("(", 1)[1].rstrip(")")) for part in lines[0].removeprefix("五要点:").split(";")] == case["ibnEzra"]
     if "quadrantLetters" in case:
         assert [row["letter"]["index"] for row in spirit["quadrantRows"]] == case["quadrantLetters"]
-        assert lines[2].startswith(f"象限 {case['quadrant']}:")
+        assert lines[2].startswith(f"象限 {case['quadrant']}：")
 
 
 def test_zhufang_live_ignores_gender_and_follows_house_system_and_quadrant(tmp_path: Path) -> None:
@@ -150,7 +150,7 @@ def test_zhufang_live_ignores_gender_and_follows_house_system_and_quadrant(tmp_p
     assert _section(alcabitius, "灵名字母")[1] == "十一宫度数主星 木星(双鱼 21.60°)→ ל Lamed"
     assert _section(base, "人类图") == _section(alcabitius, "人类图")  # 人类图不读宫位
     quad3 = _ok(service, "zhufang", {**CONFIRMED, **BIRTH, "hsys": 3, "spiritQuadrant": 3}).data["snapshot_text"]
-    assert _section(quad3, "灵名字母")[2].startswith("象限 3:") and _section(quad3, "灵名字母")[2] != _section(base, "灵名字母")[2]
+    assert _section(quad3, "灵名字母")[2].startswith("象限 3：") and _section(quad3, "灵名字母")[2] != _section(base, "灵名字母")[2]
     # 恒星黄道给了不生效：结果逐字相同，并在 warnings 里说明。
     sidereal = service.run_tool("zhufang", {**CONFIRMED, **BIRTH, "hsys": 3, "zodiacal": 1}, save_result=False)
     assert sidereal.ok and sidereal.data["snapshot_text"] == base and any("zodiacal=1" in note for note in sidereal.warnings)

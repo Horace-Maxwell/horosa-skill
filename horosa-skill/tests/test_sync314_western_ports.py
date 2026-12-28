@@ -84,6 +84,13 @@ def test_relative_orb_settings_reach_both_requests(tmp_path) -> None:
         assert _service(tmp_path / f"n{len(neutral)}", client=plain).run_tool("relative", {**PAIR, **neutral}, save_result=False).ok
         score_body = dict(plain.calls)["/astroextra/relative"]
         assert "orbScale" not in score_body and "orbs" not in score_body
+        assert score_body["siderealAyanamsa"] == ""
+
+    # 恒星黄道的岁差也要进关系量化（上游 v3.18.0 pair.js fetchScore）：以前只有比较盘换了岁差，打分仍按后端缺省。
+    raman = CaptureClient()
+    assert _service(tmp_path / "raman", client=raman).run_tool(
+        "relative", {**PAIR, "zodiacal": 1, "siderealAyanamsa": "raman"}, save_result=False).ok
+    assert dict(raman.calls)["/astroextra/relative"]["siderealAyanamsa"] == "raman"
 
 
 @pytest.mark.parametrize("value", [0, -2, float("inf")])

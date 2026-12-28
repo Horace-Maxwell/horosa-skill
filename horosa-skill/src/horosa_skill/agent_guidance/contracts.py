@@ -197,13 +197,13 @@ def _with_common_fields(tool_name: str, policy: dict[str, Any]) -> dict[str, Any
         result["input_contract"] = build_tool_input_contract(tool_name)
     # options_keys 恒为 {键: 说明}：神数逐技法键表（sync311 F6；认不出的键回执 data.params_ignored）、非神数 options 索引、
     # 西占隐藏旋钮与引擎长词表（western_options_doc）、三式口径（策略里预置为 {"options": 文本}）——多源按键合并。
-    doc_sources = (options_doc(tool_name), _EXTRA_OPTIONS_DOC.get(tool_name), western_options_doc(tool_name))
+    from horosa_skill.zeri_conditions import guidance_block, options_doc as zeri_options_doc
+
+    doc_sources = (options_doc(tool_name), zeri_options_doc(tool_name), _EXTRA_OPTIONS_DOC.get(tool_name), western_options_doc(tool_name))
     for doc in doc_sources:
         if doc:
             result["options_keys"] = {**(result.get("options_keys") or {}), **doc}
     # 择日十技法：每类条件一行中英说明 + negate 的规则（生成件 data/zeri_condition_meanings.json，读上游注册表）。
-    from horosa_skill.zeri_conditions import guidance_block
-
     conditions_doc = guidance_block(tool_name)
     if conditions_doc:
         result["condition_types"] = conditions_doc

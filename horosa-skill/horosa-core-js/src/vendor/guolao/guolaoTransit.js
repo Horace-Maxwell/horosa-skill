@@ -8,30 +8,34 @@ const PALACE_NAMES_REVERSE = ['命宫', '财帛', '兄弟', '田宅', '男女', 
 
 function ziIndex(zi){ const s = String(zi || ''); for(let i = 0; i < s.length; i++){ const k = ZHI.indexOf(s[i]); if(k >= 0){ return k; } } return -1; }
 
-// 洞微大限(§10.1):命宫顺行,各宫年数不等;命宫起限岁 = floor(太阳在本宫躔度/3)+10(三度一年+十年)。
-// 洞微大限(PDF ch.3-4 捷法):出限虚岁 = 10 + 太阳宫内度/3 + 月份/12(节气月 寅=1…丑=12);
-// WP-E:不 floor(保吊度精确)+ 含月份项 + 逐宫飞星吊度(每年 30/宫年数,entryDeg 链式)。
-// birthMonthSeq 可选(缺省 0 即不含月份项)。worked-example:computeDongwei(19.5,8).startAge≈17.17(17岁2月)。
+// 洞微大限:命宫这一限就是童限,走到「出限」那一岁为止,接着行相貌、福德、官禄……(次序与年数见 DONGWEI_PALACE_YEARS)。
+// 《星学大成》起大限例:太阳在翼十度「即十三岁出童限入寅二十三……」—— 十三岁离开命宫,相貌十年到二十三。
+// 出限虚岁 = 10 + 太阳宫内度/3 + 生月/12(节气月 寅=1…丑=12;不取整,早则十一岁、晚则二十岁)。
+// 例:太阳宫内 19.5°、八月生 → 17.17(17 岁 2 月),命宫扣 16.5 年、每年行 30/16.5 ≈ 1.82°。
+// birthMonthSeq 缺省 0 = 生月不明,不加这一项。逐宫吊度:每年 30/宫年数,入度 = 太阳宫内度。
 export function computeDongwei(sunLonInSign, birthMonthSeq){
 	const inSign = Number.isFinite(Number(sunLonInSign)) ? ((Number(sunLonInSign) % 30) + 30) % 30 : 0;
 	const monthSeq = Number.isFinite(Number(birthMonthSeq)) ? Number(birthMonthSeq) : 0;
-	const startAge = 10 + inSign / 3 + monthSeq / 12;   // 虚岁(含月份项,不 floor)
+	const lifeYears = 10 + inSign / 3;
+	const startAge = lifeYears + monthSeq / 12;
 	const r2 = (x)=> Math.round(x * 100) / 100;
-	let acc = startAge;
-	let entryDeg = inSign;   // 命宫飞星起度 = 太阳宫内度
+	let acc = 1;
+	let entryDeg = inSign;
 	const rows = [];
-	DONGWEI_PALACE_YEARS.forEach(([palace, years], i)=>{
+	DONGWEI_PALACE_YEARS.forEach(([palace, fixed], i)=>{
+		const years = i === 0 ? lifeYears : fixed;
+		const end = i === 0 ? startAge : acc + years;
 		const perYearDeg = 30 / years;   // 每年吊度
 		const diaodu = [];
-		for(let y = 0; y < Math.ceil(years); y++){
+		for(let y = 0; acc + y < end - 1e-9; y++){
 			diaodu.push({ age: r2(acc + y), deg: r2(((entryDeg + perYearDeg * y) % 30 + 30) % 30) });
 		}
-		rows.push({ index: i + 1, palace, years, fromAge: r2(acc), toAge: r2(acc + years),
+		rows.push({ index: i + 1, palace, years: r2(years), fromAge: r2(acc), toAge: r2(end),
 			perYearDeg: Math.round(perYearDeg * 1000) / 1000, entryDeg: r2(entryDeg), diaodu });
 		entryDeg = ((entryDeg + perYearDeg * years) % 30 + 30) % 30;   // 链式:下一宫入度
-		acc += years;
+		acc = end;
 	});
-	return { startAge: r2(startAge), rows, totalSpan: r2(acc - startAge) };
+	return { startAge: r2(startAge), rows, totalSpan: r2(acc - 1) };
 }
 
 // 小限(§10.2):生年支加命宫逆数;age1=命宫宫支,逐年逆行一宫(12年一轮)。宫名按逆布序。
@@ -43,16 +47,20 @@ export function computeXiaoxian(mingZhi, age){
 	return { age: a, palaceZi: ZHI[((mi - k) % 12 + 12) % 12], palaceName: PALACE_NAMES_REVERSE[k] };
 }
 
-// 月限(§10.2):由当年小限宫起生月,按月逆寻。lunarMonth 1-12。宫名=相对命宫逆布偏移。
-export function computeYuexian(mingZhi, age, lunarMonth){
-	const x = computeXiaoxian(mingZhi, age);
-	if(!x){ return null; }
+// 月限:「小限宫中起生月」,往后每月逆退一宫(《星学大成》卷三)。
+// 一年十二个月逐月排出(节气月,寅=正月):到了生月才换今年的小限宫;生月以前仍从去年的小限宫接着数
+// (与「概览」里那一格月限同一算法,见 guolaoMoiraTables monthLimitBranch)。
+export function computeYuexianYear(mingZhi, age, birthMonth){
 	const mi = ziIndex(mingZhi);
-	const xi = ziIndex(x.palaceZi);
-	const m = Math.max(1, Number(lunarMonth) || 1);
-	const yi = ((xi - (m - 1)) % 12 + 12) % 12;        // 月限地支 index
-	const k = ((mi - yi) % 12 + 12) % 12;              // 相对命宫的逆布偏移 → 宫名
-	return { lunarMonth: m, palaceZi: ZHI[yi], palaceName: PALACE_NAMES_REVERSE[k] };
+	const a = Math.max(1, Math.floor(Number(age) || 1));
+	const b = Number(birthMonth);
+	if(mi < 0 || !(b >= 1 && b <= 12)){ return []; }
+	return Array.from({ length: 12 }, (_, x)=>{
+		const month = x + 1;
+		const steps = month >= b ? (a - 1) + (month - b) : Math.max(0, a - 2) + (12 + month - b);
+		const k = steps % 12;
+		return { month, palaceZi: ZHI[((mi - k) % 12 + 12) % 12], palaceName: PALACE_NAMES_REVERSE[k] };
+	});
 }
 
 // 童限(§10.2):一命二财三疾四妻五福 顺排;出童限年 ≈ 逆数至太阳交中气(三日一年)+ 基数。

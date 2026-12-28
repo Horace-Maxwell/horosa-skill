@@ -217,7 +217,7 @@ def test_election_topic_inputs_reach_the_rule_pack(tmp_path: Path) -> None:
     talismanStar / surgeryPart / surgeryPartOpposite）。负向对照：旧 runner 不转交这四键 → [用事专属] 一律「（选…后判）」跳过。"""
     service = _service(tmp_path, RecordingClient(chart_for=lambda p: CHART_TRADITIONAL))
     trade = service.run_tool("election", {**BIRTH, "topicId": "trade", "tradeSide": "sell"}, save_result=False)
-    assert "售:己方(1宫主" in _section(trade.data["snapshot_text"], "用事专属")
+    assert "售：己方(1宫主" in _section(trade.data["snapshot_text"], "用事专属")
     talisman = service.run_tool("election", {**BIRTH, "topicId": "talisman", "talismanStar": "jupiter"}, save_result=False)
     assert "护符主星 木星 不逆行/不燃烧/不在座末" in _section(talisman.data["snapshot_text"], "用事专属")
     surgery = service.run_tool(
@@ -372,11 +372,11 @@ def test_babylon_era_and_ephemeris_source_reach_the_snapshot(tmp_path: Path) -> 
     service = _service(tmp_path, RecordingClient())
     base = service.run_tool("babylon", BABYLON_BIRTH, save_result=False)
     text = base.data["snapshot_text"]
-    assert "纪元:塞琉古纪元 S.E.2301 年" in _section(text, "起盘信息")
+    assert "纪元：塞琉古纪元 S.E.2301 年" in _section(text, "起盘信息")
     assert "◆ 木星（System A）" in _section(text, "数理星历")
     alt = service.run_tool("babylon", {**BABYLON_BIRTH, "era": "arsacid", "ephemerisSource": "systemB"}, save_result=False)
     alt_text = alt.data["snapshot_text"]
-    assert "纪元:安息纪元 2237 年" in _section(alt_text, "起盘信息")
+    assert "纪元：安息纪元 2237 年" in _section(alt_text, "起盘信息")
     assert "◆ 木星（System B）" in _section(alt_text, "数理星历")
     assert "木星按 System B 锯齿函数" in _section(alt_text, "数理星历")
     bad = service.run_tool("babylon", {**BABYLON_BIRTH, "era": "julian"}, save_result=False)
@@ -479,7 +479,7 @@ def test_india_school_header_names_the_requested_varga(tmp_path: Path) -> None:
 
 
 def test_india_school_presets_mirror_the_vendored_table() -> None:
-    """Python 侧只镜像 INDIA_SCHOOL_DEFAULTS 的 ayanamsa/hsys 两列（取盘前要用、JS 在取盘后才跑）；镜像必须与
+    """Python 侧只镜像 INDIA_SCHOOL_DEFAULTS 的 ayanamsa / hsys / dashaFocus 三列（取盘前要用、JS 在取盘后才跑；dashaFocus 不是大运体系的记 None，同上游 indiaSchoolPresetDraft）；镜像必须与
     vendored india/indiaConst.js（curated，upstream_sha256 看守 AstroConst.js）逐值一致 —— 上游改表这里先红。"""
     import subprocess
 
@@ -487,8 +487,8 @@ def test_india_school_presets_mirror_the_vendored_table() -> None:
 
     core = Path(__file__).resolve().parents[1] / "horosa-core-js"
     script = (
-        "import('./src/vendor/india/indiaConst.js').then((m)=>{const o={};"
-        "Object.keys(m.INDIA_SCHOOL_DEFAULTS).forEach((k)=>{o[k]=[m.INDIA_SCHOOL_DEFAULTS[k].ayanamsa,m.INDIA_SCHOOL_DEFAULTS[k].hsys];});"
+        "import('./src/vendor/india/indiaConst.js').then((m)=>{const o={},known=new Set(m.INDIA_DASHA_SYSTEM_OPTIONS.map((d)=>d.value));"
+        "Object.keys(m.INDIA_SCHOOL_DEFAULTS).forEach((k)=>{o[k]=[m.INDIA_SCHOOL_DEFAULTS[k].ayanamsa,m.INDIA_SCHOOL_DEFAULTS[k].hsys,known.has(m.INDIA_SCHOOL_DEFAULTS[k].dashaFocus)?m.INDIA_SCHOOL_DEFAULTS[k].dashaFocus:null];});"
         "console.log(JSON.stringify(o));});"
     )
     out = subprocess.run(["node", "-e", script], cwd=core, capture_output=True, text=True, encoding="utf-8", check=True).stdout
@@ -562,6 +562,25 @@ def test_acg_forwards_engine_keys_and_uses_the_upstream_map_section(tmp_path: Pa
     assert "- 太阳:MC 120.50°E / IC 59.50°W / ASC — / DSC —" in body
 
 
+def test_acg_events_are_searched_from_today_in_the_chart_zone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """上游 v3.18.0 AstroAcg.pickMundane：没指定从哪天找就从今天（本盘时区）找。旧写法从出生日找起，「下一次日食」给的是几十年前那次。
+    时间地图只写到分也补成带秒（上游 castAcg.clockTime）。"""
+    from datetime import UTC, datetime
+
+    from horosa_skill.service import _clock
+
+    monkeypatch.setattr(_clock, "now", lambda *a, **k: datetime(2031, 1, 9, 20, 0, tzinfo=UTC))
+    client = _acg_client()
+    service = _service(tmp_path, client)
+    for zone, extra, want in (("+08:00", {}, "2031/01/10"), ("-05:00", {}, "2031/01/09"), ("+08:00", {"eventFromDate": "2026-08-01"}, "2026/08/01")):
+        client.calls.clear()
+        assert service.run_tool("acg", {**ACG_BIRTH, "zone": zone, "eventKind": "solar_eclipse", **extra}, save_result=False).ok
+        assert client.bodies("/location/acgevent")[0]["fromDate"] == want, zone
+    client.calls.clear()
+    assert service.run_tool("acg", {**ACG_BIRTH, "ccgDate": "2026-05-01", "ccgTime": "08:00"}, save_result=False).ok
+    assert client.bodies("/location/acg")[0]["ccgTime"] == "08:00:00"
+
+
 def test_acg_event_feeds_ccg_with_zone_and_layers_reach_the_snapshot(tmp_path: Path) -> None:
     """世运事件 → CCG 全行运（pickMundane AstroAcg.js:386-404，zone 随本命时区 T-49）；快照图层 paranMode / showLS
     （snapshotUiState :277-287 → acgSnapshot.js ◆ 子块）；后端不认的口径值经 meta 回显比对告警（不静默）。"""
@@ -606,7 +625,7 @@ def test_mundane_ruleset_head_and_cards_follow_the_ruleset(tmp_path: Path) -> No
     assert _section(text, "世俗入宫").splitlines()[:3] == ["规则集：托勒密古典", "入宫节气：春分", "年份：2025"]
     card = _section(text, "年盘概要").splitlines()
     assert card[2] == "本盘上升 变动星座 · 托勒密古典 → 主管约 6 个月；季度递归 → 须再起 秋分·天秤 入境盘各管一季"
-    assert card[3] == "四轴变动座 → 白羊盘主管半年,须再起秋分(天秤)入境"
+    assert card[3] == "四轴变动座 → 白羊盘主管半年，须再起秋分(天秤)入境"
     ingress_chart = next(p for e, p in client.calls if e == "/chart" and str(p.get("date")).replace("/", "-") == "2025-03-20")
     assert (ingress_chart["zodiacal"], ingress_chart["siderealAyanamsa"], ingress_chart["cazimiOrb"]) == (1, "lahiri", 1)
     assert "mundaneRuleset" not in ingress_chart
@@ -628,7 +647,7 @@ def test_mundane_vedic_founding_inputs_reach_the_vedic_cards(tmp_path: Path) -> 
                                        "vedicNatalAsc": "taurus", "vedicDashaYearLen": 360}, save_result=False)
     assert env.ok, env.error
     text = env.data["snapshot_text"]
-    assert "Muntha 敏感点：天蝎（建国上升每年顺进一座,盘龄 78）" in _section(text, "吠陀世运·年度盘")
+    assert "Muntha 敏感点：天蝎（建国上升每年顺进一座，盘龄 78）" in _section(text, "吠陀世运·年度盘")
     assert _section(text, "世运大运").startswith("（Vimshottari · 年长口径 360（传统））")
 
 
@@ -685,7 +704,9 @@ def test_only_ruler_exalt_reception_also_filters_apriori_links(tmp_path: Path) -
     o = _section(only.data["snapshot_text"], "古典").splitlines()
     assert "先验权力：月互容木(8·1)·夜生·八杀朝天大贵" in p
     assert not any(line.startswith("先验权力") for line in o)
-    assert [line for line in p if line not in o] == ["先验权力：月互容木(8·1)·夜生·八杀朝天大贵"]
+    # 其余只差「有情无情」：它数的也是滤后的互容 / 接纳（v3.18.0 起格局速览的前六法逐条出名）。
+    gone = [line for line in p if line not in o]
+    assert [line.split("：", 1)[0] for line in gone] == ["先验权力", "有情无情", "未见"]
 
 
 def test_egypt_school_axes_reach_the_egypt_section(tmp_path: Path) -> None:
@@ -724,7 +745,7 @@ def test_eminence_predominator_options_reach_the_eminence_section(tmp_path: Path
     p_pred = next(line for line in p.splitlines() if line.startswith("主宰光体"))
     t_pred = next(line for line in t.splitlines() if line.startswith("主宰光体"))
     assert "有利宫(9)" not in p_pred and "当前判法=庙主派" in p_pred and "动力学分区加权" not in p_pred
-    assert "有利宫(9)" in t_pred and "当前判法=界主派" in t_pred and ";动力学分区加权" in t_pred
+    assert "有利宫(9)" in t_pred and "当前判法=界主派" in t_pred and "；动力学分区加权" in t_pred
     assert "七射线分布" not in p and "七射线分布(加权 · 灵学体系推算)" in t
     bad = service.run_tool("chart", {**BIRTH, "busyPlaces": "1,2,3"}, save_result=False)
     assert bad.ok is False and bad.error.code == "tool.chart_invalid_setting"

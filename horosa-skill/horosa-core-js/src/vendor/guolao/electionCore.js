@@ -5,6 +5,7 @@
 //   罗盘方位 az:0=子(北),顺时针 90=卯东?否——罗盘 90=东。传统盘「子下卯左」由
 //   azTheta 负责:SVG y 向下,theta = 90 + az ⇒ az0 在正下、az90(东)在左。
 import { SHAN_ORDER, SHAN_CENTER_DEG } from '../fengshui/fengshuiData.js';
+import { WUXING_COLOR } from '../constants/wuxingColors.js';
 
 export function normDeg(deg){
 	let v = Number(deg) % 360;
@@ -104,13 +105,7 @@ export const SHAN_WUXING_COMBO = {
 	辰: '水', 巽: '木', 巳: '金', 丙: '火', 午: '火', 丁: '木', 未: '木', 坤: '水', 申: '水',
 	庚: '金', 酉: '金', 辛: '火', 戌: '火', 乾: '金', 亥: '木',
 };
-export const WUXING_COLOR = {
-	木: 'var(--horosa-bazi-wood, #237a45)',
-	火: 'var(--horosa-bazi-fire, #c72d22)',
-	土: 'var(--horosa-bazi-earth, #7a4f2a)',
-	金: 'var(--horosa-bazi-metal, #5e6266)',
-	水: 'var(--horosa-bazi-water, #275fc7)',
-};
+export { WUXING_COLOR };
 
 export function shanColor(shan, wuxingMode = 'main'){
 	const table = wuxingMode === 'combo' ? SHAN_WUXING_COMBO : SHAN_WUXING_MAIN;

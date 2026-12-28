@@ -155,7 +155,7 @@ export const CLASSICAL_PARAM_SPEC = [
 		] },
 	{ key: 'vocIncludeOuter', group: '月亮与空亡', label: '空亡计三王星', type: 'switch', valueType: 'int',
 		default: 0, send: 'nonDefault', seed: 'always',
-		hint: '六口径同:开 = 天王 / 海王 / 冥王也算解空者' },
+		hint: '六口径同：开 = 天王 / 海王 / 冥王也算解空者' },
 	{ key: 'westLilithType', group: '月亮与空亡', label: '黑月莉莉丝（真 / 平远地点）', type: 'segmented', valueType: 'str',
 		default: 'mean', send: 'nonDefault', seed: 'conditional',
 		options: [
@@ -270,8 +270,8 @@ export const CLASSICAL_PARAM_SPEC = [
 			{ value: 'off', label: '关（仅逆行 R 标）' },
 			{ value: 'exactWindow', label: '距留点 ≤1 日' },
 			{ value: 'distance', label: '距留点黄经 ≤2′' },
-			{ value: 'absSpeed', label: '日速 <1′（绝对阈；三王星均速本低于此,恒近留）' },   // 据实标注:慢星请用相对速度/留点法
-			{ value: 'relSpeed', label: '日速 <3% 均速（相对阈,快慢星通用）' },
+			{ value: 'absSpeed', label: '日速 <1′（绝对阈；三王星均速本低于此，恒近留）' },   // 据实标注:慢星请用相对速度/留点法
+			{ value: 'relSpeed', label: '日速 <3% 均速（相对阈，快慢星通用）' },
 		] },
 	{ key: 'eclipseTimeMode', group: '恒星与天象', label: '食时刻口径（星历食相表）', type: 'segmented', valueType: 'str',
 		default: 'max', send: 'never', seed: 'never',   // 走 /astroextra/ephemeris 独立构参,不进 /chart
@@ -294,12 +294,12 @@ export const CLASSICAL_PARAM_SPEC = [
 		] },
 	// ── 宫位与落宫 ────────────────────────────────────────────────────────
 	{ key: 'houseCuspAdvance', group: '宫位与落宫', label: '行星落宫 · 宫头前移（整宫制豁免）', type: 'segmented', valueType: 'int',
-		default: 5, send: 'nonDefault', seed: 'always',
+		default: 0, send: 'nonDefault', seed: 'always',
 		options: [
-			{ value: 5, label: '5°（传统）' },
-			{ value: 3, label: '3°' },
-			{ value: 1, label: '1°' },
 			{ value: 0, label: '0°（纯宫界）' },
+			{ value: 1, label: '1°' },
+			{ value: 3, label: '3°' },
+			{ value: 5, label: '5°（传统）' },
 		] },
 	// ── 灵学扩展(近代推算体系;默认全关=零字段零卡) ──
 	{ key: 'vulcanCalc', group: '灵学扩展', label: '祝融星（推算行星）', type: 'segmented', valueType: 'str',
@@ -326,6 +326,27 @@ export const CLASSICAL_SPEC_KEYS = CLASSICAL_PARAM_SPEC.map((s) => s.key);
 export function specDefaults(){
 	const out = {};
 	CLASSICAL_PARAM_SPEC.forEach((s) => { out[s.key] = s.default; });
+	return out;
+}
+
+// ── 出厂默认改过的键 ────────────────────────────────────────────────
+// 全局仓一改任何一项就整份写盘,温启快照也把每个键都记下 —— 存着的旧默认值多半是「没专门选过」,不是用户的选择。
+// 存量没带当前代次标记、且值正好是旧默认 → 按没存过处理(跟随新默认);带标记之后再选回旧值 = 亲手选的,照旧保留。
+// 再改某键的出厂默认:在表里加一行、代次 +1(此前各代的旧默认一并保留)。
+// 命盘记录不用它:记录只落「不等于默认」的键,没存 = 跟随默认。事盘存档也不用:占断保留当时的口径。
+export const CLASSICAL_DEFAULTS_REV = 2;
+export const CLASSICAL_DEFAULTS_REV_KEY = 'defaultsRev';
+const SUPERSEDED_DEFAULTS = [
+	{ key: 'houseCuspAdvance', was: 5, until: 2 },   // 行星落宫宫头前移:5°(传统)→ 0°(纯宫界)
+];
+// 返回去掉「旧默认」的新对象;没有可去的原样返回
+export function dropSupersededDefaults(raw, rev){
+	if(!raw || typeof raw !== 'object'){ return raw; }
+	const at = Number(rev) || 1;
+	const stale = SUPERSEDED_DEFAULTS.filter((s)=>at < s.until && raw[s.key] !== undefined && raw[s.key] !== null && `${raw[s.key]}` === `${s.was}`);
+	if(!stale.length){ return raw; }
+	const out = { ...raw };
+	stale.forEach((s)=>{ delete out[s.key]; });
 	return out;
 }
 

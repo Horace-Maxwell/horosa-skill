@@ -22,13 +22,12 @@ from horosa_skill.service.options_cn import (
     _jinkou_school_overrides,
     _jinkou_validate_options,
     _js_parse_int,
-    _ken_datetime_parts,
+    _ken_moment,
     _liureng_chart_payload,
     _liureng_gods_payload,
     _liureng_remote_payload,
     _liureng_runyear_from,
     _liureng_time_alg,
-    _parse_taiyi_datetime_text,
     _qimen_effective_options,
     _qimen_ken_payload,
     _qimen_local_route_reasons,
@@ -74,6 +73,16 @@ def _stamp_lesson_zone(liureng: Any, zone: Any) -> None:
     if isinstance(liureng, dict) and isinstance(liureng.get("nongli"), dict) and not liureng["nongli"].get("zone") \
             and isinstance(zone, str) and re.fullmatch(r"[+-]\d{1,2}:?\d{2}", zone.strip()):
         liureng["nongli"]["zone"] = zone.strip()
+
+def _note_querent_born_after_cast(js: Any, payload: dict[str, Any]) -> None:
+    if not isinstance(js, dict) or not js.get("querent_born_after_cast"):
+        return
+    from horosa_skill.input_fields import add_input_note
+
+    born, cast = payload.get("querentBirth"), payload.get("guaDate") or payload.get("date")
+    add_input_note(f"`querentBirth`（{born}）晚于起课（{cast}）：没有行年可排，[行年] 段写「无」，本命 / 行年各档按没有给出生处理。请核对日期。",
+                   f"`querentBirth` ({born}) is after the cast ({cast}): there is no running year, so [行年] reads 无. Check the dates.")
+
 
 class SanshiRunners:
     _TIAN_GAN = ("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
@@ -287,11 +296,7 @@ class SanshiRunners:
         _g = payload.get("gender")
         _sex_from_gender = "女" if _g in (0, "0", False, "女", "female", "f") else "男"
         sex = options.get("sex") or _sex_from_gender
-        ken_parts: dict[str, Any] = _ken_datetime_parts(payload)
-        if time_basis == "trueSolar":
-            solar = _parse_taiyi_datetime_text((nongli or {}).get("birth"))
-            if solar:
-                ken_parts = {**ken_parts, **solar}
+        ken_parts = _ken_moment(payload, (nongli or {}).get("birth") if time_basis == "trueSolar" else None)
         # 上游 v3.16.1 fetchTaiyiPan：盘上显示的四柱 + 钟面时刻 + 出生地时区随请求下发，计算服务以这份四柱算局（此前按东八区自己取柱，
         # 出生地不在东八区 / 真太阳时跨交节时年计、月计差一柱）。四柱取法跑 vendored displayPillars（JS taiyi_context），不在 Python 重写。
         taiyi_ctx = self.js_client.run("taiyi_context", {**payload, "options": options, "nongli": nongli})
@@ -306,8 +311,6 @@ class SanshiRunners:
                 "sex": sex,
                 "timeBasis": time_basis,
                 "enableGameTheory": bool(options.get("gameTheory") in (1, True, "1")),
-                "date": payload.get("date"),
-                "time": payload.get("time"),
                 "realSunTime": (nongli or {}).get("birth", ""),
                 "jiedelta": (nongli or {}).get("jiedelta", ""),
                 **day_switches,
@@ -371,7 +374,8 @@ class SanshiRunners:
         warnings: list[str] = []
         ken_response = None
         if not school_overrides:
-            ken_parts: dict[str, Any] = _ken_datetime_parts(payload)
+            # 上游 fetchJinKouPan → resolveCalculationDateTime（v3.13.0）：真太阳时 = liureng.nongli.birth。
+            ken_parts = _ken_moment(payload, nongli.get("birth") if time_basis == "trueSolar" else None)
             # 上游 v3.16.0 fetchJinKouPan：没手选月将时也把本地按起课时刻（含中气）算好的月将带给 ken——ken 只认 jiedelta
             # （「某节后第 N 天」，不认中气），中气到下一个节之间的半个月月将会晚一宫。
             ken_yuejiang = _jinkou_manual_branch(options.get("yueJiang") or options.get("yuejiang"))
@@ -379,11 +383,6 @@ class SanshiRunners:
                 auto = self.js_client.run("jinkou_yuejiang", {"nongli": nongli, "school": options.get("schoolYueJiang"),
                                                               "zone": payload.get("zone")}) or {}
                 ken_yuejiang = f"{((auto.get('data') or {}) if isinstance(auto, dict) else {}).get('yueJiang') or ''}"
-            if time_basis == "trueSolar":
-                # 上游 fetchJinKouPan → resolveCalculationDateTime（JinKouCalc.js:2630，v3.13.0）：真太阳时 = liureng.nongli.birth。
-                solar = _parse_taiyi_datetime_text(nongli.get("birth"))
-                if solar:
-                    ken_parts = {**ken_parts, **solar}
             ken_response = self._call_remote(
                 "/jinkou/pan",
                 {
@@ -395,8 +394,6 @@ class SanshiRunners:
                     "timeBasis": time_basis,
                     "realSunTime": nongli.get("birth", ""),
                     "jiedelta": nongli.get("jiedelta", ""),
-                    "date": payload.get("date"),
-                    "time": payload.get("time"),
                     # 日界 + 晚子时两开关（上游 JinKouCalc.js:2747-2748 fetchJinKouPan 两键齐发，缺省=defaultAfter23NewDay()=1）：
                     # 显式给定才发送，缺省不发 → ken 缺省 1/1（webjinkousrv.py:244-245）= 上游出厂缺省，且与六壬前置同口径
                     # （LiuRengGodsInput.after23NewDay 缺省不再硬塞 False）。
@@ -429,6 +426,7 @@ class SanshiRunners:
             {**jinkou_payload, "options": options, "liureng": liureng, "ken_response": ken_response},
         )
         _raise_js_option_error("jinkou", js_result)
+        _note_querent_born_after_cast(js_result, payload)
         js_route = js_result.get("route") if isinstance(js_result, dict) else None
         if isinstance(js_route, dict) and bool(js_route.get("schoolsDefault")) != (not school_overrides):
             raise ToolTransportError(
@@ -451,9 +449,12 @@ class SanshiRunners:
                 board_chart = self._call_remote("/chart", _liureng_chart_payload(payload))
             except Exception as exc:  # noqa: BLE001 — 盘图上下文缺失只影响报告配图，须留痕
                 _degrade("jinkou board chart fetch failed: %s", exc, note="金口诀报告盘图：取起课盘失败，报告里不画金口诀盘。")
+        board_context = _liureng_board_context(board_chart, payload, "jinkou")
+        if board_context is not None and isinstance(js_result.get("runyear"), dict):
+            board_context["runyear"] = js_result["runyear"]  # 盘图右下的行年 / 年龄 = [行年] 段那一份
         result: dict[str, Any] = {
             "jinkou": data,
-            "board_context": _liureng_board_context(board_chart, payload, "jinkou"),
+            "board_context": board_context,
             "snapshot_text": snapshot_text,
             "export_snapshot": self._augment_export_payload(technique="jinkou", snapshot_text=snapshot_text),
             "prerequisites": {"liureng": liureng},
@@ -467,7 +468,7 @@ class SanshiRunners:
         }
         # 只给**上游同判据**的本地路由（五项流派非缺省 / 两源日柱不齐）标声明过的本地算源；ken 畸形被迫回退本地
         # 不标 —— 依据卡照旧把它显示成「与声明不一致」（AGENTS §4 静默回退形状）。
-        if data.get("source") != "kinjinkou" and route_reason in ("school", "day_misaligned"):
+        if data.get("source") != "kinjinkou" and route_reason in ("school", "day_misaligned", "four_positions_differ"):
             result["compute_sources"] = {"jinkou": "local_route_buildJinKouData"}
         if warnings:
             result["_warnings"] = warnings
@@ -518,6 +519,7 @@ class SanshiRunners:
         _raise_js_option_error("liureng", js_result)
         snapshot_text = js_result.get("snapshot_text")
         data = js_result.get("data", {}) if isinstance(js_result.get("data"), dict) else {}
+        _note_querent_born_after_cast(data, payload)
         result = {
             "liureng": {
                 **(liureng if isinstance(liureng, dict) else {}),
@@ -531,7 +533,7 @@ class SanshiRunners:
             "headless_liureng": data,
             # 报告盘图用星阙 app 原版 RengChart 画（reports/app_charts.py）：它要起课时刻那张盘里的 nongli / objects（太阳宫 → 月将）/
             # isDiurnal，以及本次实际用的贵人取法与性别——都是上面已取到的引擎数据与入参，原样留一份，不另算。
-            "board_context": _liureng_board_context(chart, payload, tool_name),
+            "board_context": _liureng_board_context(chart, payload, tool_name, time_alg),
             "snapshot_text": snapshot_text,
             "prerequisites": {
                 "remote_payload": gods_payload,
@@ -632,8 +634,8 @@ class SanshiRunners:
                 "gpsLat": payload.get("gpsLat"),
                 "gpsLon": payload.get("gpsLon"),
                 "ad": payload.get("ad", 1),
-                "hsys": payload.get("hsys", 1),
-                "zodiacal": payload.get("zodiacal", 0),
+                "hsys": 1 if payload.get("hsys") is None else payload["hsys"],
+                "zodiacal": payload.get("zodiacal") or 0,
                 "siderealAyanamsa": payload.get("siderealAyanamsa"),
                 "tradition": 0,
                 "predictive": 0,
@@ -702,7 +704,7 @@ class SanshiRunners:
             try:
                 zw = self._call_remote(
                     "/ziwei/birth",
-                    {**{k: v for k, v in shared.items() if v is not None}, "gender": payload.get("gender", 1)},
+                    {**{k: v for k, v in shared.items() if v is not None}, "gender": 1 if gender is None else gender},
                 )
                 zw_chart = zw.get("chart") if isinstance(zw, dict) else None
                 if isinstance(zw_chart, dict):
@@ -804,7 +806,7 @@ def _board_gender(value: Any) -> int:
     return 1 if value else 0
 
 
-def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str) -> dict[str, Any] | None:
+def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str, time_alg: Any = None) -> dict[str, Any] | None:
     """六壬 / 金口诀报告盘图（app 原版 RengChart / JinKouPanChart）要的起课盘切片与本次实用口径——已取到的数据，原样留存。"""
     inner = chart.get("chart") if isinstance(chart, dict) else None
     if not isinstance(inner, dict) or not isinstance(inner.get("objects"), list):
@@ -818,4 +820,5 @@ def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str) 
         "chart": board,
         "guireng": payload.get("guirengType") if payload.get("guirengType") is not None else default_guireng,
         "gender": _board_gender(gender),
+        **({"timeAlg": time_alg} if time_alg is not None else {}),   # 盘头写「真太阳时」还是「直接时间」
     }

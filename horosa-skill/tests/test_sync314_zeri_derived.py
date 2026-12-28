@@ -88,7 +88,8 @@ def test_derived_preset_is_the_base_preset_plus_the_scan_sections(zeri_key: str,
     改成少取末段（`[:-1]`）→ 六个派生键的第一条断言红（实跑过）。"""
     preset, base = AI_EXPORT_PRESET_SECTIONS[zeri_key], AI_EXPORT_PRESET_SECTIONS[base_key]
     assert preset[: len(base)] == base
-    tail = preset[len(base):]
+    *tail, moment = preset[len(base):]
+    assert moment == "单时判读" and moment in AI_EXPORT_OPTIONAL_SECTIONS[zeri_key]   # skill 自有：给了 explainAt 才有
     assert tail == (["择吉搜索配置", "择吉条件", "命中日段"] if zeri_key == "huanglizeri" else ["择时搜索配置", "择时条件", "命中时段"])
     assert set(AI_EXPORT_OPTIONAL_SECTIONS.get(base_key, [])) <= set(AI_EXPORT_OPTIONAL_SECTIONS.get(zeri_key, []))
     assert not set(tail) & set(AI_EXPORT_OPTIONAL_SECTIONS.get(zeri_key, [])), "择时三段是必出段"

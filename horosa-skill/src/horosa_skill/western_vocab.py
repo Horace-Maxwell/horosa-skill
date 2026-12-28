@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from functools import cache
 from typing import Any
 
@@ -23,6 +23,7 @@ from horosa_skill.input_fields import (
     Vocabulary,
     clean_text,
     is_blank,
+    parse_date,
 )
 
 # ───────────────────────── 古典口径（classicalParamSpec.js send:'nonDefault'）─────────────────────────
@@ -78,7 +79,7 @@ _CLASSICAL_CHOICES: dict[str, dict[Any, tuple[str, ...]]] = {
                        "relSpeed": ("日速<3%均速",)},
     "solarReturnVariant": {"precise": ("精确回归（缺省）",), "hellenistic": ("希腊式(月定上升)",)},
     "returnLatitudeMode": {"ecliptic": ("黄道度（缺省）",), "withLatitude": ("计入黄纬(Umar al-Tabari 法)",)},
-    "houseCuspAdvance": {5: ("5°（缺省）",), 3: ("3°",), 1: ("1°",), 0: ("0°",)},
+    "houseCuspAdvance": {0: ("0°（缺省）", "0°（纯宫界）", "纯宫界"), 1: ("1°",), 3: ("3°",), 5: ("5°", "5°（传统）")},
     "vulcanCalc": {"off": ("关（缺省）",), "weston": ("轨道根数法",), "baker": ("水星系推算",)},
 }
 
@@ -544,3 +545,64 @@ CELEBRITY_VOCABULARIES: dict[str, Vocabulary] = {
     "sort": Vocabulary("sort", {"relevance": ("相关", "default"), "name": ("姓名",), "birth_asc": ("出生年升序",), "birth_desc": ("出生年降序",)},
                        labels={"relevance": "姓名命中在前、有简介的在前（缺省）", "name": "按姓名", "birth_asc": "出生年从早到晚", "birth_desc": "出生年从晚到早"}),
 }
+
+
+# ───────────── 人生事件（校时用）─────────────
+# 类型的键与取值两家不同：量化盘 type（上游 AstroMidpoint.RECTIFY_TYPE_OF），印占校时 kind（后端 rectification.EVENT_HOUSE_GROUPS，
+# custom 要自报宫位 houses）。以前原样往后端送：键名写成 name / event，或没写类型，那一条就悄悄不计分。
+_MARRIAGE, _CHILDREN, _CAREER = ("婚姻", "结婚", "婚"), ("生育", "子女", "生子", "生女", "得子"), ("事业", "工作", "升职", "入职", "创业")
+LIFE_EVENT_KINDS: dict[str, tuple[str, Vocabulary]] = {
+    "germany": ("type", Vocabulary("type", {
+        "marriage": _MARRIAGE, "children": _CHILDREN, "career": _CAREER, "move": ("迁居", "搬家", "移居"), "loss": ("丧亲", "丧", "父丧", "母丧"),
+        "accident": ("意外", "事故", "车祸"), "other": ("其他",),
+    }, labels={"marriage": "婚姻", "children": "生育", "career": "事业", "move": "迁居", "loss": "丧亲", "accident": "意外", "other": "其他"})),
+    "india_rectify": ("kind", Vocabulary("kind", {
+        "marriage": _MARRIAGE, "wealth": ("财务", "求财", "财"), "children": _CHILDREN, "career": _CAREER, "illness": ("疾病", "生病", "病", "手术"),
+        "travel": ("外出/移居", "外出", "移居", "迁居", "搬家", "出国"), "custom": ("自定义",),
+    }, labels={"marriage": "婚姻", "wealth": "财务", "children": "子女", "career": "事业", "illness": "疾病", "travel": "外出 / 移居", "custom": "自定义（要给宫位 houses）"})),
+}
+_EVENT_KEYS = {"date": ("date", "日期", "when"), "label": ("label", "name", "event", "title", "事件", "名称"), "kind": ("kind", "type", "类型"), "houses": ("houses", "宫位")}
+
+
+def _life_event(tool: str, index: int, item: Any) -> dict[str, Any]:
+    kind_key, kinds = LIFE_EVENT_KINDS[tool]
+    example = {"date": "2015-06-20", kind_key: "marriage", "label": "结婚"}
+    if isinstance(item, str):   # 上游齿轮的写法：事件名@日期[@类型]
+        item = dict(zip(("label", "date", "kind"), (part.strip() for part in item.split("@")), strict=False))
+
+    def refuse(zh: str, en: str) -> FieldIssue:
+        return FieldIssue("tool.invalid_option", f"第 {index} 件事{zh}", f"Event {index} {en}", expected_zh=f"[{{date, {kind_key}, label}}]", expected_en=f"[{{date, {kind_key}, label}}]",
+                          example=[example], options=kinds.accepted)
+
+    unknown = sorted(set(item) - {alias for aliases in _EVENT_KEYS.values() for alias in aliases}) if isinstance(item, dict) else None
+    if unknown or not isinstance(item, dict):
+        raise refuse(f"有认不出的键：{'、'.join(unknown)}。" if unknown else "写法认不出。", f"has unknown keys: {', '.join(unknown)}." if unknown else "is not readable.")
+    given = {name: next((item[alias] for alias in aliases if not is_blank(item.get(alias))), None) for name, aliases in _EVENT_KEYS.items()}
+    if given["date"] is None:
+        raise refuse("没有日期。", "has no date.")
+    label = clean_text(given["label"] or "")
+    kind = given["kind"]
+    if kind is None and given["houses"]:
+        kind = "custom"
+    elif kind is None:   # 没写类型：名字本身就是一种类型的才认；量化盘照上游归「其他」
+        try:
+            kind = kinds.parse(label).value
+        except FieldIssue:
+            kind = "other" if tool == "germany" else None
+    if kind is None:
+        raise refuse(f"（{label or '没有名字'}）说不出属哪一类：给 {kind_key}。", f"({label or 'unnamed'}) needs {kind_key}.")
+    out = {"date": parse_date(given["date"]).value, kind_key: kinds.parse(kind).value, **({"label": label} if label else {})}
+    if out[kind_key] == "custom":
+        if not isinstance(given["houses"], list) or not all(isinstance(h, int) and 1 <= h <= 12 for h in given["houses"]) or not given["houses"]:
+            raise refuse("是自定义：要给宫位 houses，如 [4, 8]。", "is custom: give houses, e.g. [4, 8].")
+        out["houses"] = given["houses"]
+    return out
+
+
+def life_events_parser(tool: str) -> Callable[[Any], Parsed]:
+    """rectifyEvents：列表（每件一个对象或「事件名@日期[@类型]」），或一整串用分号隔开。"""
+    def parse(value: Any) -> Parsed:
+        items = [part.strip() for part in re.split(r"[;；\n]+", value) if part.strip()] if isinstance(value, str) else value
+        return Parsed([_life_event(tool, i + 1, item) for i, item in enumerate(items if isinstance(items, list) else [items])])
+
+    return parse

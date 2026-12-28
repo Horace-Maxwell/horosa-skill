@@ -79,7 +79,7 @@ export function buildLingqiSnapshotText(st) {
 	const out = [];
 
 	out.push('[起盘信息]');
-	out.push(s.question ? `所问:${s.question}(问类:${lingqiCategoryLabel(s.category)})` : `(未录问事;问类:${lingqiCategoryLabel(s.category)})`);
+	out.push(s.question ? `所问：${s.question}(问类：${lingqiCategoryLabel(s.category)})` : `(未录问事；问类：${lingqiCategoryLabel(s.category)})`);
 	(s.timeLines || []).forEach((l) => out.push(l));
 	if (s.wuDay) { out.push('古法提示:占时日干为戊 ——《灵棋经》卷首「六戊日不宜占卜」(仅提示,不碍成卦)。'); }
 	out.push('');
@@ -154,7 +154,7 @@ export function buildLingqiSnapshotForCase(payload, opts) {
 			category: (g.category !== undefined && g.category !== null && g.category !== '') ? g.category : (o.category || 'general'),
 			zhuVisible: baseVis,
 			wuDay: !!o.wuDay,
-			timeLines: Array.isArray(o.timeLines) ? o.timeLines : [],
+			timeLines: Array.isArray(g.timeLines) && g.timeLines.length ? g.timeLines : (Array.isArray(o.timeLines) ? o.timeLines : []),
 		});
 	} catch (e) { return ''; }
 }

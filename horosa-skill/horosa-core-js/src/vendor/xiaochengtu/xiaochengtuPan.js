@@ -68,7 +68,7 @@ export function zhengTui(pan, g0) {
  *  直接 TypeError = 该类卦局「推导页白屏 + AI 导出必炸」(3072 组合链压测抓出)。 */
 export function zhengTuiText(r) {
 	if (!r) return '';
-	if (r.fuWei) return `${DI_PAN[r.start]}宫${DI_PAN[r.start]}卦,天地盘相同,伏位不动`;
+	if (r.fuWei) return `${DI_PAN[r.start]}宫${DI_PAN[r.start]}卦，天地盘相同，伏位不动`;
 	if (r.pangGong) return `旁宫${r.pangGongGua}(${r.pangGong})得天盘${r.gua}卦`;
 	if (!Array.isArray(r.steps)) return '';
 	return `${r.steps.map((s) => `${s.diGua}宫${s.tianGua}卦`).join('→')}而止`;
@@ -202,8 +202,8 @@ export function yingQiTui(pan, g0) {
 	out.startGong = startGong;
 	out.startGua = startGua;
 	push('起宫', fuWei
-		? `用宫 ${g0}${DI_PAN[g0]}宫天地盘同卦(伏位),依旁推自 ${startGong}${DI_PAN[startGong]}宫起,天盘得${startGua}`
-		: `用宫 ${g0}${DI_PAN[g0]}宫,天盘得${startGua}`);
+		? `用宫 ${g0}${DI_PAN[g0]}宫天地盘同卦(伏位)，依旁推自 ${startGong}${DI_PAN[startGong]}宫起，天盘得${startGua}`
+		: `用宫 ${g0}${DI_PAN[g0]}宫，天盘得${startGua}`);
 
 	// ② 正推一步得日卦 + ③ 日候选
 	const g1 = GUA_GONG[startGua];
@@ -211,11 +211,11 @@ export function yingQiTui(pan, g0) {
 	if (!riGua || !GUA_GONG[riGua]) return out;
 	out.riGua = riGua;
 	out.riShu = GUA_GONG[riGua];
-	push('正推得日卦', `${startGua}之宫为${g1}(${DI_PAN[g1]}宫),其天盘得${riGua},${riGua}数${out.riShu}`);
+	push('正推得日卦', `${startGua}之宫为${g1}(${DI_PAN[g1]}宫)，其天盘得${riGua}，${riGua}数${out.riShu}`);
 	const cand = riCandidates(out.riShu);
 	if (cand) {
 		out.riCandidates = cand.list.slice();
-		push('日候选', `每月有${cand.list.join('、')},此三个${cand.hz},须三分法定之`);
+		push('日候选', `每月有${cand.list.join('、')}，此三个${cand.hz}，须三分法定之`);
 	}
 
 	// ④ 三分定旬 → 定日
@@ -226,7 +226,7 @@ export function yingQiTui(pan, g0) {
 		out.xunGua = xunGua;
 		out.xun = sf.xun;
 		out.ri = cand.byXun[sf.xun];
-		push('三分定旬', `${startGua}旁推至 ${pg1}${DI_PAN[pg1]}宫得${xunGua},${xunGua}为${sf.xun}主爻卦 → ${sf.xun}旬,即${out.ri}`);
+		push('三分定旬', `${startGua}旁推至 ${pg1}${DI_PAN[pg1]}宫得${xunGua}，${xunGua}为${sf.xun}主爻卦 → ${sf.xun}旬，即${out.ri}`);
 	}
 
 	// ⑤ 旁推得月卦 + ⑥ 坐支
@@ -237,12 +237,12 @@ export function yingQiTui(pan, g0) {
 	out.yueGua = yueGua;
 	out.zuoZhi = zuo.zhis.slice();
 	out.zuoZhiInferred = zuo.inferred;
-	push('旁推得月卦', `月当从日上推:${riGua}数${out.riShu},自 ${GUA_GONG[riGua]}${DI_PAN[GUA_GONG[riGua]]}宫旁推至 ${gY}${DI_PAN[gY]}宫得${yueGua},${yueGua}坐${zuo.zhis.join('')}${zuo.zhis.length > 1 ? '二月建' : '一月建'}`);
+	push('旁推得月卦', `月当从日上推：${riGua}数${out.riShu}，自 ${GUA_GONG[riGua]}${DI_PAN[GUA_GONG[riGua]]}宫旁推至 ${gY}${DI_PAN[gY]}宫得${yueGua}，${yueGua}坐${zuo.zhis.join('')}${zuo.zhis.length > 1 ? '二月建' : '一月建'}`);
 
 	// ⑦ 定支(双支则两分,单支直取)
 	if (zuo.zhis.length === 1) {
 		out.zhi = zuo.zhis[0];
-		push('定支', `${yueGua}只坐一支,直取${out.zhi},无须两分`);
+		push('定支', `${yueGua}只坐一支，直取${out.zhi}，无须两分`);
 	} else {
 		const gZ = GUA_GONG[yueGua];
 		const dingZhiGua = gZ ? tian[gZ] : null;
@@ -251,7 +251,7 @@ export function yingQiTui(pan, g0) {
 			out.dingZhiGua = dingZhiGua;
 			out.dingZhiYY = lz.yy;
 			out.zhi = zuo.zhis.find((z) => (lz.yy === '阳' ? ZHI_YANG.includes(z) : !ZHI_YANG.includes(z)));
-			push('两分定支', `又用${yueGua}正推视 ${gZ}${DI_PAN[gZ]}宫为${dingZhiGua},${dingZhiGua}属${lz.yy}支,两分法于${zuo.zhis.join('、')}中得${out.zhi}`);
+			push('两分定支', `又用${yueGua}正推视 ${gZ}${DI_PAN[gZ]}宫为${dingZhiGua}，${dingZhiGua}属${lz.yy}支，两分法于${zuo.zhis.join('、')}中得${out.zhi}`);
 		}
 	}
 

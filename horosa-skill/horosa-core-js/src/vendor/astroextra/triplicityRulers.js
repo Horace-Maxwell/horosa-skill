@@ -290,7 +290,7 @@ export function buildTriplicityRulersSnapshotText(chartObj, opts){
 		lines.push(`| ${p.role} | ${p.rulerCn} | ${p.fromAge.toFixed(0)}–${p.toAge.toFixed(0)}岁 | ${p.fromDate || '-'}~${p.toDate || '-'} | ${place} | ${state} |`);
 	});
 	lines.push('');
-	lines.push('注：行星落角宫主该阶段鼎盛、续宫居中、果宫衰减；再结合入庙旺/受剋与定位星综合论断。');
+	lines.push('注：行星落角宫主该阶段鼎盛、续宫居中、果宫衰减；再结合入庙旺/受克与定位星综合论断。');
 	// bug 修:UI 的 12 宫逐宫三分主星象征块(AstroTriplicityRulers 用 TRIPLICITY_HOUSE_SIGS 渲染)此前整块缺;
 	// 值/拼接口径同 UI(一主必出,二主/三主为「—」时省略),并入本段尾 ◆ 子块。
 	lines.push('');

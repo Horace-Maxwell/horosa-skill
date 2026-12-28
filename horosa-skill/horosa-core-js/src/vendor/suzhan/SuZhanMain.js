@@ -4,14 +4,11 @@ import { SU28_MODE_LABEL } from '../guolao/guolaoData.js';
 
 
 
-
-
-
 import * as AstroText from '../../constants/AstroText.js';
 import * as AstroConst from '../../constants/AstroConst.js';
 import * as SZConst from './SZConst.js';
 import * as Su28Helper from '../su28/Su28Helper.js';
-import { signDegMin, astroMsgPlainText as msg } from './suzhanAstroHelper.js';
+import { signDegMin, suDegMin, astroMsgPlainText as msg } from './suzhanAstroHelper.js';
 
 
 
@@ -129,64 +126,6 @@ export function buildHouseObjectLines(chart){
 	return lines;
 }
 
-function buildSu28ObjectLines(chart, planetDisplay){
-	const lines = [];
-	const suHouses = chart && chart.fixedStarSu28 ? chart.fixedStarSu28 : [];
-	const objects = chart && chart.objects ? chart.objects : [];
-	const suMap = new Map();
-	suHouses.forEach((su)=>{
-		suMap.set(su.name, su);
-	});
-
-	let visibleSet = null;
-	if(planetDisplay && planetDisplay.length){
-		visibleSet = new Set(planetDisplay);
-	}
-
-	suHouses.forEach((su)=>{
-		lines.push(`${su.name}`);
-		let inSu = objects.filter((obj)=>{
-			if(obj.su28 !== su.name){
-				return false;
-			}
-			if(visibleSet){
-				return visibleSet.has(obj.id);
-			}
-			return AstroConst.isTraditionPlanet(obj.id);
-		});
-		inSu = inSu.sort((a, b)=>{
-			// 环形序须对称全序(同文件 buildHouseSuLines 同款):跨 0°RA 两向都判,
-			// 旧版只判一侧 → 非对称比较器,Array.sort 行为未定义,宿内列序随实现漂移。
-			if(a.ra > 300 && b.ra < 30){
-				return -1;
-			}
-			if(b.ra > 300 && a.ra < 30){
-				return 1;
-			}
-			return a.ra - b.ra;
-		});
-		if(inSu.length === 0){
-			lines.push('星体：无');
-			lines.push('');
-			return;
-		}
-		inSu.forEach((obj)=>{
-			let radeg = Number(obj.ra) - Number(su.ra);
-			if(Number.isNaN(radeg)){
-				radeg = Number(obj.signlon);
-			}
-			if(radeg < 0){
-				radeg += 360;
-			}
-			const sd = signDegMin(radeg);
-			lines.push(`星体：${msg(obj.id)} ${sd[0]}˚${obj.su28}${sd[1]}分`);
-		});
-		lines.push('');
-	});
-
-	return lines;
-}
-
 function buildHouseSuLines(rootObj, chart, planetDisplay, fields){
 	const lines = [];
 	const houses = chart && chart.houses ? chart.houses : [];
@@ -269,7 +208,7 @@ function buildHouseSuLines(rootObj, chart, planetDisplay, fields){
 				}else{
 					radeg = Number(obj.signlon);
 				}
-				const sd = signDegMin(radeg);
+				const sd = suDegMin(radeg);
 				lines.push(`星曜：${msg(obj.id)} ${sd[0]}˚${su}${sd[1]}分`);
 			});
 		});
@@ -316,7 +255,7 @@ function foldHouseSuLinesToTable(suLines){
 // 外盘对照:盘面外圈那一张表(与画盘同一份常量)—— 每段外盘名管哪几宿;按星座分段的(星座外盘)写十二次与地支。
 // 圆盘与方盘外圈的名目相同(方盘按星座分格,名目与圆盘按宿分段的那张一致),写一张即可。无外盘 → 不出。
 const SZ_OUTER_BY_SU = {
-	[SZConst.SZChart_FengYeChart]: { title: '分野外盘(星宿分野:列国 · 州)', table: SZConst.SZFengYeBySu, signKeyed: true },
+	[SZConst.SZChart_FengYeChart]: { title: '分野外盘(星宿分野：列国 · 州)', table: SZConst.SZFengYeBySu, signKeyed: true },
 	[SZConst.SZChart_FangWeiChart]: { title: '方位外盘', table: SZConst.SZDirectBySu, signKeyed: true },
 	[SZConst.SZChart_NiXiangChart]: { title: '逆向外盘(方位反向)', table: SZConst.SZInverseDirectBySu, signKeyed: true },
 	[SZConst.SZChart_BaGuaChart]: { title: '八卦外盘', table: SZConst.SZBaGuaSu },
@@ -328,7 +267,7 @@ export function suzhanOuterRingLines(chartType){
 	const t = Number(chartType);
 	if(t === SZConst.SZChart_SignChart){
 		const rows = SZConst.SZSignsCircle.map((r, i)=>`| ${r[1]}${r[2]} | ${r[0]} | ${AstroText.AstroMsgCN[SIGN_KEYS[i]] || msg(SIGN_KEYS[i])} |`);
-		return ['外盘对照(星座外盘:十二次与地支,按黄道十二宫分段;与盘面外圈同一张表):', '| 十二次 | 地支 | 星座 |', '| --- | --- | --- |', ...rows];
+		return ['外盘对照(星座外盘：十二次与地支，按黄道十二宫分段；与盘面外圈同一张表)：', '| 十二次 | 地支 | 星座 |', '| --- | --- | --- |', ...rows];
 	}
 	const spec = SZ_OUTER_BY_SU[t];
 	if(!spec){ return []; }
@@ -338,7 +277,7 @@ export function suzhanOuterRingLines(chartType){
 		return `| ${name} | ${(e.su || []).join('、')} |${spec.signKeyed ? ` ${AstroText.AstroMsgCN[k] || msg(k)} |` : ''}`;
 	});
 	const head = spec.signKeyed ? ['| 外盘 | 所管二十八宿 | 对应星座 |', '| --- | --- | --- |'] : ['| 外盘 | 所管二十八宿 |', '| --- | --- |'];
-	return [`外盘对照(${spec.title};与盘面外圈同一张表):`, ...head, ...rows];
+	return [`外盘对照(${spec.title}；与盘面外圈同一张表)：`, ...head, ...rows];
 }
 
 export function buildSuzhanSnapshotText(rawChartObj, fields, planetDisplay){

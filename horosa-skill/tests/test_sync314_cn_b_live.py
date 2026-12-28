@@ -108,5 +108,18 @@ def test_ziwei_true_solar_time_moves_with_the_seconds(tmp_path: Path) -> None:
         text = _text(tmp_path, "ziwei_birth", date="1990-05-15", time=time)
         return next(line for line in text.splitlines() if line.startswith("真太阳时："))
 
-    assert solar("00:59:59") == "真太阳时：1990-05-15 01:09:32"
-    assert solar("00:59:00") == "真太阳时：1990-05-15 01:08:33"
+    # 上游 v3.18.0 换了均时差公式（此前 01:09:32）；astronomy-engine 独立算太阳赤经得 01:09:34
+    assert solar("00:59:59") == "真太阳时：1990-05-15 01:09:34"
+    assert solar("00:59:00") == "真太阳时：1990-05-15 01:08:35"
+
+
+@requires_runtime
+def test_qizhengkin_takes_the_hour_from_the_clock_when_asked(tmp_path: Path) -> None:
+    """星阙 v3.18.0：定时辰缺省按真太阳时，页面选「直接时间」时按钟表。89°30E 的 12:50，前者是巳时，后者是午时。"""
+    birth = {"date": "1990-05-04", "time": "12:50:00", "zone": "+08:00", "lat": "31n14", "lon": "89e30", "gender": 1, "agent_confirmed_settings": True}
+    hour = {}
+    for alg in (0, 1):
+        env = make_service(tmp_path).run_tool("qizhengkin", {**birth, "options": {"timeAlg": alg}}, save_result=False)
+        assert env.ok, env.error
+        hour[alg] = next(line for line in env.data["export_snapshot"]["export_text"].splitlines() if line.startswith("时辰："))
+    assert hour == {0: "时辰：巳", 1: "时辰：午"}

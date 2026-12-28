@@ -4,20 +4,20 @@ import { definePageSettings } from './pageSettingsStore.js';
 import { starNameCn } from './starNamesCn.js';
 
 export const MUNDANE_CYCLE_TABLES = [
-	{ value: 'conjunctions', label: '大中小合', note: '木土、火土、火木的真实地心合,标出换三分性的一合', fields: ['conjKind', 'cycleVariant'], range: true },
-	{ value: 'meanConjunctions', label: '平均大合', note: '古表的等差序列,周期和每合进度各表不同', fields: ['meanTable'], range: true },
-	{ value: 'turns', label: '千年轮转', note: '每段 360 年,星座从巨蟹起,行星从土星起走迦勒底序', fields: ['flood', 'cycleYear'] },
-	{ value: 'firdaria', label: '世运法达', note: '从盘面时刻起列周期,不按洪水对齐', fields: ['firdariaLevel', 'firdariaYears', 'cycleYear', 'cycleVariant'] },
-	{ value: 'profections', label: '世俗小限', note: '从锚点逐座顺行,首行是锚点加一步', fields: ['profRate', 'profBase', 'cycleVariant'] },
-	{ value: 'thousands', label: '千年表', note: '千年主、分度、转位、季摄,按洪水后年数推算', year: true },
+	{ value: 'conjunctions', label: '大中小合', note: '木土、火土、火木的真实地心合，标出换三分性的一合', fields: ['conjKind', 'cycleVariant'], range: true },
+	{ value: 'meanConjunctions', label: '平均大合', note: '古表的等差序列，周期和每合进度各表不同', fields: ['meanTable'], range: true },
+	{ value: 'turns', label: '千年轮转', note: '每段 360 年，星座从巨蟹起，行星从土星起走迦勒底序', fields: ['flood', 'cycleYear'] },
+	{ value: 'firdaria', label: '世运法达', note: '从盘面时刻起列周期，不按洪水对齐', fields: ['firdariaLevel', 'firdariaYears', 'cycleYear', 'cycleVariant'] },
+	{ value: 'profections', label: '世俗小限', note: '从锚点逐座顺行，首行是锚点加一步', fields: ['profRate', 'profBase', 'cycleVariant'] },
+	{ value: 'thousands', label: '千年表', note: '千年主、分度、转位、季摄，按洪水后年数推算', year: true },
 	{ value: 'worldYears', label: '世界年表', note: '世界年的方向、小限、法达、大年、季摄与颤动', year: true },
 	{ value: 'dawr', label: '周期年表', note: '360 年周期里的年座、年主、周度与四分主', fields: ['dawrStart'], year: true },
-	{ value: 'era', label: '纪元小限', note: '上升、换组、大合三点每年进 30°,洪水点每年进 1°', fields: ['eraKind'], year: true },
-	{ value: 'parts', label: '世俗希腊点', note: '不分昼夜,取当前盘', chart: true },
+	{ value: 'era', label: '纪元小限', note: '上升、换组、大合三点每年进 30°，洪水点每年进 1°', fields: ['eraKind'], year: true },
+	{ value: 'parts', label: '世俗希腊点', note: '不分昼夜，取当前盘', chart: true },
 	{ value: 'revolution', label: '年度回归', note: '太阳到入点时五星的黄纬南北、顺逆与对日状态', fields: ['ingressPoint'], year: true },
-	{ value: 'weather', label: '气象占', note: '从盘面日期起逐个朔望取关键度数(朔取合朔点,望取当时地平线上的发光体),它的埃及界主是天气主星;列主星的星座、与日十六相和条件,关键度数之后的第一个角及其座主,以及 1.6° 内亮星的行星性质。只给结构,不附判词', fields: ['weatherMonths', 'cycleVariant'], chart: true },
-	{ value: 'lunations', label: '默冬月相族', zone: true, note: '以盘面日期附近的朔为中心,按默冬周期(235 个朔望月,约 19 年)前后各取两轮,共五轮;同一轮的朔、上弦、望、下弦,隔 19 年几乎落在同一日期与同一黄经;时间按盘面时区' },
-	{ value: 'directions', label: '世俗主限', note: '当前盘的主限弧一度当一日,一年里走完 360°;弧按主限引擎缺省的方位法算,时间键把度换成日', fields: ['mpdKey'], chart: true },
+	{ value: 'weather', label: '气象占', note: '从盘面日期起逐个朔望取关键度数(朔取合朔点，望取当时地平线上的发光体)，它的埃及界主是天气主星；列主星的星座、与日十六相和条件，关键度数之后的第一个角及其座主，以及 1.6° 内亮星的行星性质。只给结构，不附判词', fields: ['weatherMonths', 'cycleVariant'], chart: true },
+	{ value: 'lunations', label: '默冬月相族', zone: true, note: '以盘面日期附近的朔为中心，按默冬周期(235 个朔望月，约 19 年)前后各取两轮，共五轮；同一轮的朔、上弦、望、下弦，隔 19 年几乎落在同一日期与同一黄经；时间按盘面时区' },
+	{ value: 'directions', label: '世俗主限', note: '当前盘的主限弧一度当一日，一年里走完 360°；弧按主限引擎缺省的方位法算，时间键把度换成日', fields: ['mpdKey'], chart: true },
 ];
 
 export const MUNDANE_CYCLE_OPTIONS = {
@@ -124,7 +124,7 @@ function rowText(table, row){
 			+ ` 后随角 ${WEATHER_ANGLE_NAMES[row.angle] || row.angle}(座主 ${mundanePointName(row.angleRuler)})${row.stars && row.stars.length ? ` 亮星 ${weatherStarText(row.stars)}` : ''}${row.season ? ` 季节朔望(入${mundaneSignName(Math.round(row.season.point / 30))} ${dateOnly(row.season.date)})` : ''}`;
 	}
 	if(table === 'lunations'){ return `${row.relative > 0 ? '+' : ''}${row.relative} 轮 朔 ${row.new} 上弦 ${dateOnly(row.firstQuarter)} 望 ${dateOnly(row.full)} 下弦 ${dateOnly(row.lastQuarter)}`; }
-	if(table === 'directions'){ return `${dateOnly(row.date)} ${mundanePointName(row.promissor)}${row.aspect ? ` ${row.aspect}°${{ S: '左', D: '右' }[row.side] || ''}` : ''} → ${mundanePointName(row.significator)}(弧 ${Number(row.arc).toFixed(2)}°${row.converse ? ',逆向' : ''})`; }
+	if(table === 'directions'){ return `${dateOnly(row.date)} ${mundanePointName(row.promissor)}${row.aspect ? ` ${row.aspect}°${{ S: '左', D: '右' }[row.side] || ''}` : ''} → ${mundanePointName(row.significator)}(弧 ${Number(row.arc).toFixed(2)}°${row.converse ? '，逆向' : ''})`; }
 	return `${mundanePointName(row.planet)} ${mundaneLon(row.lon)} ${row.north ? '北纬' : '南纬'}${row.retrograde ? ' 逆行' : ''} ${RELATION_NAMES[row.relation] || ''}`;
 }
 
@@ -135,8 +135,8 @@ const ECHO = { conjunctions: { kind: 'conjKind' }, meanConjunctions: { meanTable
 
 // 气象占两档的差别(页面说明与快照同一句)
 export const WEATHER_VARIANT_NOTES = {
-	improved: '改进:近最大距角与本次视现期的大距比(水星各次大距 18°~28° 不等);亮星表在原 61 颗之外补《四书》写了性质的 14 颗亮星',
-	classic: '经典:近最大距角按常数(水星 27.8°、金星 47.8°)的 97% 判;亮星表只用原 61 颗',
+	improved: '改进：近最大距角与本次视现期的大距比(水星各次大距 18°~28° 不等)；亮星表在原 61 颗之外补《四书》写了性质的 14 颗亮星',
+	classic: '经典：近最大距角按常数(水星 27.8°、金星 47.8°)的 97% 判；亮星表只用原 61 颗',
 };
 
 function echoLines(r, req){
@@ -184,7 +184,7 @@ export function buildMundaneCycleText(r, req){
 	const lines = ['[世运周期表]', `表：${def.label}(${def.note})`, ...echoLines(r, req)];
 	if(r.anchor){ lines.push(`锚点：${dateOnly(r.anchor)} ${mundaneLon(r.anchorLon)}`); }
 	if(r.date){ lines.push(`回归时刻(世界时)：${r.date}`); }
-	if(def.value === 'directions'){ lines.push('只列到上升、天顶、日、月的合、刑、冲,每月取前两条'); }
+	if(def.value === 'directions'){ lines.push('只列到上升、天顶、日、月的合、刑、冲，每月取前两条'); }
 	const shown = textWindow(r, def.value);
 	shown.forEach((row)=>{ lines.push(rowText(def.value, row)); });
 	const total = def.value === 'directions' ? directionKeyRows(r).length : r.rows.length;
@@ -194,33 +194,33 @@ export function buildMundaneCycleText(r, req){
 
 // 千年表 / 世界年表各列的意思(界面列头悬浮说明、帮助页同一份)
 export const THOUSANDS_COLUMN_NOTES = {
-	year: '公元年(历史纪年);洪水后年 = 公元年 + 3392',
-	thousandLord: '千年主:每 1000 个洪水后年换一星,按迦勒底序(土木火日金水月)轮',
-	turnLord: '转主:每 360 年换一星,按迦勒底序轮(与「千年轮转」同一套 360 年)',
-	quarterLord: '季摄:每 90 年换一星,按火、日、水、土四星轮',
-	quarterYear: '季内年:本 90 年季摄期内的第几年(0 起)',
-	division: '分度:黄道上的一个点,每 30 年进一座(30°),座内每年进 0.1°',
-	turn: '转位:本 360 年转所在的座头黄经,从巨蟹 0°(90°)起,每 360 年进一座',
+	year: '公元年(历史纪年)；洪水后年 = 公元年 + 3392',
+	thousandLord: '千年主：每 1000 个洪水后年换一星，按迦勒底序(土木火日金水月)轮',
+	turnLord: '转主：每 360 年换一星，按迦勒底序轮(与「千年轮转」同一套 360 年)',
+	quarterLord: '季摄：每 90 年换一星，按火、日、水、土四星轮',
+	quarterYear: '季内年：本 90 年季摄期内的第几年(0 起)',
+	division: '分度：黄道上的一个点，每 30 年进一座(30°)，座内每年进 0.1°',
+	turn: '转位：本 360 年转所在的座头黄经，从巨蟹 0°(90°)起，每 360 年进一座',
 };
 export const WORLD_YEAR_COLUMN_NOTES = {
 	year: '公元年(历史纪年)',
 	worldYear: '世界年 = 公元年 + 183101',
-	governor: '世主:每 1000 个世界年换一星,按迦勒底序七星轮',
-	governorNine: '九主:同上,但把北交、南交排在七星之后,九星轮',
-	firdariaLord: '法达:每 360 年换一星的大期主(1939 年起为日),按迦勒底序',
-	firdariaMiddle: '中:中期法达主,每 75 年换一星,按法达序(日月北交木水土南交火金),1849 年起',
-	firdariaLesser: '小:75 年中期之内按小期年数(日 10、月 9、北交 3、木 12、水 13、土 11、南交 2、火 7、金 8)轮到的星',
-	quarterLord: '季摄:每 90 年换一星,按火、日、水、土四星轮(1759 年起)',
-	greatYear: '大年:1461 年大年里的第几年(1961 年为第 1 年)',
-	dirYear: '年向:方向每世界年进 1°(取 0~360°)',
-	profYear: '年限:小限每年进一座(30°)',
-	trepidation: '颤动:640 年一轮,每 80 年 1°,从 0° 走到 8° 后归零(1745 年为 0°)',
-	dirMillennium: '千向:方向每 1000 世界年进 1°',
-	dirCentury: '百向:方向每 100 世界年进 1°',
-	dirDecade: '十向:方向每 10 世界年进 1°',
-	profMillennium: '千限:小限每 1000 年进一座',
-	profCentury: '百限:小限每 100 年进一座',
-	profDecade: '十限:小限每 10 年进一座',
-	firdariaLon: '法达度:360 年大期法达折成黄道度数,每年 1/12°(1939 年在 300°)',
-	firdariaBig: '大度:按座走的 78 年循环折成黄道度数,白羊 12 年、金牛 11 年……双鱼 1 年,座内按年均分(1759 年为白羊 0°)',
+	governor: '世主：每 1000 个世界年换一星，按迦勒底序七星轮',
+	governorNine: '九主：同上，但把北交、南交排在七星之后，九星轮',
+	firdariaLord: '法达：每 360 年换一星的大期主(1939 年起为日)，按迦勒底序',
+	firdariaMiddle: '中：中期法达主，每 75 年换一星，按法达序(日月北交木水土南交火金)，1849 年起',
+	firdariaLesser: '小：75 年中期之内按小期年数(日 10、月 9、北交 3、木 12、水 13、土 11、南交 2、火 7、金 8)轮到的星',
+	quarterLord: '季摄：每 90 年换一星，按火、日、水、土四星轮(1759 年起)',
+	greatYear: '大年：1461 年大年里的第几年(1961 年为第 1 年)',
+	dirYear: '年向：方向每世界年进 1°(取 0~360°)',
+	profYear: '年限：小限每年进一座(30°)',
+	trepidation: '颤动：640 年一轮，每 80 年 1°，从 0° 走到 8° 后归零(1745 年为 0°)',
+	dirMillennium: '千向：方向每 1000 世界年进 1°',
+	dirCentury: '百向：方向每 100 世界年进 1°',
+	dirDecade: '十向：方向每 10 世界年进 1°',
+	profMillennium: '千限：小限每 1000 年进一座',
+	profCentury: '百限：小限每 100 年进一座',
+	profDecade: '十限：小限每 10 年进一座',
+	firdariaLon: '法达度：360 年大期法达折成黄道度数，每年 1/12°(1939 年在 300°)',
+	firdariaBig: '大度：按座走的 78 年循环折成黄道度数，白羊 12 年、金牛 11 年……双鱼 1 年，座内按年均分(1759 年为白羊 0°)',
 };

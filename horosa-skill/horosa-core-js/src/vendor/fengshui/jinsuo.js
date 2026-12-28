@@ -200,8 +200,8 @@ export function jinsuo({ sectors = {}, shans = null, xings = {}, yun, year } = {
 		granularity: hasShan ? 'shan24' : 'gong8', shans: hasShan ? shans : null,
 		mixedGuas: derived ? derived.mixed : [], duanjue,
 		yingqiList: (hasYun || hasYear) ? palaces.filter((p)=>p.yingqi && p.yingqi.jx !== 'neutral').map((p)=>({ dir: p.dir, gua: p.gua, ...p.yingqi })) : [],
-		note: '1234坎坤震巽要砂主丁、6789乾兑艮离要水主财;得位吉失位凶'
+		note: '1234坎坤震巽要砂主丁、6789乾兑艮离要水主财；得位吉失位凶'
 			+ (hasShan ? ';24山细式(三山参差之宫作未定)' : '')
-			+ ((hasYun || hasYear) ? ';应期配元运与流年九星' : ';填元运/流年可出应期'),
+			+ ((hasYun || hasYear) ? '；应期配元运与流年九星' : '；填元运/流年可出应期'),
 	};
 }

@@ -1,9 +1,9 @@
 """所有技法输入的地基：FlexibleModel（extra=allow）、出生信息 BirthInput、不进广告层的旋钮标记、本命盘日界开关。"""
 from __future__ import annotations
 
-from typing import Any, ClassVar
+from typing import Annotated, Any, ClassVar
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from horosa_skill.astro_rulers import (
     HOUSE_SYSTEM_LABELS,
@@ -40,7 +40,7 @@ class FlexibleModel(BaseModel):
 
     # 宫制 / 黄道在校验层就判（input_fields.parse_house_system / parse_zodiacal，`Vocabulary` 机制的同族）：
     # 名称（Placidus / 整宫制 / whole sign / 整宮制…）→ 索引并进 warnings，越出引擎表的索引拒（tool.invalid_house_system，
-    # options 是全表）。印占模型的索引表不同（3=KP/Placidus、8=Alcabitus）：类上设 HSYS_FAMILY = "india"。
+    # options 是全表）。印占模型的索引表不同（3=KP/Placidus、8=Alcabitius）：类上设 HSYS_FAMILY = "india"。
     HSYS_FAMILY: ClassVar[str] = "astro"
 
     @field_validator("hsys", "indiaHsys", mode="before", check_fields=False)
@@ -57,6 +57,13 @@ class FlexibleModel(BaseModel):
         from horosa_skill.input_fields import field_validator_for, parse_zodiacal
 
         return field_validator_for(parse_zodiacal, info.field_name)(value)
+
+
+def _seed_text(value: Any) -> Any:
+    return f"{value}" if isinstance(value, int) and not isinstance(value, bool) else value
+
+
+SeedText = Annotated[str | None, BeforeValidator(_seed_text)]   # 说明写着「整数」，那直接给整数也得收
 
 
 def _unadvertised() -> Any:
@@ -95,7 +102,7 @@ class BirthInput(FlexibleModel):
         description=(
             "宫制：索引 0–24 或名称（Placidus / 整宫制 / whole sign…，按下表换成索引）："
             + " ".join(f"{k}={v}" for k, v in HOUSE_SYSTEM_LABELS.items())
-            + "。缺省 1=Alcabitus（星阙 DefaultHouseSystem；七政 / 节气 / 择日 / 世运 / 印占等技法缺省 0=整宫）。注意 1 不是 Placidus（Placidus=3）。"
+            + "。缺省 1=Alcabitius（星阙 DefaultHouseSystem；七政 / 节气 / 择日 / 世运 / 印占等技法缺省 0=整宫）。注意 1 不是 Placidus（Placidus=3）。"
         ),
     )
     # 地点显示名：进 [起盘信息]/配置段与搜索请求（样例载荷一直带它，此前 MCP 扁平面静默丢弃）。
@@ -192,7 +199,8 @@ class BirthInput(FlexibleModel):
     @model_validator(mode="before")
     @classmethod
     def _classical_frontend_names(cls, data: Any) -> Any:
-        """恒星轨的前端名 fixedStarOrb / fixedStarOrbMode 未声明（走 extra，键名保留），同一张词表在这里判。"""
+        """恒星轨的前端名 fixedStarOrb / fixedStarOrbMode 未声明（走 extra，键名保留），同一张词表在这里判；
+        `/chart` 只读后端名 starOrb / starOrbMode，没给后端名就补上（只留前端名 = 主盘静默按缺省轨算）。"""
         if not isinstance(data, dict) or not any(name in data for name in CLASSICAL_UNDECLARED_FIELDS):
             return data
         from horosa_skill.input_fields import FieldIssue, is_blank, note_parsed, pydantic_field_error
@@ -209,6 +217,9 @@ class BirthInput(FlexibleModel):
                 out[name] = note_parsed(classical_vocabulary(name).parse(out[name]), name)
             except FieldIssue as issue:
                 raise pydantic_field_error(issue, name) from None
+            backend = name.removeprefix("fixed").replace("StarOrb", "starOrb")
+            if backend in cls.model_fields and is_blank(out.get(backend)):
+                out[backend] = out[name]
         return out
 
     @model_validator(mode="after")
@@ -270,7 +281,7 @@ class BirthInput(FlexibleModel):
     stationMarking: str | None = Field(default=None, description="留驻判定（盘面 S·D 标）：off=仅逆行R标（缺省）| exactWindow=距留点≤1日 | distance=距留点黄经≤2′ | absSpeed=日速<1′ | relSpeed=日速<3%均速。")
     solarReturnVariant: str | None = Field(default=None, description="太阳返照法：precise=精确回归（缺省，现代）| hellenistic=希腊式（月定上升）。")
     returnLatitudeMode: str | None = Field(default=None, description="返照落宫投影：ecliptic=黄道度（缺省）| withLatitude=计入黄纬（Umar al-Tabari 法）。")
-    houseCuspAdvance: int | None = Field(default=None, description="行星落宫宫头前移：5°（缺省，传统）/3/1/0（整宫制豁免）。")
+    houseCuspAdvance: int | None = Field(default=None, description="行星落宫宫头前移：0°（缺省，纯宫界）/1/3/5（传统）；整宫制豁免。")
     vulcanCalc: str | None = Field(default=None, description="祝融星（推算行星）：off（缺省）| weston=轨道根数法 | baker=水星系推算。")
     customTermsDay: Any | None = Field(default=None, description="自定义界表·昼表（termsVariant=4 时生效；非法整表回落埃及界）。")
     customTermsNight: Any | None = Field(default=None, description="自定义界表·夜表（可缺=昼夜同表）。")

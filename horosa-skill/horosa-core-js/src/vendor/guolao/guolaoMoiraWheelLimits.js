@@ -269,7 +269,7 @@ function buildGuolaoLimitTable(life, birthYear, childBase, birthFrac){
 		const toAge = Math.round(age + span) - 1;
 		rows.push({
 			index: k + 1,
-			palace: HOUSE_BRANCH[k],
+			palace: HOUSE_BRANCH[(12 - k) % 12],
 			years: Math.round(span * 10) / 10,
 			fromAge,
 			toAge,

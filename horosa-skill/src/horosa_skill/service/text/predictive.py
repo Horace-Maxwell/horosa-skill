@@ -40,7 +40,6 @@ from horosa_skill.service.text.astro_core import (
     _build_info_section,
     _build_star_and_lot_position_lines,
     _chart_wrap_from_response,
-    _planet_label,
     _round3,
     _top_level_chart_wrap,
 )
@@ -402,6 +401,21 @@ def _planetaryarc_default_datetime(now: datetime | None = None, *, zone: Any = N
     return (now + timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
 
 
+def _planetaryarc_setup_lines(response: dict[str, Any], params: dict[str, Any]) -> list[str]:
+    """上游 AstroPlanetaryArc.js:58-69 arcSetupLines（v3.18.0）：这张向运盘按什么推的。"""
+    source = response.get("arcSource") or params.get("arcSource")
+    at = response.get("date") or (params.get("datetime") if isinstance(params.get("datetime"), str) else "")
+    zone = params.get("dirZone") or params.get("zone")
+    orb = params.get("asporb")
+    return [line for line in (
+        f"弧源：{_astro_msg(source)}" if source else "",
+        f"推运时间：{at}" if at else "",
+        f"推运时区：{zone}" if zone else "",
+        f"相位容许度：{_ptext.js_str(orb)}" if orb is not None and f"{orb}" != "" else "",
+        "" if params.get("nodeRetrograde") is None else f"月交点逆行：{'是' if params['nodeRetrograde'] else '否'}",
+    ) if line]
+
+
 def _build_planetaryarc_snapshot_text(response: dict[str, Any], payload: dict[str, Any] | None = None) -> str:
     """逐字镜像上游 components/astro/AstroPlanetaryArc.js:53-99 formatArcSnapshot。
 
@@ -415,7 +429,8 @@ def _build_planetaryarc_snapshot_text(response: dict[str, Any], payload: dict[st
         return _render_snapshot_text([("行星弧（Planetary Arc）", "（本盘无行星弧数据）")])
     lines = [
         "[行星弧（Planetary Arc）]",
-        "行星弧(默认月亮弧)：以所选天体的二次推运移动量为弧推进全盘，看向运星对本命的相位。",
+        "行星弧：以所选天体的二次推运移动量为弧推进全盘，看向运星对本命的相位。",
+        *_planetaryarc_setup_lines(response, payload or {}),
     ]
     natal_block = _natal_birth_config_block(response, payload)
     if natal_block:
@@ -567,7 +582,7 @@ def _persian_lon_of(obj: dict[str, Any] | None) -> float | None:
 # 上游 components/astro/AstroPersianDirected.js 速率表 + 缺省（波斯速率 + 顺向 + 90 年 + 回归年）。
 # v3.14.0 新增「周期律」periodic：十星各按自身周期推（速率 = 360° ⁄ 周期年数），只推这十星，交点与阿拉伯点不向运；RATE 里它是 null。
 _PERSIAN_RATE: dict[str, float | None] = {"persian": 1.0, "prophected": 30.0, "naibod": 0.9856473, "periodic": None}
-_PERSIAN_RATE_LABEL = {"persian": "波斯 1°/年", "prophected": "Prophected 30°/年", "naibod": "Naibod 59′08″/年", "periodic": "七龄周期律（每星按所配年数走一周）"}
+_PERSIAN_RATE_LABEL = {"persian": "波斯 1°/年", "prophected": "Profected 30°/年", "naibod": "Naibod 59′08″/年", "periodic": "七龄周期律（每星按所配年数走一周）"}
 # 周期律：每星走完一圈的年数（上游 PERIODIC_YEARS = 后端 symbolicdir.PERIODIC_YEARS：七曜取托勒密人生七龄，天海冥取恒星周期）。
 _PERSIAN_PERIODIC_YEARS = {
     "Moon": 4, "Mercury": 10, "Venus": 8, "Sun": 19, "Mars": 15, "Jupiter": 12, "Saturn": 30, "Uranus": 84, "Neptune": 165, "Pluto": 248,
@@ -635,7 +650,7 @@ def _build_persian_hits(
 
     v3.14.0：周期律（rateKey=periodic）逐星取速率 360 ⁄ 周期年数、向运星扩到十星；日期按所选年长换算。
 
-    [Q-168/T-102] 速率 >1°/年（Prophected 30°/年）一生可绕黄道多周：按 arc+360k 逐周取应期至 cap。
+    [Q-168/T-102] 速率 >1°/年（Profected 30°/年）一生可绕黄道多周：按 arc+360k 逐周取应期至 cap。
     日期 = moment(birth).add(age·365.2421904, 'days')——moment 对小数天**四舍五入到整天**（2.12+ 语义，
     node 实测 add(0.5,'days') 进一天），故这里按 JS Math.round 取整天后加到出生日上，与上游逐日一致。
     """
@@ -653,11 +668,14 @@ def _build_persian_hits(
             lon = _persian_lon_of(obj)
             if lon is not None:
                 by_id[obj.get("id")] = lon
-    targets: list[tuple[str, float]] = list(by_id.items())
-    for index, house in enumerate(chart.get("houses") if isinstance(chart.get("houses"), list) else []):
+    # v3.18.0：寿主度（LifeMasterDeg74）不作受向运点；宫头按宫位 id 的号数命名——后端的 houses 从第 7 宫排起，
+    # 按下标命名会把第 7 宫头写成「1宫头」。
+    targets: list[tuple[str, float]] = [item for item in by_id.items() if item[0] != "LifeMasterDeg74"]
+    for house in chart.get("houses") if isinstance(chart.get("houses"), list) else []:
         lon = _persian_lon_of(house) if isinstance(house, dict) else None
-        if lon is not None:
-            targets.append((f"{index + 1}宫头", lon))
+        numbered = re.search(r"(\d+)$", f"{house.get('id') or ''}") if isinstance(house, dict) else None
+        if lon is not None and numbered and 1 <= int(numbered.group(1)) <= 12:
+            targets.append((f"{int(numbered.group(1))}宫头", lon))
     birth_wall = _civil_birth_wall_ms(params.get("birth"))
     birth_jdn = (int(birth_wall) // _MS_PER_DAY + _UNIX_EPOCH_JDN) if birth_wall is not None else None
     hits: list[dict[str, Any]] = []
@@ -748,11 +766,11 @@ def _build_persiandirected_snapshot_text(
         return _render_snapshot_text([("波斯向运（Persian Directed）", "（本盘无波斯向运应期）")])
     way = "逆向(Converse)" if direction == "converse" else "顺向"
     if rate_key == "periodic":
-        head = (f"七龄周期律：十星各按所配年数走一周{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周;"
-                "七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期),交点与阿拉伯点不向运,本命宫头不动；下表为向运星触及本命的应期。")
+        head = (f"七龄周期律：十星各按所配年数走一周{way}推进(月 4、金 8、水 10、木 12、火 15、日 19、土 30、天 84、海 165、冥 248 年一周；"
+                "七曜取托勒密人生七龄的年数、土星取小年、三王星取恒星周期)，交点与阿拉伯点不向运，本命宫头不动；下表为向运星触及本命的应期。")
     else:
         head = (f"黄经象征向运({_PERSIAN_RATE_LABEL.get(rate_key) or rate_key})：所有行星/点按此速率"
-                f"{way}推进,本命宫头不动；下表为向运星触及本命的应期。")
+                f"{way}推进，本命宫头不动；下表为向运星触及本命的应期。")
     lines = [
         head,
         *([f"年长：{_PERSIAN_YEAR_TYPES[persian_year][1]}"] if persian_year != "solar" else []),
@@ -808,9 +826,9 @@ def _build_india_rectify_snapshot_text(payload: dict[str, Any], res: dict[str, A
         f"日主(vara)：民用日 {_kp_lord_cn(vara.get('civil'))} · 日出日 {_kp_lord_cn(vara.get('sunrise'))}（以 {vara.get('basisUsed') or 'sunrise'} 为准）",
     ]
     if diag:
-        adequacy = " · 充分" if diag.get("adequate") else f" · 会整段跳过子主,建议步长 ≤{diag.get('suggestedStepSeconds')}s"
+        adequacy = " · 充分" if diag.get("adequate") else f" · 会整段跳过子主，建议步长 ≤{diag.get('suggestedStepSeconds')}s"
         scan_lines.append(
-            f"步长诊断:单步 Lagna 最大位移 {_round3(diag.get('maxLagnaDeltaDeg'))}° / KP 最窄 Sub {_round3(diag.get('narrowestSubDeg'))}°{adequacy}"
+            f"步长诊断：单步 Lagna 最大位移 {_round3(diag.get('maxLagnaDeltaDeg'))}° / KP 最窄 Sub {_round3(diag.get('narrowestSubDeg'))}°{adequacy}"
         )
     runs = ((res.get("runs") or {}).get("lagnaSubLord")) or []
     run_lines = [f"校时之靶 · {len(runs)} 段"]
@@ -911,46 +929,85 @@ def _build_persianchart_section_text(directed: dict[str, Any], persian_year: str
     return _render_snapshot_text([("指定日期向运盘", "\n".join(lines))])
 
 
+# 上游 utils/firdariaInterp.js FIRDARIA_MAIN_SIGS：主限星 → (短名, 时段主题)。
+_FIRDARIA_MAIN_SIGS: dict[str, tuple[str, str]] = {
+    "Sun": ("日", "名誉/权威/事业显达/与父亲及男性长辈/健康活力；主见与公众形象之期。"),
+    "Moon": ("月", "情感/家庭/迁徙变动/大众事务/与母亲及女性/身心起伏；情绪与日常生活之期。"),
+    "Mercury": ("水", "学业/文书/商贸/契约/沟通辩思/交通；心智与往来之期。"),
+    "Venus": ("金", "情感婚恋/艺术审美/享乐社交/财帛人际；和合与愉悦之期。"),
+    "Mars": ("火", "行动/竞争/冲突争端/伤病手术/开创勇毅；进取与摩擦之期。"),
+    "Jupiter": ("木", "扩展/贵人提携/信仰法律/财富机遇/远行高教；增益与拓展之期。"),
+    "Saturn": ("土", "责任/限制磨练/迟滞沉淀/根基产业/老成持重；考验与立基之期。"),
+    "North Node": ("龙首", "聚合增益/趋向发展/外缘汇入；增长之期。"),
+    "South Node": ("龙尾", "消减离散/释放旧业/内省回收；削减之期。"),
+}
+
+
+def _birth_and_chart_sections(chart_wrap: dict[str, Any]) -> list[tuple[str, str]]:
+    """上游 components/direction/main/snapshot.js appendBirthAndChartInfo：[出生时间] + [星盘信息]。"""
+    params = chart_wrap.get("params") if isinstance(chart_wrap.get("params"), dict) else {}
+    chart = chart_wrap.get("chart") if isinstance(chart_wrap.get("chart"), dict) else {}
+    nongli = chart.get("nongli") if isinstance(chart.get("nongli"), dict) else {}
+    weekday = f" {chart['dayofweek']}" if chart.get("dayofweek") else ""
+    birth = [f"出生时间：{params['birth']}{weekday}" if params.get("birth") else "出生时间：无"]
+    if nongli.get("birth"):
+        birth.append(f"真太阳时：{nongli['birth']}")
+    info: list[str] = []
+    lon, lat = params.get("lon"), params.get("lat")
+    if lon or lat:
+        lon_lat = f"{lon or ''} {lat or ''}".strip()
+        info.append(f"经纬度：{lon_lat}")
+    if params.get("zone") is not None:
+        info.append(f"时区：{params['zone']}")
+    zodiacal = chart.get("zodiacal") or _ptext.ZODIACAL.get(_ptext.js_str(params.get("zodiacal")))
+    if zodiacal:
+        info.append(f"黄道：{_ptext.astro_txt(zodiacal) if zodiacal == 'Sidereal' else zodiacal}")
+    hsys = _ptext.HOUSE_SYS_LABELS.get(_ptext.js_str(params.get("hsys"))) or chart.get("hsys")
+    if hsys:
+        info.append(f"宫制：{hsys}")
+    if chart.get("isDiurnal") is not None:
+        info.append(f"盘型：{'日生盘' if chart.get('isDiurnal') else '夜生盘'}")
+    return [("出生时间", "\n".join(birth)), ("星盘信息", "\n".join(info))]
+
+
 def _build_firdaria_snapshot_text(response: dict[str, Any]) -> str:
-    chart = response.get("chart", {}) if isinstance(response, dict) else {}
-    params = response.get("params", {}) if isinstance(response, dict) else {}
-    predictives = response.get("predictives", {}) if isinstance(response, dict) else {}
-    firdaria = predictives.get("firdaria", []) if isinstance(predictives, dict) else []
-    birth_text = params.get("birth") or f"{params.get('date', '—')} {params.get('time', '—')}"
-    true_solar = chart.get("nongli", {}).get("birth", "无") if isinstance(chart, dict) else "无"
-    lines = [
-        ("出生时间", "\n".join([f"出生时间：{birth_text}", f"真太阳时：{true_solar}"]).strip()),
-        (
-            "星盘信息",
-            "\n".join(
-                [
-                    f"经纬度：{params.get('lon', '—')} {params.get('lat', '—')}",
-                    f"时区：{params.get('zone', '—')}",
-                    f"盘型：{'日生盘' if chart.get('isDiurnal') else '夜生盘'}" if isinstance(chart, dict) and chart.get("isDiurnal") is not None else "盘型：无",
-                ]
-            ),
-        ),
-    ]
-    table_lines = ["| 主限 | 子限 | 日期 |", "| --- | --- | --- |"]
-    row_count = 0
-    for main in firdaria or []:
-        if not isinstance(main, dict):
-            continue
-        main_direct = _planet_label(main.get("mainDirect"))
-        subs = main.get("subDirect") if isinstance(main.get("subDirect"), list) else []
+    """上游 components/direction/main/snapshot.js buildFirdariaSnapshotText（[当前时点]/[方法说明] 由统一出口追加）。"""
+    wrap = response if isinstance(response, dict) else {}
+    predictives = wrap.get("predictives") if isinstance(wrap.get("predictives"), dict) else {}
+    firdaria = [main for main in predictives.get("firdaria") or [] if isinstance(main, dict)]
+
+    def name(value: Any) -> str:
+        return (_astro_msg_with_house(value, wrap, short=True) if value else "") or "无"
+
+    rows: list[str] = []
+    for main in firdaria:
+        subs = [sub for sub in main.get("subDirect") or [] if isinstance(sub, dict)]
         if not subs:
-            table_lines.append(f"| {main_direct} | 无 | 无 |")
-            row_count += 1
-            continue
-        for sub in subs:
-            if not isinstance(sub, dict):
-                continue
-            table_lines.append(f"| {main_direct} | {_planet_label(sub.get('subDirect'))} | {sub.get('date', '无')} |")
-            row_count += 1
-    if row_count == 0:
-        table_lines.append("| 无 | 无 | 无 |")
-    lines.append(("法达星限表格", "\n".join(table_lines)))
-    return _render_snapshot_text(lines)
+            rows.append(f"| {name(main.get('mainDirect'))} | 无 | 无 |")
+        rows.extend(f"| {name(main.get('mainDirect'))} | {name(sub.get('subDirect'))} | {sub.get('date') or '无'} |" for sub in subs)
+    table = ["| 主限 | 子限 | 日期 |", "| --- | --- | --- |", *(rows or ["| 无 | 无 | 无 |"])]
+    if firdaria:
+        table.extend(["", "解读："])
+        for main in firdaria:
+            sig = _FIRDARIA_MAIN_SIGS.get(f"{main.get('mainDirect')}")
+            if sig:
+                table.append(f"· {sig[0]}主限 — {sig[1]}")
+    return _render_snapshot_text([*_birth_and_chart_sections(wrap), ("法达星限表格", "\n".join(table))])
+
+
+def _decennial_current_period_line(items: Any) -> str:
+    """上游 AstroDecennials.js decennialCurrentPeriodLine：[当前时点] 的「当前所处：L1 …期 / L2 …期」；不在表内 → ''。"""
+    def active(rows: Any) -> dict[str, Any] | None:
+        return next((row for row in rows if isinstance(row, dict) and row.get("active")), None) if isinstance(rows, list) else None
+
+    def period(level: str, row: dict[str, Any]) -> str:
+        return f"{level} {_astro_msg(row.get('planet'))}期（{row.get('startText') or '无'} 至 {row.get('endText') or '无'}）"
+
+    l1 = active(items)
+    if l1 is None:
+        return ""
+    l2 = active(l1.get("sublevel"))
+    return f"当前所处：{period('L1', l1)}" + (f" / {period('L2', l2)}" if l2 else "")
 
 
 # 上游 AstroDecennials.js AI_MODE_ITEMS（:44-61）：[基于X起运] 段首行印选项标签，不是内部值。
@@ -1343,7 +1400,8 @@ def _predictive_setup_lines(params: dict[str, Any]) -> list[str]:
         lon_lat = f"{lon or ''} {lat or ''}".strip()
         lines.append(f"推运经纬度：{lon_lat}")
     if params.get("tmType"):
-        lines.append(f"时间步进：{params['tmType']}")
+        step = params["tmType"]
+        lines.append(f"时间步进：{ {'y': '年', 'M': '月', 'd': '天', 'h': '小时', 'm': '四分钟'}.get(step) or step}")
     if params.get("asporb") is not None:
         lines.append(f"相位容许度：{_ptext.js_str(params['asporb'])}")
     if params.get("nodeRetrograde") is not None:
@@ -1404,6 +1462,13 @@ def _build_predictive_snapshot_text(tool_name: str, payload: dict[str, Any], res
             setup_lines.append(f"太阳返照法：希腊式(月定上升){f';实际起盘时刻 {actual}' if actual else ''}")
         if f"{payload.get('returnLatitudeMode') or ''}" == "withLatitude":
             setup_lines.append("返照落宫投影：计入黄纬")
+    # v3.18.0：返照盘按哪一刻起的——引擎求出的返照时刻（推运时区）；一月之内有两次月返时，第二次的时刻也写上。
+    if tool_name == "lunarreturn" or (tool_name == "solarreturn" and f"{payload.get('solarReturnVariant') or ''}" != "hellenistic"):
+        second = response.get("secLuneReturn")
+        if response.get("date"):
+            setup_lines.append(f"返照时刻：{response['date']}")
+        if isinstance(second, dict) and second.get("date"):
+            setup_lines.append(f"同月第二次返照：{second['date']}")
     sections: list[tuple[str, str]] = [
         ("本命盘配置", _join_lines(natal_config) or "无"),
         ("起盘信息", _join_lines(setup_lines) or "无"),

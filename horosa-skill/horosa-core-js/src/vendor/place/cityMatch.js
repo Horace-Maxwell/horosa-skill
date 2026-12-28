@@ -61,6 +61,21 @@ export function searchCities(rawQuery, lists, foldMap, limit){
 	return searchCitiesScored(rawQuery, lists, foldMap, limit).map((h)=>toCityItem(h.c));
 }
 
+// 地点弹窗的列表:小库(第一份)收的是大城市,前缀对上的排在同名开头的小地方前面(搜 new 先见 New York,不是 Newry);
+// 两份库里的同一座城(名字相同、相距不到半度)只留一条,留小库那条。
+export function searchCitiesForPicker(rawQuery, lists, foldMap, limit){
+	const major = new Set(Array.isArray(lists[0]) ? lists[0].map((c)=>enrichCity(c)) : []);
+	const rank = (h)=>(h.score === 0 ? 0 : (major.has(h.c) && h.score <= 2 ? 1 : 2));
+	const hits = searchCitiesScored(rawQuery, lists, foldMap, limit * 3);
+	const order = hits.map((h, i)=>[h, i]).sort((a, b)=>(rank(a[0]) - rank(b[0])) || (major.has(b[0].c) - major.has(a[0].c)) * (a[0].score === b[0].score ? 1 : 0) || (a[1] - b[1])).map((x)=>x[0]);
+	const kept = [];
+	order.forEach((h)=>{
+		if(kept.some((k)=>major.has(k.c) && k.c._name === h.c._name && Math.abs(k.c._lat - h.c._lat) < 0.5 && Math.abs(k.c._lng - h.c._lng) < 0.5)){ return; }
+		kept.push(h);
+	});
+	return kept.slice(0, limit).map((h)=>toCityItem(h.c));
+}
+
 // 带评分版:返回 {c(富化条目), score}[](score 0=精确/1=名称前缀/2=拼音英文前缀/3=包含),
 // 供 AI 助手地名解析做歧义判定;searchCities 委托本函数,行为逐字节不变(parity 测试锁)。
 export function searchCitiesScored(rawQuery, lists, foldMap, limit){

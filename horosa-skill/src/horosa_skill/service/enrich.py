@@ -267,8 +267,12 @@ class EnrichMixin:
                 **payload,
                 "birth": f"{payload.get('date', '—')} {payload.get('time', '—')}",
             }
-        if not any(key in enriched for key in ("natalChart", "birthChart", "baseChart")):
+        # 太阳弧后端自带的 natalChart 里阿拉伯点已被推过，也没有昼夜；上游的 [本命盘配置] 一律用本命 /chart。
+        if tool_name == "solararc" or not any(key in enriched for key in ("natalChart", "birthChart", "baseChart")):
             natal_payload = {**payload, "predictive": 0}
+            # 上游取本命盘恒带 strongRecption，缺省 0；不带则后端按严格算，[本命盘配置]「信息」里的接纳 / 互融会少几条。
+            if natal_payload.get("strongRecption") is None:
+                natal_payload["strongRecption"] = 0
             natal_payload.pop("datetime", None)
             natal_payload.pop("dirZone", None)
             natal_payload.pop("dirLat", None)
@@ -618,6 +622,7 @@ class EnrichMixin:
                     # 交点 / 容许度体系 / 点度计数…，后端 analyze_chart 按它们算）。此前只转发上面十来个键，用户改了口径
                     # 主盘照改、[古典格局] 却仍按缺省口径算（审计 C-01 附注；westNodeType / termsVariant / orbSystem 等实测改结果）。
                     **classical_backend_overrides_from_fields(payload),
+                    **_chart_orb_overrides(payload),
                     # [M-1][Q-340/T-321]（上游 aiExport.js:6742 fixedStarOrbParamsFor）：恒星轨随盘（此前硬编 1°，
                     # 用户给了 starOrb/starOrbMode 时 [古典格局] 的恒星命中与主盘口径分叉）。
                     **_fixed_star_orb_params(payload),
@@ -840,6 +845,7 @@ class EnrichMixin:
                     "outer": outer,
                     "hsys": input_normalized.get("hsys", 1),  # 缺省随 RelativeInput（无头 aiAnalysisContext.js:1228 ?? 1）
                     "zodiacal": input_normalized.get("zodiacal", 0),
+                    "siderealAyanamsa": input_normalized.get("siderealAyanamsa") or "",
                     # 上游 v3.14.0（pair.js fetchScore `...chartOrbOverridesFromPlain(cal.classical)`；后端 build_relative_score 把
                     # orbs / orbScale 灌进两盘）：关系量化与比较盘用同一把尺——此前只有比较盘随倍率变，分数与连接表恒按 1°。
                     **_chart_orb_overrides(input_normalized),
@@ -966,7 +972,7 @@ class EnrichMixin:
             enriched["_wuyun"] = self._wuyun_year(input_normalized)
         charts = response_data.get("charts")
         if isinstance(charts, dict):
-            charts = self._jieqi_sidereal_recharts(input_normalized, charts)
+            charts = self._jieqi_term_charts(input_normalized, charts)
             enriched["charts"] = self._enrich_embedded_astro_charts(charts)
         return enriched
 
@@ -986,51 +992,48 @@ class EnrichMixin:
                 "[五运六气] 只能排公元 1 年大寒到 9999 年大寒之间。", "[五运六气] covers the years 1 to 9999 only."))
         return text
 
-    def _jieqi_sidereal_recharts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:
-        """F16：恒星黄道岁差逐节气重排（上游 JieQiChartsMain.js:524-553 loadJieqiChart → buildChartRequestParams）。
+    def _jieqi_term_charts(self, input_normalized: dict[str, Any], charts: dict[str, Any]) -> dict[str, Any]:
+        """每个节气按交节时刻各起一张 `/chart`，请求体 = 上游 components/jieqi/main/charts.js buildChartRequestParams。
 
-        上游的分至盘是逐节气一次 `/chart`（带 siderealAyanamsa）；本仓主调用走 Python `/jieqi/year`，它按
-        YearJieQi.params（zone/lat/lon/hsys/zodiacal/doubingSu28）起 PerChart —— **不带岁差键**，于是恒星黄道盘
-        一律是 swisseph 缺省岁差。所以给了 siderealAyanamsa（且 zodiacal=1，PerChart 只在恒星黄道下读它）时，
-        按交节时刻（charts[x].params.birth）逐盘重发 `/chart`。重排失败 → 该节气盘不出 + warnings
-        （留着缺省岁差的盘冒充所选岁差，比缺段更糟）。
+        `/jieqi/year` 自带的分至盘少东西：不收岁差与接纳口径（接纳表按「严格」算、少几行），没有农历四柱（[X宿盘] 的人事
+        十二宫要按八字公式起）。上游页面与挂载用的都是逐节气的 Java `/chart`；Java 不可用退 Python `/chart`；再不行才用
+        `/jieqi/year` 自带的盘——给了岁差时那张盘是缺省岁差，不能冒充，宁可不出。
         """
         ayan = f"{input_normalized.get('siderealAyanamsa') or ''}".strip()
-        if not ayan or f"{input_normalized.get('zodiacal', 0)}" not in ("1", "Sidereal"):
-            return charts
-        out: dict[str, Any] = {}
-        for title, one in charts.items():
-            params = one.get("params") if isinstance(one, dict) else None
-            birth = f"{(params or {}).get('birth') or ''}".strip()
-            date_text, _, time_text = birth.partition(" ")
-            if not date_text or not time_text:
-                _degrade("jieqi_year sidereal re-chart: %s has no birth time", title,
-                         note=f"{title}盘缺交节时刻，无法按所选岁差 {ayan} 重排，该盘不出。")
-                continue
-            request = {
-                "ad": input_normalized.get("ad", 1),
-                "date": date_text, "time": time_text,
-                "zone": input_normalized.get("zone"), "lat": input_normalized.get("lat"), "lon": input_normalized.get("lon"),
-                "gpsLat": input_normalized.get("gpsLat"), "gpsLon": input_normalized.get("gpsLon"),
-                "hsys": input_normalized.get("hsys", 0), "southchart": False,
-                "zodiacal": 1, "siderealAyanamsa": ayan, "tradition": 0,
-                "doubingSu28": input_normalized.get("doubingSu28", 0),
-                "strongRecption": 0, "simpleAsp": 0, "virtualPointReceiveAsp": 0, "predictive": 0,
-                "pdaspects": [0, 60, 90, 120, 180],
-                **{k: input_normalized[k] for k in ("userAyanT0", "userAyanDeg") if input_normalized.get(k) is not None},
-            }
-            try:
-                chart = self._call_remote("/chart", {k: v for k, v in request.items() if v is not None})
-            except Exception as exc:  # noqa: BLE001 — 单盘失败不带崩其余节气
-                _degrade("jieqi_year sidereal re-chart %s failed: %s", title, exc,
-                         note=f"{title}盘按所选岁差 {ayan} 重排失败（{exc}），该盘不出，其余段不受影响。")
-                continue
-            if isinstance(chart, dict) and _is_astro_chart_payload(chart):
-                out[title] = chart
-            else:
-                _degrade("jieqi_year sidereal re-chart %s returned no chart", title,
-                         note=f"{title}盘按所选岁差 {ayan} 重排未返回盘面，该盘不出。")
-        return out
+        custom_ayan = bool(ayan) and f"{input_normalized.get('zodiacal', 0)}" in ("1", "Sidereal")
+
+        def _one(title: str, own: Any) -> Any:
+            params = own.get("params") if isinstance(own, dict) else None
+            date_text, _, time_text = f"{(params or {}).get('birth') or ''}".strip().partition(" ")
+            if date_text and time_text:
+                request = {
+                    "ad": input_normalized.get("ad", 1),
+                    "date": date_text, "time": time_text,
+                    **{k: input_normalized.get(k) for k in ("zone", "lat", "lon", "gpsLat", "gpsLon")},
+                    "hsys": input_normalized.get("hsys", 0), "southchart": False,
+                    "zodiacal": input_normalized.get("zodiacal", 0), "siderealAyanamsa": ayan, "tradition": 0,
+                    "doubingSu28": input_normalized.get("doubingSu28", 0),
+                    "strongRecption": 0, "simpleAsp": 0, "virtualPointReceiveAsp": 0, "predictive": 0,
+                    "pdaspects": [0, 60, 90, 120, 180],
+                    **{k: input_normalized.get(k) for k in ("userAyanT0", "userAyanDeg", "after23NewDay", "lateZiHourUseNextDay")},
+                }
+                for route in ({"backend": "java"}, {}):
+                    try:
+                        chart = self._call_remote("/chart", {k: v for k, v in request.items() if v is not None}, **route)
+                    except Exception as exc:  # noqa: BLE001 — 换下一条路；都不行时下面说明
+                        logger.info("jieqi_year %s chart via %s failed: %s", title, route or "python", exc)
+                        continue
+                    if isinstance(chart, dict) and _is_astro_chart_payload(chart):
+                        return {**chart, "params": {**(chart.get("params") or {}), **(params or {}), "birth": f"{date_text} {time_text}"}}
+            if custom_ayan:
+                _degrade("jieqi_year chart %s not cast with ayanamsa %s", title, ayan, note=f"{title}盘没能按所选岁差 {ayan} 起出来，该盘不出，其余段不受影响。")
+                return None
+            _degrade("jieqi_year chart %s fell back to /jieqi/year", title,
+                     note=f"{title}盘没能单独起出来，用节气表自带的盘：接纳按严格算、宿盘的人事十二宫按上升起。")
+            return own
+
+        cast = in_parallel([lambda title=title, own=own: _one(title, own) for title, own in charts.items()])
+        return {title: chart for title, chart in zip(charts, cast) if chart is not None}
 
     @staticmethod
     def _split_ymd(value: Any, *, tool: str) -> tuple[int, int, int]:
@@ -1074,39 +1077,49 @@ class EnrichMixin:
         return {**response_data, "civil_lunar": civil}
 
     def _attach_calendar_extras(self, tool_name: str, payload: dict[str, Any], response_data: dict[str, Any]) -> dict[str, Any]:
-        """黄历页的三个子模块段块（老黄历 8 段 + 通书择日 + 日子馆 2 段）。
+        """黄历页四个子页的正文（农历 + 老黄历 8 段 + 通书择日 + 日子馆），全由 vendored 上游函数排。
 
-        上游 `calendar` 是页面聚合快照：NongLi（走后端 /calendar/month，本仓已有）+ HuangLi +
-        Tongshu + Rizi 四子并出。后三子纯前端推演，由 vendored builder 一次跑完。
-        日子馆两段只在传了 `rizi.persons` 时产出——没有当事人就没有「个性化」可言，故列 optional。
+        农历那一份拿 /calendar/month 的回包排；后三子纯前端推演。日子馆两段只在传了 `rizi.persons` 时产出。
         """
         if tool_name != "calendar_month" or not isinstance(response_data, dict):
             return response_data
-        selected = f"{payload.get('day') or payload.get('date') or ''}".replace("/", "-")
-        parts = selected.split("-")
-        try:
-            year, month, day = int(parts[0]), int(parts[1]), int(parts[2][:2])
-        except (IndexError, ValueError):
+        def civil(value: Any) -> tuple[int, int, int] | None:
+            """民用日期串 → (年, 月, 日)。后端回的年份不补零（-44-03-01 / 618-06-01），按数值比。"""
+            found = re.match(r"\s*(-?\d+)[-/](\d{1,2})[-/](\d{1,2})", f"{value or ''}")
+            return (int(found[1]), int(found[2]), int(found[3])) if found else None
+
+        queried, wanted = civil(payload.get("date")), civil(payload.get("day"))
+        if queried is None:
             return response_data
+        rows = [d for key in ("days", "prevDays") for d in (response_data.get(key) or []) if isinstance(d, dict)]
+        picked = next((d for d in rows if wanted and civil(d.get("birth")) == wanted), None)
+        gua_name = f"{(picked or {}).get('qimengYearGua') or ''}"
+        year_gua = None
+        if gua_name:   # 页面点选一天就去取那一年的卦释（NongLiMain.requestYearGua）
+            try:
+                year_gua = {**self._call_remote("/gua/desc", {"name": [gua_name]})[gua_name], "guaName": gua_name}
+            except Exception as exc:  # noqa: BLE001 — 上游同：释文没取到就只出卦名
+                _degrade("calendar year hexagram failed: %s", exc, note=f"[选中日详情] 的奇门年卦 {gua_name} 只出卦名：释文没取到（{exc}）。")
         tongshu = dict(payload["tongshu"]) if isinstance(payload.get("tongshu"), dict) else None
         if tongshu and tongshu.get("school"):
             tongshu["school"] = self._tongshu_school(tongshu.get("school"))
-        js: Any = None
-        try:
-            js = self.js_client.run(
-                "calendar_extras",
-                {
-                    "year": year,
-                    "month": month,
-                    "day": day,
-                    "hour": payload.get("hour"),
-                    "tongshu": tongshu,
-                    "rizi": payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None,
+        year, month, day = wanted or queried
+        js = self.js_client.run(
+            "calendar_extras",
+            {
+                "calendar": {
+                    "days": response_data.get("days"), "zone": payload.get("zone"), "lon": payload.get("lon"),
+                    "queryMonth": f"{'-' if queried[0] < 0 else ''}{abs(queried[0]):04d}-{queried[1]:02d}",
+                    "dateSelected": picked, "yearGua": year_gua,
                 },
-            )
-        except Exception as exc:  # noqa: BLE001 — 子模块失败不许影响月历本体
-            _degrade("calendar extras build failed: %s", exc)
-            return response_data
+                "year": year,
+                "month": month,
+                "day": day,
+                "hour": payload.get("hour"),
+                "tongshu": tongshu,
+                "rizi": payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None,
+            },
+        )
         js = js if isinstance(js, dict) else {}
         # 显式给了认不出的通书流派键：结构化报错（此前照印「（该流派待实现）」冒充一段结论）。
         for err in js.get("errors") or []:
@@ -1118,13 +1131,9 @@ class EnrichMixin:
             # 上游 v3.16.0 search_rizi 不给当事人时的 assumptions 原句
             from horosa_skill.input_fields import add_input_note
 
-            add_input_note("没有结合当事人八字;要看对某个人合不合,给 persons",
+            add_input_note("没有结合当事人八字；要看对某个人合不合，给 persons",
                            "No person's bazi was used; give rizi.persons to score the dates for someone.")
-        if text:
-            enriched = dict(response_data)
-            enriched["_calendarExtras"] = text
-            return enriched
-        return response_data
+        return {**response_data, "_calendarExtras": {"nongli": js.get("nongli"), "text": text, "methods": js.get("methods") or [], "selected": picked is not None}}
 
     def _attach_technique_card(
         self, tool_name: str, input_normalized: dict[str, Any], response_data: dict[str, Any]

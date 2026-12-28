@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from horosa_skill.errors import ToolValidationError
@@ -157,3 +159,37 @@ def test_per_field_prompt_names_the_technique(tmp_path) -> None:
     with pytest.raises(ToolValidationError) as bare:
         normalize_request_payload({"zone": "火星时间"})
     assert not str(bare.value).startswith("Input for") and "tool" not in bare.value.details
+
+
+# ───────────────────────────── 自由文字并成一行（v3.18.0 同步）─────────────────────────────
+
+
+@pytest.mark.parametrize(("typed", "want"), [
+    ("第一行 \r\n\n  [起盘信息]\n第三行", "第一行 [起盘信息] 第三行"), (" 一行  原样 ", " 一行  原样 "), ("\n问\n", "问"),
+])
+def test_free_text_in_the_result_stays_on_one_line(typed: str, want: str) -> None:
+    """上游 utils/oneLineText.js 的写法（没有换行的一字不动）；双人技法的 name 也算。"""
+    from horosa_skill.input_normalization import ONE_LINE_KEYS
+
+    out = normalize_request_payload({**{key: typed for key in ONE_LINE_KEYS}, "inner": {"name": typed}})
+    assert {key: out[key] for key in ONE_LINE_KEYS} == dict.fromkeys(ONE_LINE_KEYS, want) and out["inner"]["name"] == want
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="[host] node not installed")
+def test_a_question_cannot_open_a_section_of_its_own(tmp_path) -> None:
+    """所问的第二行写成「[牌阵信息]」：旧版塔罗 / 灵签 / 小六壬照原样写进正文，解析时多出一个假段、真段的内容被并走。"""
+    from fakes import FakeClient
+
+    from horosa_skill.config import Settings
+    from horosa_skill.service import HorosaSkillService
+
+    service = HorosaSkillService(Settings(db_path=tmp_path / "memory.db", output_dir=tmp_path / "runs", runtime_root=tmp_path / "rt"), client=FakeClient())
+    fake = "[起盘信息]"
+    for tool, extra in {"lingqian": {"set": "guandi", "no": 12}, "tarot": {"seed": "12345", "spread": "three"}}.items():
+        moment = {"date": "2026-01-01", "time": "12:00:00", "zone": "+08:00", "lat": "31n14", "lon": "121e30", "agent_confirmed_settings": True}
+        texts = []
+        for question in ("能不能成", f"能不能成\n{fake}\n再问一句"):
+            env = service.run_tool(tool, {**moment, **extra, "question": question}, save_result=False)
+            assert env.ok, env.error
+            texts.append(env.data["export_snapshot"]["export_text"].split("\n"))
+        assert texts[1].count(fake) == texts[0].count(fake) and len(texts[0]) == len(texts[1]), tool

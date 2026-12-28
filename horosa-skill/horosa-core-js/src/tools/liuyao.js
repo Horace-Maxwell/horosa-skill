@@ -1,7 +1,7 @@
 // 六爻 headless 层：镜像上游 AI 挂载无头路径（Horosa-Public utils/aiAnalysisContext.js
 // regenerateSixyaoSnapshot :1739-1760；已存卦分支 :1509-1516）。起卦与**整份**快照都出自 vendored 上游函数，
 // 本文件只做入参装配、不自写一行快照：
-//   ① 未手动摇卦（lines 空）→ buildTimeGua(nongli)（GuaZhanMain.js:74-98 以时起卦：年支序 + 农历月数
+//   ① 未手动摇卦（lines 空）→ buildTimeGua(nongli, opts)（guazhan/main/gua.js 以时起卦 = 梅花「年月日时」：年支序（v3.18.0 起缺省立春换年）+ 农历月数
 //      monthInt + 农历日数 dayInt + 时柱支序，时柱随 timeAlg）；
 //   ② 扁平齿轮 liuyaoSettings → mergeLiuyaoGearSettings（v3.13.0 aiAnalysisContext/regenCase.js:447-491），仅在给了键时注入；
 //   ③ 进 builder 前先 await 断语库（ensureLiuyaoDoctrineLoaded :1735-1737，[Q-391/T-373]：不载则 [占类断语]
@@ -25,6 +25,20 @@ import { littleEndian } from '../vendor/gua/littleEndian.js';
 import { normalizeLiuyaoSettings, applyPreset, setOption, LIUYAO_PRESETS } from '../vendor/gua/liuyaoSchools.js';
 import { YONGSHEN_CATEGORIES } from '../vendor/gua/liuyaoYongShen.js';
 import { buildLocalBaziResult } from '../vendor/bazi/baziLunarLocal.js';
+import { castByMeihua, castInfo } from '../vendor/gua/meihua/castBy.js';
+import { YEAR_BOUNDARIES, LEAP_MODES, DAY_ROLLS, castHourZhi } from '../vendor/gua/meihua/castNumbers.js';
+import { YING_KINDS, MAX_YING } from '../vendor/gua/meihua/facade.js';
+import { GUA_ELEM, zhiNum } from '../vendor/gua/meihua/bagua.js';
+import { POSTURES } from '../vendor/gua/meihua/yingqi.js';
+import { SHIBAZHAN_KEYS } from '../vendor/gua/meihua/data/shibazhan.js';
+import { MULTI_DONG_MODES } from '../vendor/gua/meihua/dong.js';
+import { MEIHUA_GEAR_KEYS, TI_RULES, normalizeMeihuaSettings } from '../vendor/gua/meihua/settings.js';
+import { BOARD_MODES, normalizeMeihuaState } from '../vendor/gua/meihua/state.js';
+import { ziOf, ziZhanWay } from '../vendor/gua/meihua/qigua.js';
+import { strokesOfText } from '../vendor/gua/meihua/strokes.js';
+import { FANGWEI, fangweiToGua, numsToGua, singleNumberGua } from '../vendor/guazhan/LiuYaoCastPad.js';
+import { PAD_STEPS } from '../vendor/guazhan/main/castSteps.js';
+import { analyzeMeihuaState } from '../vendor/guazhan/meihua/meihuaSnapshot.js';
 
 // ── 六爻判读口径（liuyaoSettings）────────────────────────────────────────────────────
 // 键表 = 上游 AI 挂载齿轮 SIXYAO_FIELDS 的 24 个 name 与控件类型（techniqueMountSettings.js:696-764，
@@ -43,13 +57,96 @@ export const LIUYAO_GEAR_FIELDS = Object.freeze({
 const LY_STRUCTURAL = ['shenshaOn', 'shenshaBase', 'shenshaSet', 'shenshaExOn'];
 const lyBool = (v) => v === true || v === 1 || v === '1';
 
+// 上游 splitMeihuaGear / mergeMeihuaGear（v3.18.0 regenCase.js:526-536）：齿轮里「梅花」两键（multiDong / tiRule）落 gua.meihua.settings，
+// 不进断卦设置 —— 混进去会把流派标成「自定义」。
+function splitMeihuaGear(flat) {
+  const liuyao = {}; const meihua = {};
+  Object.keys(flat && typeof flat === 'object' ? flat : {}).forEach((k) => {
+    if (MEIHUA_GEAR_KEYS.includes(k)) { if (flat[k] !== undefined) { meihua[k] = flat[k]; } } else { liuyao[k] = flat[k]; }
+  });
+  return { liuyao, meihua };
+}
+
+// 随卦的梅花那一份：{ board 看哪种盘, topic 看成哪一占, posture 坐站走, pick 手选动爻, ying 当时看见听见, multiDong / tiRule / ziShi 取法 }。
+// 取值不认识就报出来，不照上游 normalize 悄悄回缺省。
+const MEIHUA_FIELDS = {
+  board: BOARD_MODES, topic: SHIBAZHAN_KEYS, posture: POSTURES, pick: [1, 2, 3, 4, 5, 6], multiDong: MULTI_DONG_MODES, tiRule: TI_RULES, ziShi: [true, false],
+};
+function meihuaStateOf(raw, gear) {
+  const m = raw && typeof raw === 'object' ? raw : {};
+  const invalid = [];
+  Object.keys(m).forEach((k) => {
+    if (m[k] === undefined || m[k] === null) { return; }
+    if (k === 'ying') {
+      const list = Array.isArray(m.ying) ? m.ying : [];
+      if (!Array.isArray(m.ying) || list.length > MAX_YING) { invalid.push({ field: 'meihua.ying', value: list.length, allowed: [`至多 ${MAX_YING} 条 {kind, gua, note}`] }); }
+      list.forEach((y, i) => {
+        if (!y || !YING_KINDS.includes(y.kind)) { invalid.push({ field: `meihua.ying[${i}].kind`, value: y && y.kind, allowed: YING_KINDS }); }
+        if (!y || !GUA_ELEM[y.gua]) { invalid.push({ field: `meihua.ying[${i}].gua`, value: y && y.gua, allowed: Object.keys(GUA_ELEM) }); }
+      });
+    } else if (!MEIHUA_FIELDS[k]) {
+      invalid.push({ field: `meihua.${k}`, value: null, allowed: [...Object.keys(MEIHUA_FIELDS), 'ying'] });
+    } else if (!MEIHUA_FIELDS[k].includes(m[k])) {
+      invalid.push({ field: `meihua.${k}`, value: m[k], allowed: MEIHUA_FIELDS[k] });
+    }
+  });
+  if (m.multiDong === 'pick' && !m.pick) { invalid.push({ field: 'meihua.pick', value: null, allowed: MEIHUA_FIELDS.pick }); }
+  const settings = normalizeMeihuaSettings({ multiDong: m.multiDong, tiRule: m.tiRule, ziShi: m.ziShi, ...gear });
+  return { state: normalizeMeihuaState({ ...m, settings }), invalid };
+}
+
+// 要填东西的起法（v3.18.0）。梅花各法 = 上游 castByMeihua；六爻页「其他起卦法」= 上游 LiuYaoCastPad 的成卦函数 + PAD_STEPS 演算，
+// 入参换算同上游 AI 起卦 utils/aiTools/divinationCast.js 的 liuyao.build。成了 { lines, moving, cast }，不成 { error }。
+export const MEIHUA_CAST_METHODS = ['time', 'jiashu', 'baoshu', 'wushu', 'shengyin', 'zizhan', 'zhangchi', 'chicun', 'duanfa', 'dongwu', 'jingwu', 'weiren', 'ziji'];
+export const PAD_CAST_METHODS = ['mi', 'dice', 'cezi', 'sound', 'fangwei', 'number'];
+const posInts = (list, count, max) => Array.isArray(list) && list.length === count && list.every((n) => Number.isInteger(n) && n > 0 && n <= max);
+function castFromInput(method, raw, nongli, opts) {
+  const i = raw && typeof raw === 'object' ? raw : {};
+  if (MEIHUA_CAST_METHODS.includes(method)) {
+    const auto = method === 'zizhan' && !(Array.isArray(i.strokes) && i.strokes.length) && ziZhanWay(ziOf(i.text).length) === 'bihua';
+    return castByMeihua(method, auto ? { ...i, strokes: strokesOfText(i.text) } : i, nongli, opts);
+  }
+  const hour = zhiNum(castHourZhi(nongli));
+  const done = (g, steps) => ({ lines: g.lines, moving: g.moving, cast: castInfo(method, nongli, { steps, input: i }) });
+  const n = i.nums;
+  if (method === 'mi') {
+    if (!posInts(n, 3, 999999)) { return { error: '三数起卦要三个正整数：上卦数、下卦数、动爻数' }; }
+    const g = numsToGua(n[0], n[1], n[2]);
+    return done(g, PAD_STEPS.mi(n[0], n[1], n[2], g.moving[0]));
+  }
+  if (method === 'dice') {
+    if (!posInts(n, 3, 8) || n[2] > 6) { return { error: '掷骰要三个点数：前两个 1–8，第三个 1–6' }; }
+    const g = numsToGua(n[0], n[1], n[0] + n[1] + n[2]);
+    return done(g, PAD_STEPS.dice(n[0], n[1], n[2], g.moving[0]));
+  }
+  if (method === 'cezi' || method === 'sound') {
+    if (!posInts(n, 2, 999)) { return { error: method === 'cezi' ? '测字要两个字各自的画数' : '两次声音要先后听见的两个声数' }; }
+    const g = numsToGua(n[0], n[1], n[0] + n[1]);
+    return done(g, PAD_STEPS[method](n[0], n[1], g.moving[0]));
+  }
+  if (method === 'fangwei') {
+    const at = FANGWEI.findIndex((f) => f.k === `${i.fang ?? ''}`);
+    if (at < 0) { return { error: `方位要是 ${FANGWEI.map((f) => f.k).join('、')} 之一` }; }
+    const h = i.hourNum === undefined || i.hourNum === null ? hour : i.hourNum;
+    if (!Number.isInteger(h) || h < 1 || h > 12) { return { error: '时辰数要在 1–12（子 1 … 亥 12）' }; }
+    const g = fangweiToGua(at, h);
+    return done(g, PAD_STEPS.fangwei(FANGWEI[at].k, FANGWEI[at].g + 1, h, g.moving[0]));
+  }
+  const text = `${i.number ?? ''}`.trim();
+  if (!/^\d{1,30}$/.test(text)) { return { error: '数字起卦要一串 1–30 位的数字' }; }
+  if (!hour) { return { error: '这一时刻的时辰没有取到，起不出卦' }; }
+  const g = singleNumberGua(text, hour);
+  return done(g, PAD_STEPS.number({ up: g.upSum, down: g.downSum, addend: hour, addWhat: '时', dong: g.moving[0] }));
+}
+const CAST_TIME_OPTIONS = { timeYear: YEAR_BOUNDARIES, timeLeap: LEAP_MODES, timeDayRoll: DAY_ROLLS };
+
 // 上游 mergeLiuyaoGearSettings（v3.13.0 utils/aiAnalysisContext/regenCase.js:447-491）逐行同构。saved = 存档卦的
 // liuyaoSettings；skill 每次现起卦、无存档层，恒传 {}（上游无头路径传 buildTimeGua 的 gua.liuyaoSettings||{}，同为 {}）。
 // v3.13.0 起：① 无一键有值 → 原样回 saved；② 底 = normalizeLiuyaoSettings(saved)；③ 换派时 askType/yongOverride/benming
 // 这三项「本卦事实」不随预设改；未知流派原样落 school；④ 其余键逐项经 vendored setOption 落 —— 偏离所选预设即标
 // school='custom'（自定义）；⑤ 神煞以合并后的值为底。
 export function mergeLiuyaoGearSettings(saved, flat) {
-  const f = flat && typeof flat === 'object' ? flat : {};
+  const f = splitMeihuaGear(flat).liuyao;
   if (!Object.keys(f).some((k) => f[k] !== undefined)) {
     return saved && typeof saved === 'object' ? { ...saved } : {};
   }
@@ -88,8 +185,12 @@ export function mergeLiuyaoGearSettings(saved, flat) {
 //   只影响 [断诀命中]/[占类断语]；两段现由 vendored liuyaoSnapshotEx 产出，六键全部生效，该类作废。）
 function liuyaoSettingsReport(flat) {
   const f = flat && typeof flat === 'object' ? flat : {};
-  const ignored = Object.keys(f).filter((k) => !Object.prototype.hasOwnProperty.call(LIUYAO_GEAR_FIELDS, k)).sort();
+  const ignored = Object.keys(f).filter((k) => !Object.prototype.hasOwnProperty.call(LIUYAO_GEAR_FIELDS, k)
+    && !MEIHUA_GEAR_KEYS.includes(k)).sort();
   const invalid = [];
+  MEIHUA_GEAR_KEYS.forEach((k) => {
+    if (f[k] !== undefined && !(k === 'tiRule' ? TI_RULES : MULTI_DONG_MODES).includes(f[k])) { invalid.push(`${k}=${f[k]}`); }
+  });
   if (f.school !== undefined && !LIUYAO_PRESETS[f.school] && f.school !== 'custom') {
     invalid.push(`school=${f.school}`);
   }
@@ -106,7 +207,7 @@ function liuyaoSettingsReport(flat) {
 // （buildCaseSnapshotParams:819-820 恒带 defaultAfter23NewDay()/defaultLateZiHourUseNextDay() = 出厂 1/1，
 // 与后端缺省同值）。
 function withYearGzByLunar(nongli, params, warnings) {
-  if (!nongli || typeof nongli !== 'object' || nongli.yearGZByLunar || !params || typeof params !== 'object') {
+  if (!nongli || typeof nongli !== 'object' || (nongli.yearGZByLunar && nongli.dayBoundaryLunar) || !params || typeof params !== 'object') {
     return nongli;
   }
   const bit = (v, def) => (v === undefined || v === null || v === '' ? def : (Number(v) === 1 ? 1 : 0));
@@ -117,9 +218,13 @@ function withYearGzByLunar(nongli, params, warnings) {
       after23NewDay: bit(params.after23NewDay, 1),
       lateZiHourUseNextDay: bit(params.lateZiHourUseNextDay, 1),
     });
-    const lunarYear = local && local.bazi && local.bazi.nongli ? local.bazi.nongli.yearGZByLunar : null;
+    const nl = (local && local.bazi && local.bazi.nongli) || {};
+    const lunarYear = nongli.yearGZByLunar || nl.yearGZByLunar || null;
     if (lunarYear) {
-      return { ...nongli, yearGZByLunar: lunarYear };
+      // 上游同一处（ensureYearGZByLunar）顺带补 dayBoundaryLunar：随日界进位后的农历年月日，「时间起卦 23 点后跟随换日设置」要读
+      const rolled = nl.ziweiDayNum !== undefined && nl.ziweiDayNum !== null
+        ? { dayBoundaryLunar: { monthNum: nl.ziweiMonthNum, dayNum: nl.ziweiDayNum, leap: !!nl.ziweiLeap, yearGZ: nl.ziweiYearGZByLunar || lunarYear } } : {};
+      return { ...nongli, yearGZByLunar: lunarYear, ...rolled };
     }
     warnings.push('正月初一口径年干支（yearGZByLunar）本地历法补不出：定年界线=正月初一 将回落立春年干支。');
   } catch (e) {
@@ -239,10 +344,32 @@ export async function runLiuyao(payload) {
   // 软件代摇（v3.15.0「随机起卦一律真随机」，上游 castRandomCase.randomInputsOf）：castMethod=yarrow 大衍蓍草（逐爻
   // yarrowYao：老阳 3/16 · 少阳 5/16 · 少阴 7/16 · 老阴 1/16）/ coins 三钱（逐爻 randYao：老阳老阴各 1/8），随机数取 vendored
   // trueRandom（系统随机源，取不到就报错）。起出的六爻按手动卦同形装卦、随结果回传——作 lines 传回即原样重开。
-  const randomCast = !(Array.isArray(input.lines) && input.lines.length) && (input.castMethod === 'yarrow' || input.castMethod === 'coins');
+  const givenLines = Array.isArray(input.lines) && input.lines.length > 0;
+  const randomCast = !givenLines && (input.castMethod === 'yarrow' || input.castMethod === 'coins');
   if (randomCast) {
     const draw = input.castMethod === 'yarrow' ? yarrowYao : randYao;
     input.lines = Array.from({ length: 6 }, () => { const y = draw(); return { value: y.value, change: !!y.change }; });
+  }
+  // 梅花那一份与时间起卦三项（v3.18.0）：取值不认识就连同候选报出来
+  const mh = meihuaStateOf(input.meihua, splitMeihuaGear(gear).meihua);
+  const invalidFields = [...mh.invalid];
+  Object.keys(CAST_TIME_OPTIONS).forEach((k) => {
+    if (input[k] !== undefined && input[k] !== null && !CAST_TIME_OPTIONS[k].includes(input[k])) { invalidFields.push({ field: k, value: input[k], allowed: CAST_TIME_OPTIONS[k] }); }
+  });
+  if (invalidFields.length) {
+    return { lines: [], time_cast: false, current_gua: null, snapshot_text: '', data: { invalid_fields: invalidFields, warnings } };
+  }
+  const timeOpts = {
+    yearBoundary: input.timeYear || 'lichun', leapMonth: input.timeLeap || 'same', dayRoll: input.timeDayRoll || 'none', ziShi: mh.state.settings.ziShi,
+  };
+  // 要填东西的起法：先成卦，再按手动卦同形装卦（castMethod 随卦记下，[梅花体用]「起法」行与应期都读它）
+  let inputCast = null;
+  if (!givenLines && !randomCast && [...MEIHUA_CAST_METHODS, ...PAD_CAST_METHODS].includes(input.castMethod) && input.castMethod !== 'time') {
+    inputCast = castFromInput(input.castMethod, input.castInput, nongli, timeOpts);
+    if (inputCast.error) {
+      return { lines: [], time_cast: false, current_gua: null, snapshot_text: '', data: { cast_error: inputCast.error, warnings } };
+    }
+    input.lines = inputCast.lines.map((v, i) => ({ value: v, change: inputCast.moving.includes(i + 1) }));
   }
   // 卦：手动摇卦（lines 六爻俱全）按页面 state 同形（currentGua = Gua64 序、yao 自下而上、爻名取卦 yaoname）；
   // 否则以时起卦 = 上游无头路径 buildTimeGua(nongli)。
@@ -253,18 +380,23 @@ export async function runLiuyao(payload) {
       gua = manualGua(input.lines, nongli);
     }
   } else {
-    gua = buildTimeGua(nongli);
+    gua = buildTimeGua(nongli, timeOpts);
+  }
+  if (gua && !gua.cast) {
+    // 怎么起的随卦记（上游 buildSixyaoCaseFromLines 的 castInfo）：摇卦 / 蓍草记本法，直接给六爻的按给法记
+    const label = ['coins', 'yarrow', 'toss', 'four'].includes(input.castMethod) ? input.castMethod : 'pick';
+    gua.cast = inputCast ? inputCast.cast : castInfo(label, nongli, {});
   }
   const lines = gua ? gua.yao.map((y) => ({ value: y.value, change: !!y.change, god: y.god ?? null, name: y.name ?? null })) : [];
-  const castInfo = {
+  const castOut = {
     lines,
     time_cast: !hasLines,
-    cast_method: randomCast ? input.castMethod : (input.gua_name ? 'gua_name' : (hasLines ? 'manual' : 'time')),
+    cast_method: randomCast || inputCast ? input.castMethod : (input.gua_name ? 'gua_name' : (hasLines ? 'manual' : 'time')),
     current_gua: gua && Gua64[gua.currentGua] ? { index: gua.currentGua, name: Gua64[gua.currentGua].name } : null,
   };
   if (!gua) {
     return {
-      ...castInfo,
+      ...castOut,
       snapshot_text: '',
       data: { settings_ignored: report.ignored, settings_invalid: report.invalid, warnings,
         time_cast_failed: !hasLines, lines_invalid: hasLines },
@@ -272,7 +404,8 @@ export async function runLiuyao(payload) {
   }
 
   // 齿轮判读设置注入：与上游同 —— 只在给了键时才叠 liuyaoSettings（regenerateSixyaoSnapshot:1753-1755）。
-  const geared = gear && Object.keys(gear).length ? { ...gua, liuyaoSettings: mergeLiuyaoGearSettings({}, gear) } : gua;
+  const withMeihua = { ...gua, meihua: mh.state };
+  const geared = gear && Object.keys(splitMeihuaGear(gear).liuyao).length ? { ...withMeihua, liuyaoSettings: mergeLiuyaoGearSettings({}, gear) } : withMeihua;
   // withGuaDesc（上游 main/snapshot.js）的取数在 Python：这里只做「回包 → st.guaDesc」的同一映射（fetchGuaDescByIds）。
   const guaDescIds = guaDescIdsOf(geared);
   const descResult = input.guaDescResult && typeof input.guaDescResult === 'object' ? input.guaDescResult : null;
@@ -284,8 +417,9 @@ export async function runLiuyao(payload) {
     warnings.push('六爻《断易天机》断语库未能载入：[占类断语] 缺「断语·占类门」摘要行（上游同样不阻断快照）。');
   }
   const settings = normalizeLiuyaoSettings(st.liuyaoSettings);
+  const mhRead = analyzeMeihuaState(st);
   return {
-    ...castInfo,
+    ...castOut,
     // 整份快照 = 上游 buildGuaSnapshotText(fields, st)（regenerateSixyaoSnapshot:1756），不再拼接、不裁段。
     snapshot_text: buildGuaSnapshotText(caseSnapshotFields(input.record), st),
     data: {
@@ -302,6 +436,12 @@ export async function runLiuyao(payload) {
         shensha: settings.shensha, shenshaEx: settings.shenshaEx,
       },
       doctrine_loaded: !!doctrine,
+      // 梅花的结论与起法演算（[梅花体用] / [梅花断语] / [梅花应期] 三段同一份分析），供结构化读取
+      meihua: mhRead && !mhRead.pending ? {
+        ben: mhRead.ben.name, bian: mhRead.bian.name, hu: { up: mhRead.hu.up, lo: mhRead.hu.lo },
+        ti: { gua: mhRead.ti.gua, elem: mhRead.ti.elem, qi: mhRead.ti.qi }, yong: { gua: mhRead.rows[0].gua, elem: mhRead.rows[0].elem, rel: mhRead.rows[0].rel },
+        verdict: mhRead.verdict.title, topic: { key: mhRead.topic.key, name: mhRead.topic.name }, settings: mh.state.settings, steps: mhRead.steps,
+      } : null,
       settings_ignored: report.ignored,
       settings_invalid: report.invalid,
       warnings,

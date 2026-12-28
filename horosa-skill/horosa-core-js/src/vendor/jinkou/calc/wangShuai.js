@@ -44,19 +44,20 @@ export function resolveYongYao(lineSigns){
 			theme: jiang && jiang.sign === '+' ? '男子' : '女子',
 		};
 	}
+	// 纯阴取将神、纯阳取贵神(《金口诀古本》「阴阳次第五用」:纯阴反阳以将为用，纯阳反阴以神为用);符号写该位本来的阴阳
 	if(yangCount === 0 && yinCount === 4){
 		return {
-			label: '人元',
-			sign: '+',
-			reason: '纯阴反阳，以阳为用',
+			label: '将神',
+			sign: '-',
+			reason: '纯阴反阳，以将为用',
 			theme: '男子',
 		};
 	}
 	if(yangCount === 4 && yinCount === 0){
 		return {
 			label: '贵神',
-			sign: '-',
-			reason: '纯阳反阴，以星为用',
+			sign: '+',
+			reason: '纯阳反阴，以神为用',
 			theme: '女子',
 		};
 	}

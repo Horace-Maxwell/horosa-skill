@@ -5,7 +5,7 @@ import math
 import re
 from typing import Any
 
-from horosa_skill.civil_calendar import _ad_of_date, _civil_ymd_exists, _parse_date_parts
+from horosa_skill.civil_calendar import _ad_of_date, _civil_ymd_exists, _format_signed_date, _parse_date_parts
 from horosa_skill.errors import ToolValidationError, bilingual, tool_code
 from horosa_skill.input_fields import DAY_SWITCH_DEFAULTS
 from horosa_skill.schemas.tools import (
@@ -17,6 +17,14 @@ from horosa_skill.schemas.tools import (
 )
 from horosa_skill.service._common import _GANZHI_BRANCHES, _only_payload_keys
 from horosa_skill.service._context import _degrade
+
+
+def _cast_at(payload: dict[str, Any]) -> dict[str, Any] | None:
+    """起卦时刻（各卜类快照的「起卦时间 / 农历 / 四柱」三行由 core-js shared/castTime.js 按它写，同上游 castTimeOpts）。没给日期 → 不写。"""
+    if not payload.get("date"):
+        return None
+    keys = ("date", "time", "zone", "lon", "lat", "timeAlg", "after23NewDay", "lateZiHourUseNextDay")
+    return {key: payload[key] for key in keys if payload.get(key) is not None}
 
 
 def _day_boundary_switches(payload: dict[str, Any], keys: tuple[str, ...] = ("after23NewDay", "lateZiHourUseNextDay")) -> dict[str, int]:
@@ -478,6 +486,9 @@ def _qimen_effective_options(payload: dict[str, Any]) -> dict[str, Any]:
     # PAIPAN_OPTIONS，不传就印成「奇门遁甲方盘（）」。
     if options.get("paiPanType") in (None, ""):
         options["paiPanType"] = 3
+    # [盘型]「命式」行随性别（上游 regenDivination：options.sex ← record.gender）；没给性别就不印这一行。
+    if options.get("sex") in (None, "") and payload.get("gender") is not None:
+        options["sex"] = 0 if payload["gender"] in (0, "0", False, "女", "female", "f") else 1
     method = options.get("qijuMethod")
     if method in (None, ""):
         options["qijuMethod"] = "zhirun"
@@ -575,6 +586,16 @@ def _parse_taiyi_datetime_text(text: Any) -> dict[str, int] | None:
         "year": int(year), "month": int(month), "day": int(day),
         "hour": int(hour), "minute": int(minute), "second": int(second or 0),
     }
+
+
+def _ken_moment(payload: dict[str, Any], solar_text: Any = None) -> dict[str, Any]:
+    """起局用的那一刻（上游 fieldsDateTime 的返回形）：年月日时分秒分量 + 同一刻的 date / time 两串——后端拿两串写「日期」行。
+    `solar_text`：真太阳时起局时 = nongli.birth；认不出就按钟表时。"""
+    solar = _parse_taiyi_datetime_text(solar_text) if solar_text else None
+    if not solar:
+        return {**_ken_datetime_parts(payload), "date": payload.get("date"), "time": payload.get("time")}
+    return {**solar, "date": _format_signed_date(solar["year"], solar["month"], solar["day"]),
+            "time": f"{solar['hour']:02d}:{solar['minute']:02d}:{solar['second']:02d}"}
 
 
 def _qimen_ken_payload(payload: dict[str, Any], options: dict[str, Any], nongli: Any) -> dict[str, Any]:

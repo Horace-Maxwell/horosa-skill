@@ -2,76 +2,97 @@
 // the bundle already carries that closure (antd / dva / request stubbed, React real), so these entries call the app's own
 // functions on data the Python side fetched — the same data the app feeds them. Nothing here re-implements app logic.
 //
-//   germany_hamburg   — AstroMidpoint.buildHamburgLines(disp, dialPoints, result, snapOrb)        → [汉堡学派要素] …
-//   germany_transit   — AstroMidpoint.uranianTransitContactText(natalPts, transitPts, {base, orb, at}) → [行运接触]
-//   germany_gephem    — AstroMidpoint.gephemRangeOf / graphicEphemerisText + UranianGraphicEphemeris defaults → [图形星历]
-//   germany_points    — AstroMidpoint.uranianNatalPoints (natal) / uranianPointsWithTnp (transit, progressed) — the time-layer point sets
-//   germany_progressed — AstroMidpoint.uranianProgressedContactText(natalPts, progPts, {base, orb, at, progressedDate}) → [次限推运接触]
+//   germany_snapshot  — AstroMidpoint.buildGermanySnapshotForFields(fields, disp): the whole 量化盘 text, headless, as the app mounts it
+//                       (requests are answered by the host, see `hosted` below)
+//   babylon_snapshot  — babylonAiSnapshot.buildBabylonSnapshotForFields(fields, opts): the whole 巴比伦 text (chart, full moon / new moon /
+//                       eclipses, NA / KUR, sky tables: up to five requests), plus the jdn / opts its board is drawn with
 //   chart_detail_full — chartDetailTablesText.buildChartDetailFullTables(result, tables, settings) → ■ 全表·… blocks
-//   uranian_dial      — utils/uranianDial.js pure functions + stableOrder.tieSort (parity probe for the Python port)
+//   geomancy_snapshot — geomancy/main/snapshot.js buildGeomancySnapshotText(result): the whole 天文地占 text for a /geomancy/reading answer
 //   sky_state         — utils/aiTools/tools/skyAt.js skyStateText(state, opts) → ■ 观测 / ■ 日月行星 / 恒星 / 亮星（/planetarium/state 的结果；opts.stars 指名查星）
 //   sky_center / sky_find / sky_meta — 同文件 centerStateText / findResultText / SKY_CENTERS·SKY_FIND_KINDS（上游 v3.16.0 两种新模式）
-import {
-  buildHamburgLines, uranianTransitContactText, graphicEphemerisText, gephemRangeOf,
-  uranianNatalPoints, uranianPointsWithTnp, uranianProgressedContactText,
-} from '@horosa-app/components/germany/AstroMidpoint.js';
-import {
-  DEFAULT_PLANETS as GEPHEM_DEFAULT_PLANETS, natalLines as gephemNatalLines, storedGephemDisp,
-} from '@horosa-app/components/germany/UranianGraphicEphemeris.js';
-import { chartToPoints } from '@horosa-app/components/germany/UranianDialMain.js';
-import { getStoredUranianDisplay } from '@horosa-app/components/germany/UranianDialStyle.js';
+import { buildGermanySnapshotForFields } from '@horosa-app/components/germany/AstroMidpoint.js';
+import { presetForSchool } from '@horosa-app/components/germany/UranianSchools.js';
+import { buildGeomancySnapshotText } from '@horosa-app/components/geomancy/main/snapshot.js';
+import { buildBabylonSnapshotForFields, babylonBirthJdn } from '@horosa-app/utils/babylonAiSnapshot.js';
+import { BABYLON_PARAM_SPEC, SCHEME_ORDER, judgeOpts, schemeOf } from '@horosa-app/divination/babylon/babylonSchools.js';
+import DateTime from '@horosa-app/components/comp/DateTime.js';
+import { ServerRoot, ResultKey } from '@horosa-app/utils/constants.js';
 import { buildChartDetailFullTables, CHART_DETAIL_TABLE_KEYS } from '@horosa-app/components/astro/chartDetailTablesText.js';
-import * as UD from '@horosa-app/utils/uranianDial.js';
-import { tieSort } from '@horosa-app/utils/stableOrder.js';
-import * as AstroConst from '@horosa-app/constants/AstroConst.js';
 import { skyStateText, SKY_BODIES, SKY_CENTERS, SKY_FIND_KINDS, centerStateText, findResultText, resolveNamedStars } from '@horosa-app/utils/aiTools/tools/skyAt.js';
 
-// v3.16.0：本命点集 = uranianNatalPoints（盘上各点 + 虚星随 TNP 开关 + 白羊点 + 开着的东点 / 宿命点）；外来点集（行运盘 / 推运）
-// = uranianPointsWithTnp（随 TNP 开关）。此前两者都只是 chartToPoints + TNP（上游自己也漏了白羊点与两个可选点，v3.16.0 修）。
-function germanyPoints(args) {
-  const disp = dispOf(args);
-  if (args.natal) {
-    return uranianNatalPoints(args.chart || {}, { tnp: args.tnp, houseFrames: args.houseFrames }, disp);
-  }
-  return uranianPointsWithTnp(chartToPoints(args.chart || {}), args.tnp, disp);
+// Request params (what the skill sends to /chart) → the page's `fields` object ({ key: { value } }, date / time as the app's DateTime).
+// Keys the app's form always has get the form's blank; everything else the caller set rides along under its own name, so the
+// app's conditional params (classical overrides, orbs…) are built from the same values.
+function fieldsOf(params) {
+  const p = params || {};
+  const [, y, mo, d] = /^(-?\d+)[-/](\d{1,2})[-/](\d{1,2})/.exec(`${p.date || ''}`) || [];
+  if (!y) throw new Error(`no date in the request params: ${p.date}`);
+  const [h = 0, mi = 0, s = 0] = `${p.time || ''}`.split(':').map(Number);
+  const moment = () => new DateTime({
+    ad: Number(y) < 0 || Number(p.ad) === -1 ? -1 : 1, year: Math.abs(Number(y)), month: Number(mo), date: Number(d), hour: h, minute: mi, second: s, zone: p.zone || '+08:00',
+  });
+  const blank = {
+    lat: '', lon: '', gpsLat: 0, gpsLon: 0, hsys: 1, zodiacal: 0, siderealAyanamsa: '', tradition: 0, strongRecption: 0, simpleAsp: 0,
+    virtualPointReceiveAsp: 0, name: '', pos: '',
+  };
+  const fields = {};
+  for (const [key, value] of Object.entries({ ...blank, ...p })) fields[key] = { value: value === null || value === undefined ? blank[key] : value };
+  return { ...fields, zone: { value: p.zone || '+08:00' }, date: { value: moment().startOf('date') }, time: { value: moment() } };
 }
 
-// 无头挂载的显示口径 = 显示仓缺省 ⊕ 挂载覆盖（buildGermanySnapshotForFields 的 dispReq）；Python 只传用户给了的键。
-const dispOf = (a) => ({ ...getStoredUranianDisplay(), ...((a && a.disp) || {}) });
+/**
+ * Run one of the app's own async builders: its backend requests go to `request(path, body)` (bin/cli.mjs asks the Python side and
+ * waits), a rejected one is a request that failed — the app then leaves that section out. `args.people` = the saved-chart library.
+ */
+async function hosted(args, host, run) {
+  globalThis.__horosaHost = {
+    people: args.people || [],
+    request: async (url, options = {}) => ({ [ResultKey]: await host.request(`${url}`.replace(ServerRoot, ''), options.body ? JSON.parse(options.body) : {}) }),
+  };
+  try {
+    return await run();
+  } finally {
+    delete globalThis.__horosaHost;
+  }
+}
+
+// 巴比伦派系口径 → buildHoroscope / 正文 opts，与挂载（regenChart 的 babylon 分支）同一套：派系档给底，用户另给的键覆盖。
+// 值不在上游词表里 → invalid（由 Python 报错，不静默当缺省）。
+function babylonOpts(settings) {
+  const s = settings || {};
+  const given = (k) => s[k] !== undefined && s[k] !== null && s[k] !== '';
+  const words = [...BABYLON_PARAM_SPEC, { key: 'scheme', options: SCHEME_ORDER.map((value) => ({ value })) }];
+  const invalid = words.filter((p) => given(p.key) && Array.isArray(p.options) && !p.options.some((o) => o.value === s[p.key]))
+    .map((p) => ({ key: p.key, value: s[p.key], allowed: p.options.map((o) => o.value) }));
+  if (!['scheme', ...BABYLON_PARAM_SPEC.map((p) => p.key)].some(given)) return { opts: undefined, invalid };
+  const sid = given('scheme') ? `${s.scheme}` : 'swissA10';
+  const own = Object.fromEntries(BABYLON_PARAM_SPEC.map((p) => p.key).filter(given).map((k) => [k, s[k]]));
+  const scheme = schemeOf(sid);
+  return {
+    invalid,
+    opts: { ...judgeOpts(sid, own), ephemerisSource: own.ephemerisSource || scheme.backend.ephemerisSource, solstice: own.solstice || scheme.backend.solstice, schemeCn: scheme.cn },
+  };
+}
+
+// 选流派 = 套该派的四项（挂载齿轮 onDraftChange 的 germanySchoolPresetDraft：两个容许度 / 六宫框 / 严格因子集），用户给了的键再覆盖。
+function schoolDisp(school) {
+  if (!school) return {};
+  const p = presetForSchool(school);
+  return { orb: p.orbMidpoint, orbPersonal: p.orbPersonal, strictFactors: p.strictFactors, showHouseFrames: p.showHouseFrames };
+}
 
 export const TEXTS = {
-  // buildGermanySnapshotText 末尾：SNAP_ORB = disp.orb（>0）否则 1，交给 buildHamburgLines
-  germany_hamburg: (a) => {
-    const disp = dispOf(a);
-    const snapOrb = Number.isFinite(Number(disp.orb)) && Number(disp.orb) > 0 ? Number(disp.orb) : 1;
-    return buildHamburgLines(disp, a.dialPoints || [], a.result || {}, snapOrb, a.extras).join('\n');
+  germany_snapshot: (a, host) => hosted(a, host, async () => {
+    const disp = a.disp || {};
+    return { text: await buildGermanySnapshotForFields(fieldsOf(a.params), { ...schoolDisp(disp.school), ...disp }) };
+  }),
+  babylon_snapshot: (a, host) => {
+    const { opts, invalid } = babylonOpts(a.settings);
+    if (invalid.length) return { text: '', invalid };
+    const fields = fieldsOf(a.params);
+    return hosted(a, host, async () => ({ text: await buildBabylonSnapshotForFields(fields, opts), board: { jdn: babylonBirthJdn(fields), opts: opts || {} } }));
   },
-  // uranianTransitSection 的末两行：盘基 / 容许度随显示口径（挂载可覆盖），at = transitAt 原串
-  germany_transit: (a) => {
-    const disp = dispOf(a);
-    const opts = { base: Number(disp.dialBase) > 0 ? Number(disp.dialBase) : 90, orb: Number(disp.orb) > 0 ? Number(disp.orb) : 1, at: `${disp.transitAt}`.trim() };
-    return uranianTransitContactText(a.natalPts || [], a.transitPts || [], opts);
-  },
-  germany_points: (a) => germanyPoints(a),
-  // v3.16.0 时间层·次限推运接触（buildGermanySnapshotForFields → uranianProgressedSection 末一行）：盘基 / 容许度随显示口径
-  germany_progressed: (a) => {
-    const disp = dispOf(a);
-    return uranianProgressedContactText(a.natalPts || [], a.progPts || [], {
-      base: Number(disp.dialBase) > 0 ? Number(disp.dialBase) : 90, orb: Number(disp.orb) > 0 ? Number(disp.orb) : 1,
-      at: `${disp.progressedAt || ''}`.trim(), progressedDate: a.progressedDate || '',
-    });
-  },
-  germany_gephem_plan: (a) => {
-    // 区间 + 行运星集 + 盘基：与 uranianGraphicEphemerisSection 同一套（页面保存的显示口径缺省、挂载盘基覆盖）。
-    const disp = dispOf(a);
-    const rg = gephemRangeOf(disp);
-    if (!rg) return null;
-    const st = storedGephemDisp();
-    const base = [90, 45, 22.5].indexOf(Number(disp.dialBase)) >= 0 ? Number(disp.dialBase) : st.base;
-    const planets = st.includeMoon ? [AstroConst.MOON, ...GEPHEM_DEFAULT_PLANETS] : GEPHEM_DEFAULT_PLANETS.slice();
-    return { range: rg, base, planets };
-  },
-  germany_gephem: (a) => graphicEphemerisText(a.rows || [], a.planets || [], gephemNatalLines(a.chart || {}), a.base, a.range),
+  geomancy_snapshot: (a) => ({ text: buildGeomancySnapshotText(a.result) }),
   chart_detail_full: (a) => buildChartDetailFullTables(a.result || null, a.tables || [], a.settings || {}),
   chart_detail_table_keys: () => CHART_DETAIL_TABLE_KEYS.slice(),
   // 天文馆取数（上游 v3.15.0 AI 工具 sky_at 的回包正文）：Python 取 /planetarium/state（与工具 run() 同一请求体），这里只排版。
@@ -90,31 +111,24 @@ export const TEXTS = {
   sky_center: (a) => centerStateText(a.data || {}, a.center, a.divTime),
   sky_find: (a) => findResultText(a.kind, a.rows || [], a.opts || {}),
   sky_meta: () => ({ centers: SKY_CENTERS.slice(), findKinds: SKY_FIND_KINDS.slice() }),
-  uranian_dial: (a) => {
-    const fn = UD[a.fn];
-    if (a.fn === 'tieSortProbe') {
-      return tieSort(a.items || [], ...(a.keys || []).map((k) => (row) => row[k]));
-    }
-    if (typeof fn !== 'function') throw new Error(`uranianDial has no ${a.fn}`);
-    // opts 的 personal / uranian 是 Set（JSON 传不了）：数组原样转 Set，其余键不动
-    const toSets = (x) => (x && typeof x === 'object' && !Array.isArray(x)
-      ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, (k === 'personal' || k === 'uranian') && Array.isArray(v) ? new Set(v) : v]))
-      : x);
-    return fn(...(a.args || []).map(toSets));
-  },
 };
 
-/** Run a batch of text calls: [{ name, args }] → [{ ok, value } | { ok: false, error }]; one bad call never sinks the rest. */
-export function runTexts(calls) {
-  return (Array.isArray(calls) ? calls : []).map((call) => {
+/**
+ * Run a batch of text calls: [{ name, args }] → [{ ok, value } | { ok: false, error }]; one bad call never sinks the rest.
+ * `host.request(path, body)` answers the backend requests of the entries that make any (`*_snapshot`).
+ */
+export async function runTexts(calls, host = { request: () => Promise.reject(new Error('no host to answer requests')) }) {
+  const out = [];
+  for (const call of Array.isArray(calls) ? calls : []) {
     const run = TEXTS[call && call.name];
-    if (!run) return { ok: false, error: `unknown text: ${call && call.name}` };
+    if (!run) { out.push({ ok: false, error: `unknown text: ${call && call.name}` }); continue; }
     try {
-      return { ok: true, value: run(call.args || {}) };
+      out.push({ ok: true, value: await run(call.args || {}, host) });
     } catch (error) {
-      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+      out.push({ ok: false, error: error instanceof Error ? error.message : String(error) });
     }
-  });
+  }
+  return out;
 }
 
 export function listTexts() {

@@ -67,7 +67,7 @@ export function renderGuice(data) {
   const PAD = 22;
   const inner = W - PAD * 2;
   const out = [];
-  out.push(tx(PAD, PAD + 13, q('.horosa-guice-board-title').textContent, 20, CNX.text, 700, 'start', ' letter-spacing="0.8"'));
+  out.push(tx(PAD, PAD + 13, q('.horosa-guice-board-title').textContent, 24, CNX.text, 600, 'start'));
   out.push(tx(PAD, PAD + 26 + 3 + 8, q('.horosa-guice-board-kicker').textContent, 12, CNX.muted, 400, 'start'));
   const time = q('.horosa-guice-board-time');
   if (time) {
