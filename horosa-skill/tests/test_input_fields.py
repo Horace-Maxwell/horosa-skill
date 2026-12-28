@@ -447,6 +447,27 @@ def test_sixyao_unusable_cast_input_is_refused(payload: dict[str, Any]) -> None:
     assert caught.value.code in {"tool.sixyao_invalid_lines", "tool.sixyao_invalid_cast"}
 
 
+@pytest.mark.parametrize(("given", "method", "nums"), [
+    ({"numbers": 27}, "baoshu", [27]), ({"numbers": [3, 8]}, "baoshu", [3, 8]), ({"numbers": [8, 8, 6]}, "mi", [8, 8, 6]),
+    ({"numbers": [3, 5, 2], "castMethod": "dice"}, "dice", [3, 5, 2]),
+])
+def test_sixyao_reported_numbers_pick_their_method(given: dict[str, Any], method: str, nums: list[int]) -> None:
+    """报数的简写：一两个数 = 报数，三个 = 上卦、下卦、动爻；掷骰写明 castMethod。负向对照：三个数也按 baoshu → 第三行红。"""
+    cast = resolve_sixyao_cast(given)
+    assert (cast["method"], cast["castInput"]) == (method, {"nums": nums})
+
+
+@pytest.mark.parametrize("given", [
+    {"numbers": [3, 8], "gua_code": "111111"}, {"numbers": [1, 2, 3, 4]}, {"numbers": [0, 3]}, {"numbers": [3], "castMethod": "zizhan"},
+    {"castMethod": "zizhan"}, {"castMethod": "fangwei", "castInput": {"where": "东"}}, {"castMethod": "yarrow", "castInput": {"nums": [3]}},
+])
+def test_sixyao_numbers_that_cannot_be_used_are_refused(given: dict[str, Any]) -> None:
+    """两种起卦法都给、数的个数或正负不对、起法缺内容、内容的键不认识：都报错，不改用蓍草随机起一卦。"""
+    with pytest.raises(ToolValidationError) as caught:
+        resolve_sixyao_cast(given)
+    assert caught.value.code == "tool.sixyao_invalid_cast"
+
+
 def test_sixyao_names_go_to_the_engine_table_with_a_traditional_fallback() -> None:
     cast = resolve_sixyao_cast({"gua_code": "火天大有", "changed_code": "乾為天"})
     assert cast["method"] == "gua_name" and cast["gua_name"] == ["火天大有"]

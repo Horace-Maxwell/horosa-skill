@@ -45,6 +45,16 @@ def _note_reading(label: str, data: dict[str, Any]) -> None:
         _degrade("zeri condition value normalized: %s", note, note=f"条件取值：{note}。")
 
 
+def _note_open_ends(intervals: list[Any]) -> None:
+    """第一段 / 末段顶到搜索范围的边：写出来的不是真起点 / 真终点。页面在时刻旁边标着（ZeriHitTable.js OPEN_START / OPEN_END），正文没写 → warnings。"""
+    rows = [(n, row) for n, row in enumerate(intervals, 1) if isinstance(row, dict)]
+    for n, row in rows:
+        if row.get("openStart"):
+            _degrade("interval %s starts at the window edge", n, note=f"第 {n} 段（{row.get('start')} 起）从所找时间的开头就已经符合，实际开始得更早。 / Interval {n} already holds at the start of the searched window; it really begins earlier.")
+        if row.get("openEnd"):
+            _degrade("interval %s ends at the window edge", n, note=f"第 {n} 段（到 {row.get('end')}）到所找时间的末尾还符合，实际结束得更晚。 / Interval {n} still holds at the end of the searched window; it really ends later.")
+
+
 def _explain_at_text(value: Any) -> str:
     """explainAt → 判读端点的 t（'YYYY/MM/DD HH:mm:ss'）。日期段走 toSlashDate（上游 explainInterval：
     TianxingElectionMain.js:397 `toSlashDate(String(row.pick || `${row.start}:00`))`）——只换数字之间的 '-'，
@@ -243,6 +253,7 @@ class ZeriRunners:
         }
         # [Q-453] 命中清单前 N 行附判读树：判读是服务端的，上游宿主扫描后预取（prefetchSnapshotExplains），
         # builder 经 ctx.explainAt 按行序读缓存。函数过不了 JSON 边界 → 预取结果按行序交 JS，由 JS 装 explainAt。
+        _note_open_ends(intervals)
         explains = self._zeri_prefetch_explains("/electionscan/explain", base, intervals, payload, "天星择日")
         js_result = self._zeri_js(
             "tianxing", "天星择日", "tianxing", {"action": "snapshot", "chart": payload.get("chart"), "fields": fields, "ctx": ctx,
@@ -531,6 +542,7 @@ class ZeriRunners:
             )
         intervals = scan_data.get("intervals") or []
         _note_reading("奇门择日", scan_data)
+        _note_open_ends(intervals)
 
         # Cast the DISPLAYED pan through ken at the winning moment, so all 17 奇门 段 keep their normal
         # compute authority (`_require_ken_pan` inside `_run_qimen_tool`). Only the interval search is
@@ -854,6 +866,7 @@ class ZeriRunners:
         # 出生日期时间已解析成本命、参数已读成引擎的值：展示盘、快照与单时判读用同一份
         natal, options = scan_data.get("natal"), scan_data.get("options") or options
         _note_reading(label, scan_data)
+        _note_open_ends(intervals)
 
         # 展示盘走**基底技法自己的 runner**，所有段保持它原本的算权（ken/后端/本地各按其旧）。
         # 只有区间搜索在本地跑。`pick` 是上游的边界安全时刻（两端各内缩），用 `start` 会把盘
@@ -1169,6 +1182,7 @@ class ZeriRunners:
 
         # [Q-453] 命中清单前 N 行附判读树：服务端判读，上游宿主扫描后预取（QizhengZeriMain.js:327-340 /
         # IndiaZeriMain.js:295-308），builder 经 explainAt 按行序读缓存。
+        _note_open_ends(intervals)
         explains = self._zeri_prefetch_explains(spec["explain"], base_request, intervals, payload, label)
         extra = self.js_client.run(
             "zeri_scan_remote",

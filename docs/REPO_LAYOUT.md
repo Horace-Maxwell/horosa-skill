@@ -188,7 +188,7 @@ debt ratchets `export_section_debt.json` / `error_recovery_debt.json` / `schema_
 - **Re-vendor** — `sync_vendored_runtime_sources.sh` (runtime subset from the read-only Horosa-Public checkout),
   `revendor_core_js.py` (the only writer of `src/vendor`), `_upstream_preset.py` (upstream aiExport parser), and the generators
   `gen_knowledge_packs.py` (+ its harvester `harvest_help_books.mjs`, which bundles and runs the upstream help modules) /
-  `gen_bazi_pithy_pack.py` / `build_hover_knowledge_bundle.mjs` / `build_knowledge_index.py` /
+  `gen_bazi_pithy_pack.py` / `gen_meihua_pack.py` / `build_hover_knowledge_bundle.mjs` / `build_knowledge_index.py` /
   `gen_technique_provenance.py` / `gen_js_boundary_contracts.py` / `gen_jev_eval_sets.py` / `gen_shaozi_tiaowen.py` /
   `gen_runtime_python_lock.py` (fix the generator, never the generated file).
 - **Live** — `start_vendored_instance.sh` / `stop_vendored_instance.sh` (vendored instance on `:9977` / `:8877`),
@@ -221,6 +221,9 @@ debt ratchets `export_section_debt.json` / `error_recovery_debt.json` / `schema_
   `HOROSA_SERVER_ROOT` / `HOROSA_CHART_SERVER_ROOT` name an instance explicitly — default ports are never probed —
   and skip with a stated reason when the installed payload's `export_registry_version` is older than the tree
   (`requires_current_runtime_contract`). `conftest.py` pins this checkout's `src` onto `PYTHONPATH` for subprocess tests.
+- `tests/app_mount.py` + `tests/upstream_run.mjs` + `tests/upstream_entries/` — run the upstream app's own page / mount code in node and
+  compare its text with ours, section by section (`test_upstream_mount_parity.py`, `test_upstream_page_parity.py`,
+  `test_upstream_options_are_told.py`); they need `HOROSA_SOURCE_ROOT`, node and a live instance. How to: OPERATIONS.md, re-vendor runbook.
 - `examples/clients/` — `README.md` (index), `claude-code.md`, `claude_desktop_config.json`, `codex.md` + `codex-config.toml`,
   `openclaw-mcp.md`, `openwebui-streamable-http.md`, `remote-connectors-oauth-gateway.md`.
 

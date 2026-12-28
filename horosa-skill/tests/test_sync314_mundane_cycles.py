@@ -264,7 +264,8 @@ from test_local_js_tools import make_service, requires_chart, requires_current_r
 
 
 def _live(tmp_path, **extra):
-    env = make_service(tmp_path).run_tool("mundane", {**CYCLES, "hsys": 1, **extra}, save_result=False)
+    # 夹具在 2025 春分那一刻（17:01:29）录：v3.18.0 起行星周期按给的 date / time 起盘，不再改用入宫时刻
+    env = make_service(tmp_path).run_tool("mundane", {**CYCLES, "time": "17:01:29", "hsys": 1, **extra}, save_result=False)
     assert env.ok, env.error
     return env
 
@@ -306,9 +307,9 @@ def test_live_great_conjunctions_match_published_dates_and_longitudes(tmp_path) 
 @requires_current_runtime_contract
 def test_live_year_tables_match_the_upstream_fixed_samples_for_1701(tmp_path) -> None:
     """上游 test_thousands_row_fixed_sample / test_world_year_row_fixed_sample（手算值）：1701 年。"""
-    thousands = _live_rows(tmp_path, year=1701, cycleTable="thousands")
+    thousands = _live_rows(tmp_path, year=1701, date="1701-03-20", cycleTable="thousands")
     assert thousands[1] == "1701 千年主 火 转主 土 季摄 火"
-    world = _live_rows(tmp_path, year=1701, cycleTable="worldYears")
+    world = _live_rows(tmp_path, year=1701, date="1701-03-20", cycleTable="worldYears")
     # worldYear 184802 · 世主 Mars · dirYear 122.0 → 狮子 2.00° · profYear 60.0 → 双子 0.00° · 法达三级 Mars · 季摄 Sun · 颤动 7.45°。
     assert world[1] == "1701 世界年 184802 世主 火 方向 狮子 2.00° 小限 双子 0.00° 法达 火 中 火 小 火 季摄 日 颤动 7.45°"
     # 起始年是入参：盘面年份 2025、起始年 1701 → 首行年份随之（行多时快照取目标年前后，1701 起 40 行里靠后的 12 行）。

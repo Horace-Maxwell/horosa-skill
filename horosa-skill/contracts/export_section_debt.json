@@ -6,9 +6,9 @@
   },
   "totals": {
     "missing_sections": 1,
-    "extra_sections": 43,
+    "extra_sections": 44,
     "absent_keys": 0,
-    "keys_with_debt": 33
+    "keys_with_debt": 34
   },
   "keys": {
     "acg": {
@@ -130,6 +130,12 @@
       "missing": [],
       "extra": [
         "单时判读"
+      ]
+    },
+    "mundane": {
+      "missing": [],
+      "extra": [
+        "月宿"
       ]
     },
     "persiandirected": {

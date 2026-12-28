@@ -23,6 +23,10 @@ def test_versions_track_upstream() -> None:
     ("solararc", "星盘信息", "时段盘配置"),
     ("profection", "星盘信息", "时段盘配置"),
     ("jaynesprog", "赤纬推运（Jayne Declination）", "赤纬推运（Declination）"),
+    # 上游 v3.18.0 改名，和本仓旧版自拟、现已并回上游段的几段
+    ("xianqin", "神煞·待校", "神煞"),
+    ("harmonic", "调波位置", "调波盘"), ("harmonic", "同频合相", "调波盘"),
+    ("primarydirchart", "本命盘星与虚点", "本命盘配置"), ("primarydirchart", "主限法盘星体表格", "主限法盘配置"),
 ])
 def test_legacy_section_titles_migrate_to_the_current_name(key: str, old: str, new: str) -> None:
     """负向对照：删掉 map_legacy_section_title 里任一条 → 对应参数红（实跑过 indiachart / jaynesprog 两条）。"""

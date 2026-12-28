@@ -69,7 +69,11 @@ export function readZeriOptions(technique, options, given, also = []) {
     const choices = choicesOf(fields[key], out);
     if (!choices) { continue; }
     const text = `${options[key]}`.trim();
-    const hit = choices.find((choice) => `${choice.value}` === text) || choices.find((choice) => choice.label === text);
+    if (technique === 'ziweizeri' && key === 'lateZi' && text === 'dual') {   // 本命盘的「双盘」：上游扫描引擎也归到跟随全局
+      out[key] = 'global'; notes.push('晚子时「双盘」只用于本命盘，搜索按「跟随全局」'); continue;
+    }
+    const hit = choices.find((choice) => `${choice.value}` === text) || choices.find((choice) => choice.label === text)
+      || choices.find((choice) => `${choice.value}`.toLowerCase() === text.toLowerCase());   // TRUE / JSON 里的 true
     if (hit) { out[key] = hit.value; } else { invalid.push({ key, label: fields[key].label, given: options[key], allowed: choices }); }
   }
   for (const key of mine) {

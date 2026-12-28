@@ -349,7 +349,23 @@ class MundaneRunners:
         geo = self._mundane_geo(payload)
         if mundane_type == "ingress":
             return self._run_mundane_ingress_chart(payload, settings, geo)
+        self._note_unused_year(payload, cast, mundane_type)
         return self._run_mundane_event_chart(payload, settings, cycle_settings, mundane_type, geo, cast)
+
+    def _note_unused_year(self, payload: dict[str, Any], cast: str | None, mundane_type: str) -> None:
+        """这几种盘按 date 那一刻起；又给了别的年份 = 没用上，要说（以前按 1701 年要千年表，出来的是 date 那年的）。"""
+        from horosa_skill.input_fields import add_input_note
+
+        if not cast or payload.get("year") in (None, "") or mundane_type not in ("newmoon", "fullmoon", "solecl", "lunecl", "cycles", "mundanehorary"):
+            return
+        year = self._mundane_year(payload)
+        if _leading_year_of(year) == _leading_year_of(cast):
+            return
+        title = self._MUNDANE_TITLES[mundane_type]
+        add_input_note(
+            f"「{title}」按 date / time 那一刻（{cast}）起盘，year={year} 没有用上。要看 {year} 年，请把 date 换成那一年的日期，或只给 year。",
+            f"The {mundane_type} chart is cast for date / time ({cast}); year={year} was not used. For {year}, give a date in that year, or give year alone.",
+        )
 
     @staticmethod
     def _mundane_cast_moment(payload: dict[str, Any]) -> str | None:

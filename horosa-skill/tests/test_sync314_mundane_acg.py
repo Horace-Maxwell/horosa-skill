@@ -249,17 +249,17 @@ def test_live_eclipse_modes_and_filters_pick_the_documented_eclipses(tmp_path) -
     born = {"date": "1975-02-11", "time": "05:15:00", "zone": "+00:00", "lat": "36n58", "lon": "87w40"}
     _env, body = _live(tmp_path, {**born, "eclipse": "prenatal"})
     partial = _block(body, "◆ 日食路径:")
-    assert partial[1].startswith("出生前最近一次日食:偏食,") and partial[3].startswith("最大食分点轨迹:")
+    assert partial[1].startswith("出生前最近一次日食：偏食，") and partial[3].startswith("最大食分点轨迹:")
     assert partial[4] == "偏食没有中心线，地图上画的是每一刻食分最大的地点连成的线。" and "食带宽" not in partial[2]
     env, body = _live(tmp_path, {**born, "eclipse": "prenatal", "eclipseFilter": "central"})
     central = _block(body, "◆ 日食路径:")
-    assert central[1].startswith("出生前最近一次中心日食:") and "/ 1974/06/20 " in central[1] and central != partial
+    assert central[1].startswith("出生前最近一次中心日食：") and "/ 1974/06/20 " in central[1] and central != partial
     assert env.data["acg"]["eclipse"]["filter"] == "central"
     # 2024-01-01 之后最近一次中心食 = 2024-04-08 日全食（上游 test_postnatal_and_unknown_modes）。
     _env, body = _live(tmp_path, {"date": "2024-01-01", "time": "00:00:00", "zone": "+00:00", "lat": "36n58", "lon": "87w40",
                                   "eclipse": "postnatal", "eclipseFilter": "central"})
     after = _block(body, "◆ 日食路径:")[1]
-    assert after.startswith("出生后最近一次中心日食:全食,") and "/ 2024/04/08 " in after and ",出生后 " in after
+    assert after.startswith("出生后最近一次中心日食：全食，") and "/ 2024/04/08 " in after and "，出生后 " in after
 
 
 @requires_chart
@@ -271,12 +271,12 @@ def test_live_climes_follow_the_obliquity_setting(tmp_path) -> None:
     date = _block(body, "◆ 七气候带")
     assert date[0] == f"◆ 七气候带(黄赤交角 {eps:.4f}°,改进：出生时刻的值):"
     hours = [13, 13.5, 14, 14.5, 15, 15.5, 16]  # 七气候带中线的最长昼
-    assert [b.rsplit(" ", 1)[1] for b in date[1].split(";")] == [f"{_latitude(h, eps):.2f}°N" for h in hours]
+    assert [b.rsplit(" ", 1)[1] for b in date[1].split("；")] == [f"{_latitude(h, eps):.2f}°N" for h in hours]
     _env, body = _live(tmp_path, {**BIRTH, "climes": "klimata", "climesObliquity": "ptolemy"})
     classic = _block(body, "◆ 七气候带")
     assert classic[0] == "◆ 七气候带(黄赤交角 23.8556°,经典：托勒密值):" and classic[1] != date[1]
     _env, body = _live(tmp_path, {**BIRTH, "climes": "parallels", "climesObliquity": "ptolemy"})
-    rows = _block(body, "◆ 托勒密纬圈")[1].split(";")
+    rows = _block(body, "◆ 托勒密纬圈")[1].split("；")
     assert len(rows) == 32 and rows[-1] == "最长昼 24 时 66.14°N"
     # 图层关着不成块、也不改其余正文。
     _env, plain = _live(tmp_path, dict(BIRTH))

@@ -193,3 +193,27 @@ def test_a_target_moment_does_not_break_the_selected_chart(tmp_path: Path, tool:
     env = make_service(tmp_path).run_tool(tool, payload, save_result=False)
     assert env.ok, env.error
     assert any("`datetime`" in note and "startDate" in note for note in env.warnings), env.warnings
+
+
+# ───────────────────────────── 顶到搜索范围两头的段（v0.58.1-dev） ─────────────────────────────
+#
+# 引擎在第一段 / 末段标了 openStart / openEnd，页面在时刻旁边写「实际开始得更早」；正文与挂载都没有这一句，AI 会把搜索范围的起点当成吉时的起点。
+# 负向对照：删掉任一处 `_note_open_ends(intervals)` → 对应那一家的用例红（四处各一家，实测）。
+
+_EDGE = {
+    "tianxing": {"type": "in_sign", "params": {"planet": "Sun", "signs": [0]}},
+    "qimenzeri": {"type": "pattern_ji", "params": {"names": ["青龙回首"]}, "negate": True},
+    "taiyizeri": {"type": "yinyang_ju", "params": {"value": "阳"}}, "qizhengzeri": {"type": "day_night", "params": {"value": "day"}},
+}
+
+
+@requires_runtime
+@pytest.mark.parametrize("tool", list(_EDGE))
+def test_an_interval_cut_by_the_window_says_so(tmp_path: Path, tool: str) -> None:
+    out = make_service(tmp_path).run_tool(tool, {
+        "zone": "+08:00", "lat": "31n13", "lon": "121e28", "gpsLat": 31.2167, "gpsLon": 121.4667, "startDate": "2028-04-01", "startTime": "12:00",
+        "endDate": "2028-04-01", "endTime": "15:30", "conditions": _EDGE[tool], "agent_confirmed_settings": True}, save_result=False)
+    assert out.ok, out.error
+    rows = out.data["intervals"]
+    assert rows[0].get("openStart") and rows[-1].get("openEnd"), rows
+    assert any("从所找时间的开头就已经符合" in w for w in out.warnings) and any("到所找时间的末尾还符合" in w for w in out.warnings), out.warnings

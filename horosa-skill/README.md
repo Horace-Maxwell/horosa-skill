@@ -148,8 +148,8 @@ This subproject is distributed under `GNU AGPL-3.0-only`. See [LICENSE](LICENSE)
 - `knowledge_registry`：悬浮知识目录
 - `knowledge_read`：悬浮知识读取器
 
-已接入 31 个域 = 3 个悬浮域（星盘 `planet`/`sign`/`house`/`lot`/`aspect`、大六壬 `shen`/`house`、奇门 `stem`/`door`/`star`/`god`）
-+ 27 个技法方法论手册域（上游 HelpDoc 收割，逐条带出处）+ 八字口诀库 `bazi_pithy`（21 类 173 条）；`knowledge_read {"query": …}` 跨域检索。
+已接入 38 个域 = 3 个悬浮域（星盘 `planet`/`sign`/`house`/`lot`/`aspect`、大六壬 `shen`/`house`、奇门 `stem`/`door`/`star`/`god`）
++ 33 个技法操作手册域（上游 HelpDoc 收割，逐条带出处）+ 八字口诀库 `bazi_pithy`（21 类 173 条）+ 梅花易数参考表；`knowledge_read {"query": …}` 跨域检索。
 
 明确排除：
 

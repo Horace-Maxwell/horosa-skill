@@ -244,7 +244,8 @@ def test_mundane_and_election_presets_mirror_upstream_order() -> None:
     from _upstream_preset import load_upstream_aiexport
 
     _version, upstream = load_upstream_aiexport(UPSTREAM_AIEXPORT)
-    assert AI_EXPORT_PRESET_SECTIONS["mundane"] == upstream["mundane"]
+    # 世俗：上游段序逐字 + [月宿]（恒星黄道的盘种才有，skill 照盘给；v0.58.1-dev 起登记，否则报成「认不出的段」）。
+    assert AI_EXPORT_PRESET_SECTIONS["mundane"] == [*upstream["mundane"], "月宿"]
     # 择日：上游段序逐字 + skill 段 [择优扫描] 缀后（scanMode，上游 v3.15.0 scan_election_moments 走 AI 工具 JSON、不进 aiExport）。
     assert AI_EXPORT_PRESET_SECTIONS["election"] == [*upstream["election"], "择优扫描"]
 
@@ -425,6 +426,17 @@ def test_mundane_question_moment_charts(tmp_path, mundane_type) -> None:
         assert _section(text, "地区盘推运")[0] == "盘龄 10 年（建置 2025 → 目标 2035）"
     _assert_sections_of(text, mundane_type)
     _clean(env)
+
+
+@pytest.mark.parametrize("mundane_type", ["cycles", "newmoon"])
+def test_a_year_that_is_not_used_is_said(tmp_path, mundane_type) -> None:
+    """按 date 起盘的几种盘又给了别的年份：以前要 1701 年的千年表，出来的是 2025 年的，一声不吭。负向对照：`_note_unused_year` 不调 → 红。"""
+    def notes(**extra) -> list[str]:
+        env = _service(tmp_path, ScriptedClient()).run_tool("mundane", {**MUNDANE, **CAST, "mundaneType": mundane_type, **extra}, save_result=False)
+        assert env.ok, env.error
+        return [w for w in env.warnings if "没有用上" in w and "year=" in w]
+
+    assert notes(year=2025) == [] and len(notes(year=1701)) == 1
 
 
 def test_world_horary_needs_the_moment_and_place_of_the_question(tmp_path) -> None:

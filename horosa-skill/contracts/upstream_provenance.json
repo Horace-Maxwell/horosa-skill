@@ -1,11 +1,11 @@
 {
   "_comment": "vendored 树对到的上游状态。只由 verify_upstream_sync.py --write-state 在**全部检查通过**时写入——红着写等于把失败洗成一条持久的「已核对」声明。",
   "upstream_repository": "Horace-Maxwell/Horosa-Web-App-comprehensively-improved-MacOS",
-  "upstream_git_sha": "f35d2f1dda1b7016dfe8134652934c47f6cc3128",
-  "upstream_git_committed_at": "2026-12-17T18:50:30-05:00",
-  "upstream_app_version": "3.17.0",
-  "aiexport_settings_version": 68,
-  "skill_mirrored_version": 68,
+  "upstream_git_sha": "66a0d6d0523807b73dbe86c7d5f780f3dd1f060a",
+  "upstream_git_committed_at": "2026-12-27T13:49:54-05:00",
+  "upstream_app_version": "3.18.0",
+  "aiexport_settings_version": 74,
+  "skill_mirrored_version": 74,
   "upstream_checked_at_package_version": "0.58.0",
   "upstream_preset_keys": [
     "agepoint",
@@ -59,6 +59,7 @@
     "jinkou",
     "keypoints",
     "lingqi",
+    "lingqian",
     "liureng",
     "liurengzeri",
     "locastro",
@@ -108,6 +109,7 @@
     "xianqin",
     "xiaochengtu",
     "xiaoliuren",
+    "xingming",
     "yearsystem129",
     "yizhangjing",
     "zhengchuan",
@@ -118,9 +120,9 @@
     "zodialrelease"
   ],
   "core_js": {
-    "files_compared": 523,
-    "files_unmatched": 30,
-    "tree_sha256": "6e94510deeab8d3e3bd67f53726f403ece65846e3a03873f3502b4178cec48a6"
+    "files_compared": 584,
+    "files_unmatched": 29,
+    "tree_sha256": "2d4084b44033015b24ce77f746eab909d1037eb6c2f92fd6516a0e473d09de0b"
   },
   "runtime_source": {
     "sentinels_verified": 7

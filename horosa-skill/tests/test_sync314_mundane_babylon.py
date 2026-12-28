@@ -174,7 +174,7 @@ def _live_sky(tmp_path, payload: dict) -> list[str]:
 @requires_current_runtime_contract
 def test_live_seattle_sky_section_matches_the_upstream_backend_samples(tmp_path) -> None:
     paths, ziqpu, goal, phenomena = _live_sky(tmp_path, SEATTLE)
-    assert len(paths.split(";")) == 7 and "火 −23°16′ Ea 道（南） 距道界 6.26°" in paths
+    assert len(paths.split("；")) == 7 and "火 −23°16′ Ea 道（南） 距道界 6.26°" in paths
     assert "金 出生时可见（自 1974-12-29 16:5" in phenomena
     assert "火 出生时不可见（自 1974-06-15 21:1" in phenomena and "前 合日（不可见） 1974-10-14" in phenomena
     assert "前 冲日 1975-01-06" in phenomena
@@ -187,8 +187,8 @@ def test_live_ziqpu_clock_matches_the_reference_hour_angles(tmp_path) -> None:
     """上游 REFERENCE_HA（1950-01-01 0h UT，47°36′N 122°20′W）：α Lac 时角 0.43°（刚过中天）、λ And 343.96°（下一颗）。
     0.43° → 0 UŠ、0.43 × 4 = 1.7 分 → 「0h02m」；360 − 343.96 = 16.04° → 16 UŠ、64.2 分 → 「1h04m」。"""
     _paths, ziqpu, goal, _ph = _live_sky(tmp_path, {"date": "1950-01-01", "time": "00:00:00", "zone": "+00:00", "lat": "47n36", "lon": "122w20"})
-    assert ziqpu.startswith("ziqpu 星钟:最近过中天 膝(α Lac)已过 0 bēru 0 UŠ(0h02m)；下一颗 踵(λ And)还有 0 bēru 16 UŠ(1h04m)，约 1950-01-01 01:0")
-    assert "水 −46 年(1904-01-01)" in goal  # 上游 test_goal_year_rows
+    assert ziqpu.startswith("ziqpu 星钟：最近过中天 膝（α Lac）已过 0 bēru 0 UŠ(0h02m)；下一颗 踵（λ And）还有 0 bēru 16 UŠ(1h04m)，约 1950-01-01 01:0")
+    assert "水 −46 年（1904-01-01）" in goal  # 上游 test_goal_year_rows
 
 
 @requires_chart
@@ -196,8 +196,8 @@ def test_live_ziqpu_clock_matches_the_reference_hour_angles(tmp_path) -> None:
 def test_live_bc_and_polar_births(tmp_path) -> None:
     # 公元前 500 年（天文纪年相减，无公元 0 年）：水星目标年 -0546-03-10（上游 test_goal_year_handles_bc_year_zero_and_leap_days）。
     _p, _z, goal, phenomena = _live_sky(tmp_path, {"date": "-0500-03-10", "time": "12:00:00", "zone": "+03:00", "lat": "32n33", "lon": "44e25"})
-    assert "水 −46 年(-0546-03-10)" in goal
-    assert re.findall(r"(?:^|;)([水金火木土]) ", phenomena.split(":", 1)[1]) == list("水金火木土")
+    assert "水 −46 年（-0546-03-10）" in goal
+    assert re.findall(r"(?:^|；)([水金火木土]) ", phenomena.split("：", 1)[1]) == list("水金火木土")
     # 纬度超过 65°：五星都不算偕日现象，只列合、冲、留（上游 test_phenomena_bc_and_polar_do_not_break）。
     _p, _z, _g, polar = _live_sky(tmp_path, {**SEATTLE, "lat": "78n00"})
-    assert polar.count("高纬不算可见度") == 5 and "始见" not in polar.split(":", 1)[1] and "末见" not in polar.split(":", 1)[1]
+    assert polar.count("高纬不算可见度") == 5 and "始见" not in polar.split("：", 1)[1] and "末见" not in polar.split("：", 1)[1]

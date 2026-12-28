@@ -82,7 +82,7 @@ CASES |= {key: (key, ours, {}) for key, (ours, _) in CASTS.items()}
 NOT_COMPARED = {
     "jinkou": "挂载走本地算法，页面与 skill 走 ken 后端",
     "sanshiunited": "skill 用页面的【】正文（sanshi/main/snapshot.js 逐字 vendored），挂载是另一种拼法",
-    "mundane": "缺省宫制页面与挂载不同，且 skill 多出页签里的盘（新月图、地区盘 …）",
+    "mundane": "缺省宫制页面与挂载不同：跟页面，逐盘种对照在 test_upstream_page_parity.py",
 }
 # 只有 Java `/chart` 聚合才给的内容；skill 的本命盘直接问 Python 星盘服务。
 ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点、|(?<=\| )七政命度点(?= \|)")}
@@ -187,7 +187,7 @@ def _run_with_relay(entry: str, jobs: dict[str, Any]) -> dict[str, Any]:
 
 
 def page_texts(jobs: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """不走「AI 挂载」的几门（合盘 / 骰子 / 占星地图）：上游页面自己的出稿函数（tests/upstream_entries/pages.js）。"""
+    """不走「AI 挂载」的几门（世俗盘 / 合盘 / 骰子 / 占星地图 / 风水 / 玄史 …）：上游页面自己的出稿函数（tests/upstream_entries/pages.js）。"""
     return _run_with_relay("pages", jobs)
 
 

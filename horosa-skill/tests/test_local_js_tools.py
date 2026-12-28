@@ -850,7 +850,7 @@ def test_harmonic_runs_via_chart_service(tmp_path) -> None:
     assert isinstance(data["conjunctions"], list)
     assert data.get("chart")  # full chart obj (same shape as /chart) for downstream rendering
     assert "[起盘信息]" in data["snapshot_text"]
-    assert "[调波位置]" in data["snapshot_text"]
+    assert "\n[调波盘]\n" in data["snapshot_text"] and "本命黄经 " in data["snapshot_text"]   # v3.18.0 起位置行并进上游的 [调波盘]
 
 
 @requires_chart
@@ -976,8 +976,8 @@ def test_chart_carries_v267_classical(tmp_path) -> None:
     assert "偶然尊贵" in snapshot
     assert "Almuten 总主" in snapshot
     # 格局速览行（心性·智识·职业·行事·木星·后天凶星，派生自活盘对象 + 主宰星链）对任一本命盘恒在；v0.40.0 起随上游
-    # buildClassicalSection 放在 [古典] 段的「古典格局」子块（子块标题行紧接首条「心性(月)：」行），不再有「格局速览」标题。
-    assert "\n古典格局\n心性(月)：" in snapshot
+    # buildClassicalSection 放在 [古典] 段；v3.18.0 起子块标题也撤了，紧接在「主宰循环」之后。
+    assert "\n心性(月)：" in snapshot.split("\n[古典]\n")[1].split("\n[")[0]
     for marker in ("心性(月)：", "智识(水)：", "职业(月第一西没)：", "行事(日第一西没)：", "木星：", "后天凶星："):
         assert marker in snapshot, marker
     detected = (result.data.get("export_snapshot") or {}).get("section_titles_detected") or []
@@ -1076,10 +1076,10 @@ def test_geomancy_deterministic_cast_and_sections(tmp_path) -> None:
     snap = r1.data["snapshot_text"]
     for header in ("[起卦信息]", "[判定]", "[十二宫·图形入宫]", "[十六图形]"):
         assert header in snap, header
-    assert "判官：" in snap and "| 母一 |" in snap  # 十六图形现为 markdown 表
+    assert "\n判官(现在)：" in snap and "母一" in snap
     export = r1.data.get("export_snapshot") or {}
     assert export.get("unknown_detected_sections") == []
-    assert len((export.get("export_text") or "").splitlines()) < 200
+    assert len((export.get("export_text") or "").splitlines()) < 260   # v3.18.0 补了五段
 
 
 def test_geomancy_rejects_ifa_structural_only(tmp_path) -> None:

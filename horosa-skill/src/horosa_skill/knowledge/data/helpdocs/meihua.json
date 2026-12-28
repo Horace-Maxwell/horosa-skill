@@ -5,8 +5,8 @@
  "source": {
   "file": "Horosa-Web/astrostudyui/src/components/gua/meihua/data",
   "upstream_source_marker": "xingque_meihua_reference",
-  "upstream_app_version": "3.17.0",
-  "upstream_git_sha": "f35d2f1dda1b"
+  "upstream_app_version": "3.18.0",
+  "upstream_git_sha": "66a0d6d05238"
  },
  "categories": [
   {

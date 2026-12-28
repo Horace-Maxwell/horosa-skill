@@ -3,7 +3,7 @@
 修前（真机实测）：问「金星回归是哪天」列的是土木交；引擎从出生数起最多 12 回，三十多岁的人查不到下一次；「明年行运」的触发表
 60 行到一月中旬就断了，正文没说后面还有；星历里逆行退回上一座的入座恒写成当日零点（2027 年四次全晚一天）。
 负向对照（逐条实跑过，见各用例）：_apply_named_bodies 直接 return → 分派用例红；_ephemeris_cut_notes 返回 [] → 截断用例红；
-_exact_retrograde_ingresses 原样返回 → 入座用例红；_extrareturns_after 不筛 transitBody == natalPoint → 回归用例红。
+入座时刻自 v3.18.0 起由后端直接给准，skill 的订正已退役（金标在 test_sync311_newtools）；_extrareturns_after 不筛 transitBody == natalPoint → 回归用例红。
 """
 from __future__ import annotations
 

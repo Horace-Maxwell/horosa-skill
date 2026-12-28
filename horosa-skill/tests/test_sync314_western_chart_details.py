@@ -510,6 +510,9 @@ def test_real_js_pipeline_prints_the_golden_text_for_the_golden_response(tmp_pat
 
 
 # ─────────────────────────── live：skill 工具 == 上游全表金标 ───────────────────────────
+GOLDEN_HOUSES = {"houseCuspAdvance": 5}   # 上游 v3.18.0：缺省改为不提前落宫，金标仍按五度律（test_golden_tables 同传 5）
+
+
 @requires_chart
 @pytest.mark.parametrize("case", sorted(FX["goldens"]))
 def test_live_chart_details_equal_the_upstream_goldens(case: str, tmp_path, monkeypatch) -> None:
@@ -518,7 +521,7 @@ def test_live_chart_details_equal_the_upstream_goldens(case: str, tmp_path, monk
     负向对照（实跑过）：请求体里把 hsys 丢掉 → inMundo / degrees 等表红；把 lunarMethod 键名写错 → sydney / tokyo 两张盘
     报 tool.chart_details_request_mismatch；不发 targetDate → fertility 表与「受孕期」行红。"""
     _freeze(monkeypatch, FX["requests"][case]["zone"])
-    result = make_service(tmp_path).run_tool("chart", _skill_payload(case, detailTable=ALL_TABLES), save_result=False)
+    result = make_service(tmp_path).run_tool("chart", _skill_payload(case, detailTable=ALL_TABLES, **GOLDEN_HOUSES), save_result=False)
     assert result.ok, result.error
     details = result.data["chart_details"]
     golden = FX["goldens"][case]
@@ -538,7 +541,7 @@ def test_live_relocation_details_and_classical_analysis_follow_the_new_place(tmp
     [古典格局] 的分析 == 直接在东京起本命盘的那份，≠ 按出生地算的那份（v0.50.1 的旧行为）。"""
     case = "tokyo-classic"
     _freeze(monkeypatch, FX["requests"][case]["zone"])
-    at_place = {k: v for k, v in _skill_payload(case, detailTable=ALL_TABLES).items() if k not in ("gpsLat", "gpsLon")}
+    at_place = {k: v for k, v in _skill_payload(case, detailTable=ALL_TABLES, **GOLDEN_HOUSES).items() if k not in ("gpsLat", "gpsLon")}
     service = make_service(tmp_path)
     reloc = service.run_tool("relocation", {**at_place, "lat": "10s00", "lon": "20w00", "relocLat": at_place["lat"], "relocLon": at_place["lon"]}, save_result=False)
     assert reloc.ok, reloc.error
@@ -559,7 +562,7 @@ def test_live_relocation_details_and_classical_analysis_follow_the_new_place(tmp
 def test_live_acg_prints_the_same_section_as_the_natal_chart(tmp_path, monkeypatch) -> None:
     case = "sydney"
     _freeze(monkeypatch, FX["requests"][case]["zone"])
-    result = make_service(tmp_path).run_tool("acg", _skill_payload(case), save_result=False)
+    result = make_service(tmp_path).run_tool("acg", _skill_payload(case, **GOLDEN_HOUSES), save_result=False)
     assert result.ok, result.error
     assert _section(result.data["snapshot_text"], "盘面细节") == FX["texts"][case]
     assert result.data["chart_details"]["tables"]["topics"]["data"] == FX["goldens"][case]["topics"]
