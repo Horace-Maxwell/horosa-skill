@@ -722,7 +722,8 @@ AI_EXPORT_OPTIONAL_SECTIONS = {
     # 六爻 [断卦结构] / [断诀命中] / [占类断语] 由 core-js tools/liuyao.js 调 vendored 上游
     # liuyaoStructLines / liuyaoSnapshotEx 产出，需 node 运行时；手动摇卦时引擎失败则三段优雅缺席（降级进
     # warnings）→ 列可选段，缺失不误报（以时起卦时引擎失败即结构化报错，不出盘）。
-    "sixyao": ["断卦结构", "断诀命中", "占类断语"],
+    # 梅花三段：六爻恒出；卦义 / 梅花卦义两个工具没有起卦、不出（与上面三段同理），导出文本单独复检时不该算缺。
+    "sixyao": ["断卦结构", "断诀命中", "占类断语", "梅花体用", "梅花断语", "梅花应期"],
     # 合盘关系量化（v3.3.1）：/astroextra/relative 打分成功才出；顺畅/张力连接随命中相位条件产出。
     # 上游 buildRelativeSnapshotText（AstroRelative.js:160-226）按页签出段、空列表不产段：互摄相位/中点/映点八段只属比较盘
     # 且各自空则缺（pushAspectArray 等 `if(!list || list.length === 0) return;`），盘体段各属其页签 → 全部条件段。

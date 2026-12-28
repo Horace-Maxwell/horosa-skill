@@ -11,6 +11,8 @@ import pytest
 from test_local_js_tools import make_service
 from test_sync311_divination import RecordingClient
 from test_sync311_divination import _service as sixyao_service
+from test_sync311_mundane_election import MUNDANE, ScriptedClient
+from test_sync311_mundane_election import _service as mundane_service
 
 from horosa_skill.exports.registry import map_legacy_section_title
 from horosa_skill.schemas.tools.astro import GermanyInput
@@ -34,6 +36,30 @@ def test_a_cast_that_cannot_be_made_says_what_is_missing(tmp_path: Path, method:
     assert not env.ok and env.error.code == "tool.sixyao_invalid_cast"
     assert says in env.error.message and env.error.details["field"] == "castInput", env.error
     assert not client.endpoints("/gua/desc"), "没有卦就不该去取卦辞"
+
+
+def test_a_meihua_setting_it_does_not_know_lists_the_choices(tmp_path: Path) -> None:
+    env = sixyao_service(tmp_path).run_tool(
+        "sixyao", {**MOMENT, "numbers": [3, 8], "meihua": {"topic": "weather"}, "agent_confirmed_settings": True}, save_result=False)
+    assert not env.ok and env.error.details["field"].endswith("topic") and "tianshi" in env.error.message, env.error
+
+
+# ── 世俗盘判读引擎坏了：盘面照给，盘名、规则集、起盘时刻还在，缺的那部分写进 warnings ──
+def test_a_mundane_chart_survives_without_its_reading(tmp_path: Path) -> None:
+    service = mundane_service(tmp_path, ScriptedClient())
+    run = service.js_client.run
+
+    def broken(tool: str, payload: dict[str, Any], *args: Any, **kwargs: Any) -> Any:
+        if tool == "mundane_cards" and payload.get("action") == "analysis":
+            raise RuntimeError("engine down")
+        return run(tool, payload, *args, **kwargs)
+
+    service.js_client.run = broken  # type: ignore[method-assign]
+    env = service.run_tool("mundane", {**MUNDANE, "mundaneType": "cycles", "date": "2025-04-05", "time": "10:20:30"}, save_result=False)
+    assert env.ok, env.error
+    head = env.data["snapshot_text"].splitlines()[:3]
+    assert head[0] == "[行星周期]" and any("规则集" in line for line in head) and "[起盘信息]" in env.data["snapshot_text"], head
+    assert any("analysis" in w or "分析" in w for w in env.warnings), env.warnings
 
 
 # ── 节气年表逐节气起盘：Java → Python → 节气表自带的盘；给了岁差时自带的盘是别的岁差，不冒充 ──

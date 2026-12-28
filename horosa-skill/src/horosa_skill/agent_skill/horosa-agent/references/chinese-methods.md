@@ -86,6 +86,12 @@ normalized `勾→虎 / 雀→玄`.
   in `data.lines` / `data.cast.replay.lines` — pass them back as `lines` to reopen the same hexagram. `castMethod: "time"` casts
   **by the moment** with 星阙's own `buildTimeGua`: 上卦 = (年支序 + 农历月数 + 农历日数) % 8, 下卦 = + 时支序, 动爻 = % 6,
   where the 时柱 follows `timeAlg` (0 = 真太阳时, default). Same moment = same hexagram.
+- The user gives something to cast from (numbers, words, dice, sounds, an object seen in a direction …): pass it, never cast
+  at random instead. Numbers go in `numbers` (one or two = 报数, three = upper / lower / moving line). Everything else is
+  `castMethod` + `castInput`, 18 methods with an example each in `horosa_agent_guidance {"tool_name": "sixyao"}` →
+  `options_keys`. An input that cannot make a hexagram is refused with what is missing.
+- The text ends with [梅花体用] / [梅花断语] / [梅花应期] — the same hexagram read by 梅花易数; `meihua` sets the topic, posture
+  and signs noticed at the time.
 - `gender` (求测人) only labels the chart; default 男, shown on the technique card as a default.
 - 判读口径: `liuyaoSettings` (24 keys: 流派 `school`, 占类 `askType`, 用神 / 飞伏 / 旬空 / 神煞 …; see `options_keys`).
   [断诀命中] and [占类断语] depend on `askType` and these keys — the gate asks for them.
@@ -98,7 +104,7 @@ back (with the full `tr1-…` record) to reopen the same cast, no local memory n
 
 | tool | default | deterministic modes | reopen with |
 | --- | --- | --- | --- |
-| `sixyao` | `castMethod` yarrow (or coins) | `time`, `lines`, `gua_code` | `lines` |
+| `sixyao` | `castMethod` yarrow (or coins) | `time`, `numbers`, `castMethod` + `castInput`, `lines`, `gua_code` | `lines` |
 | `lingqi` | `seedMode` random | `time_seed` | `seed` or `counts` |
 | `lingqian` | `seedMode` random | `time_seed` | `set` + `jiao` + `seed`, or `set` + `no` |
 | `tarot` | `seedMode` random (1344-byte record) | `birth`, manual `seed` | `seed` |

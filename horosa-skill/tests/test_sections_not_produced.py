@@ -15,7 +15,7 @@ from test_local_js_tools import make_service, requires_runtime
 
 from horosa_skill.engine.registry import TOOL_DEFINITIONS
 from horosa_skill.exports.contract import TOOL_EXPORT_TECHNIQUE_MAP
-from horosa_skill.exports.registry import AI_EXPORT_PRESET_SECTIONS, SECTIONS_NOT_PRODUCED_BY_DESIGN
+from horosa_skill.exports.registry import AI_EXPORT_OPTIONAL_SECTIONS, AI_EXPORT_PRESET_SECTIONS, SECTIONS_NOT_PRODUCED_BY_DESIGN
 from horosa_skill.service.export import _build_generated_export_snapshot
 from horosa_skill.testing_payloads import build_sample_payloads
 
@@ -28,6 +28,7 @@ def test_table_names_real_preset_sections_with_reasons(tool: str, title: str) ->
     assert tool in TOOL_DEFINITIONS
     technique = TOOL_EXPORT_TECHNIQUE_MAP[tool]
     assert title in AI_EXPORT_PRESET_SECTIONS[technique], (technique, title)
+    assert title in AI_EXPORT_OPTIONAL_SECTIONS.get(technique, []), "按设计缺席的段必须同时是 optional（导出文本单独复检时不知道工具名，会算成缺）"
     assert SECTIONS_NOT_PRODUCED_BY_DESIGN[tool][title].strip()
 
 
