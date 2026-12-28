@@ -63,6 +63,7 @@ async function main() {
       }
       const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
       const waiting = new Map();
+      let idle = null;
       let started;
       const first = new Promise((resolve) => { started = resolve; });
       lines.on('line', (line) => {
@@ -72,10 +73,13 @@ async function main() {
         if (!wait) { started(message); return; }
         waiting.delete(message.id);
         if (message.error) wait.reject(new Error(message.error)); else wait.resolve(message.result);
+        if (!waiting.size && idle) idle();
       });
       lines.on('close', () => {
         started({});
         waiting.forEach((wait) => wait.reject(new Error('stdin closed')));
+        waiting.clear();
+        if (idle) idle();
       });
       const parsed = await first;
       const bundle = createRequire(import.meta.url)(bundlePath);
@@ -86,6 +90,9 @@ async function main() {
         write({ request: { id, path, body } });
       });
       const results = await bundle.runTexts(parsed.calls || [], { request });
+      // 上游会同时要几样数据、一样失败就不等其余的（Promise.all）。调用方对每个请求都会写回答：不收完就退，
+      // 对方正写着的那条就写不进去（Windows 上永远堵住，别处是 EPIPE，整份正文跟着丢）。
+      while (waiting.size) await new Promise((resolve) => { idle = resolve; });
       await write({ ok: true, texts: bundle.listTexts(), results });
       process.exit(0);   // 同 render-charts：app 代码加载时留着轮询 setTimeout，写完即退
     } catch (error) {

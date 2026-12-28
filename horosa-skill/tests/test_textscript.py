@@ -9,11 +9,12 @@ import asyncio
 import functools
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
 from skips import needs_upstream as _needs_upstream
-from skips import run_upstream, upstream_path
+from skips import needs_upstream_run, run_upstream, upstream_path
 
 from horosa_skill.textscript import (
     SIMPLIFIED,
@@ -165,8 +166,12 @@ needs_upstream = _needs_upstream("Horosa-Web/astrostudyui/src/utils/scriptConver
 
 @functools.lru_cache(maxsize=1)
 def _upstream_tables() -> dict:
-    """上游的判据表，由上游代码自己求值出来（tests/upstream_entries/hant.js）——表的写法怎么变都不会漏读一条。"""
-    tables = run_upstream("hant", {"tables": True})
+    """上游的判据表，由上游代码自己求值出来（tests/upstream_hant_tables.mjs）——表的写法怎么变都不会漏读一条。
+    只要 node 与上游源码，不要上游的 node_modules：CI 上照样比。"""
+    done = subprocess.run(["node", str(Path(__file__).resolve().parent / "upstream_hant_tables.mjs"), str(UPSTREAM_DIR)],
+                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
+    tables = json.loads(done.stdout)
     assert isinstance(tables, dict)
     return tables
 
@@ -202,13 +207,17 @@ def test_character_rules_cover_upstream_except_documented_deviations() -> None:
 
 
 @needs_upstream
-def test_ui_words_equal_upstream_and_convert_the_same() -> None:
-    """繁体读者的软件用语（上游 v3.18.0 hantUiWords.js）：词表逐条相同；真实正文逐行与上游 toHantUi 对照。
-    负向对照：horosa_ui_words.json 删「默认」一条 → 词表不等、且正文里的「默认」行转得不同。"""
+def test_ui_words_equal_upstream() -> None:
+    """繁体读者的软件用语（上游 v3.18.0 hantUiWords.js）：词表逐条相同。负向对照：horosa_ui_words.json 删「默认」一条 → 红。"""
     up = _upstream_tables()
     ours = json.loads((PKG / "src/horosa_skill/textscript/data/horosa_ui_words.json").read_text(encoding="utf-8"))
     assert ours["words"] == up["WORDS"] and ours["whole"] == up["WHOLE"]
     assert ours["keep_in"] == {word: pattern.replace("\\/", "/") for word, pattern in up["KEEP_IN"].items()}
+
+
+@needs_upstream_run
+def test_real_text_converts_like_upstream() -> None:
+    """真实正文逐行与上游 toHantUi 对照。负向对照：horosa_ui_words.json 删「默认」一条 → 正文里的「默认」行转得不同。"""
     lines = sorted({line for name in ENVELOPES for line in _envelope(name)["data"]["export_snapshot"]["export_text"].split("\n")} | set(UI_CASES))
     theirs = run_upstream("hant", {"text": lines, "mode": "ui"})
     assert isinstance(theirs, list)

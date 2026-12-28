@@ -6,8 +6,10 @@ v3.18.0 起整份正文都由上游的无头函数出（run_hosted_app_text：�
 ② 流派 / 差值表 / 戴维森任一介入 → [汉堡学派要素]（差值表行按目标年龄标 ★）；
 ③ transitAt → 行运盘按该时刻起（/chart + /germany/midpoint）→ [行运接触]；ephemStart/End → /astroextra/ephemeris 逐日 → [图形星历]；
 ④ 认不出的值报错。
-⑤ 取数失败：时间层那张盘取不到只少那一段，本命盘取不到整个技法报错；⑥ 第二人的盘照自己的出生资料起。
-负向对照：_GERMANY_DISP_KEYS 去掉 transitAt / ephemStart → ③ 红；fetch 里把异常吞成空盘 → ⑤ 红。
+⑤ 取数失败：时间层那张盘取不到只少那一段，本命盘取不到整个技法报错。行运盘与行运中点是**同时**要的（Promise.all）：盘一失败，上游就
+   放弃那一段、写完结果退出，而中点的回答还在路上——回答小于管道缓冲时碰巧没事，真盘面几十万字节就写不进去（Windows 上几 KB 就堵死，
+   v0.58.1-dev 首推的 windows-smoke 卡在这里 38 分钟）。所以这条用例拿大回答再跑一遍；⑥ 第二人的盘照自己的出生资料起。
+负向对照：_GERMANY_DISP_KEYS 去掉 transitAt / ephemStart → ③ 红；fetch 里把异常吞成空盘 → ⑤ 红；cli.mjs 去掉「没答完的请求收完再退」→ ⑤ 的大回答红。
 """
 from __future__ import annotations
 
@@ -28,8 +30,9 @@ BASE = {"date": "1990-05-04", "time": "12:30:00", "zone": "+08:00", "lat": "31n1
 
 
 class _Client(FakeClient):
-    def __init__(self, fail=lambda endpoint, payload: False) -> None:
+    def __init__(self, fail=lambda endpoint, payload: False, padding: int = 0) -> None:
         super().__init__()
+        self.padding = {"padding": "x" * padding} if padding else {}
         self.calls: list[tuple[str, dict]] = []
         self.fail = fail
 
@@ -39,7 +42,7 @@ class _Client(FakeClient):
             raise ToolTransportError("engine down", code="engine.unreachable", details={"endpoint": endpoint})
         if endpoint == "/germany/midpoint":
             extra = {"davison": {"points": [{"id": "Sun", "lon": 10.5}], "date": "1991-04-03"}} if payload.get("davison") else {}
-            return {**extra, **super().call(endpoint, payload), **copy.deepcopy(FIXTURE["germany_decl"]["germany_result"])}
+            return {**extra, **super().call(endpoint, payload), **copy.deepcopy(FIXTURE["germany_decl"]["germany_result"]), **self.padding}
         if endpoint == "/astroextra/ephemeris":
             rows = [{"date": f"2026/01/{d:02d}", "positions": {"Mars": {"lon": 100.0 + 0.5 * d}, "Sun": {"lon": 280.0 + d}}} for d in range(1, 31)]
             return {"dailyPositions": rows}
@@ -141,12 +144,14 @@ def test_a_second_person_gets_their_own_chart_and_a_contact_section(tmp_path) ->
 
 
 @requires_node
-def test_a_failed_time_layer_request_costs_only_that_section(tmp_path) -> None:
-    service, _ = _service(tmp_path, fail=lambda e, p: e == "/" and f"{p['date']}".startswith("2026"))
+@pytest.mark.parametrize("padding", [0, 1_000_000], ids=["small-answers", "answers-larger-than-a-pipe"])
+def test_a_failed_time_layer_request_costs_only_that_section(tmp_path, padding) -> None:
+    service, client = _service(tmp_path, fail=lambda e, p: e == "/" and f"{p['date']}".startswith("2026"), padding=padding)
     result = service.run_tool("germany", {**BASE, "transitAt": "2026-01-15 08:00", "showDiffList": True}, save_result=False)
     assert result.ok, result.error
     titles = _titles(result.data["snapshot_text"])
     assert "行运接触" not in titles and {"中点相位", "汉堡学派要素"} <= set(titles)
+    assert [p["date"] for e, p in client.calls if e == "/germany/midpoint"][-1] == "2026/01/15"   # 上游已不等的那个请求确实发生过
 
 
 @requires_node

@@ -1182,7 +1182,8 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
    🔴 **不要 `for g in scripts/verify_*.py` 裸跑全部脚本**（v0.38.1 发布后本机误跑过一次）：`verify_runtime_live.py` 是**真 lane**（下载 ~730 MB、
    起服务），`verify_matrix_digests.py` 需要 publish job 的输入。门禁的本机镜像只有 `run_ci_gates.py`；本机跑 lane 要显式传参、自己决定。
    `run_ci_gates.py` 不含 JS selfcheck（ci.yml 另一步 `npm test`）：改了 `horosa-core-js` 工具行为的提交同时跑 `(cd horosa-core-js && npm test)`
-   （v0.53.0-dev：真随机提交只跑了 pytest，两条旧 selfcheck 红着进了提交）。
+   （v0.53.0-dev：真随机提交只跑了 pytest，两条旧 selfcheck 红着进了提交）。门禁的 `HOROSA_SOURCE_ROOT` 不设（自取一份）或指向**没装 node_modules** 的检出
+   （v0.58.1-dev：装过的那份让 3 条用例本机绿、CI 红）；用 `run_upstream` 的用例必须标 `@needs_upstream_run`，漏标当场失败（`tests/test_skip_tags.py`）。
 1. venv 坏了先修（miniconda symlink 触 macOS library-validation on `pydantic_core`）：
    `uv venv --clear --python-preference only-managed --python 3.12 && uv sync`（uv-managed CPython 无
    library-validation）。
@@ -1731,7 +1732,7 @@ A global stability pass hardened these; keep them true when you touch the releva
     ⑧位图用 RGB 底 + RGBA 画笔（半透明要混合）；`<title>` / `<desc>` 规整时剔除；正文字体缺字形的符号走报告补字字体链。⑤颜色一律按 app **亮色主题令牌**解析（构建时从 `layouts/app/*.less`
     抽，`app-charts/theme.mjs`）——`var()` 的回退值有的是暗色（六壬底色 #090b0e），不能拿来当亮色；⑥读 app 代码、写 adapter 一律对照
     **pin 住的上游**（本机 Horosa-Public 常超前，引了 pin 上没有的文件会打包失败）。
-    下结论「结果里没有某数据」前先 dump 一份真实结果（v0.44.0 把太乙误列进未做清单）。 **app-text 通道（v0.53.0-dev）**：上游只在页面 / React 树里的正文函数经报告盘图 bundle 跑（`adapters/texts.js` → `cli app-text` → `run_app_texts`；Python 取数、上游函数出正文：盘面细节全表、量化盘汉堡要素 / 时间层）；bundle 不可用 = 段不出 + warnings；新登记要真 bundle 用例。
+    下结论「结果里没有某数据」前先 dump 一份真实结果（v0.44.0 把太乙误列进未做清单）。 **app-text 通道（v0.53.0-dev）**：上游只在页面 / React 树里的正文函数经报告盘图 bundle 跑（`adapters/texts.js` → `cli app-text` → `run_app_texts`；Python 取数、上游函数出正文：盘面细节全表、量化盘汉堡要素 / 时间层）；bundle 不可用 = 段不出 + warnings；新登记要真 bundle 用例。 往返会话里**写也要在超时里**，且对面要把没答完的请求收完才许退（上游 Promise.all 一样失败就不等其余；v0.58.1-dev：Windows 管道几 KB 就堵死，`test_hosted_app_text.py`）。
   - **报告骨架（v0.45.0，全部技法共用；v0.51.0-dev 审计 O-09 起解读在盘面之前）**：封面基本信息 + 「关键设置」（技法卡里的结果敏感口径，人读规则同附录）→ 核心结论 / 总览摘要
     （AI，STORM 式 lead）→ 「AI 解读」部分（注明不是引擎输出、依据后附盘面；起盘依据 / 正文解读 / 建议 / 不确定处与限制）→ 完整盘面（盘图 + 导出段，
     标题前印段号 `E{n}`，n = 导出段序号，与报告模板 `cite_id` 同号）→ 附录。以前解读排在盘面之后：星盘 35 页里解读从第 33 页开始。排盘报告（style=chart）不变。PDF 里 AI 文字的 `[E3]` 链到该段（只链报告里真有的段号，

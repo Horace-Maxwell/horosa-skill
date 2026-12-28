@@ -268,8 +268,9 @@ class HorosaJsEngineClient:
 
     def _app_text_session(self, calls: list[dict[str, Any]], fetch: Callable[[str, dict[str, Any]], Any] | None) -> list[dict[str, Any]]:
         """`cli.mjs app-text`: one JSON line in, one JSON line out; a `{request: {id, path, body}}` line in between is a backend
-        request of the app's own code, answered with `{id, result}` / `{id, error}`. Each wait for the next line has the engine
-        timeout (the time `fetch` takes is not counted)."""
+        request of the app's own code, answered with `{id, result}` / `{id, error}`. Each exchange — writing our line and
+        waiting for the next one — has the engine timeout (the time `fetch` takes is not counted). The write counts too: a pipe
+        holds a few KB (Windows) to 64 KB, so writing to a process that no longer reads blocks for good."""
         what = ", ".join(f"{call.get('name')}" for call in calls)
         roots = [root for root in self._candidate_engine_roots() if (root / "dist" / "app-charts.cjs").is_file()]
         if not roots:
@@ -282,21 +283,35 @@ class HorosaJsEngineClient:
         ) as process:
             assert process.stdin is not None and process.stdout is not None
 
-            def say(message: dict[str, Any]) -> None:
-                # ASCII only: Node's readline also ends a line at U+2028 / U+2029
-                process.stdin.write(json.dumps(message).encode("ascii") + b"\n")   # type: ignore[union-attr]
-                process.stdin.flush()   # type: ignore[union-attr]
+            limit = self.settings.js_engine_timeout_seconds
+            expired = threading.Event()
+
+            def give_up() -> None:
+                expired.set()
+                process.kill()
+
+            def why(otherwise: str) -> str:
+                if expired.is_set():
+                    return f"no answer within {limit:g} s"
+                stderr.seek(0)
+                said = stderr.read().decode("utf-8", "replace").strip().splitlines()
+                return next((line for line in said if "Error:" in line), said[-1] if said else otherwise)   # a Node crash ends with its version line
+
+            def exchange(message: dict[str, Any]) -> dict[str, Any]:
+                timer = threading.Timer(limit, give_up)
+                timer.start()
+                try:
+                    # ASCII only: Node's readline also ends a line at U+2028 / U+2029
+                    process.stdin.write(json.dumps(message).encode("ascii") + b"\n")   # type: ignore[union-attr]
+                    process.stdin.flush()   # type: ignore[union-attr]
+                    line = process.stdout.readline()   # type: ignore[union-attr]
+                finally:
+                    timer.cancel()
+                return json.loads(line) if line.strip() else {}
 
             try:
-                say({"calls": calls})
+                message = exchange({"calls": calls})
                 while True:
-                    timer = threading.Timer(self.settings.js_engine_timeout_seconds, process.kill)
-                    timer.start()
-                    try:
-                        line = process.stdout.readline()
-                    finally:
-                        timer.cancel()
-                    message = json.loads(line) if line.strip() else {}
                     request = message.get("request")
                     if request is None:
                         break
@@ -306,16 +321,16 @@ class HorosaJsEngineClient:
                         answer = {"id": request["id"], "result": fetch(request["path"], request["body"])}
                     except Exception as exc:  # noqa: BLE001 — 上游同：这次请求当失败，正文少那一段（调用方在 fetch 里说明原因）
                         answer = {"id": request["id"], "error": f"{type(exc).__name__}: {exc}"}
-                    say(answer)
+                    message = exchange(answer)
             except (OSError, ValueError) as exc:
-                raise self._app_text_error(what, f"{type(exc).__name__}: {exc}") from exc
+                raise self._app_text_error(what, why(f"{type(exc).__name__}: {exc}")) from exc
             finally:
                 process.kill()
+                with contextlib.suppress(OSError):   # what a failed write left in the buffer: closing would raise over the real reason
+                    process.stdin.close()
             results = message.get("results") if message.get("ok") else None
             if not isinstance(results, list) or len(results) != len(calls):
-                stderr.seek(0)
-                tail = stderr.read().decode("utf-8", "replace").strip().splitlines()[-1:]
-                raise self._app_text_error(what, (message.get("error") or {}).get("message") or (tail[0] if tail else "no answer"))
+                raise self._app_text_error(what, (message.get("error") or {}).get("message") or why("no answer"))
         return [result if isinstance(result, dict) else {"ok": False, "error": "malformed"} for result in results]
 
     def node_choice(self) -> node_runtime.NodeChoice:
