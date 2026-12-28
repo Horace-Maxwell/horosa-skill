@@ -65,13 +65,9 @@ def _dice_chart_object_lines(chart_obj: Any) -> list[str]:
 
 
 def _dice_chart_aspect_lines(chart_obj: Any) -> list[str]:
-    """DiceMain.js:102 buildChartAspectLines（[Q-455/T-418]）：两盘 normalAsp 四态各成行，无数据 → []（不产段）。
+    """DiceMain.js buildChartAspectLines（[Q-455/T-418]）：两盘 normalAsp 四态各成行，无数据 → []（不产段）。
 
-    ⚠ 声明式 deviation（v0.40.0，用户拍板）：上游只读 `chartObj.chart.aspects.normalAsp`（DiceMain.js:102），而后端
-    /predict/dice 的 diceChart/chart 是 getChartObj 形——aspects 在 chartObj **顶层**（AstroChartCircle 画相位线读的也是顶层），
-    上游 jest 夹具把 aspects 嵌错了层所以照样绿，真实响应下这两段恒不产出。本仓先读顶层（真实形状），再退回上游路径
-    （夹具形状），两段因此在真数据下可达；详见 tests/test_sync311_chartfamily.py。
-    """
+    aspects 在 chartObj 顶层（与星盘页同形），退回 chart 里头那一层——本仓 v0.40.0 起这样读，上游 v3.18.0 改成同一写法。"""
     chart = chart_obj.get("chart") if isinstance(chart_obj, dict) else None
     top_aspects = chart_obj.get("aspects") if isinstance(chart_obj, dict) else None
     aspects = top_aspects if isinstance(top_aspects, dict) else (chart.get("aspects") if isinstance(chart, dict) else None)

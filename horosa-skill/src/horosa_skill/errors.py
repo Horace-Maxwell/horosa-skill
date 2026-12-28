@@ -1229,6 +1229,7 @@ TOOL_CODE_FAMILIES: dict[str, dict[str, _Any]] = {
     "missing_explain_tree": {"kind": "retry_or_doctor"},
     "unknown_kind": {"kind": "input"},
     "unknown_region": {"kind": "input"},
+    "event_unavailable": {"kind": "retry_or_doctor"},
     "unknown_region_candidate": {"kind": "input"},
     "incomplete_four_pillars": {"kind": "input"},
     "bad_nodetype": {"kind": "input"},

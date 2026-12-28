@@ -596,30 +596,33 @@ def test_mundane_solunar_and_vedic_requests_keep_bc_era(gold: dict[str, Any]) ->
     lon["value"] = 0.0
     assert host._solve_vedic_ingress("ingress_0", -500, {"zone": "+02:00", "ad": 1}) == "-500-04-14 12:00:00"
     assert host.calls[0][1]["ad"] == -1 and host.calls[0][1]["date"] == "-500/04/14"
-    vedic = host._vedic_chart_payload("-0500-03-15 16:39:56", {"ad": 1})
-    assert (vedic["ad"], vedic["date"], vedic["time"]) == (-1, "-500/03/15", "16:39:56")
+    geo = host._mundane_geo({"zone": "+02:00", "lat": "37n58", "lon": "23e43"})
+    chart = host._mundane_chart_payload({"ad": 1}, geo, "-0500-03-15 16:39:56", {"zodiacal": 1})
+    assert (chart["ad"], chart["date"], chart["time"], chart["zodiacal"]) == (-1, "-0500-03-15", "16:39:56", 1)
 
 
-def test_mundane_eclipse_job_runs_for_bc_ingress() -> None:
-    """食盘卡：入宫 − 2 日起扫 400 日（民用历墙钟轴）；公元前入宫时刻此前 strptime 失败 → 卡缺席。scanYear = leadingYearOf。
-    负向对照（实跑）：① 公元前入宫时刻按旧 strptime 口径认不出 → None → 红；② scanYear 改回 int([:4]) → None → 红。"""
-    eclipse = {"type": "solar_eclipse", "datetime": "-500-09-02 10:11:12", "eclipseType": "Partial"}
+def test_mundane_eclipse_is_found_around_a_bc_moment() -> None:
+    """日月食按民用历墙钟轴检索（公元前历史纪年、1582 以前儒略历）：给了起课时刻 = 之前 550 天里最近一次；只给年份 = 入宫前两日起
+    400 日里的第一次。负向对照（实跑）：时刻按旧 strptime 口径认不出 → 报 event_unavailable → 红；改按字符串比先后 → 公元前次序颠倒 → 红。"""
+    rows = [{"type": "solar_eclipse", "datetime": f"-500-{d}", "eclipseType": "Partial"} for d in ("03-20 00:00:00", "03-27 01:00:00", "09-02 10:11:12")]
     host = _mundane_host({
-        "/astroextra/ephemeris": {"eclipses": [{"type": "solar_eclipse", "datetime": "-500-03-20 00:00:00"}, eclipse]},
-        "/chart": {"chart": {"objects": []}},
-        "/astroextra/eclipsedetail": {"durationHours": 2},
+        "/astroextra/ephemeris": {"eclipses": [{"type": "solar_eclipse", "datetime": "-501-09-13 05:00:00"}, *rows]},
+        "/jieqi/year": {"jieqi24": [{"jieqi": "春分", "time": "-500-03-26 20:40:24"}]},
     })
-    job = host._mundane_eclipse_job("solecl", chart_payload={"ad": 1, "lat": "37n58", "lon": "23e43"},
-                                    ingress_time="-500-03-26 20:40:24", zone="+02:00")
-    assert job is not None and job["extra"]["selectedMoment"] == "-500-09-02 10:11:12" and job["extra"]["scanYear"] == -500
-    eph = next(body for ep, body in host.calls if ep == "/astroextra/ephemeris")
-    assert (eph["startDate"], eph["endDate"]) == (
-        cc._civil_date_str_of_ms(cc._civil_wall_ms_of_moment("-500-03-24 20:40:24")),
-        cc._civil_date_str_of_ms(cc._civil_wall_ms_of_moment("-500-03-24 20:40:24") + 400 * 86400000),
-    )
-    assert eph["startDate"] == "-0500-03-24"
-    chart_body = next(body for ep, body in host.calls if ep == "/chart")
-    assert chart_body["ad"] == -1 and chart_body["date"] == "-500-09-02"
+    geo = {"zone": "+02:00", "lat": "37n58", "lon": "23e43", "gpsLat": None, "gpsLon": None}
+    ms = cc._civil_wall_ms_of_moment
+
+    def ask(cast: str | None) -> str:
+        host.calls.clear()
+        return host._mundane_sky_event({"year": -500}, geo, "solecl", cast)["moment"]
+
+    assert ask("-500-08-01 12:00:00") == "-500-03-27 01:00:00"
+    assert ask("-500-03-19 12:00:00") == "-501-09-13 05:00:00"
+    (_, body), = host.calls
+    assert (body["startDate"], body["endDate"]) == (cc._civil_date_str_of_ms(ms("-500-03-19 12:00:00") - 550 * 86400000), "-0500-03-19")
+    assert ask(None) == "-500-03-27 01:00:00"
+    body = next(b for ep, b in host.calls if ep == "/astroextra/ephemeris")
+    assert body["startDate"] == "-0500-03-24" and body["tables"] == ["eclipses"]
 
 
 # ── 波斯向运指定日期 / 主限盘缺省目标 / 校时预览 ─────────────────────────────────────────────────────
@@ -651,16 +654,45 @@ def test_pdchart_default_datetime_is_civil_next_day() -> None:
     assert host._pdchart_default_datetime({"date": "2024-02-28", "time": "12:00:00"})[0] == "2024-02-29 12:00:00"
 
 
-def test_calendar_month_labels_parse_bc_dates() -> None:
-    """农历月历（NongLiMain.buildNongliSnapshotText）：月 / 日标签走 yearMonthKey / monthDayLabel，查询月份 = DateTime
-    format('YYYY-MM')。负向对照（实跑）：换回 [:7] / [5:10] → 公元前行的公历列写成 '3-21 ' → 红。"""
+def _month_text(payload: dict, days: list[dict], **response) -> str:
+    """calendar_month 的正文：富化（取年卦释文 + 真 JS 排版）→ 聚合。"""
+    from fakes import _run_real_js_tool
+
+    from horosa_skill.service.enrich import EnrichMixin
     from horosa_skill.service.text.chinese import _build_calendar_month_snapshot_text
 
-    days = [{"birth": "-0500-03-21 00:00:00", "day": "初一", "dayInt": 1, "month": "二月", "dayGanZi": "甲子", "dayOfWeek": 0},
-            {"birth": "-0500-04-01 00:00:00", "day": "十二", "dayInt": 12, "dayGanZi": "乙丑", "dayOfWeek": 1}]
-    text = _build_calendar_month_snapshot_text({"date": "-0500-03-21"}, {"days": days})
-    assert "查询月份：-500-03" in text
-    assert "| 03-21 | 星期日 |" in text and "04-01" not in text
+    host = type("H", (EnrichMixin,), {})()
+    host.js_client = type("JS", (), {"run": staticmethod(_run_real_js_tool)})()  # type: ignore[attr-defined]
+    host._call_remote = lambda endpoint, body: {name: {"desc": f"{name}之释"} for name in body["name"]}  # type: ignore[attr-defined]
+    payload = {"zone": "+08:00", "lon": "120e00", **payload}
+    return _build_calendar_month_snapshot_text(payload, host._attach_calendar_extras("calendar_month", payload, {"days": days, "prevDays": [], **response}))
+
+
+def test_calendar_month_labels_parse_bc_dates() -> None:
+    """农历月历 = 上游 buildNongliSnapshotText；公元前的月 / 日标签不切错位，老黄历八段照出。
+    负向对照（实跑）：选中日用 split("-") 拆 → 公元前整份老黄历消失 → 红。"""
+    days = [{"birth": "-500-03-21 00:00:00", "day": "初一", "dayInt": 1, "month": "二月", "dayGanZi": "甲子", "dayOfWeek": 0},
+            {"birth": "-500-04-01 00:00:00", "day": "十二", "dayInt": 12, "dayGanZi": "乙丑", "dayOfWeek": 1}]
+    text = _month_text({"date": "-0500-03-21"}, days)
+    assert text.startswith("【农历】\n[起盘信息]\n查询月份：-0500-03\n时区：UTC+08:00\n历算经度：120e00")
+    assert "| 03-21 | 周日 | 二月初一 | 甲子 |  |" in text and "| 04-01" not in text
+    assert "【老黄历】\n[今日宜忌]" in text
+
+
+def test_calendar_month_shows_moon_quarters_and_the_selected_day() -> None:
+    """v3.18.0：上弦 / 望 / 下弦按日月黄经差求（准到分），不再把历书十五那天的合朔时刻写成「望」；选中日带奇门年卦的释文；
+    四个子页各自的 [方法说明] 冠来源并进一段。独立参照（后端瑞士星历 lunarPhases，+08:00）：
+    望 05-02 01:23:11、下弦 05-10 05:10:28、上弦 05-23 19:10:58、望 05-31 16:45:13，差都在一分钟内。"""
+    days = [{"birth": f"2026-05-{d:02d} 12:00:00", "day": "十五", "dayInt": 13 + d, "month": "三月", "year": "丙午", "dayGanZi": "乙亥", "dayOfWeek": 5,
+             "qimengYearGua": "观"} for d in range(1, 32)]
+    text = _month_text({"date": "2026-05-01", "day": "2026-05-02"}, days)
+    quarters = [line.split(" | ") for line in text.split("\n") if line.startswith("| 05-") and not line.endswith("|  |")]
+    assert [(q[0].strip("| "), q[-1].strip("| ")) for q in quarters] == [("05-02", "望 01:24"), ("05-10", "下弦 05:11"), ("05-23", "上弦 19:11"), ("05-31", "望 16:46")], quarters
+    assert "奇门年卦：观（观之释）" in text and text.count("[方法说明]") == 1
+    tail = text.split("[方法说明]\n")[1].split("\n")
+    assert tail[2].endswith("准到分（公历 1583～9999 年）。") and [line.split("：")[0] for line in tail[3:]] == ["老黄历", "老黄历", "通书择日", "通书择日"]
+    missing = _month_text({"date": "2026-05-01", "day": "2026-07-09"}, days)
+    assert "[选中日详情]\n未在返回月历中找到 2026-07-09" in missing
 
 
 def test_guolao_transit_year_reads_signed_year() -> None:

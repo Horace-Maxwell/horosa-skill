@@ -722,9 +722,9 @@ def test_mundane_region_rejects_unknown_region_candidate_and_year(tmp_path) -> N
     assert cand.error.details["reason"] == "unknown_region_candidate"
     assert cand.error.details["candidates"] == {"london_1066": ["a", "b"]}
 
-    year, client = _region_run(tmp_path / "year", {"year": "abc"})
+    year, client = _region_run(tmp_path / "year", {"regionTargetYear": "abc"})
     assert year.ok is False and year.error.code == "tool.mundane_invalid_setting", year.error
-    assert year.error.details["invalid"] == [{"key": "year", "value": "abc", "allowed": "int"}]
+    assert year.error.details["invalid"] == [{"key": "regionTargetYear", "value": "abc", "allowed": "int"}]
     assert not any(e == "/chart" for e, _ in client.calls)
 
 

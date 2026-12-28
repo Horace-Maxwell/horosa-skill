@@ -27,7 +27,10 @@ from horosa_skill.service.text.chart_family import (
     _build_astro_snapshot_text,
     _india_comma_lists,
 )
-from horosa_skill.service.text.predictive import _build_india_rectify_snapshot_text
+from horosa_skill.service.text.predictive import (
+    _build_india_rectify_snapshot_text,
+    _today_for_chart,
+)
 from horosa_skill.service.text.western import (
     _angle_text,
     _chart_angles,
@@ -207,7 +210,8 @@ class WesternRunners:
             event_remote = {
                 "kind": payload.get("eventKind"),
                 "direction": payload.get("eventDirection") or "next",
-                "fromDate": _to_slash_date(payload.get("eventFromDate") or payload.get("date") or ""),
+                # 从今天往后找（上游 v3.18.0 AstroAcg.pickMundane；此前从出生日找起，给出的是几十年前的食与朔望）。
+                "fromDate": _to_slash_date(payload.get("eventFromDate") or _today_for_chart(payload.get("zone"))),
                 "zone": payload.get("zone"),
             }
             event = self._call_remote("/location/acgevent", event_remote)
@@ -219,9 +223,10 @@ class WesternRunners:
                 )
         ccg: dict[str, Any] | None = None
         if payload.get("ccgDate"):
+            ccg_time = payload.get("ccgTime") or "12:00:00"
             ccg = {
                 "ccgDate": _to_slash_date(payload.get("ccgDate")),
-                "ccgTime": payload.get("ccgTime") or "12:00:00",
+                "ccgTime": f"{ccg_time}:00" if f"{ccg_time}".count(":") == 1 else ccg_time,   # 上游恒带秒（castAcg.clockTime）
                 "ccgMix": payload.get("ccgMix") or "mixed",
             }
         elif event is not None:

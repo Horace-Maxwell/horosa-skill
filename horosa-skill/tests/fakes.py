@@ -1827,34 +1827,8 @@ class FakeJsClient(HorosaJsEngineClient):
                     {"name": "孛犯太阳", "level": "bad", "detail": "政余忌格：孛与太阳同宫。"},
                 ]},
             }
-        if tool_name == "calendar_extras":
-            # 黄历页三个子模块的段块（真实 builder 纯本地、零后端）。日子馆两段只在给了
-            # rizi.persons 时产 —— 桩沿用同一条件，好让 optional 的语义在离线也成立。
-            blocks = [
-                "[今日宜忌]\n宜：祭祀\n忌：动土",
-                "[值神值宿]\n值神：金匮（黄道）",
-                "[彭祖百忌]\n丁不剃头",
-                "[吉神凶煞]\n吉神：天德",
-                "[冲煞·胎神·方位]\n冲牛煞西",
-                "[时辰吉凶]\n子时 吉",
-                "[物候·六曜·数九三伏]\n候：温风至",
-                "[流年年神方位]\n太岁：东南",
-                "[通书择日]\n流派：董公择日",
-            ]
-            rizi = payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None
-            if rizi and rizi.get("persons"):
-                blocks.append("[日子馆·个性化择日]\n事项：嫁娶")
-                blocks.append("[当事人八字]\nmale（甲）：乙亥年 属猪")
-            return {"text": "\n\n".join(blocks)}
-        if tool_name in {"huangli", "tongshu"}:
-            # 纯本地技法的离线替身：段头与顺序取自上游 preset（真实 builder 零后端往返，
-            # 这里只是让契约测试有稳定输入）。
-            from horosa_skill.exports.registry import AI_EXPORT_PRESET_SECTIONS as _P
-
-            blocks = []
-            for title in _P[tool_name]:
-                blocks.append(f"[{title}]\n{title}：离线替身内容。")
-            return {"text": "\n\n".join(blocks)}
+        if tool_name in {"calendar_extras", "huangli", "tongshu"}:
+            return _run_real_js_tool(tool_name, payload)   # 纯本地排版，直接跑真的（以前的桩照 preset 造段头，缺段永远看不出来）
         if tool_name == "chart_details":
             from sync314_western_fakes import fake_chart_details_js
 
@@ -1864,13 +1838,8 @@ class FakeJsClient(HorosaJsEngineClient):
             # 走与「/astroextra/analysis 失败」同一条优雅降级路径（该段不出）。
             return {"text": ""}
         if tool_name == "mundane_cards":
-            # 世运右栏卡片段（v3.11）：真渲染由 npm selfcheck 金标（vendored buildMundaneCardSections）与
-            # tests/test_sync311_mundane_election.py 的真 JS 用例守；桩只管形状。段头取自真 preset / 真表（不手抄）：
-            # 入宫底盘一轮回 preset 里「年盘概要…起盘信息」之间**非 optional** 的卡（必出卡），盘型轮回该盘型的
-            # 专属卡（service._MUNDANE_TYPE_CARDS；service 侧再按同表过滤）。
-            from horosa_skill.exports.registry import (
-                AI_EXPORT_OPTIONAL_SECTIONS as _OPT,
-            )
+            # 世俗盘的头行 / 判词 / 分析段 / 右栏卡：真渲染由 npm selfcheck 金标与 tests/test_sync311_mundane_election.py 的
+            # 真 JS 用例守；桩只管形状。段名必须在真 preset 里。
             from horosa_skill.exports.registry import AI_EXPORT_PRESET_SECTIONS as _PRE
             from horosa_skill.service import HorosaSkillService as _Svc
 
@@ -1880,29 +1849,35 @@ class FakeJsClient(HorosaJsEngineClient):
                     "ruleset": "modern", "rulesetLabel": "现代(Carter–Campion)", "orbSchemeLabel": None, "ingressRuleLabel": None}}}
             if payload.get("action") == "cycles_request":
                 return {"tool": "mundane_cards", "data": _fake_cycles_request(payload.get("settings") or {}, payload.get("years") or {})}
-            preset = _PRE["mundane"]
-            cards = preset[preset.index("年盘概要"): preset.index("起盘信息")]
-            optional = set(_OPT["mundane"])
-            jobs_out = []
-            for job in payload.get("jobs") or []:
-                job_id = str(job.get("id"))
-                titles = [t for t in cards if t not in optional] if job_id == "ingress" else list(_Svc._MUNDANE_TYPE_CARDS.get(job_id, ()))
-                state = job.get("state") or {}
-                made = []
-                for t in titles:
-                    if t == "世运周期表":
-                        # v3.14.0：只在 runner 给了周期表响应时成段；正文 = 真 builder 对该表缺省响应出的原文（夹具）。
-                        result = state.get("cycleTableResult")
-                        if not (isinstance(result, dict) and result.get("rows")):
-                            continue
-                        body = _SYNC314_MUNDANE["mundanecycles"][str(result.get("table"))]["section"]
-                        made.append({"title": t, "text": "\n".join([f"[{t}]", *body])})
-                        continue
-                    made.append({"title": t, "text": f"[{t}]\n{t}：离线桩判读行（逐字真值由 selfcheck 金标守）"})
-                jobs_out.append({"id": job_id, "ok": True, "cards": made})
-            # meta 与真工具同形（tools/mundaneCards.js settingsCheck：rulesetConfig 缺省 modern 的查名）。
-            meta = {"ruleset": "modern", "rulesetLabel": "现代(Carter–Campion)", "orbSchemeLabel": None, "ingressRuleLabel": None}
-            return {"tool": "mundane_cards", "data": {"ok": True, "jobs": jobs_out, "meta": meta}}
+            def body(title: str) -> dict:
+                return {"title": title, "text": f"[{title}]\n{title}：离线桩判读行（逐字真值由 selfcheck 金标守）"}
+
+            extra, state = payload.get("extra") or {}, payload.get("state") or {}
+            kind = extra.get("mundaneType") or "ingress"
+            common = ("四轴特殊点", "盘型格局")
+            cards = {
+                "ingress": ("年盘概要", "四季入境盘", "天气占星", *common), "newmoon": ("新月图判读", "天气占星", *common),
+                "fullmoon": ("满月图判读", "天气占星", *common), "solecl": ("日食图判读", "食族 Saros", *common),
+                "lunecl": ("月食图判读", "食族 Saros", *common), "region": ("地区盘·12世俗宫", *common), "cycles": ("木土纪元", "大年时代"),
+                "solunar": (*common, "恒星派入境·概览"), "vedicmundane": (*common, "吠陀世运·年度盘", "世运大运", "KP 副主链"),
+                "mundanehorary": (*common, "世运问判·得力明细"),
+            }[kind]
+            assert set(cards) <= set(_PRE["mundane"]), kind
+            made = [body(title) for title in cards]
+            # [世运周期表] 只在 runner 给了周期表响应时成段；正文 = 真 builder 对该表缺省响应出的原文（夹具）。
+            result = state.get("cycleTableResult")
+            if isinstance(result, dict) and result.get("rows"):
+                lines = _SYNC314_MUNDANE["mundanecycles"][str(result.get("table"))]["section"]
+                made.append({"title": "世运周期表", "text": "\n".join(["[世运周期表]", *lines])})
+            if state.get("bbData"):
+                made.append(body("Barbault 聚散指数"))
+            analysis = {"ingress": ("入境骨架", "地理分野"), "region": ("地理分野", "地区盘推运"), "solunar": ("角化",),
+                        "vedicmundane": ("年之九主",), "mundanehorary": ("世运问判",)}.get(kind, ())
+            return {"tool": "mundane_cards", "data": {
+                "ok": True, "headLines": [f"[{_Svc._MUNDANE_TITLES[kind]}]", "规则集：现代(Carter–Campion)"], "judge": body("世俗宫义")["text"],
+                "extraSecs": [body(title)["text"] for title in ("定局·年主/盘主", *analysis)],
+                "cardSecs": [card["text"] for card in made], "cards": made,
+            }}
         if tool_name == "jinkou_yuejiang":
             # 上游 v3.16.0 fetchJinKouPan 的自动月将：离线桩不算（回空 = ken 照旧按 jiedelta 自取，与 v3.15 请求同形）
             return {"data": {"ok": True, "yueJiang": ""}}

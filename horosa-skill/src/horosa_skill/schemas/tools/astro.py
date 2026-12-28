@@ -350,7 +350,7 @@ class ACGInput(BirthInput, _ChartDetailKnobs):
         ),
     )
     eventDirection: str | None = Field(default=None, description="事件查找方向：next（缺省）|prev")
-    eventFromDate: str | None = Field(default=None, description="事件查找起点日期 YYYY-MM-DD（缺省取盘面日期）")
+    eventFromDate: str | None = Field(default=None, description="从哪一天找起 YYYY-MM-DD（缺省今天）")
     # 上游 AstroAcg.genParams（AstroAcg.js:347-371）的其余引擎口径 + CCG + 关系盘 + 快照图层：照常声明（校验 + MCP
     # 扁平面收顶层键），不进 tools/list 广告层（预算）；值域见 agent_guidance，后端认不出的值经 meta 回显比对后告警。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({
@@ -677,10 +677,13 @@ MUNDANE_SNAPSHOT_KEYS: tuple[str, ...] = (
 
 
 class MundaneInput(FlexibleModel):
-    # 世俗入宫盘 (mundane ingress chart): cast at the precise solar-term ingress moment of a given year.
-    # date/time are DERIVED from the ingress (jieqi) computation, so the inputs are year + 入宫节气 + place.
-    year: int | str = Field(description="年份：入宫盘的入宫年；mundaneType=region（地区盘）时为推运目标年（[地区盘推运] 盘龄 = year − 建置年）。")
+    # 世俗盘：每个盘种在自己的时刻起盘（上游 regenMundane.resolveMundaneMoment）。入宫盘的时刻由 year + 入宫节气求出；
+    # 新满月 / 日月食取 date + time 之前最近的一次；世运卜卦 = 问事时刻本身。year / date 缺了由 questions.place_fields_required 报。
+    year: int | str | None = Field(default=None, description="年份：入宫盘的入宫年；mundaneType=region（地区盘）时为推运目标年（[地区盘推运] 盘龄 = year − 建置年）。")
     ingressTerm: str | None = "春分"  # 春分 / 夏至 / 秋分 / 冬至 (the four cardinal ingresses)
+    date: str | None = Field(default=None, description="起课 / 问事日期 YYYY-MM-DD：世运卜卦（mundanehorary）必填；newmoon / fullmoon / solecl / lunecl 取这一刻之前最近的一次，cycles 与没给 regionKey 的 region 就在这一刻起盘；只看年份的盘种不用给。")
+    time: str | None = Field(default=None, description="起课 / 问事时间 HH:mm（缺省 12:00）。")
+    name: str | None = Field(default=None, description="地区名（region 没给 regionKey 时写进段头）。")
     lifespanMethod: str | None = Field(default=None, description=_LIFESPAN_METHOD_DESC)
     # 不给 → runner 按上游世运页缺省（+08:00、116e23 / 23n26）起盘并在 warnings 里说明（questions.ZONE_DOCUMENTED_DEFAULTS）。
     zone: str | None = None
@@ -691,9 +694,6 @@ class MundaneInput(FlexibleModel):
     ad: int | None = 1
     hsys: int | None = 0
     tradition: bool | None = False
-    # 盘型分派（上游 MundaneMain 的 MUNDANE_TYPES）：底盘恒为入宫盘；盘型只决定加产哪组专属段/卡
-    # （mundanehorary → [世运卜卦]/[世运问判]；solunar/vedicmundane → 各自求根盘；newmoon/fullmoon/
-    # solecl/lunecl/cycles → 对应子盘的判读卡）。region（地区盘）底盘换成 regionKey 指定的预置建置盘（不求入宫）。
     mundaneType: str | None = Field(
         default=None,
         description="盘型：ingress（默认）/ newmoon / fullmoon / solecl / lunecl / cycles / solunar / vedicmundane / mundanehorary / region（地区盘，配 regionKey）。",
@@ -710,7 +710,7 @@ class MundaneInput(FlexibleModel):
         return parse_with(MUNDANE_HORARY_KIND, "mhKind", value)
 
     solunarType: str | None = Field(default=None, description="恒星派入境盘型：capsolar（默认）/arisolar/cansolar/libsolar/caplunar/arilunar/canlunar/liblunar。")
-    solunarWeights: str | None = Field(default=None, description="恒星派权重方案（scheme_a 默认）。")
+    solunarWeights: str | None = Field(default=None, description="恒星派权重方案：scheme_a（默认）/ scheme_b（原始口径）。")
     solunarOrb: float | None = Field(default=None, description="角化容许度（默认 3°）。")
     vedicYear: int | None = Field(default=None, description="吠陀世运年份（缺省取 year）。")
     # 星阙 v3.15.0 挂载设置：吠陀世运入境盘 ingress_0 梅沙（缺省）/ ingress_90 夏 / ingress_180 秋 / ingress_270 冬；
@@ -721,7 +721,7 @@ class MundaneInput(FlexibleModel):
     # 收顶层键），不进 tools/list 广告层（预算）；值域见 agent_guidance。古典全局键（cazimiOrb…）经 request 整包透传进 /chart。
     ADVERTISE_HIDDEN: ClassVar[frozenset[str]] = frozenset({
         "mundaneRuleset", "mundaneOrbScheme", "mundaneIngressRule", "vedicDashaYearLen", "vedicFoundingYear",
-        "vedicNatalAsc", "zodiacal", "siderealAyanamsa", "regionKey", "regionCandidate", "vedicEvent", "regionTargetYear",
+        "vedicNatalAsc", "zodiacal", "siderealAyanamsa", "regionKey", "regionCandidate", "vedicEvent", "regionTargetYear", "name",
         *MUNDANE_SNAPSHOT_KEYS,
         # v3.14.0 行星周期盘型（mundaneType=cycles）的页面设置：世运周期表 15 键 + 年份 + Barbault 两键。
         "cycleTable", "conjKind", "meanTable", "flood", "cycleYear", "firdariaLevel", "firdariaYears", "profRate", "profBase",
@@ -739,7 +739,7 @@ class MundaneInput(FlexibleModel):
     # 地区盘（上游 MUNDANE_TYPES 'region' + divination/data/regionCharts.js 预置建置盘；MundaneMain.applyRegion :715-733）。
     regionKey: str | None = Field(
         default=None,
-        description="地区盘建置盘键（mundaneType=region 必填）：vendored regionCharts.js 预置 london_1066 / philadelphia_1776 / paris_1792；认不出的键报错并列出可选键。",
+        description="地区盘建置盘键（mundaneType=region；不给就以 date / time / 地点为建置）：vendored regionCharts.js 预置 london_1066 / philadelphia_1776 / paris_1792；认不出的键报错并列出可选键。",
     )
     regionCandidate: str | None = Field(
         default=None,

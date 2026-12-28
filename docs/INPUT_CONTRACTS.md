@@ -129,7 +129,7 @@ IANA 时区会在进入 runtime 前转换为后端稳定接受的固定 offset�
 | --- | --- | --- | --- | --- |
 | `geomancy` | 天文地占 | `date`、`time`、`zone`、`lat`、`lon`（起卦时刻与地点，时刻派生确定性种子） | `question` 所问；`questionType` 问类；`profile` 传本流派（`european_classical`/`planetary`/`modern`/`arabic_raml`/`india_ramal`/`sikidy`/`hakata`） | 起卦信息、判定、十二宫·图形入宫、十六图形 |
 | `tarot` | 塔罗 | `date`、`time`、`zone`、`lat`、`lon`（或 `place`；起卦时刻派生抽牌种子，同刻同问可复现） | `question` 所问；`spread` 牌阵（默认 `three`）；`deck` 牌系（默认 `rws` 韦特）；`seed` 显式种子（覆盖时间种子）；`usesReversals` 是否用逆位 | 起卦信息、牌阵直断、牌阵细论、综合建议 |
-| `mundane` | 世俗盘 | `year`（年份；`date`/`time` 由入宫节气推得，不需要传） | `ingressTerm` 入宫节气（`春分`/`夏至`/`秋分`/`冬至`，默认春分）；`zone`/`lat`/`lon` 定盘地点 | 世俗入宫、新月图、满月图、日食图、月食图、地区盘、行星周期、定局·年主/盘主、地理分野、地区盘推运 |
+| `mundane` | 世俗盘 | `year`（年份；入宫时刻由节气推得）。`mundaneType: mundanehorary`（世运卜卦）改要问事时刻 `date`、`time` 和地点 | `mundaneType` 盘种，缺省 `ingress` 入宫盘；新月 / 满月 / 日食 / 月食 / 行星周期 / 地区盘可给 `date` + `time`（取那一刻之前最近的一次 / 就用那一刻），只给 `year` 时以那年入宫为准并在 `warnings` 写明；`ingressTerm` 入宫节气（`春分`/`夏至`/`秋分`/`冬至`，默认春分，只对入宫盘有效）；`zone`/`lat`/`lon` 定盘地点 | 盘种自己的头段与判读段（入宫盘：世俗入宫、年盘概要、四季入境盘，另附新月图、满月图、日食图、月食图、地区盘、行星周期）、世俗宫义、定局·年主/盘主 |
 
 起卦类同样受澄清闸管：`question` / 牌阵 / 流派 / 年份没给时返回 `agent_guidance.required`；都给了（如塔罗带 `question` + `spread`）就直接起课。塔罗的 `spread` 只收引擎键（`single` / `three` / `celtic` …），写错回 `tool.tarot_unknown_spread` 并在 `details.allowed` 列出该牌系可用的牌阵。
 

@@ -1420,11 +1420,10 @@ check('mundaneCards 值级金标：入宫底盘卡 + 吠陀/周期/食卡（vend
     { id: 'solecl', chart, extra: { mundaneType: 'solecl', selectedMoment: '2025-03-29 18:47:26', eclipseTypeText: 'partial', scanYear: 2025 },
       state: { eclipseDetail: { kind: 'solar', durationHours: 3.88, influence: 3.9, influenceUnit: '年' } } },
   ];
-  const out = runMundaneCards({ jobs });
-  assert(out.data.ok === true, 'every card job should be ok');
+  const parts = Object.fromEntries(jobs.map(({ id, ...job }) => [id, runMundaneCards(job).data]));
+  assert(Object.values(parts).every((p) => p.ok === true), 'every chart type should build');
   const card = (id, title) => {
-    const job = out.data.jobs.find((j) => j.id === id);
-    const hit = job && job.cards.find((c) => c.title === title);
+    const hit = parts[id].cards.find((c) => c.title === title);
     assert(hit, `${id}: missing card [${title}]`);
     return hit.text.split('\n');
   };
@@ -1636,9 +1635,9 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   const bad = runMundaneCards({ action: 'settings', settings: { cycleTable: 'bogus', firdariaYears: 300, bbSet: 'slow9', meanTable: 'table8', ingressPoint: 90 } }).data.invalid;
   assert(bad.map((i) => i.key).join() === 'cycleTable,firdariaYears,bbSet', `invalid keys: ${bad.map((i) => i.key)}`);
   const cards = (state) => {
-    const out = runMundaneCards({ jobs: [{ id: 'cycles', chart, extra: { mundaneType: 'cycles' }, state }] });
-    assert(out.data.ok === true, 'cycles job ok');
-    return out.data.jobs[0].cards;
+    const out = runMundaneCards({ chart, extra: { mundaneType: 'cycles' }, state });
+    assert(out.data.ok === true, 'cycles chart builds');
+    return out.data.cards;
   };
   const text = (state) => { const hit = cards(state).find((c) => c.title === '世运周期表'); return hit ? hit.text.split('\n') : null; };
   const conj = text({
@@ -1677,8 +1676,8 @@ check('mundaneCards 值级金标：世运周期表请求字段 + [世运周期�
   assert(cards({}).some((c) => c.title === '大年时代'), 'other cycles cards unaffected');
   // [盘型格局] 的相位格局：后端 v3.14.0 新增「篮形」（detect_basket：四点依次相隔 90°、60°、90°、120°），世运义取 vendored
   // patterns.js 的 PATTERN_MUNDANE.basket（上游同版加的一行）。
-  const basket = runMundaneCards({ jobs: [{ id: 'ingress', chart, extra: { mundaneType: 'ingress', ingressTerm: '春分', ingressYear: 2025 },
-    state: { patData: [{ type: 'basket', label: 'Basket', points: ['Sun', 'Moon', 'Mars', 'Jupiter'] }] } }] }).data.jobs[0].cards.find((c) => c.title === '盘型格局');
+  const basket = runMundaneCards({ chart, extra: { mundaneType: 'ingress', ingressTerm: '春分', ingressYear: 2025 },
+    state: { patData: [{ type: 'basket', label: 'Basket', points: ['Sun', 'Moon', 'Mars', 'Jupiter'] }] } }).data.cards.find((c) => c.title === '盘型格局');
   assert(basket && basket.text.split('\n').some((l) => l.startsWith('- 篮形：四星沿黄道依次相隔 90°、60°、90°、120°')), `basket pattern line: ${basket && basket.text}`);
   // Barbault：快照写算图时的组合 / 谐波 / 年段（上游 mundaneBarbaultSettings.test.js 同一断言）。
   const bb = cards({ bbSet: 'slow5', bbStart: 1800, bbEnd: 2100, bbData: { points: [{ year: 1990, month: 1, index: 300 }, { year: 2000, month: 1, index: 100 }], harm: 2, setKey: 'outer3', startYear: 1900, endYear: 2050 } })
@@ -2048,6 +2047,15 @@ check('progextra(timelords) — 时主轮转：期表 / 事件表 / 月亮日 / 
 // 守卫此前只看 check 标题 / 注释里有没有技法名：calendarExtras 与 qimenzeri 的旧金标测的是它们用到的 vendored 函数
 // （personBazi / computeQimenScanPan），从没走过 tools/ 里的那层接线——而那两条 bug 正是接线 bug。下面各条都经 run* 入口。
 // 期望值的来源写在每条里：独立的库 / 输入夹具里的引擎数据交叉核对，或录自本仓引擎（2026-11-12，标明「录」）。
+
+check('calendarExtras 农历正文：1582 年以前不给弦望；改历后按时区给（望 2026-05-02 01:24 +08:00 = 05-01 12:24 -05:00）', () => {
+  const month = (ym, zone, days) => runCalendarExtras({ year: 2026, month: 5, day: 1, calendar: { zone, lon: '120e00', queryMonth: ym,
+    days: days.map((d) => ({ birth: `${ym}-${`${d}`.padStart(2, '0')} 12:00:00`, day: '初二', dayInt: 2, dayGanZi: '甲子', dayOfWeek: 1 })) } }).nongli.split('\n');
+  const row = (lines, day) => lines.find((l) => l.startsWith(`| ${day} |`));
+  assert(row(month('2026-05', '+08:00', [1, 2, 3]), '05-02').endsWith('| 望 01:24 |'), row(month('2026-05', '+08:00', [1, 2, 3]), '05-02'));
+  assert(row(month('2026-05', '-05:00', [1, 2, 3]), '05-01').endsWith('| 望 12:24 |'), row(month('2026-05', '-05:00', [1, 2, 3]), '05-01'));
+  assert(!month('1500-05', '+08:00', Array.from({ length: 31 }, (_, i) => i + 1)).slice(5).some((l) => /望 \d|弦 \d/.test(l) && l.startsWith('|')), '1500 年不该有弦望');
+});
 
 check('calendarExtras 经工具入口：当事人八字段 = 同一引擎 personBazi 的喜用（03:00 与 21:00 必不同）', () => {
   const line = (time) => (runCalendarExtras({ year: 2028, month: 4, day: 6, rizi: { event: 'marriage', year: 2028, topN: 3,

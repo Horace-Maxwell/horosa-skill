@@ -8,7 +8,6 @@ from typing import Any
 
 from horosa_skill.engine import astro_snapshot as _astro_snap
 from horosa_skill.service import _clock
-from horosa_skill.civil_calendar import _month_day_label, _year_month_key
 from horosa_skill.errors import bilingual
 from horosa_skill.service._common import (
     _chart_at_moment_date_fields,
@@ -859,136 +858,26 @@ def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any
     return _render_snapshot_text([("起盘信息", _join_lines(lines))])
 
 
-_CALENDAR_WEEK_CN = {0: "星期日", 1: "星期一", 2: "星期二", 3: "星期三", 4: "星期四", 5: "星期五", 6: "星期六"}
-
-
 def _build_calendar_month_snapshot_text(payload: dict[str, Any], response: dict[str, Any]) -> str:
-    """黄历/万年历快照：起盘信息 / 当月月历(GFM 表) / 选中日详情(可选) / 方法说明。
+    """黄历页聚合正文：四个子页各自的正文都由上游函数排（tools/calendarExtras.js），这里只按上游聚合的样子拼起来。
 
-    月历行只收与 days[0] 同月的项（days 可能带下月补位）；字段均后端真值直引，不重算。
-    """
-    days = response.get("days") if isinstance(response.get("days"), list) else []
-    prev_days = response.get("prevDays") if isinstance(response.get("prevDays"), list) else []
-
-    # 年月 / 月日按日期串解析（dateStrSafe.yearMonthKey / monthDayLabel）——[:7] / [5:10] 按位置切，公元前 / 五位年切错位。
-    def month_of(d: dict[str, Any]) -> str:
-        return _year_month_key(str(d.get("birth") or ""))
-
-    def day_of(d: dict[str, Any]) -> str:
-        return _month_day_label(str(d.get("birth") or ""))
-
-    # 上游 st.date.format('YYYY-MM')（DateTime：`${ad * year}-${MM}`，公元前带负号、年不补零）
-    query_date = f"{payload.get('date') or ''}".strip()
-    query_month = ""
-    if re.match(r"^-?\d{1,6}[-/]\d{1,2}[-/]\d{1,2}", query_date):
-        query_month = _chart_at_moment_date_fields(query_date)["date"].rsplit("/", 1)[0].replace("/", "-")
-    query_month = query_month or query_date[:7] or (month_of(days[0]) if days else "")
-    info_lines: list[str] = []
-    if query_month:
-        info_lines.append(f"查询月份：{query_month}")
-    if payload.get("zone"):
-        info_lines.append(f"时区：{payload.get('zone')}")
-    if payload.get("lon"):
-        info_lines.append(f"历算经度：{payload.get('lon')}")
-
-    sections: list[tuple[str, str]] = [("起盘信息", _join_lines(info_lines))]
-
-    table_lines: list[str] = []
-    if days:
-        cur_month = month_of(days[0])
-        rows = [d for d in days if isinstance(d, dict) and month_of(d) == cur_month]
-        if rows:
-            table_lines.append("| 公历 | 星期 | 农历 | 日干支 | 节气/朔望 |")
-            table_lines.append("| --- | --- | --- | --- | --- |")
-            for d in rows:
-                nl = str(d.get("day") or "")
-                if d.get("dayInt") == 1:
-                    nl = f"{'闰' if d.get('leap') else ''}{d.get('month') or ''}{d.get('day') or ''}"
-                notes: list[str] = []
-                if d.get("jieqi"):
-                    notes.append(f"{d.get('jieqi')} {d.get('jieqiTime') or ''}".strip())
-                if d.get("moonTime"):
-                    mt = "朔" if d.get("dayInt") == 1 else ("望" if d.get("dayInt") == 15 else "月相")
-                    notes.append(f"{mt} {d.get('moonTime')}".strip())
-                week = _CALENDAR_WEEK_CN.get(d.get("dayOfWeek"), "")
-                table_lines.append(f"| {day_of(d)} | {week} | {nl} | {d.get('dayGanZi') or ''} | {'；'.join(notes)} |")
-    sections.append(("当月月历", _join_lines(table_lines) or "无"))
-
-    # 选中日详情：payload.day 指定公历日，从当月/补位项中按 birth 前缀匹配。
-    selected_day = str(payload.get("day") or "").strip()
-    if selected_day:
-        sel = next(
-            (d for d in [*days, *prev_days] if isinstance(d, dict) and str(d.get("birth") or "").startswith(selected_day)),
-            None,
-        )
-        detail_lines: list[str] = []
-        if sel:
-            week = _CALENDAR_WEEK_CN.get(sel.get("dayOfWeek"), "")
-            detail_lines.append(f"公历：{str(sel.get('birth') or '').split(' ')[0]} {week}".strip())
-            sel_month = f"{'闰' if sel.get('leap') else ''}{sel.get('month') or ''}"
-            detail_lines.append(f"农历：{sel.get('year') or ''}年{sel_month}{sel.get('day') or ''}")
-            if sel.get("yearNaying"):
-                detail_lines.append(f"年纳音：{sel.get('yearNaying')}")
-            detail_lines.append(
-                f"干支：{sel.get('yearJieqi') or ''}年 {sel.get('monthGanZi') or ''}月 {sel.get('dayGanZi') or ''}日 {sel.get('time') or ''}时"
-            )
-            jiehou = [v for v in (sel.get("jiedelta"), sel.get("chef")) if v]
-            if jiehou:
-                detail_lines.append(f"节候：{'，'.join(jiehou)}")
-            if sel.get("jieqi"):
-                jdn_note = f"（jdn {sel.get('jieqiJdn')}）" if sel.get("jieqiJdn") else ""
-                detail_lines.append(f"节气：{sel.get('jieqi')} {sel.get('jieqiTime') or ''}{jdn_note}")
-            if sel.get("moonTime"):
-                mt = "朔月" if sel.get("dayInt") == 1 else ("望月" if sel.get("dayInt") == 15 else "月相")
-                jdn_note = f"（jdn {sel.get('moonJdn')}）" if sel.get("moonJdn") else ""
-                detail_lines.append(f"{mt}：{sel.get('date') or ''} {sel.get('moonTime') or ''}{jdn_note}")
-            if sel.get("qimengYearGua"):
-                detail_lines.append(f"奇门年卦：{sel.get('qimengYearGua')}")
-        sections.append(("选中日详情", _join_lines(detail_lines) or f"未在返回月历中找到 {selected_day}"))
-
-    sections.append(
-        (
-            "方法说明",
-            _join_lines(
-                [
-                    "月干支：以当天正午12点是否已跨节气决定归属月。",
-                    "年柱口径：干支年以节气（立春）为界；农历年月日以朔望月与置闰为准，两者并列显示。",
-                    "节气/朔望时刻为该历算经度下的真时刻；jdn 为对应儒略日数。",
-                ]
-            ),
-        )
-    )
-    text = _render_snapshot_text(sections)
-    # 子模块段块（老黄历 8 段 / 通书择日 / 日子馆 2 段）按上游段序插在 [选中日详情] 与 [方法说明] 之间。
-    # 文本已由 vendored builder 带好各自的 `[段名]` 段头，故不进 sections 列表（那会被再包一层段头），
-    # 而是在渲染完成后按 [方法说明] 的位置整块拼进去。
-    #
-    # v3.9.2 [E-6] 聚合导出**子源标签**：整行 `【农历】/【老黄历】/【通书择日】/【日子馆】` 是来源分界
-    # 而非内容段（上游 CALENDAR_SUB_SOURCE_LABELS + extractCalendarContent：每个子模块文本前冠一行标签，
-    # 经 parseSectionTitleLine 归一为段名）。skill 同形：农历标签置顶（NongLi 主 tab 内容之前）；
-    # 老黄历/通书择日/日子馆标签由 calendar_extras 的分块边界插入。标签必须进 preset，
-    # 否则用户自定义段时标签行会被过滤删掉、同名段无法分辨来源（上游原话）。
-    text = f"【农历】\n{text}"
-    extras = response.get("_calendarExtras")
-    if isinstance(extras, str) and extras.strip():
-        block = extras.strip()
-        # 老黄历块以 [今日宜忌] 起、通书块以 [通书择日] 起、日子馆块以 [日子馆·个性化择日] 起——
-        # 在各自块首插入子源标签行（缺块则该标签自然不出，与上游「未挂载子 tab 被跳过」同形）。
-        for marker, label in (
-            ("[今日宜忌]", "【老黄历】"),
-            ("[通书择日]", "【通书择日】"),
-            ("[日子馆·个性化择日]", "【日子馆】"),
-        ):
-            at = block.find(marker)
-            if at >= 0:
-                block = f"{block[:at]}{label}\n{block[at:]}"
-        marker = "[方法说明]"
-        at = text.find(marker)
+    上游 extractCalendarContent：每个子页前冠一行来源标签 `【农历】/【老黄历】/【通书择日】/【日子馆】`（整行经 parseSectionTitleLine
+    归一为段名，必须进 preset，否则用户自定义段时被删、同名段分不出来源）。四个子页各有一段 [方法说明]：同名段只留一段，
+    别家的那几行冠上来源并进来。"""
+    extras = response.get("_calendarExtras") if isinstance(response.get("_calendarExtras"), dict) else {}
+    text = f"【农历】\n{extras.get('nongli') or ''}".strip()
+    if payload.get("day") and not extras.get("selected"):
+        text = text.replace("\n[方法说明]", f"\n[选中日详情]\n未在返回月历中找到 {payload.get('day')}\n\n[方法说明]", 1)
+    block = f"{extras.get('text') or ''}".strip()
+    # 老黄历块以 [今日宜忌] 起、通书块以 [通书择日] 起、日子馆块以 [日子馆·个性化择日] 起；缺块则标签自然不出（上游：没打开的子页跳过）。
+    for marker, label in (("[今日宜忌]", "【老黄历】"), ("[通书择日]", "【通书择日】"), ("[日子馆·个性化择日]", "【日子馆】")):
+        at = block.find(marker)
         if at >= 0:
-            text = f"{text[:at]}{block}\n\n{text[at:]}"
-        else:
-            text = f"{text}\n\n{block}"
-    return text
+            block = f"{block[:at]}{label}\n{block[at:]}"
+    if block:
+        head, marker, tail = text.partition("[方法说明]")
+        text = f"{head}{block}\n\n{marker}{tail}"
+    return "\n".join([text, *(extras.get("methods") or [])])
 
 
 def _build_gua_lookup_snapshot_text(tool_name: str, payload: dict[str, Any], response: dict[str, Any]) -> str:

@@ -373,7 +373,7 @@ skill 是 agent 读的规则（先问后调 / 只读返回的快照 / 禁手算�
 | `decennials` ⓟ | 十年大运 | 与星阙 `decennials.test.js` 金标对齐 |
 | `agepoint` ⓟ | 年龄推进点 / Huber | Koch 宫 6 年一宫周期 |
 | `distributions` ⓟ | 界推运 / 分配法 | 上升点行经埃及界的分配主时间轴 |
-| `mundane` ⓟ | 世俗盘 | 年度入宫盘 + 子盘群（新月 / 满月 / 日月食 / 地区盘 / 行星周期 / 定局 / 分野） |
+| `mundane` ⓟ | 世俗盘 | 十个盘种：年度入宫盘（附新月 / 满月 / 日月食 / 地区盘 / 行星周期）、恒星入境、吠陀世运、世运卜卦… |
 | `jaynesprog` ⓟ | 赤纬推运 | 二次推运 + 赤纬平行 / 反平行 |
 | `vedicprog` ⓟ | 恒星推运 | sidereal 下的二次推运 |
 | `prog` ⓟ | 二次推运（回归黄道） | 次限 / 三限 / 小限推运（minorVariant：synodic 缺省 / sidereal / engine），上游 v3.11 新导出键 |

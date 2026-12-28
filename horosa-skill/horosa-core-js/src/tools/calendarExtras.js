@@ -1,3 +1,4 @@
+import { buildNongliSnapshotText } from '../vendor/calendar/NongLiMain.js';
 import { buildHuangliSnapshotText } from '../vendor/calendar/huangliSnapshot.js';
 import { buildHuangliDay } from '../vendor/calendar/huangliDay.js';
 import { buildTongshuSnapshotText } from '../vendor/calendar/tongshuSnapshot.js';
@@ -9,25 +10,31 @@ import { buildYearAuspicious } from '../vendor/calendar/yearAuspicious.js';
 import { datePartOf } from '../vendor/bazi/dateStrSafe.js';
 import { defaultAfter23NewDay, defaultLateZiHourUseNextDay } from '../vendor/bazi/dayBoundary.js';
 
+/** 一段正文 → [方法说明] 的内容行（没有就空）。 */
+const methodOf = (raw) => ((raw.split(/\n(?=\[)/).find((block) => block.startsWith('[方法说明]')) || '').split('\n').slice(1).map((l) => l.trim()).filter(Boolean));
+
 /**
- * 黄历页的三个「子模块」段块，供 `calendar` 聚合键使用。
+ * 黄历页四个「子模块」的正文，供 `calendar` 聚合键使用。
  *
- * 上游 `calendar` 是**页面聚合快照**：NongLi（走后端 /calendar/month）+ HuangLi + Tongshu + Rizi
- * 四子并出。后三子全是纯前端推演，这里一次跑完，Python 把它们插进 NongLi 那三段之后。
+ * 上游 `calendar` 是**页面聚合快照**：NongLi（走后端 /calendar/month）+ HuangLi + Tongshu + Rizi 四子并出。
+ * NongLi 的正文由上游 buildNongliSnapshotText 拿 Python 给的月历回包（month）排；后三子是纯前端推演。Python 把后三子插在
+ * NongLi 的 [方法说明] 之前。
  *
  * 段的取舍（避免与 NongLi 段重复）：
- * - huangli：只取中间 8 段，丢掉它自带的 [起盘信息] 与 [方法说明]（calendar 已由 NongLi 提供）；
- * - tongshu：取 [通书择日] 与 [本月逐日表]（v58 候选段，只有董公/天元乌兔两派产），丢掉它的 [方法说明]；
+ * - huangli：只取中间 8 段，丢掉它自带的 [起盘信息]（calendar 已由 NongLi 提供），[方法说明] 进 methods；
+ * - tongshu：取 [通书择日] 与 [本月逐日表]（v58 候选段，只有董公/天元乌兔两派产），[方法说明] 进 methods；
  * - rizi：[日子馆·个性化择日] + [当事人八字] + [个性化吉日榜 …] + [所选吉日·完整日课]，**只有传了 persons 才产**；
  *   不给 persons（上游 v3.16.0 search_rizi）→ [年度黄道吉日榜]：这一年这件事的通书吉日榜，不看任何人的八字（黄历页同一函数）
- *   （无当事人就没有个性化可言）；它自带的 [方法说明] 丢掉。
+ *   （无当事人就没有个性化可言）；[方法说明] 进 methods。
  *
  * payload: {
  *   year, month, day, hour?,                       // 选中日
+ *   calendar: {days, prevDays, zone, lon, queryMonth, dateSelected?, yearGua?: {guaName, desc}},   // /calendar/month 回包 + 查询口径
  *   tongshu?: {school, event, liexiuUse, mingYear},
  *   rizi?: {event, year, topN?, persons:[{name, date, time, gender, role}]}
  * }
- * return : { text, errors? }   // 已按上游段序拼好，段间空行分隔；errors = 显式入参认不出（如通书流派键）
+ * return : { nongli, text, methods, errors? }   // text = 后三子已按上游段序拼好；methods = 三子各自的 [方法说明] 行（段名重复，
+ *                                                // 由 Python 冠上来源并进唯一的那一段）；errors = 显式入参认不出（如通书流派键）
  */
 export function runCalendarExtras(payload) {
   const source = payload && typeof payload === 'object' ? payload : {};
@@ -35,10 +42,18 @@ export function runCalendarExtras(payload) {
   const month = Number(source.month);
   const day = Number(source.day);
   if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) {
-    return { text: '' };
+    return { nongli: '', text: '', methods: [] };
   }
   const blocks = [];
   const errors = [];
+  const methods = [];
+  const note = (label, raw) => { methods.push(...methodOf(raw).map((line) => `${label}：${line}`)); };
+
+  // —— 农历（查询月份 / 时区写法、上弦望下弦、选中日详情全随上游）
+  const cal = source.calendar && typeof source.calendar === 'object' ? source.calendar : {};
+  const nongli = buildNongliSnapshotText({
+    days: cal.days, prevDays: cal.prevDays, date: { format: () => cal.queryMonth, zone: cal.zone }, lon: cal.lon, dateSelected: cal.dateSelected, yearGua: cal.yearGua,
+  });
 
   // —— 老黄历八段（去掉首尾两段，它们与 NongLi 的同名段重复）
   try {
@@ -49,6 +64,7 @@ export function runCalendarExtras(payload) {
       .filter((block) => !block.startsWith('[起盘信息]') && !block.startsWith('[方法说明]'));
     if (kept.length) {
       blocks.push(kept.join('\n').trim());
+      note('老黄历', raw);
     }
   } catch (error) {
     /* 单子模块失败不带崩其余段 —— 与上游「取不到就不出该段」同口径 */
@@ -68,6 +84,7 @@ export function runCalendarExtras(payload) {
       const kept = raw.split(/\n(?=\[)/).filter((block) => block.startsWith('[通书择日]') || block.startsWith('[本月逐日表]'));
       if (kept.length) {
         blocks.push(kept.join('\n').trim());
+        note('通书择日', raw);
       }
     }
   } catch (error) {
@@ -131,8 +148,7 @@ export function runCalendarExtras(payload) {
       });
       const raw = buildRiziSnapshotText({ event, year: rzYear, persons, result }) || '';
       if (raw.trim()) {
-        // rizi 自带的 [方法说明] 与 calendar 由 NongLi 提供的同名段重复，丢掉。
-        // `[个性化吉日榜 Top N／全年候选 M]` 是动态段头：上游 v58 把它登记成 calendar 的独立段并在
+          // `[个性化吉日榜 Top N／全年候选 M]` 是动态段头：上游 v58 把它登记成 calendar 的独立段并在
         // mapLegacySectionTitle 里折叠成静态名 [Q-271/ZC-17]——skill 的 map_legacy_section_title 同式折叠，
         // 段头原样保留（此前是删掉段头、把榜单并进上一段）。
         const cleaned = raw
@@ -141,6 +157,7 @@ export function runCalendarExtras(payload) {
           .join('\n');
         if (cleaned.trim()) {
           blocks.push(cleaned.trim());
+          note('日子馆', raw);
         }
       }
     }
@@ -148,7 +165,7 @@ export function runCalendarExtras(payload) {
     /* 同上 */
   }
 
-  return errors.length ? { text: blocks.join('\n\n'), errors } : { text: blocks.join('\n\n') };
+  return { nongli, text: blocks.join('\n\n'), methods, ...(errors.length ? { errors } : {}) };
 }
 
 export default runCalendarExtras;

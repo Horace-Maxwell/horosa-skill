@@ -33,7 +33,7 @@ from horosa_skill.service import HorosaSkillService
 PKG_ROOT = Path(__file__).resolve().parents[1]
 VENDOR = PKG_ROOT / "horosa-core-js" / "src" / "vendor"
 FIX = json.loads((Path(__file__).parent / "fixtures" / "sync314_mundane_live.json").read_text(encoding="utf-8"))
-CYCLES = {**MUNDANE, "mundaneType": "cycles"}
+CYCLES = {**MUNDANE, "mundaneType": "cycles", "date": "2025-03-20", "time": "17:01:41"}
 ENDPOINT = "/astroextra/mundanecycles"
 
 
@@ -70,7 +70,6 @@ def test_cycle_table_section_is_registered_as_a_conditional_cycles_card() -> Non
     preset = AI_EXPORT_PRESET_SECTIONS["mundane"]
     assert preset.index("世运周期表") == preset.index("行星周期") + 1  # 上游 presets.js：紧随「行星周期」
     assert "世运周期表" in AI_EXPORT_OPTIONAL_SECTIONS["mundane"]  # 只在 cycles 盘型成段 → 条件段双登记
-    assert "世运周期表" in HorosaSkillService._MUNDANE_TYPE_CARDS["cycles"]
     assert ENDPOINT in __import__("horosa_skill.service.endpoints", fromlist=["x"])._PYTHON_CHART_ENDPOINTS
 
 
@@ -127,7 +126,7 @@ def test_default_cycle_table_request_is_chart_params_plus_target_and_fields(tmp_
     assert env.ok, env.error
     (req,) = client.requests(ENDPOINT)
     # 上游 MundaneCycleTables.body()：chartParams(盘) + targetDate / targetTime（盘面日期时刻）+ mundaneCycleRequestFields(缺省设置)。
-    assert (req["date"], req["time"]) == ("2025-03-20", "17:01:41")  # 入宫盘时刻（桩 /jieqi/year 的春分）
+    assert (req["date"], req["time"]) == ("2025-03-20", "17:01:41")  # 起课时刻
     assert (req["targetDate"], req["targetTime"]) == (req["date"], req["time"])
     assert (req["zone"], req["lat"], req["lon"], req["hsys"]) == ("+08:00", "31n13", "121e28", 0)
     assert req["tradition"] is False and req["predictive"] is False

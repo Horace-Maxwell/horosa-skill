@@ -207,8 +207,9 @@ runner 不打 ken、`data.route.local=true`、`compute_sources` 标 `local_route
 - **三式合一（v0.40.0 起）**：Python 只取数（一份三式 nongli + 展示真太阳时 + `/chart` hsys 1 + 奇门/太乙 runner），
   整段快照由 vendored 上游 `buildSanShiUnitedSnapshotText`（`tools/sanshiUnited.js` 按上游 `performRecalcByNongli` 装配）产出；
   六壬层用 SanShiUnitedMain 自带三函数、占时取奇门盘时柱（随 `timeAlg`），不再另起 `/liureng/gods` 子盘。
-- **复合型**：mundane（`/jieqi/year` seedOnly 求入宫时刻 → 该时刻 `/chart`，输入是 年+入宫节气+地点；上游 v3.11
-  右栏 25 张卡由 Python 取数后喂 JS `tools/mundaneCards.js` 调 vendored 卡 builder，3 张需 UI 状态的登记为可选段）、
+- **复合型**：mundane（**盘种定时刻**：入宫 / 之前最近的朔望或日月食 / 恒星入境 / 地区建置 / 问事时刻，Python 求出那一刻再起 `/chart`；
+  正文整份由 JS `tools/mundaneCards.js` 调上游 `buildMundaneAiSnapshotParts` 出，每个盘种必出哪些段钉在
+  `tests/test_sync311_mundane_election.py::MUST_HAVE`）、
   sanshiunited、extrareturns（Python 循环逐体拉 `/astroextra/planetreturn` 拼段）。**请求型 builder 一律归
   Python——JS 层不发 HTTP。**
 - **纯 headless JS**：tongshefa（无 ken 引擎）。headless 对齐：卦的五行取**京房本宫**

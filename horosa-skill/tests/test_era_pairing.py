@@ -16,6 +16,8 @@ from pathlib import Path
 import pytest
 from test_local_js_tools import make_service, requires_runtime
 
+from horosa_skill.engine.registry import TOOL_DEFINITIONS
+from horosa_skill.errors import ToolValidationError
 from horosa_skill.testing_payloads import build_sample_payloads
 
 SERVICE = Path(__file__).resolve().parents[1] / "src" / "horosa_skill" / "service"
@@ -24,7 +26,6 @@ SERVICE = Path(__file__).resolve().parents[1] / "src" / "horosa_skill" / "servic
 ALLOWED: dict[tuple[str, str], str] = {
     ("enrich.py", "_jieqi_term_charts"): "节气年表的交节时刻与 year 同一纪元（ad 管的是 year）",
     ("enrich.py", "_one"): "同上：逐节气起盘那一层（_jieqi_term_charts 里的内函数）",
-    ("runners/mundane.py", "_run_mundane_tool"): "入宫求根种子按 year 取（ad 管的是 year）",
     ("runners/mingli.py", "_bazi_params"): "date 就是载荷的 date（已补负号）",
     ("runners/mingli.py", "_run_ziwei_tool"): "java_payload 的 date 取自同一载荷",
     ("text/chinese.py", "_compact_jieqi_seed_row"): "节气行自带的 ad（item 自己的）",
@@ -111,3 +112,28 @@ def test_liureng_runyear_gua_chart_keeps_its_own_era(tmp_path) -> None:
     assert env.ok, env.error
     solar = next(x for x in env.data["export_snapshot"]["export_text"].splitlines() if x.startswith("真太阳时"))
     assert "-2028" not in solar and "2028-04-06" in solar, solar
+
+
+@pytest.mark.parametrize(("payload", "want"), [
+    ({"year": 500, "ad": -1}, -500), ({"year": "500", "ad": -1}, -500), ({"year": -500, "ad": -1}, -500), ({"year": "公元前500年"}, -500),
+    ({"year": "前500"}, -500), ({"year": "500 BC", "ad": -1}, -500), ({"year": "2025年"}, 2025), ({"year": "2025"}, "2025"), ({"year": 2025, "ad": 1}, 2025),
+    ({"year": 500, "date": "-0500-08-01", "ad": -1}, 500),   # 给了日期：ad 是那个日期的，年份（如地区盘的推运目标年）不跟着变
+])
+def test_the_era_of_a_year_without_a_date_is_folded_into_the_year(payload, want) -> None:
+    """后端只看年份的正负号、不理 ad：`year: 500, ad: -1` 以前出的是公元 500 年的入宫盘 / 节气盘，ok:true。"""
+    from horosa_skill.input_normalization import normalize_request_payload
+
+    for tool in ("mundane", "jieqi_year"):
+        if tool == "jieqi_year" and "date" in payload:
+            continue
+        out = normalize_request_payload({**payload, "zone": "+02:00"}, model=TOOL_DEFINITIONS[tool].input_model, tool_name=tool)
+        assert out["year"] == want, tool
+
+
+@pytest.mark.parametrize("bad", [0, "0", "明年", "20255年底", True])
+def test_an_unreadable_year_is_refused(bad) -> None:
+    from horosa_skill.input_normalization import normalize_request_payload
+
+    with pytest.raises(ToolValidationError) as caught:
+        normalize_request_payload({"year": bad, "zone": "+08:00"}, model=TOOL_DEFINITIONS["mundane"].input_model, tool_name="mundane")
+    assert [(f["field"], f["code"]) for f in caught.value.details["fields"]] == [("year", "tool.invalid_date")]

@@ -1,10 +1,9 @@
-import { buildMundaneCardSections } from '../vendor/mundane/main/cards.js';
 import { MUNDANE_ORB_SCHEME_CN, MUNDANE_INGRESS_RULE_CN, BARBAULT_SETS } from '../vendor/mundane/main/tables.js';
 import {
   MUNDANE_CYCLE_TABLES, MUNDANE_CYCLE_OPTIONS, MUNDANE_CYCLE_DEFAULTS,
   mundaneCycleFields, mundaneCycleRequestFields, mundaneCycleTable, buildMundaneCycleText,
 } from '../vendor/utils/mundaneCycles.js';
-import { MUNDANE_HORARY_KINDS } from '../vendor/mundane/mundaneHorary.js';
+import { NAVANAYAKA_OFFICES, PLANET_CN_V, varaLordOf } from '../vendor/mundane/vedicMundane.js';
 import { MUNDANE_RULESETS, rulesetConfig } from '../vendor/mundane/ruleset.js';
 import { buildMundaneAiSnapshotParts } from '../vendor/mundane/mundaneAiSnapshot.js';
 import { allRegions, regionCandidates } from '../vendor/divination/data/regionCharts.js';
@@ -12,28 +11,21 @@ import { SIGN_ORDER } from '../vendor/divination/data/signs.js';
 import { leadingYearOf } from '../vendor/bazi/dateStrSafe.js';
 
 /**
- * 世运右栏卡片段（上游 v3.11 [Q-444/T-407]）：`buildMundaneCardSections(chart, extra, state, facts)`
- * （上游 components/mundane/MundaneMain.js:232，vendored 逐字，UI 尾部由 manifest 的 truncate_before 剥离）。
+ * 世俗盘正文里盘面以外的部分：头行 / 判词 / 分析段 / 右栏卡，全部出自上游 buildAiSnapshot 的抽出件
+ * （vendored mundane/mundaneAiSnapshot.js，右栏卡 = mundane/main/cards.js 的 buildMundaneCardSections）。
  *
- * 上游在页面里把「按需拉取物」（四季种子 / 相位格局 / 木土会合 / Barbault / 食时长 / 梅沙入境时刻…）
- * 放在 React state 里，再原样喂给这个纯函数。headless 侧由 Python 取数（请求型编排归 Python，
- * AGENTS §5），这里只负责把 Python 给的 extra/state 原样交给上游 builder —— **不改键、不补默认值**
- * （跨边界改键是 issue #15 家族的形状）。
+ * 上游在页面里把「按需拉取物」（四季种子 / 相位格局 / 木土会合 / Barbault / 食时长 / 恒星入境时刻…）放在 React state 里，
+ * 再原样喂给这个函数。headless 侧由 Python 取数（请求型编排归 Python，AGENTS §5），这里只负责把 Python 给的 extra / state
+ * 原样交给上游 —— **不改键、不补默认值**（跨边界改键是 issue #15 家族的形状）。
  *
- * 一次可跑多张盘（jobs）：skill 的世俗盘恒以入宫盘为底，盘型专属卡另在该盘型自己的盘上算
- * （新月/满月子盘、食盘、恒星入境盘、梅沙入境盘…），合在一个 Node 进程里省一次冷启动。
- *
- * v3.14.0：行星周期盘型另有 `action: 'cycles_request'`（Barbault 慢星组合 → 行星名表、世运周期表的请求字段，全部取自
- * vendored 上游表 / 函数）；cycles job 的 state 带 cycleTableResult / cycleTableRequest 时由上游 buildMundaneCycleText 出
- * [世运周期表] 正文。
- *
- * payload: { jobs: [{ id, chart: <完整 /chart 响应>, extra: {...}, state: {...} }] }
- * return : { tool, data: { ok, jobs: [{ id, ok, cards: [{ title, text }], error? }] } }
- *   - cards 保持上游产出顺序；title 按上游 aiExport.parseSectionTitleLine（:1140）同一口径
- *     `^\[(.+)\]$` 从首行解析，解析不出（如上游 `[地区盘·12世俗宫]（地区名）` 首行带尾巴）记 null。
+ * payload: { chart: <该盘种自己那一刻的完整 /chart 响应>, extra: {...}, state: {...} }
+ *   → { ok, headLines, judge, extraSecs, cardSecs, cards: [{ title, text }] } 或 { ok: false, error }
+ *   title 按上游 aiExport.parseSectionTitleLine 同一口径 `^\[(.+)\]$` 从首行解析，解析不出记 null。
+ * 另有三个取表 / 校验动作：`action: 'settings'`（设置值校验与查名）、`'cycles_request'`（世运周期表与 Barbault 的请求字段）、
+ * `'region'`（地区盘的建置记录）。
  */
 
-// 与 vendored MundaneMain.js 顶部 AstroExtraCommon stub 的 `chartRequestKey = () => 'headless'` 成对：
+// 与 vendored 卡片模块顶部 AstroExtraCommon stub 的 `chartRequestKey = () => 'headless'` 成对：
 // 上游 [盘型格局] 以 `st.patKey === chartRequestKey(chart)` 判定相位格局属于本盘（:387）。headless 的
 // 相位格局就是 Python 对同一张盘现取的 /astroextra/analysis，故恒等键即正解。
 export const HEADLESS_PAT_KEY = 'headless';
@@ -166,6 +158,32 @@ function attachCycleTableText(state) {
   return next;
 }
 
+// 年之九主：职星与判语。上游 vedicMundane.js 的 computeNavanayaka 把「九次恒星入境求根（要联网取盘）」与「按那天的星期定职星、
+// 出判语」写在一个函数里；求根归 Python（state.navanayakaOffices = [{ key, moment|null }…]），这里照它的后半段算。
+// 职名 / 管辖取 vendored NAVANAYAKA_OFFICES。与上游逐字一致由 tests/test_upstream_mount_parity.py 的吠陀世运一例守。
+export function navanayakaOf(moments) {
+  const at = Object.fromEntries((moments || []).map((o) => [o.key, o.moment || null]));
+  const offices = NAVANAYAKA_OFFICES.map((off) => ({ ...off, moment: at[off.key] || null, lord: at[off.key] ? varaLordOf(at[off.key]) : null }));
+  const lordOf = (key) => offices.find((o) => o.key === key).lord;
+  const readings = [];
+  const argha = lordOf('arghadhipati');
+  if (argha === 'sun') readings.push('价主为日 → 物价趋跌');
+  else if (argha === 'moon' || argha === 'mercury') readings.push(`价主为${PLANET_CN_V[argha]} → 物价趋涨`);
+  const rasa = lordOf('rasadhipati');
+  if (rasa === 'moon') readings.push('汁主为月 → 油糖类趋涨');
+  else if (rasa === 'sun') readings.push('汁主为日 → 油糖类趋跌');
+  if (lordOf('raja') && lordOf('raja') === lordOf('mantri')) readings.push('⚠ 同一行星兼王与相 → 全年统治者受困、火盗之灾');
+  return { offices, readings };
+}
+
+function attachNavanayaka(state) {
+  if (!Array.isArray(state.navanayakaOffices)) {
+    return state;
+  }
+  const { navanayakaOffices, ...rest } = state;
+  return { ...rest, navanayaka: navanayakaOf(navanayakaOffices) };
+}
+
 export function runMundaneCards(payload) {
   const source = payload && typeof payload === 'object' ? payload : {};
   if (source.action === 'settings') {
@@ -177,59 +195,24 @@ export function runMundaneCards(payload) {
   if (source.action === 'region') {
     return { tool: 'mundane_cards', data: resolveRegion(source) };
   }
-  if (source.action === 'analysis') {
-    // 上游 buildAiSnapshot 的头行 / 判词 / 分析段 / 右栏卡（vendored 逐字抽出件）：chart = 该盘型自己的盘，extra 与 state
-    // 由 Python 原样给（不改键、不补默认值）。整函数级失败上报，不静默成空段。
-    const chart = source.chart && typeof source.chart === 'object' ? source.chart : null;
-    if (!chart) {
-      return { tool: 'mundane_cards', data: { ok: false, error: { code: 'missing_chart', message: '缺少盘面（chart）。' } } };
-    }
-    const extra = source.extra && typeof source.extra === 'object' ? source.extra : {};
-    const state = { ...(source.state && typeof source.state === 'object' ? source.state : {}) };
-    if (Array.isArray(state.patData)) {
-      state.patKey = HEADLESS_PAT_KEY;
-    }
-    try {
-      const parts = buildMundaneAiSnapshotParts(chart, extra, state);
-      return { tool: 'mundane_cards', data: { ok: true, ...parts, cards: (parts.cardSecs || []).map(splitCard) } };
-    } catch (error) {
-      return { tool: 'mundane_cards', data: { ok: false, error: { code: 'analysis_builder_failed', message: `${(error && error.message) || error}` } } };
-    }
+  // 上游 buildAiSnapshot 的头行 / 判词 / 分析段 / 右栏卡（vendored 逐字抽出件）：chart = 该盘种自己那一刻的盘，extra 与 state
+  // 由 Python 原样给（不改键、不补默认值）。整函数级失败上报，不静默成空段。
+  const chart = source.chart && typeof source.chart === 'object' ? source.chart : null;
+  if (!chart) {
+    return { tool: 'mundane_cards', data: { ok: false, error: { code: 'missing_chart', message: '缺少盘面（chart）。' } } };
   }
-  const jobs = Array.isArray(source.jobs) ? source.jobs : [];
-  const results = jobs.map((job, index) => {
-    const j = job && typeof job === 'object' ? job : {};
-    const id = j.id !== undefined && j.id !== null ? `${j.id}` : `${index}`;
-    const chart = j.chart && typeof j.chart === 'object' ? j.chart : null;
-    if (!chart) {
-      return { id, ok: false, cards: [], error: { code: 'missing_chart', message: '缺少盘面（chart）。' } };
-    }
-    let extra = j.extra && typeof j.extra === 'object' ? j.extra : {};
-    // 问类只认引擎自带词表（MUNDANE_HORARY_KINDS）：上游 UI 下拉给不出词表外的值，builder 对它的兜底是
-    // 「非 war/weather 即 price」（:462-465），而同一份快照的 [世运问判] 由 tools/mundaneHorary.js 按
-    // 「词表外即 war」出——两段问类必须一致，故这里与那边同口径。
-    if (extra.mundaneType === 'mundanehorary' && !MUNDANE_HORARY_KINDS.some((k) => k.key === extra.mhKind)) {
-      extra = { ...extra, mhKind: 'war' };
-    }
-    let state = { ...(j.state && typeof j.state === 'object' ? j.state : {}) };
-    if (Array.isArray(state.patData)) {
-      state.patKey = HEADLESS_PAT_KEY;
-    }
-    try {
-      state = attachCycleTableText(state);
-      const blocks = buildMundaneCardSections(chart, extra, state, null);
-      return { id, ok: true, cards: (Array.isArray(blocks) ? blocks : []).map(splitCard) };
-    } catch (error) {
-      // builder 每张卡自带 try/catch（上游「异常降级为不产段」）；能冒到这里的是整函数级失败，必须上报。
-      return {
-        id,
-        ok: false,
-        cards: [],
-        error: { code: 'card_builder_failed', message: `${(error && error.message) || error}` },
-      };
-    }
-  });
-  return { tool: 'mundane_cards', data: { ok: results.every((r) => r.ok), jobs: results, meta: settingsCheck(source.settings).meta } };
+  const extra = source.extra && typeof source.extra === 'object' ? source.extra : {};
+  let state = { ...(source.state && typeof source.state === 'object' ? source.state : {}) };
+  if (Array.isArray(state.patData)) {
+    state.patKey = HEADLESS_PAT_KEY;
+  }
+  try {
+    state = attachCycleTableText(attachNavanayaka(state));
+    const parts = buildMundaneAiSnapshotParts(chart, extra, state);
+    return { tool: 'mundane_cards', data: { ok: true, ...parts, cards: (parts.cardSecs || []).map(splitCard) } };
+  } catch (error) {
+    return { tool: 'mundane_cards', data: { ok: false, error: { code: 'analysis_builder_failed', message: `${(error && error.message) || error}` } } };
+  }
 }
 
 export default runMundaneCards;

@@ -67,8 +67,8 @@ def _call_site_endpoints() -> set[str]:
     literals |= set(re.findall(r"_fetch\(call, \"(/dianji/[a-z]+)\"", classics))
     # 同一形状：择日十技法的两个后端扫描成员把 scan/explain/conditiontypes 三条全路径
     # 存在 _ZERI_BACKEND_TOOLS 里、_call_remote 传 spec["scan"]。写成字面量而不是 f"{prefix}/scan"
-    # 正是为了让这条守卫看得见 —— 拼接会让「登记了却没接线」和「拼写漂移」两类问题一起隐身。
-    literals |= set(re.findall(r"[\"'](/(?:qizheng|india)electionscan/[a-z]+)[\"']", text))
+    # （天星同一路，路径在 runner 里传给 _zeri_backend_scan）正是为了让这条守卫看得见 —— 拼接会让「登记了却没接线」和「拼写漂移」两类问题一起隐身。
+    literals |= set(re.findall(r"[\"'](/(?:qizheng|india)?electionscan/[a-z]+)[\"']", text))
     # 由上游自己的函数发请求的几门（run_hosted_app_text：量化盘 / 巴比伦）：runner 按路径取回包，那一处就是调用点
     literals |= set(re.findall(r"(?:first|seen)\.get\(\"(/[a-z/]+)\"\)", text))
     declared = {d.endpoint for d in TOOL_DEFINITIONS.values() if d.endpoint}

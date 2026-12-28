@@ -1236,7 +1236,7 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
     "cetian": SHENSHU_PLACE_POLICY,
     "qizhengkin": SHENSHU_PLACE_POLICY,
     "mundane": _policy(
-        intent="世俗入宫盘 / mundane ingress：在某年某节气(春分/夏至/秋分/冬至)的精确入宫时刻排世俗盘。",
+        intent="世俗盘 / mundane：某年某节气(春分/夏至/秋分/冬至)入宫时刻的盘（缺省），或新月 / 满月 / 日食 / 月食 / 恒星入境 / 地区建置 / 问事时刻的盘（mundaneType）。",
         required_context=["year", "入宫节气(春分/夏至/秋分/冬至)", "观测地点 lon/lat/zone"],
         ask_if_missing=[
             {"field": "year", "question": "要看哪一年的入宫盘？"},
@@ -1248,7 +1248,9 @@ TOOL_GUIDANCE: dict[str, dict[str, Any]] = {
             {
                 "field": "mundaneType",
                 "value": "ingress",
-                "meaning": "入宫底盘；newmoon/fullmoon/solecl/lunecl/cycles/solunar/vedicmundane/mundanehorary 另加该盘型专属段；region（地区盘）改以 regionKey 指定的预置建置盘为底盘、year 为推运目标年",
+                "meaning": "入宫盘；其余盘种在各自的时刻起盘：newmoon/fullmoon/solecl/lunecl = date+time 之前最近的一次（只给 year 则以那年入宫为准）；"
+                "solunar/vedicmundane = year 的恒星入境；cycles = date+time；mundanehorary（世运卜卦）= 问事时刻，date/time/地点必填；"
+                "region（地区盘）= regionKey 的建置时刻与地点（不给就用 date/time/地点），year 为推运目标年",
             },
         ],
         do_not_assume=["year", "location"],

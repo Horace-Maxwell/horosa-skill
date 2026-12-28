@@ -23,7 +23,7 @@ import {
 } from '../vendor/liureng/LiuRengMain.js';
 // 上游 v3.12.0 把 LiuRengMain 的纯逻辑拆进 main/*.js；这两个没在 LiuRengMain 重导出，直接从子模块取。
 import { liurengBenmingXingnian } from '../vendor/liureng/main/panData.js';
-import { getSolarYearFromField, resolveDisplayRunYear } from '../vendor/liureng/main/birthRunYear.js';
+import { birthAfterCast, getSolarYearFromField, resolveDisplayRunYear } from '../vendor/liureng/main/birthRunYear.js';
 import { parseDateParts } from '../vendor/bazi/dateStrSafe.js';
 import { buildLocalBaziResult } from '../vendor/bazi/baziLunarLocal.js';
 import { validateSettingValue } from '../vendor/utils/pageSettingsStore.js';
@@ -215,15 +215,23 @@ function applyExplicitYue(chartObj, castOpts, castOverride, explicitYue) {
 // 交给起课法「本命 / 行年」各档、[行年] 段与金口诀属相 / 虚岁。逐行移植上游 utils/aiAnalysisContext/regenCase.js
 // querentRunYearOf（该文件拖着整个无头重算树，不 vendor）；guaDateText = 起课日期（上游 record.divTime || record.birth）。
 // 已有行年（行年盘 / 调用方给了 runyear）或没给出生 → null（上游同）。
+const dayField = (d, zone) => ({ value: { year: Math.abs(d.year), ad: d.year < 0 ? -1 : 1, month: d.month, date: d.day, zone: zone || '+08:00' } });
+
+/** 问测人出生晚于起课：没有行年（上游在那一格写「出生晚于起课」）——回给 Python 说明，不许一声不吭少一段。 */
+export function querentBornAfterCast(guaDateText, zone, p) {
+  const bp = parseDateParts(p && p.querentBirth);
+  const gp = parseDateParts(`${guaDateText || ''}`);
+  return !!bp && !!gp && birthAfterCast({ date: dayField(bp, zone) }, { date: dayField(gp, zone) });
+}
+
 export function querentRunYearOf(guaDateText, zone, p) {
   const bp = parseDateParts(p && p.querentBirth);
   if (!bp || bp.year < 1 || (p && p.runyear)) return null;
   const gp = parseDateParts(`${guaDateText || ''}`);
   if (!gp) return null;
   const g = p.querentGender === 'female' || `${p.querentGender}` === '0' ? 0 : 1;
-  const dayF = (d) => ({ value: { year: Math.abs(d.year), ad: d.year < 0 ? -1 : 1, month: d.month, date: d.day, zone: zone || '+08:00' } });
-  const birthF = { date: dayF(bp), gender: { value: g } };
-  const guaF = { date: dayF(gp) };
+  const birthF = { date: dayField(bp, zone), gender: { value: g } };
+  const guaF = { date: dayField(gp, zone) };
   const runyear = resolveDisplayRunYear(null, birthF, guaF);
   if (!runyear) return null;
   let birthGanZi = '';
@@ -255,6 +263,12 @@ export function runLiureng(payload) {
   // 正盘无单独出生档时同上游缺省「问测人 = 起课档」（buildBirthFields(this.props.fields)：年月日时与经度一起带，立春换年要用）。
   // 给了问测人出生：本命 / 行年支取它推出的那一对（上游 p.benmingZhi || qr.benmingZhi —— skill 不收调用方直给的两支）。
   const birthFields = castFieldsOf(payload.date, payload.time, payload.zone, payload.ad, payload.lon);
+  // 行年盘（guaDate = 起课、date = 出生）：出生晚于起课就没有行年（上游不排、写明缘由）。后端照样回一个，不许当真。
+  const castFields = payload.guaDate ? castFieldsOf(payload.guaDate, payload.guaTime, payload.guaZone || payload.zone, payload.guaAd, payload.guaLon || payload.lon) : null;
+  if (castFields && birthFields && payload.runyear && birthAfterCast(birthFields, castFields)) {
+    return { data: { ok: false, error: { field: 'guaDate', value: payload.guaDate, allowed: `on or after the birth date ${payload.date}`,
+      message: `出生（${payload.date}）晚于起课（${payload.guaDate}）：没有行年可排。请核对两个日期——date 是出生，guaDate 是起课。` } }, snapshot_text: '' };
+  }
   const bx = querent
     ? { benmingZhi: querent.benmingZhi, xingnianZhi: querent.xingnianZhi }
     : liurengBenmingXingnian(birthFields, runyear);
@@ -310,6 +324,7 @@ export function runLiureng(payload) {
     castOverride: castOverride || null,
     zhangshengElem: wuxing,
     runtime_note: 'local_headless_liureng',
+    querent_born_after_cast: querentBornAfterCast(keDate, payload.guaZone || payload.zone, payload),
   };
   return { data, snapshot_text };
 }

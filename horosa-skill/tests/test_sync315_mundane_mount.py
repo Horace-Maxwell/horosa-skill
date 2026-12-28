@@ -36,10 +36,10 @@ def test_summer_ingress_chart_is_cast_at_the_90_degree_ingress(tmp_path) -> None
     assert env.ok, env.error
     text = env.data["snapshot_text"]
     head = _section(text, "吠陀世运")
-    # 桩星历：恒星太阳日行 0.98565°、2025-04-14 06:00 为 0° → 90° 在 2025-07-14 13:26:50 左右
-    assert head[2] == "入境盘：夏季盘" and head[3].startswith("入境时刻：2025-07-14 13:2"), head
-    assert _section(text, "吠陀世运·年度盘")[0] == head[3].replace("入境时刻", "当前入境时刻")
-    assert "梅沙入境时刻" not in text
+    # 桩星历：恒星太阳日行 0.98565°、2025-04-14 06:00 为 0° → 90° 在 2025-07-14 13:26:50 左右。上游头行只写「梅沙入境为年度主盘」，
+    # 选了别的季就补一行说明这张是哪一季。
+    assert head[-1] == "入境盘：夏季盘" and env.data["chartMoment"].startswith("2025-07-14 13:2"), head
+    assert _section(text, "吠陀世运·年度盘")[0] == f"当前入境时刻：{env.data['chartMoment']}"
 
 
 def test_unknown_vedic_event_is_refused(tmp_path) -> None:

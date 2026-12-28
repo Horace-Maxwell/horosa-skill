@@ -1,7 +1,6 @@
 """西洋占星快照的基础段：标签表、盘对象访问器、基本信息 / 宫位 / 星体 / 相位 / 希腊点等段的构造。"""
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from horosa_skill.astro_sidereal import nakshatra_lord_cn
@@ -445,25 +444,19 @@ def _build_natal_extra_sections(extras: dict[str, Any]) -> dict[str, str]:
 
 
 def _build_nakshatra_lines(response: dict[str, Any]) -> list[str]:
-    """西洋月宿 (星阙 v2.6.4)：恒星黄道盘的 perchart 响应在 chart.nakshatras 带 27 宿，
-    逐行星列「宿名(梵)·宿(中)·宿主·第N足」。取数路径是 chart.nakshatras（非顶层），仅 sidereal 出。"""
+    """[月宿]（本仓自有，恒星黄道盘才有）：四轴落的宿。星曜的宿已在上游 [行星] 表的「月宿」列里逐星写着，这里只补表里没有行的四轴，
+    写法与那一列相同。v0.59.0 前把全部三十来个点又列一遍，点名还是 Moon / Pars Fortuna 这样的英文键。"""
     chart = response.get("chart", {}) if isinstance(response, dict) else {}
     nakshatras = chart.get("nakshatras") if isinstance(chart, dict) else None
-    if not isinstance(nakshatras, dict) or not nakshatras:
+    if not isinstance(nakshatras, dict):
         return []
     lines: list[str] = []
-    for obj_id, info in nakshatras.items():
-        if not isinstance(info, dict):
+    for angle in ("Asc", "MC", "Desc", "IC"):
+        info = nakshatras.get(angle)
+        if not isinstance(info, dict) or not info.get("index"):
             continue
-        name = _msg(info.get("name"))
-        label = _msg(info.get("label"))
-        lord = nakshatra_lord_cn(info.get("lord"))
-        pada = info.get("pada")
-        parts = [p for p in (name, label) if p]
-        head = "·".join(parts) if parts else "—"
-        suffix = f"，宿主{lord}" if lord else ""
-        pada_text = f"，第{pada}足" if pada else ""
-        lines.append(f"{_planet_label(obj_id)}：{head}{suffix}{pada_text}")
+        label = f"（{info['label']}）" if info.get("label") else ""
+        lines.append(f"{_astro_msg(angle)}：第{info['index']}宿 {info.get('name') or ''}{label} 第{info.get('pada') or '?'}步·宿主{nakshatra_lord_cn(info.get('lord'))}")
     return lines
 
 
@@ -471,27 +464,10 @@ def _build_nakshatra_lines(response: dict[str, Any]) -> list[str]:
 # 世俗盘子盘群：年度入宫盘之外，围绕定盘展开的新月/满月/日月食/地区盘/行星周期等子盘。
 # 子盘时刻均由后端精算端点求得（prenatal_syzygy 朔望、eclipsedetail 食时长、greatconj/barbault
 # 慢星周期、jieqi/year 四季入宫），再以入宫盘同制起 /chart；纯确定性、无 UI 依赖。判词与分析段
-# （世俗宫义/定局·年主/盘主/入境骨架/地理分野）由 vendored 上游 buildAiSnapshot 抽出件产出（见 _mundane_analysis_sections）。
+# （世俗宫义/定局·年主/盘主/入境骨架/地理分野）由 vendored 上游 buildAiSnapshot 抽出件产出（MundaneRunners._mundane_analysis）。
 # 食端点仅回全球食时长（食时长定则的关键量）不回极大时刻，故日/月食段呈影响时长判词而非整轮盘，如实标注。
 
 
-def _mundane_analysis_sections(analysis: dict[str, Any] | None, titles: tuple[str, ...]) -> list[tuple[str, str]]:
-    """把 JS `mundane_cards` action=analysis 的 judge（'[世俗宫义]\n…'）与 extraSecs（各 '[标题]\n正文'）按 titles 序转成
-    (标题, 正文) 段；缺的段不补（上游 try/catch 同形：算不出即不出段）。"""
-    if not isinstance(analysis, dict):
-        return []
-    blocks: list[str] = []
-    judge = analysis.get("judge")
-    if isinstance(judge, str) and judge.strip():
-        blocks.append(judge)
-    blocks.extend(b for b in (analysis.get("extraSecs") or []) if isinstance(b, str) and b.strip())
-    by_title: dict[str, str] = {}
-    for block in blocks:
-        head, _, body = block.strip().partition("\n")
-        m = re.match(r"^\[(.+)\]$", head.strip())
-        if m and m.group(1) not in by_title:
-            by_title[m.group(1)] = body.strip()
-    return [(title, by_title[title]) for title in titles if title in by_title]
 def _mundane_chart_digest(
     chart_response: dict[str, Any], *, points: tuple[str, ...] = ("Sun", "Moon", "Asc", "MC")
 ) -> list[str]:

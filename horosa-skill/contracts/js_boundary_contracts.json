@@ -85,9 +85,23 @@
     ],
     "calendarExtras.js": [
       {
+        "callee": "buildNongliSnapshotText",
+        "module": "../vendor/calendar/NongLiMain.js",
+        "line": 54,
+        "arg": 0,
+        "keys": [
+          "date",
+          "dateSelected",
+          "days",
+          "lon",
+          "prevDays",
+          "yearGua"
+        ]
+      },
+      {
         "callee": "buildTongshuSnapshotText",
         "module": "../vendor/calendar/tongshuSnapshot.js",
-        "line": 67,
+        "line": 83,
         "arg": 0,
         "via_local": "settings",
         "keys": [
@@ -97,7 +111,7 @@
       {
         "callee": "buildYearAuspicious",
         "module": "../vendor/calendar/yearAuspicious.js",
-        "line": 87,
+        "line": 104,
         "arg": 1,
         "keys": [
           "events",
@@ -107,7 +121,7 @@
       {
         "callee": "personBazi",
         "module": "../vendor/calendar/riziEngine.js",
-        "line": 111,
+        "line": 128,
         "arg": 0,
         "keys": [
           "after23NewDay",
@@ -120,7 +134,7 @@
       {
         "callee": "buildPersonalizedDates",
         "module": "../vendor/calendar/riziEngine.js",
-        "line": 126,
+        "line": 143,
         "arg": 0,
         "keys": [
           "event",
@@ -132,7 +146,7 @@
       {
         "callee": "buildRiziSnapshotText",
         "module": "../vendor/calendar/riziSnapshot.js",
-        "line": 132,
+        "line": 149,
         "arg": 0,
         "keys": [
           "event",
@@ -548,7 +562,7 @@
       {
         "callee": "getYueJiang",
         "module": "../vendor/jinkou/calc/basics.js",
-        "line": 150,
+        "line": 151,
         "arg": 0,
         "keys": [
           "nongli"
@@ -602,9 +616,27 @@
     ],
     "liureng.js": [
       {
+        "callee": "birthAfterCast",
+        "module": "../vendor/liureng/main/birthRunYear.js",
+        "line": 224,
+        "arg": 0,
+        "keys": [
+          "date"
+        ]
+      },
+      {
+        "callee": "birthAfterCast",
+        "module": "../vendor/liureng/main/birthRunYear.js",
+        "line": 224,
+        "arg": 1,
+        "keys": [
+          "date"
+        ]
+      },
+      {
         "callee": "resolveDisplayRunYear",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 227,
+        "line": 235,
         "arg": 1,
         "via_local": "birthF",
         "keys": [
@@ -615,7 +647,7 @@
       {
         "callee": "resolveDisplayRunYear",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 227,
+        "line": 235,
         "arg": 2,
         "via_local": "guaF",
         "keys": [
@@ -625,7 +657,7 @@
       {
         "callee": "buildLocalBaziResult",
         "module": "../vendor/bazi/baziLunarLocal.js",
-        "line": 231,
+        "line": 239,
         "arg": 0,
         "keys": [
           "date",
@@ -637,7 +669,7 @@
       {
         "callee": "liurengBenmingXingnian",
         "module": "../vendor/liureng/main/panData.js",
-        "line": 234,
+        "line": 242,
         "arg": 0,
         "via_local": "birthF",
         "keys": [
@@ -648,7 +680,7 @@
       {
         "callee": "getSolarYearFromField",
         "module": "../vendor/liureng/main/birthRunYear.js",
-        "line": 253,
+        "line": 261,
         "arg": 0,
         "keys": [
           "value"
@@ -657,7 +689,7 @@
       {
         "callee": "buildLiuRengCastOverride",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 271,
+        "line": 285,
         "arg": 1,
         "via_local": "fullCastOpts",
         "keys": [
@@ -669,7 +701,7 @@
       {
         "callee": "buildLiuRengSnapshotText",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 294,
+        "line": 308,
         "arg": 0,
         "via_local": "params",
         "keys": [
@@ -684,7 +716,7 @@
       {
         "callee": "buildLiuRengSnapshotText",
         "module": "../vendor/liureng/LiuRengMain.js",
-        "line": 294,
+        "line": 308,
         "arg": 7,
         "keys": [
           "castOverride"
@@ -773,7 +805,7 @@
       {
         "callee": "mundaneCycleRequestFields",
         "module": "../vendor/utils/mundaneCycles.js",
-        "line": 146,
+        "line": 138,
         "arg": 1,
         "keys": [
           "endYear",

@@ -74,6 +74,16 @@ def _stamp_lesson_zone(liureng: Any, zone: Any) -> None:
             and isinstance(zone, str) and re.fullmatch(r"[+-]\d{1,2}:?\d{2}", zone.strip()):
         liureng["nongli"]["zone"] = zone.strip()
 
+def _note_querent_born_after_cast(js: Any, payload: dict[str, Any]) -> None:
+    if not isinstance(js, dict) or not js.get("querent_born_after_cast"):
+        return
+    from horosa_skill.input_fields import add_input_note
+
+    born, cast = payload.get("querentBirth"), payload.get("guaDate") or payload.get("date")
+    add_input_note(f"`querentBirth`（{born}）晚于起课（{cast}）：没有行年可排，[行年] 段写「无」，本命 / 行年各档按没有给出生处理。请核对日期。",
+                   f"`querentBirth` ({born}) is after the cast ({cast}): there is no running year, so [行年] reads 无. Check the dates.")
+
+
 class SanshiRunners:
     _TIAN_GAN = ("甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸")
 
@@ -416,6 +426,7 @@ class SanshiRunners:
             {**jinkou_payload, "options": options, "liureng": liureng, "ken_response": ken_response},
         )
         _raise_js_option_error("jinkou", js_result)
+        _note_querent_born_after_cast(js_result, payload)
         js_route = js_result.get("route") if isinstance(js_result, dict) else None
         if isinstance(js_route, dict) and bool(js_route.get("schoolsDefault")) != (not school_overrides):
             raise ToolTransportError(
@@ -508,6 +519,7 @@ class SanshiRunners:
         _raise_js_option_error("liureng", js_result)
         snapshot_text = js_result.get("snapshot_text")
         data = js_result.get("data", {}) if isinstance(js_result.get("data"), dict) else {}
+        _note_querent_born_after_cast(data, payload)
         result = {
             "liureng": {
                 **(liureng if isinstance(liureng, dict) else {}),

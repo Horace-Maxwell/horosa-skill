@@ -1060,7 +1060,7 @@
    }
   },
   "horosa_astro_mundane": {
-   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起世俗入宫盘——按某年节气（春分/夏至/秋分\"}",
+   "tool": "{\"annotations\":{\"destructiveHint\":false,\"openWorldHint\":false,\"readOnlyHint\":false},\"title\":\"起世俗盘——某年节气入宫（缺省），或新月\"}",
    "schema": "{\"type\":\"object\"}",
    "properties": {
     "agent_confirmed_settings": "boolean",
@@ -1068,6 +1068,8 @@
     "clarification_notes": "string",
     "year": "string",
     "ingressTerm": "string",
+    "date": "string",
+    "time": "string",
     "lifespanMethod": "string",
     "zone": "string",
     "lat": "string",

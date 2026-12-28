@@ -6,7 +6,7 @@ import { buildJinKouData, normalizeKinjinkouData, sameFourPositions } from '../v
 import { getYueJiang } from '../vendor/jinkou/calc/basics.js';
 import { resolveJinKouDiFen } from '../vendor/jinkou/JinKouState.js';
 import { buildJinKouSnapshotText } from '../vendor/jinkou/main/snapshot.js';
-import { querentRunYearOf } from './liureng.js';
+import { querentBornAfterCast, querentRunYearOf } from './liureng.js';
 
 function normalizeTimeBranch(timeValue) {
   const text = `${timeValue || ''}`;
@@ -134,6 +134,7 @@ export function runJinkou(payload) {
     input_normalized: { ...payload, options },
     data,
     route: { schoolsDefault: isDefault, source: data.source === 'kinjinkou' ? 'kinjinkou' : 'local', reason },
+    querent_born_after_cast: querentBornAfterCast(payload.date, payload.zone, payload),
     runyear, // [行年] 段用的那一份：报告盘图右下的行年 / 年龄两格也印它
     snapshot_text,
   };

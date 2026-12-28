@@ -53,7 +53,7 @@ class HorosaJsEngineClient:
                 if "Unsupported horosa-core-js tool" not in str(message):
                     raise
         raise ToolTransportError(
-            "horosa-core-js execution failed.",
+            bilingual("本地 JS 引擎（horosa-core-js）没能运行。", "The local JS engine (horosa-core-js) could not run."),
             code="js_engine.execution_failed",
             details={"tool": tool_name, "attempts": errors},
         )
@@ -97,7 +97,7 @@ class HorosaJsEngineClient:
             )
         except subprocess.TimeoutExpired as exc:
             raise ToolTransportError(
-                "本地 JS 引擎执行超时（horosa-core-js timed out）。",
+                bilingual("本地 JS 引擎执行超时。", "The local JS engine (horosa-core-js) timed out."),
                 code="js_engine.timeout",
                 details={
                     "tool": tool_name,
@@ -109,7 +109,8 @@ class HorosaJsEngineClient:
             # FileNotFoundError (Node not installed / unresolved), PermissionError, etc. — keep the
             # "every failure is a ToolTransportError" contract so the surface returns a clean error.
             raise ToolTransportError(
-                "本地 JS 引擎无法启动：未找到可执行的 Node（可装离线 runtime 自带 node，或设 HOROSA_NODE_BIN）。",
+                bilingual("本地 JS 引擎无法启动：未找到可执行的 Node（可装离线 runtime 自带 node，或设 HOROSA_NODE_BIN）。",
+                          "The local JS engine could not start: no usable Node (install the offline runtime, which brings its own, or set HOROSA_NODE_BIN)."),
                 code="js_engine.node_unavailable",
                 details={"tool": tool_name, "node_bin": str(node_bin), "error": str(exc)},
             ) from exc
@@ -135,7 +136,7 @@ class HorosaJsEngineClient:
             parsed = json.loads(completed.stdout or "{}")
         except ValueError as exc:
             raise ToolTransportError(
-                "本地 JS 引擎返回了无效 JSON。",
+                bilingual("本地 JS 引擎返回了无效 JSON。", "The local JS engine returned invalid JSON."),
                 code="js_engine.invalid_json",
                 details={
                     "tool": tool_name,
@@ -149,7 +150,7 @@ class HorosaJsEngineClient:
         # 形状闸必须先于 .get("ok")：stdout 是 JSON 数组/标量时旧序会抛 AttributeError，破坏「失败一律 ToolTransportError」契约。
         if not isinstance(parsed, dict):
             raise ToolTransportError(
-                "horosa-core-js returned an invalid result shape.",
+                bilingual("本地 JS 引擎回包的形状不对。", "The local JS engine (horosa-core-js) returned an invalid result shape."),
                 code="js_engine.invalid_shape",
                 details={"tool": tool_name},
             )
@@ -157,7 +158,7 @@ class HorosaJsEngineClient:
         if completed.returncode != 0 or parsed.get("ok") is not True:
             error_obj = parsed.get("error")
             raise ToolTransportError(
-                "本地 JS 引擎执行失败。",
+                bilingual("本地 JS 引擎执行失败。", "The local JS engine failed."),
                 code="js_engine.execution_failed",
                 details={
                     "tool": tool_name,

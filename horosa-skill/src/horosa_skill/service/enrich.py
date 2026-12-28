@@ -845,6 +845,7 @@ class EnrichMixin:
                     "outer": outer,
                     "hsys": input_normalized.get("hsys", 1),  # 缺省随 RelativeInput（无头 aiAnalysisContext.js:1228 ?? 1）
                     "zodiacal": input_normalized.get("zodiacal", 0),
+                    "siderealAyanamsa": input_normalized.get("siderealAyanamsa") or "",
                     # 上游 v3.14.0（pair.js fetchScore `...chartOrbOverridesFromPlain(cal.classical)`；后端 build_relative_score 把
                     # orbs / orbScale 灌进两盘）：关系量化与比较盘用同一把尺——此前只有比较盘随倍率变，分数与连接表恒按 1°。
                     **_chart_orb_overrides(input_normalized),
@@ -1076,39 +1077,49 @@ class EnrichMixin:
         return {**response_data, "civil_lunar": civil}
 
     def _attach_calendar_extras(self, tool_name: str, payload: dict[str, Any], response_data: dict[str, Any]) -> dict[str, Any]:
-        """黄历页的三个子模块段块（老黄历 8 段 + 通书择日 + 日子馆 2 段）。
+        """黄历页四个子页的正文（农历 + 老黄历 8 段 + 通书择日 + 日子馆），全由 vendored 上游函数排。
 
-        上游 `calendar` 是页面聚合快照：NongLi（走后端 /calendar/month，本仓已有）+ HuangLi +
-        Tongshu + Rizi 四子并出。后三子纯前端推演，由 vendored builder 一次跑完。
-        日子馆两段只在传了 `rizi.persons` 时产出——没有当事人就没有「个性化」可言，故列 optional。
+        农历那一份拿 /calendar/month 的回包排；后三子纯前端推演。日子馆两段只在传了 `rizi.persons` 时产出。
         """
         if tool_name != "calendar_month" or not isinstance(response_data, dict):
             return response_data
-        selected = f"{payload.get('day') or payload.get('date') or ''}".replace("/", "-")
-        parts = selected.split("-")
-        try:
-            year, month, day = int(parts[0]), int(parts[1]), int(parts[2][:2])
-        except (IndexError, ValueError):
+        def civil(value: Any) -> tuple[int, int, int] | None:
+            """民用日期串 → (年, 月, 日)。后端回的年份不补零（-44-03-01 / 618-06-01），按数值比。"""
+            found = re.match(r"\s*(-?\d+)[-/](\d{1,2})[-/](\d{1,2})", f"{value or ''}")
+            return (int(found[1]), int(found[2]), int(found[3])) if found else None
+
+        queried, wanted = civil(payload.get("date")), civil(payload.get("day"))
+        if queried is None:
             return response_data
+        rows = [d for key in ("days", "prevDays") for d in (response_data.get(key) or []) if isinstance(d, dict)]
+        picked = next((d for d in rows if wanted and civil(d.get("birth")) == wanted), None)
+        gua_name = f"{(picked or {}).get('qimengYearGua') or ''}"
+        year_gua = None
+        if gua_name:   # 页面点选一天就去取那一年的卦释（NongLiMain.requestYearGua）
+            try:
+                year_gua = {**self._call_remote("/gua/desc", {"name": [gua_name]})[gua_name], "guaName": gua_name}
+            except Exception as exc:  # noqa: BLE001 — 上游同：释文没取到就只出卦名
+                _degrade("calendar year hexagram failed: %s", exc, note=f"[选中日详情] 的奇门年卦 {gua_name} 只出卦名：释文没取到（{exc}）。")
         tongshu = dict(payload["tongshu"]) if isinstance(payload.get("tongshu"), dict) else None
         if tongshu and tongshu.get("school"):
             tongshu["school"] = self._tongshu_school(tongshu.get("school"))
-        js: Any = None
-        try:
-            js = self.js_client.run(
-                "calendar_extras",
-                {
-                    "year": year,
-                    "month": month,
-                    "day": day,
-                    "hour": payload.get("hour"),
-                    "tongshu": tongshu,
-                    "rizi": payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None,
+        year, month, day = wanted or queried
+        js = self.js_client.run(
+            "calendar_extras",
+            {
+                "calendar": {
+                    "days": response_data.get("days"), "prevDays": response_data.get("prevDays"), "zone": payload.get("zone"), "lon": payload.get("lon"),
+                    "queryMonth": f"{'-' if queried[0] < 0 else ''}{abs(queried[0]):04d}-{queried[1]:02d}",
+                    "dateSelected": picked, "yearGua": year_gua,
                 },
-            )
-        except Exception as exc:  # noqa: BLE001 — 子模块失败不许影响月历本体
-            _degrade("calendar extras build failed: %s", exc)
-            return response_data
+                "year": year,
+                "month": month,
+                "day": day,
+                "hour": payload.get("hour"),
+                "tongshu": tongshu,
+                "rizi": payload.get("rizi") if isinstance(payload.get("rizi"), dict) else None,
+            },
+        )
         js = js if isinstance(js, dict) else {}
         # 显式给了认不出的通书流派键：结构化报错（此前照印「（该流派待实现）」冒充一段结论）。
         for err in js.get("errors") or []:
@@ -1122,11 +1133,7 @@ class EnrichMixin:
 
             add_input_note("没有结合当事人八字；要看对某个人合不合，给 persons",
                            "No person's bazi was used; give rizi.persons to score the dates for someone.")
-        if text:
-            enriched = dict(response_data)
-            enriched["_calendarExtras"] = text
-            return enriched
-        return response_data
+        return {**response_data, "_calendarExtras": {"nongli": js.get("nongli"), "text": text, "methods": js.get("methods") or [], "selected": picked is not None}}
 
     def _attach_technique_card(
         self, tool_name: str, input_normalized: dict[str, Any], response_data: dict[str, Any]

@@ -1018,6 +1018,28 @@ ERA_OPTIONS = [{"value": 1, "label": "1 = 公元（AD）"}, {"value": -1, "label
 _ERA_VOCAB: Vocabulary | None = None
 
 
+_YEAR_RE = re.compile(r"^(?:公元|西元)?(?P<year>-?\d{1,5})年?$")
+_YEAR_BCE_RE = re.compile(r"^(?:(?:公元|西元)?前(?P<cn>\d{1,5})年?|(?P<en>\d{1,5})\s*(?:BCE|BC|B\.C\.E?\.?))$", re.IGNORECASE)
+
+
+def parse_year(value: Any) -> Parsed:
+    """公历年份（`year`）：整数 / 「2025年」/「公元前500年」/「500 BC」。公元前写负数（历史纪年，没有公元 0 年）。"""
+    text = "" if isinstance(value, bool) else clean_text(value)
+    if match := _YEAR_BCE_RE.match(text):
+        year = -int(match.group("cn") or match.group("en"))
+        parsed = Parsed(year, f"「{text}」= 公元前 {-year} 年 → {year}（历史纪年，没有公元 0 年）。", f"'{text}' = {-year} BCE → {year} (historical numbering, no year 0).")
+    elif match := _YEAR_RE.match(text):
+        year = int(match.group("year"))
+        parsed = Parsed(value if f"{value}" == match.group("year") else year)
+    else:
+        year = 0
+    if not year:
+        raise FieldIssue(
+            "tool.invalid_date", f"「{value}」不是年份。没有公元 0 年；公元前 500 年写 -500。", f"'{value}' is not a year. There is no year 0; write 500 BCE as -500.",
+            expected_zh="公历年份，如 2025；公元前写负数", expected_en="a Gregorian year such as 2025; BCE years are negative", example="2025")
+    return parsed
+
+
 def parse_era(value: Any) -> Parsed:
     """`ad` / `guaAd`：1 公元 / -1 公元前（同一个 Vocabulary 机制；'-1' 与 '1' 是两个键，见 `_vocab_key`）。
     0 拒：上游 DateTime 的公元前是 ad=0，而 Python 后端 `int(ad or 1)` 把 0 读成公元——两种读法相反。"""

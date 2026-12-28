@@ -4226,6 +4226,54 @@
         }
       ],
       "why": "上游卜类各页「起卦时间」三行（公历 / 农历 / 四柱）的唯一写法 buildQiKeTimeLines 与本地农历 deriveLocalNongli；shared/castTime.js 取（v3.18.0 起各卜类无头快照都写这三行）。"
+    },
+    "calendar/NongLiMain.js": {
+      "upstream": "components/calendar/NongLiMain.js",
+      "mode": "verbatim",
+      "why": "万年历正文 buildNongliSnapshotText（纯逻辑，在 React 类之前）；tools/calendarExtras.js 拿 /calendar/month 的回包调它。此前是 Python 手抄（service/text/chinese.py），上游加上弦 / 望 / 下弦、改星期与时区写法时零信号。",
+      "deviations": [
+        {
+          "kind": "truncate_before",
+          "anchor": "^class NongLiMain ",
+          "why": "剥掉 React 组件；锚点是正则，找不到会报错而非悄悄剪错。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../comp/DateTimeSelector.js",
+          "stub": "",
+          "why": "只服务 React 组件部分。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "../comp/DateTime.js",
+          "stub": "",
+          "why": "只服务 React 组件部分。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./NongLi.js",
+          "stub": "",
+          "why": "只服务 React 组件部分。"
+        },
+        {
+          "kind": "stub_import",
+          "specifier": "./NongLiDayCard.js",
+          "stub": "",
+          "why": "只服务 React 组件部分。"
+        }
+      ]
+    },
+    "msg/types.js": {
+      "upstream": "msg/types.js",
+      "mode": "verbatim",
+      "deviations": [],
+      "why": "星期名（万年历正文用）。"
+    },
+    "utils/moonPhaseDays.js": {
+      "upstream": "utils/moonPhaseDays.js",
+      "mode": "verbatim",
+      "deviations": [],
+      "why": "上游 v3.18.0 新增：一段日子里的上弦 / 望 / 下弦时刻（万年历正文用）。"
     }
   }
 }

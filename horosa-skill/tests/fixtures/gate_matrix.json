@@ -266,6 +266,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -283,6 +284,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -1318,6 +1320,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "zeriSnapshotExplainRows",
     "zeriSnapshotMaxRows"
@@ -1334,6 +1337,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "zeriSnapshotExplainRows",
     "zeriSnapshotMaxRows"
@@ -1432,6 +1436,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "indiaAyanamsa",
     "maxSpanDays",
     "nodeType",
@@ -1450,6 +1455,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "indiaAyanamsa",
     "maxSpanDays",
     "nodeType",
@@ -1870,6 +1876,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -1887,6 +1894,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -2512,6 +2520,7 @@
    "code": "agent_guidance.required",
    "defaults": [
     "after23NewDay",
+    "explainAt",
     "maxSpanDays",
     "options",
     "paiPanType",
@@ -2534,6 +2543,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "paiPanType",
@@ -2639,6 +2649,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "lilithType",
     "maxSpanDays",
     "nodeMode",
@@ -2659,6 +2670,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "lilithType",
     "maxSpanDays",
     "nodeMode",
@@ -2798,6 +2810,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -2815,6 +2828,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -3106,6 +3120,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "school",
@@ -3124,6 +3139,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "school",
@@ -3173,10 +3189,10 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "lotReversal/lotFortuneVariant/hermeticLotsReversal",
     "orbScale",
     "orbs",
-    "precision",
     "userAyanT0/userAyanDeg",
     "zeriSnapshotExplainRows",
     "zeriSnapshotMaxRows"
@@ -3193,10 +3209,10 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "lotReversal/lotFortuneVariant/hermeticLotsReversal",
     "orbScale",
     "orbs",
-    "precision",
     "userAyanT0/userAyanDeg",
     "zeriSnapshotExplainRows",
     "zeriSnapshotMaxRows"
@@ -3880,6 +3896,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",
@@ -3907,6 +3924,7 @@
    ],
    "code": "agent_guidance.required",
    "defaults": [
+    "explainAt",
     "maxSpanDays",
     "options",
     "zeriSnapshotExplainRows",

@@ -562,6 +562,25 @@ def test_acg_forwards_engine_keys_and_uses_the_upstream_map_section(tmp_path: Pa
     assert "- 太阳:MC 120.50°E / IC 59.50°W / ASC — / DSC —" in body
 
 
+def test_acg_events_are_searched_from_today_in_the_chart_zone(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """上游 v3.18.0 AstroAcg.pickMundane：没指定从哪天找就从今天（本盘时区）找。旧写法从出生日找起，「下一次日食」给的是几十年前那次。
+    时间地图只写到分也补成带秒（上游 castAcg.clockTime）。"""
+    from datetime import UTC, datetime
+
+    from horosa_skill.service import _clock
+
+    monkeypatch.setattr(_clock, "now", lambda *a, **k: datetime(2031, 1, 9, 20, 0, tzinfo=UTC))
+    client = _acg_client()
+    service = _service(tmp_path, client)
+    for zone, extra, want in (("+08:00", {}, "2031/01/10"), ("-05:00", {}, "2031/01/09"), ("+08:00", {"eventFromDate": "2026-08-01"}, "2026/08/01")):
+        client.calls.clear()
+        assert service.run_tool("acg", {**ACG_BIRTH, "zone": zone, "eventKind": "solar_eclipse", **extra}, save_result=False).ok
+        assert client.bodies("/location/acgevent")[0]["fromDate"] == want, zone
+    client.calls.clear()
+    assert service.run_tool("acg", {**ACG_BIRTH, "ccgDate": "2026-05-01", "ccgTime": "08:00"}, save_result=False).ok
+    assert client.bodies("/location/acg")[0]["ccgTime"] == "08:00:00"
+
+
 def test_acg_event_feeds_ccg_with_zone_and_layers_reach_the_snapshot(tmp_path: Path) -> None:
     """世运事件 → CCG 全行运（pickMundane AstroAcg.js:386-404，zone 随本命时区 T-49）；快照图层 paranMode / showLS
     （snapshotUiState :277-287 → acgSnapshot.js ◆ 子块）；后端不认的口径值经 meta 回显比对告警（不静默）。"""

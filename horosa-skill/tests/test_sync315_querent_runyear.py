@@ -69,3 +69,29 @@ def test_bad_querent_values_are_refused(field, bad) -> None:
         assert field in str(err.value)
     ok = LiuRengGodsInput(**base, querentBirth="1990-05-06", querentGender="女")
     assert ok.querentGender == "female"
+
+
+def test_a_birth_after_the_cast_has_no_running_year(tmp_path) -> None:
+    """上游 utils/runYear.birthAfterCast（v3.18.0）：出生晚于起课 = 没有行年，那一格写明缘由。
+    行年盘以前照印后端回的那一个（2027 年生、2026 年起课 → 「59 岁 癸酉」）；给了 querentBirth 的六壬 / 金口诀则一声不吭写「无」。"""
+    after = _lr(tmp_path, querentBirth="2027-05-06")
+    assert _section(after["snapshot_text"], "行年") == "无" and after["data"]["querent_born_after_cast"] is True
+    service, _client = _replay_service(tmp_path / "jk")
+    jinkou = _run(service, "jinkou_default", querentBirth="2027-05-06")
+    assert _section(jinkou.data["snapshot_text"], "行年") == "无" and any("晚于起课" in w for w in jinkou.warnings), jinkou.warnings
+    fine = _run(service, "jinkou_default", querentBirth="1990-05-06")
+    assert not any("晚于起课" in w for w in fine.warnings)
+
+
+@pytest.mark.parametrize(("born", "cast", "refused"), [
+    ("2027-06-01", "2026-05-01", True), ("2026-05-02", "2026-05-01", True), ("2026-05-01", "2026-05-01", False), ("1990-05-04", "2026-05-01", False),
+])
+def test_the_running_year_chart_refuses_a_birth_after_the_cast(born: str, cast: str, refused: bool) -> None:
+    script = ("const m = await import(process.argv[1]); process.stdout.write(JSON.stringify(m.runLiureng(JSON.parse(process.argv[2])).data));")
+    payload = {"date": born, "time": "08:00:00", "zone": "+08:00", "lon": "121e30", "gender": 1, "guaDate": cast, "guaTime": "21:30:00", "guaZone": "+08:00",
+               "runyear": {"year": "癸酉", "age": 59, "ageCycle": 59},
+               "liureng": {"nongli": {"time": "丁亥", "dayGanZi": "乙亥", "yearGanZi": "丙午"}}, "chart": {}}
+    data = json.loads(run_node_esm(script, CORE_JS / "src" / "tools" / "liureng.js", json.dumps(payload)))
+    assert (data.get("ok") is False) == refused, data
+    if refused:
+        assert data["error"]["field"] == "guaDate" and "没有行年可排" in data["error"]["message"]

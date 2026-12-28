@@ -85,7 +85,7 @@ NOT_COMPARED = {
     "mundane": "缺省宫制页面与挂载不同，且 skill 多出页签里的盘（新月图、地区盘 …）",
 }
 # 只有 Java `/chart` 聚合才给的内容；skill 的本命盘直接问 Python 星盘服务。
-ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点(?= \|)")}
+ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点、|(?<=\| )七政命度点(?= \|)")}
 EXTRA = {   # skill 比挂载多给的段
     "primarydirect": {"本命盘星与虚点"},
     "primarydirchart": {"主限法盘相位"},
@@ -106,7 +106,7 @@ def _sections(text: str) -> dict[str, list[str]]:
         if head := _HEAD.fullmatch(line):
             body = out.setdefault(head[1] or head[2], [])
         elif line.strip() and not any(rule.search(line) for rule in (ONLY_IN_JAVA["line"], _NOW, _OUR_KEYS)):
-            body.append(ONLY_IN_JAVA["cell"].sub(lambda hit: "" if hit[0][0] == "、" else "-", line.rstrip()))
+            body.append(ONLY_IN_JAVA["cell"].sub(lambda hit: "" if "、" in hit[0] else "-", line.rstrip()))
     return out
 
 
@@ -172,6 +172,25 @@ def _gender_in_case(key: str, gender: int) -> dict[str, Any]:
     return {"feigong": {"options": {"mingGender": word}}, "xingming": {"gender": word}}.get(key, {})
 
 
+def _run_with_relay(entry: str, jobs: dict[str, Any]) -> dict[str, Any]:
+    relay = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Relay)
+    threading.Thread(target=relay.serve_forever, daemon=True).start()
+    texts: dict[str, Any] = {}
+    names = list(jobs)
+    try:
+        for start in range(0, len(names), 20):
+            texts |= run_upstream(entry, {"jobs": {n: jobs[n] for n in names[start:start + 20]}, "proxy": f"http://127.0.0.1:{relay.server_port}/"})
+    finally:
+        relay.shutdown()
+        relay.server_close()
+    return texts
+
+
+def page_texts(jobs: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """不走「AI 挂载」的几门（合盘 / 骰子 / 占星地图）：上游页面自己的出稿函数（tests/upstream_entries/pages.js）。"""
+    return _run_with_relay("pages", jobs)
+
+
 def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -> dict[str, Any]:
     """{ 名字: (技法键, 上游设置) } → { 名字: 星阙正文 }。一次出齐：打包上游源码比出稿慢得多。"""
     moment = _record(sample, {"sourceModule": ""})
@@ -180,16 +199,7 @@ def app_texts(sample: str, jobs: dict[str, tuple[str, dict[str, Any] | None]]) -
         case = key in CASES
         record = {**moment, "divTime": moment["birth"], **CASES[key][2]} if case else _record(sample, CHARTS[key][2])
         built[name] = {"key": key, "record": record, **({"payload": {**(CASTS[key][1] if key in CASTS else {}), **_gender_in_case(key, moment["gender"])}} if case else {}), **({"options": options} if options else {})}
-    relay = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Relay)
-    threading.Thread(target=relay.serve_forever, daemon=True).start()
-    texts: dict[str, Any] = {}
-    names = list(built)
-    try:
-        for start in range(0, len(names), 20):
-            texts |= run_upstream("mount", {"jobs": {n: built[n] for n in names[start:start + 20]}, "proxy": f"http://127.0.0.1:{relay.server_port}/"})
-    finally:
-        relay.shutdown()
-        relay.server_close()
+    texts = _run_with_relay("mount", built)
     # 天文地占开头几行上游写在段外，导出时才归到 [起卦信息]
     return {name: f"[起卦信息]\n{text}" if built[name]["key"] == "geomancy" and isinstance(text, str) and text[:1] != "[" else text for name, text in texts.items()}
 

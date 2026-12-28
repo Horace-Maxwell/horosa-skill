@@ -108,5 +108,6 @@ def test_ziwei_true_solar_time_moves_with_the_seconds(tmp_path: Path) -> None:
         text = _text(tmp_path, "ziwei_birth", date="1990-05-15", time=time)
         return next(line for line in text.splitlines() if line.startswith("真太阳时："))
 
-    assert solar("00:59:59") == "真太阳时：1990-05-15 01:09:32"
-    assert solar("00:59:00") == "真太阳时：1990-05-15 01:08:33"
+    # 上游 v3.18.0 换了均时差公式（此前 01:09:32）；astronomy-engine 独立算太阳赤经得 01:09:34
+    assert solar("00:59:59") == "真太阳时：1990-05-15 01:09:34"
+    assert solar("00:59:00") == "真太阳时：1990-05-15 01:08:35"
