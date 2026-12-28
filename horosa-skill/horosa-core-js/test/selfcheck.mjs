@@ -808,6 +808,36 @@ check('liuyao 以时起卦 = 上游 buildTimeGua（农历月日数 + 时柱支�
   assert(b.current_gua.name === '风火家人' && b.lines.findIndex((y) => y.change) === 4, `癸巳时: ${JSON.stringify(b.current_gua)}`);
 });
 
+// 要填东西的起法（v3.18.0）：期望值 = 《梅花易数》书里自己记的占例（上游 meihua/__tests__/classicCases.json 的 14 例：报的数 →
+// 上卦、下卦、动爻），不是拿引擎的输出回填。duanfa 书例给的是先天数，这里按调用方的写法给卦名与方位（后天方位：坎北离南…）。
+// 负向对照：castFromInput 把 lines 倒着给、或 moving 差一位 → 14 例全红。
+check('liuyao 按报的东西起卦 = 《梅花易数》书中 14 个占例', async () => {
+  const at = (year, month, day, hour) => ({ year: `甲${year}`, yearJieqi: `甲${year}`, monthGanZi: '丙寅', dayGanZi: '甲子', monthInt: month, dayInt: day, time: `甲${hour}` });
+  const wang = ['寅', 12, 1, '午'];
+  const cases = [
+    ['观梅', 'time', undefined, ['辰', 12, 17, '申'], '兑离', 1], ['牡丹', 'time', undefined, ['巳', 3, 16, '卯'], '乾巽', 5],
+    ['借物', 'baoshu', { nums: [1, 5] }, ['子', 1, 1, '酉'], '乾巽', 4],
+    ['今日动静如何', 'zizhan', { text: '今日动静如何', tones: ['平', '入', '去', '去', '平', '平'] }, ['子', 1, 1, '酉'], '坤巽', 1],
+    ['西林寺额', 'zizhan', { text: '西林', strokes: [7, 8] }, ['子', 1, 1, '午'], '艮坤', 3],
+    ['添两钩', 'zizhan', { text: '西林', strokes: [7, 10] }, ['子', 1, 1, '午'], '艮兑', 5],
+    ['老人忧色', 'duanfa', { wu: '乾', fang: '东南' }, ['子', 1, 1, '卯'], '乾巽', 4], ['少年喜色', 'duanfa', { wu: '艮', fang: '南' }, ['子', 1, 1, '午'], '艮离', 5],
+    ['牛哀鸣', 'duanfa', { wu: '坤', fang: '北' }, ['子', 1, 1, '午'], '坤坎', 3], ['鸡悲鸣', 'duanfa', { wu: '巽', fang: '西北' }, ['子', 1, 1, '卯'], '巽乾', 4],
+    ['枯枝坠地', 'duanfa', { wu: '离', fang: '西' }, ['子', 1, 1, '辰'], '离兑', 4],
+    ['起造王姓', 'jiashu', { extra: 4 }, wang, '震离', 3], ['起造田姓', 'jiashu', { extra: 6 }, wang, '坎巽', 5], ['起造韩姓', 'jiashu', { extra: 21 }, wang, '巽震', 2],
+  ];
+  const BITS = { 乾: '111', 兑: '110', 离: '101', 震: '100', 巽: '011', 坎: '010', 艮: '001', 坤: '000' };   // 自下而上
+  for (const [name, castMethod, castInput, when, gua, dong] of cases) {
+    const r = await runLiuyao({ castMethod, castInput, nongli: at(...when) });
+    assert(!r.data.cast_error, `${name}: ${r.data.cast_error}`);
+    const bits = r.lines.map((y) => `${y.value}`).join('');
+    assert(bits === BITS[gua[1]] + BITS[gua[0]], `${name}: ${bits} ≠ ${gua}`);
+    assert(JSON.stringify(r.lines.map((y, i) => (y.change ? i + 1 : 0)).filter(Boolean)) === JSON.stringify([dong]), `${name} 动爻 ${JSON.stringify(r.lines)}`);
+  }
+  const nongli = at('子', 1, 1, '午');
+  const refused = await runLiuyao({ castMethod: 'dice', castInput: { nums: [9, 9, 9] }, nongli });
+  assert(/1–8/.test(refused.data.cast_error) && refused.lines.length === 0, `点数出界要说清、不起卦：${JSON.stringify(refused.data)}`);
+});
+
 // [断诀命中]/[占类断语] = vendored liuyaoSnapshotEx（buildGuaSnapshotText:381-388）；[占类断语] 的「断语·占类门」行
 // 证明断语库先载入（ensureLiuyaoDoctrineLoaded :1735-1737）。权威：vendored 上游引擎对同一卦的输出（段首行逐字）。
 // 负向对照：旧 liuyao.js 不产这两段；不 await loadDoctrine 则断语行缺席。

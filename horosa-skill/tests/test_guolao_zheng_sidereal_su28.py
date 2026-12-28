@@ -56,3 +56,13 @@ def test_a_different_chart_is_not_adopted(tmp_path: Path) -> None:
 
 def test_other_lodge_systems_do_not_ask_java(tmp_path: Path) -> None:
     assert _attach(tmp_path, RuntimeError("must not be asked"), su28=2)[1:] == ([], [])
+
+
+def test_the_life_point_comes_from_the_same_answer(tmp_path: Path) -> None:
+    """命度法不是「占星上升」时，命度点也从这一份取（一次请求两样都补）。负向对照：不接 LifeMasterDeg74 → 红。"""
+    java = _chart(4, "胃", 201.3)
+    java["chart"]["objects"].append({"id": "LifeMasterDeg74", "lon": 77.5, "sign": "Gemini", "signlon": 17.5, "house": "House10"})
+    out, notes, asked = _attach(tmp_path, java, guolaoLifeMode="mao")
+    assert asked == ["java:/chart"] and notes == []
+    assert out["lifeMasterPoint"]["lon"] == 77.5 and out["chart"]["objects"][-1]["id"] == "LifeMasterDeg74"
+    assert out["chart"]["objects"][0]["su28"] == "胃"
