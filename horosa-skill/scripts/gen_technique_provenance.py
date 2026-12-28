@@ -153,6 +153,7 @@ EXTRA_EVIDENCE: dict[str, dict[str, list[str]]] = {
         "beiji", "nanji", "chunzi", "xianqin", "cetian", "qizhengkin",
     )},
     "indiazeri": {"endpoints": ["/indiaelectionscan/scan"]},
+    "tianxing": {"endpoints": ["/electionscan/scan"]},
     # 上游 v3.14.0：印占 [穿界时刻]（另取 /astroextra/transitevents）与 Jyotish 各段的排版（india_jyotish）、合盘 [八重合]
     # （另取 /astroextra/ashtakoota，india_tables 定男方 + 排版）都在 service/enrich.py 的 _attach_*，不在 runner 本体。
     "india_chart": {"engines": ["india_jyotish"], "endpoints": ["/astroextra/transitevents"]},

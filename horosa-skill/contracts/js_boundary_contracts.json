@@ -1136,7 +1136,7 @@
       {
         "callee": "buildTianxingSnapshot",
         "module": "../vendor/divination/zeri/tianxingSnapshot.js",
-        "line": 120,
+        "line": 41,
         "arg": 3,
         "via_local": "ctx",
         "keys": [
@@ -1398,6 +1398,67 @@
         "keys": [
           "params",
           "type"
+        ]
+      }
+    ],
+    "zeriMoment.js": [
+      {
+        "callee": "buildZeriRowExplainLines",
+        "module": "../vendor/divination/zeri/zeriExplainText.js",
+        "line": 56,
+        "arg": 0,
+        "keys": [
+          "tree"
+        ]
+      }
+    ],
+    "zeriSegments.js": [
+      {
+        "callee": "runScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 20,
+        "arg": 0,
+        "keys": [
+          "base",
+          "tree"
+        ]
+      },
+      {
+        "callee": "runScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 20,
+        "arg": 0,
+        "nested_under": "base",
+        "via_local": "window",
+        "keys": [
+          "endDate",
+          "endTime",
+          "startDate",
+          "startTime"
+        ]
+      },
+      {
+        "callee": "runSegmentedRemoteScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 22,
+        "arg": 0,
+        "keys": [
+          "fetchFn",
+          "payload"
+        ]
+      },
+      {
+        "callee": "runSegmentedRemoteScan",
+        "module": "../vendor/divination/zeri/scanOrchestrator.js",
+        "line": 22,
+        "arg": 0,
+        "nested_under": "payload",
+        "via_local": "window",
+        "keys": [
+          "endDate",
+          "endTime",
+          "startDate",
+          "startTime"
         ]
       }
     ],

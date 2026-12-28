@@ -23,6 +23,8 @@ import { runGuice } from '../src/tools/guice.js';
 import { runZhengChuan } from '../src/tools/zhengchuan.js';
 import { runLingqi } from '../src/tools/lingqi.js';
 import { runTianxing } from '../src/tools/tianxing.js';
+import { runZeriMoment } from '../src/tools/zeriMoment.js';
+import { runZeriSegments } from '../src/tools/zeriSegments.js';
 import { runQizhengElection } from '../src/tools/qizhengElection.js';
 import { runBaziGeju } from '../src/tools/baziGeju.js';
 import { runTiebanFramework } from '../src/tools/tiebanFramework.js';
@@ -66,6 +68,7 @@ import { bjShiftMinutes } from '../src/vendor/utils/beijingTimeShift.js';
 import { Solar as LunarSolar } from 'lunar-javascript';
 import { runZiweiBirth } from '../src/tools/ziweiBirth.js';
 import { runSuzhan } from '../src/tools/suzhan.js';
+import { SZChart_FengYeChart } from '../src/vendor/suzhan/SZConst.js';
 import { runCalendarExtras } from '../src/tools/calendarExtras.js';
 import { runQimenZeri } from '../src/tools/qimenzeri.js';
 import { runTongshu } from '../src/tools/tongshu.js';
@@ -1266,33 +1269,50 @@ check('lingqi 七段恒出 + 占时档幂等 + 缺省真随机 + counts 冻结�
   );
 });
 
-// 天星择日 [单时判读]（v0.33.0）：explain 树（编译形）+ UI 树 DFS 配对 → 设定/实际 文本段。
-check('tianxing explain_section renders 设定/实际 pairs with ✓✗', () => {
-  // 叶用 skill schema 的裸形（{type, params}，无 kind）——这是 agent 实际传入的形状。
+// [单时判读]（十个择日技法同一写法，v3.18.0 起用上游命中清单里附判读的 builder）：explain 树（编译形）+ UI 树 DFS 配对。
+check('zeri_moment pairs 设定/实际 with ✓✗, folding a negated leaf into one line', async () => {
   const uiTree = {
-    kind: 'group', joiner: 'all', children: [
+    kind: 'group', joiner: 'all', children: [   // 裸叶（无 kind）：agent 实际传入的形状
       { type: 'in_sign', params: { planet: 'Venus', signs: [5] } },
       { type: 'aspect', params: { planetA: 'Venus', planetB: 'Moon', angle: 120, orb: 6 }, negate: true },
     ],
   };
+  // 「不要」的条件引擎判成 not 组套着原条件：并成一行，✓✗ 取反过来之后的
   const explain = {
-    kind: 'group', op: 'all', pass: false, children: [
-      { kind: 'leaf', type: 'in_sign', pass: true, actual: '金 158°51′ 处女' },
-      { kind: 'leaf', type: 'aspect', pass: false, actual: '金-月 距 120° 差 8.2°(限 6°)' },
+    kind: 'group', op: 'all', pass: true, children: [
+      { kind: 'leaf', type: 'in_sign', pass: true, actual: '金在处女 8°51′' },
+      { kind: 'group', op: 'not', pass: true, children: [{ kind: 'leaf', type: 'aspect', pass: false, actual: '金-月 差 8.2°(限 6°)' }] },
     ],
   };
-  const r = runTianxing({ action: 'explain_section', t: '2026/09/01 14:30:00', tree: uiTree, explain });
-  assert(r.data.ok === true, 'data.ok should be true');
-  const s = r.snapshot_text || '';
-  assert(s.startsWith('[单时判读]'), 'missing [单时判读] header');
-  assert(s.includes('判读时刻：2026/09/01 14:30:00'), 'missing 判读时刻 line');
-  assert(s.includes('且(全部满足) ✗'), 'missing group gate line');
-  assert(s.includes('✓') && s.includes('✗'), 'missing pass marks');
-  const settings = s.split('\n').filter((l) => l.trim().startsWith('设定 '));
-  const actuals = s.split('\n').filter((l) => l.trim().startsWith('实际 '));
-  assert(settings.length === 2 && actuals.length === 2, `expected 2 设定/实际 pairs, got ${settings.length}/${actuals.length}`);
-  assert(s.includes('(取反)'), 'negate leaf must carry (取反)');
-  assert(actuals[1].includes('金-月'), 'actual text must come from the explain tree');
+  const r = await runZeriMoment({ action: 'remote', technique: 'tianxing', t: '2026/09/01 14:30:00', tree: uiTree, explain });
+  const lines = r.snapshot_text.split('\n');
+  assert(lines[0] === '[单时判读]' && lines[1] === '判读时刻：2026/09/01 14:30:00', `头两行：${lines.slice(0, 2)}`);
+  assert(lines[2] === '且(全部满足) ✓', lines[2]);
+  assert(lines[3].startsWith('  · 设定 ') && lines[3].endsWith('→ 实际 金在处女 8°51′ ✓'), lines[3]);
+  assert(lines[4].startsWith('  · 设定 非') && lines[4].endsWith('→ 实际 金-月 差 8.2°(限 6°) ✓') && lines.length === 5, lines.slice(4).join('|'));
+});
+
+// 本地引擎直算：2028-04-01 是丙辰日（2028-04-09 甲子日往前数八天：甲子 → 丙辰）。
+check('zeri_moment reads the day pillar of one moment with the local engine', async () => {
+  const tree = { kind: 'group', joiner: 'all', children: [{ kind: 'leaf', type: 'day_ganzhi', params: { values: ['甲子'] } }] };
+  const r = await runZeriMoment({ technique: 'bazizeri', tree, t: '2028-04-01 09:30', geo: { zone: '+08:00', lon: '121e28', lat: '31n13' }, options: {} });
+  assert(r.data.ok && r.snapshot_text.endsWith('→ 实际 日柱:丙辰 ✗'), r.snapshot_text || JSON.stringify(r.data));
+  const bad = await runZeriMoment({ technique: 'bazizeri', tree, t: '明天', geo: { zone: '+08:00' }, options: {} });
+  assert(bad.data.ok === false && bad.data.error.code === 'invalid_time' && bad.snapshot_text === '', JSON.stringify(bad.data));
+});
+
+// 分段与拼接跑上游 scanOrchestrator：到 23:59 = 次日 0 点（最后一分钟不丢），跨月的一段拼回一行，时长按墙钟差
+// （4-30 20:00:07 → 5-01 02:00:09 = 6 小时 2 秒 = 21602 秒，手算）。
+check('zeri_segments splits by month to the second and stitches the boundary', async () => {
+  const cfg = { startDate: '2028-04-20', startTime: '08:30', endDate: '2028-05-31', endTime: '23:59' };
+  const plan = await runZeriSegments({ action: 'plan', technique: 'qizhengzeri', cfg });
+  const seen = plan.data.segments.map((x) => `${x.startDate} ${x.startTime} ${x.endDate} ${x.endTime} ${x.precision}`);
+  assert(seen.join('|') === '2028-04-20 08:30:00 2028-05-01 00:00:00 second|2028-05-01 00:00:00 2028-06-01 00:00:00 second', seen.join('|'));
+  const done = await runZeriSegments({ action: 'finish', technique: 'qizhengzeri', cfg, answers: [
+    { intervals: [{ start: '2028-04-30 20:00:07', end: '2028-05-01 00:00:00', pick: '2028-04-30 20:00:07' }] },
+    { intervals: [{ start: '2028-05-01 00:00:00', end: '2028-05-01 02:00:09', pick: '2028-05-01 00:00:00' }] },
+  ] });
+  assert(done.data.intervals.length === 1 && done.data.intervals[0].durationSec === 21602, JSON.stringify(done.data.intervals));
 });
 
 // 七政择日动盘（v0.33.0 批 I-1b）：山位换算走 vendored electionCore（232.9° 罗盘 → 00申山24，
@@ -1349,12 +1369,6 @@ check('qizhengelection azimuthsearch rows carry 山位', () => {
   const s = r.snapshot_text || '';
   assert(s.includes('日 到达 180.0°(未来 1 天)'), 'missing title (upstream verbatim)');
   assert(s.includes('12:14:31　180.0°（07午山30）'), `row wrong: ${s}`);
-});
-
-check('tianxing explain_section without explain tree fails loudly', () => {
-  const r = runTianxing({ action: 'explain_section', t: 'x', tree: null, explain: null });
-  assert(r.data.ok === false, 'missing explain must be ok=false');
-  assert(r.data.error.code === 'missing_explain_tree', `code=${r.data.error.code}`);
 });
 
 // 八字格局 值级金标：固定盘 1989-09-04 00:30 男（己巳 壬申 丁卯 庚子）跑真引擎，逐字冻结四项。
@@ -1759,8 +1773,10 @@ check('suzhan 值级金标：八字公式/ASC 起宫 + 宿法九档标签 + 缺�
   // 缺 nongli（chart 服务的盘）→ 八字公式回落 ASC（上游同），并把「没拿到时支」回报给 Python。
   const bare = runSuzhan({ chart, params: { ...params, houseStartMode: 0 } });
   assert(aries(bare.text).startsWith('| 戌—降娄—白羊座—第7宫 |') && bare.data.nongliHour === null, `no nongli: ${aries(bare.text)}`);
-  // 外盘/盘型两行只在显式给了才出（上游模型缺省不带这两键）。
-  assert(!bazi.text.includes('外盘：') && runSuzhan({ chart, params: { ...params, szchart: 1 } }).text.includes('外盘：星座外盘'), 'szchart line gating');
+  // 外盘没给 = 挂载口径的星座外盘（上游 v3.18.0 起正文恒写）；给了别的就换成那一张。
+  const outer = (t) => t.split('\n').find((l) => l.startsWith('外盘：'));
+  const fengye = runSuzhan({ chart, params: { ...params, szchart: SZChart_FengYeChart } }).text;
+  assert(outer(bazi.text) === '外盘：星座外盘' && outer(fengye) === '外盘：分野外盘', `外盘：${outer(bazi.text)} / ${outer(fengye)}`);
 });
 
 // 🔴 wave-3 值级金标：三式合一快照由 vendored 上游 buildSanShiUnitedSnapshotText 产出（tools/sanshiUnited.js 按上游
