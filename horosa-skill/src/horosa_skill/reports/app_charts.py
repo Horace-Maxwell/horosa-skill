@@ -150,7 +150,7 @@ _APP_ONLY_PAYLOADS = {
     "cetian": lambda source: _kin_pan(source, "cetian"),
     "xianqin": lambda source: _kin_pan(source, "xianqin"),
     # 八字：引擎的 bazi（四柱 / 十神 / 藏干 / 神煞 / 农历）= app BaZiFineChart 的 value
-    "bazi": lambda source: ({"bazi": source["bazi"]} if isinstance(source.get("bazi"), dict) and isinstance(source["bazi"].get("fourColumns"), dict) else None),
+    "bazi": lambda source: ({"bazi": source["bazi"], "timeAlg": _dig(source, ["board_context", "timeAlg"])} if isinstance(source.get("bazi"), dict) and isinstance(source["bazi"].get("fourColumns"), dict) else None),
     # 地占：引擎 reading（十六图形 / 得地 / 记号传本）= app 护盾方盘读的那一份
     "geomancy": lambda source: ({"reading": {key: source["reading"][key] for key in ("figures16", "technique", "settings") if key in source["reading"]}}
                                 if isinstance(source.get("reading"), dict) and isinstance(source["reading"].get("figures16"), list) else None),
@@ -195,7 +195,7 @@ def plan(
     tool_name: str, data: Any, figures: list[dict[str, Any]], *, subject_name: str | None = None
 ) -> list[tuple[int, dict[str, Any]]]:
     """(规格序号, Node 请求) 列表：哪几张图可以换成 app 的画法、喂什么数据。
-    `subject_name`：命主姓名（入参 name）。紫微中宫照 app 印「姓名：…」，app 页面从 fields.name 取，没给才印「匿名」。"""
+    `subject_name`：命主姓名（入参 name），八字抬头与紫微中宫用。紫微中宫照 app 印「姓名：…」，app 页面从 fields.name 取，没给才印「匿名」。"""
     if not isinstance(data, dict):
         return []
     source = data["base"] if data.get("pan_moment") and isinstance(data.get("base"), dict) else data
@@ -248,6 +248,8 @@ def plan(
         elif kind == "app" and spec.get("app_kind") in _APP_ONLY_PAYLOADS:
             payload = _APP_ONLY_PAYLOADS[spec["app_kind"]](source)
             if payload is not None:
+                if spec["app_kind"] == "bazi" and subject_name:
+                    payload["name"] = subject_name   # 抬头的姓名（PaiBaZi：性别 · 姓名 · 农历…）；没给就不写
                 options: dict[str, Any] = {"size": 760, **(spec.get("app_options") or {})}
                 if spec["app_kind"] == "tarot":
                     options["art"] = tarot_art_sizes()  # 随包牌面图：app 照图的宽高比排牌，没有的牌回落符号牌面
@@ -261,7 +263,7 @@ def plan(
             # 对不上时它画的之卦正文里没有。
             moving = any(isinstance(line, dict) and line.get("change") for line in source["lines"])
             if len(spec.get("columns") or []) == 2 or not moving:
-                payload = {key: source.get(key) for key in ("lines", "nongli", "liuyao_settings")}
+                payload = {key: source.get(key) for key in ("lines", "nongli", "liuyao_settings")} | {"timeAlg": _dig(source, ["board_context", "timeAlg"])}
                 requests.append((index, {"kind": "liuyao", "data": payload, "options": {"width": 900, "height": 620}}))
         elif kind == "grid9" and isinstance(source.get("pan"), dict) and isinstance(source["pan"].get("cells"), list) and not source["pan"].get("isJinhan"):
             # 奇门：app 遁甲盘（HTML）照 DunJiaBoard 的尺寸与配色重画成 SVG（adapters/qimen.js），同一份 pan

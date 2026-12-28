@@ -986,6 +986,7 @@ class CnDivinationRunners:
             "lines": lines,
             "question": payload.get("question"),
             "descriptions": descs,
+            "board_context": {"timeAlg": nongli_request["timeAlg"]},   # 盘头那一行是哪种时间（nongli.birth 随它变）
             "snapshot_text": snapshot_text,
         }
         if struct_data.get("settings"):

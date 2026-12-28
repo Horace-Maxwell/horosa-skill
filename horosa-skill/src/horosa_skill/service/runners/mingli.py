@@ -373,6 +373,8 @@ class MingliRunners:
             "gender": data.get("gender"),
             "local": local,
             "compute_sources": {"bazi": "lunar-local" if local else "java"},
+            # 盘图抬头的「计算基准」：图与正文同一档（以前图上写死真太阳时）
+            "board_context": {"timeAlg": params.get("timeAlg", 0)},
             "snapshot_text": text,
             "export_snapshot": self._augment_export_payload(technique="bazi", snapshot_text=text),
         }

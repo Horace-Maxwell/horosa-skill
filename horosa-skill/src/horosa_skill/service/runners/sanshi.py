@@ -533,7 +533,7 @@ class SanshiRunners:
             "headless_liureng": data,
             # 报告盘图用星阙 app 原版 RengChart 画（reports/app_charts.py）：它要起课时刻那张盘里的 nongli / objects（太阳宫 → 月将）/
             # isDiurnal，以及本次实际用的贵人取法与性别——都是上面已取到的引擎数据与入参，原样留一份，不另算。
-            "board_context": _liureng_board_context(chart, payload, tool_name),
+            "board_context": _liureng_board_context(chart, payload, tool_name, time_alg),
             "snapshot_text": snapshot_text,
             "prerequisites": {
                 "remote_payload": gods_payload,
@@ -806,7 +806,7 @@ def _board_gender(value: Any) -> int:
     return 1 if value else 0
 
 
-def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str) -> dict[str, Any] | None:
+def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str, time_alg: Any = None) -> dict[str, Any] | None:
     """六壬 / 金口诀报告盘图（app 原版 RengChart / JinKouPanChart）要的起课盘切片与本次实用口径——已取到的数据，原样留存。"""
     inner = chart.get("chart") if isinstance(chart, dict) else None
     if not isinstance(inner, dict) or not isinstance(inner.get("objects"), list):
@@ -820,4 +820,5 @@ def _liureng_board_context(chart: Any, payload: dict[str, Any], tool_name: str) 
         "chart": board,
         "guireng": payload.get("guirengType") if payload.get("guirengType") is not None else default_guireng,
         "gender": _board_gender(gender),
+        **({"timeAlg": time_alg} if time_alg is not None else {}),   # 盘头写「真太阳时」还是「直接时间」
     }

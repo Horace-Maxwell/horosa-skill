@@ -46,13 +46,14 @@ export function renderLiuyao(data, options = {}) {
   const gods = SixGods[`${nongli.dayGanZi || ''}`.substr(0, 1)] || [];
   const chartYao = yao.map((y, i) => ({ ...y, god: settings.sixGods ? (gods[i] || null) : null }));
 
+  const fields = { timeAlg: { value: Number(data.timeAlg) || 0 } }; // 盘头「真太阳时 / 直接时间 / 平太阳时」（gzTimeLabel）
   const width = Number(options.width) || 900;
   const height = Number(options.height) || 620;
   const { id, svg } = mountSvg(width, height);
   const { id: tipId, div } = mountTooltip();
   try {
-    const gz = new GZChart({ id, chartObj: {}, fields: {}, tooltipId: tipId, nongli, analysis });
-    gz.fields = {};
+    const gz = new GZChart({ id, chartObj: {}, fields, tooltipId: tipId, nongli, analysis });
+    gz.fields = fields;
     gz.chart = {};
     gz.yao = chartYao;
     gz.nongli = nongli;
