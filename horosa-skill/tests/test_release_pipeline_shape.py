@@ -8,7 +8,10 @@
 
 from __future__ import annotations
 
+import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -129,6 +132,24 @@ def test_matrix_uploads_evidence_even_on_failure() -> None:
     assert "~/" not in tail
     verifier = (REPO_ROOT / "horosa-skill" / "scripts" / "verify_runtime_live.py").read_text(encoding="utf-8")
     assert "launcher.log" in verifier and "_collect_service_logs" in verifier
+
+
+def test_a_draft_with_placeholder_notes_is_not_published() -> None:
+    """v0.57.0 / v0.58.0 went public with publish_release.sh's own placeholder as their release notes. Run the workflow's real
+    check on the script's real placeholder, so rewording either one alone turns this red."""
+    resolve = _job(RELEASE, "resolve")
+    assert "--json isDraft,assets,body" in resolve
+    code = re.search(r"HAS_NOTES=.*?python3 -c '([^']+)'", resolve)
+    assert code and re.search(r'inputs\.publish }}" = "true" \] && \[ "\$\{HAS_NOTES\}" != "true" \]; then\n\s+echo "::error::.*exit 1', resolve)
+    placeholder = re.search(r'--notes "([^"]+)"', PUBLISH)
+    assert placeholder
+
+    def has_notes(body: str | None) -> str:
+        return subprocess.run([sys.executable, "-X", "utf8", "-c", code.group(1)], input=json.dumps({"body": body}), text=True, encoding="utf-8",
+                              capture_output=True, check=True).stdout.strip()
+
+    assert [has_notes(body) for body in (placeholder.group(1), "", None)] == ["false"] * 3
+    assert has_notes("## Horosa Skill v0.59.0\n\nDraft：only the first line counts") == "true"
 
 
 def test_publish_script_only_ever_makes_drafts() -> None:

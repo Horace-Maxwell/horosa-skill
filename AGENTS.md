@@ -1063,7 +1063,7 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
   与工作树改动都没碰 `UPSTREAM_INPUT_ROOTS` / `UPSTREAM_INPUT_FILES`（Horosa-Web/、runtime/、scripts/、安装器 package.json），碰了就拒写；
   preflight 的「pin 在公开远端」排在全部闸之后，验最终的 pin，收尾只在 provenance 真变了才提示提交。守卫：`tests/test_verify_upstream_sync.py`
   （临时 git 仓 + 裸「公开远端」五种情形、读上游脚本的路径扫描、闸序）。v0.40.1 发布时 preflight 曾把本地未推送的 ecd742f6 写进 pin。
-- **矩阵 lane 的预算按主机，超时必须留证据（v0.40.0；v0.51.0 起 `{"nt": 6000, "posix": 3000}`）。** 预算按主机（Windows 在 live 套件上慢 4–5×；
+- **矩阵 lane 的预算按主机，超时必须留证据（v0.40.0；现值只看 `verify_runtime_live.PYTEST_BUDGET_SECONDS`）。** 预算按主机（Windows 在 live 套件上慢 4–5×；
   2026-09-28 的 schedule 跑两条 Windows lane 恰在 1500 s 被杀且无 pytest.log）；pytest 输出流式写 `pytest.log`，超时 step 带尾巴 40 行与 `budget_seconds`。
   树每长一截就回头看一次 Windows lane 的 pytest 秒数（lane-report `steps.pytest.seconds`）。
 - **GitHub Actions 主版本跟 runner 的 Node（v0.40.0）。** 2026-09-23 起 runner 不再有 Node 20，node20 action 被强制跑在 Node 24 上；仓里 11 个 action
@@ -1090,6 +1090,8 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
   「not acquired by Runner」；五次每周定时跑里三次如此，旧 kick 却算「跑过了」。`matrix_watch.py` 每 6 小时看最新一次矩阵：没成功的 lane 全部
   带「没机器 / 失联」标注才 `gh run rerun --failed`，最多 4 次；有一条是真失败、超时或人手取消就整个不碰。`release-runtime` 不自动补跑
   （重跑可能走到 publish）：看过标注确认是机器问题后，由人执行 `gh run rerun <run> --failed`。
+- **发布说明在翻公开之前写好（v0.59.0）。** `--draft` 建的说明是占位句，v0.57.0 / v0.58.0 就带着它公开了；`release-runtime` 的 resolve 现在见到
+  占位句或空说明就拒绝 `publish=true`（守卫 `test_a_draft_with_placeholder_notes_is_not_published`）。
 - **发布步骤只允许以脚本形态存在**（v0.27.0：SBOM 生成器一直在仓里、却因发布流程是手打清单而漏传）：
   维护机半边一律走 `scripts/publish_release.sh`（步骤见上；无参数是安全默认，只构建校验）。资产契约由
   `release-completeness.yml` 断言（manifest 双平台 + 两包可达 + **SBOM 在场** + **`.mcpb` 在场**）。
@@ -1138,11 +1140,11 @@ sdist（pyswisseph / sxtwl）只用 `zig cc -target x86_64-linux-gnu.2.28` 编�
   export-fixture 契约 + core-js JS golden，别在它里面造「boot runtime」job；真机证据来自矩阵三 lane
   （macos-latest / windows-latest / windows-11-arm，`scripts/verify_runtime_live.py`：chart-only 降级在任何 lane 都算失败，
   live pytest 的闸门 skip 理由不得出现）。**维护者本机 live 全套仍是 tag 前闸**（§8），矩阵是发布前的第二道、每周一次的第三道。
-  pytest 预算按主机：nt 6000 / posix 3000，仿真的 windows-11-arm 另加 `EMULATED_PYTEST_EXTRA_SECONDS`（v0.45.1 在 2700 s、v0.48.0
-  在 3600 s 处零失败被杀——后者前两版已占 96–97% 没人看）；现为 +4200 s（总 10200 s）、job 200 分钟，加完要装得进 job 超时（留 ≥15 分钟）。
+  pytest 预算按主机，仿真的 windows-11-arm 另加 `EMULATED_PYTEST_EXTRA_SECONDS`（v0.45.1 在 2700 s、v0.48.0
+  在 3600 s 处零失败被杀——后者前两版已占 96–97% 没人看）；加完要装得进 job 超时（留 ≥15 分钟）。文档不抄秒数：v0.58.0 加过一次，这里还写着上一档。
   **v0.51.0（上游大同步）三 lane 同被杀**：v3.14.0 同步加了约 1000 条 live 值金标，整套慢一倍。**同步上游后、打 tag 前**本机 live 全套带
-  `--junitxml` 跑一次，交给 `scripts/estimate_lane_budget.py`（v0.51.1-dev）：逐条耗时 × 各 lane 实测倍率（`LANE_SLOWDOWN_VS_MAINTAINER_MAC`，本机 →
-  darwin 1.8× / windows-latest 4.1× / windows-11-arm 6.9×，按 v0.51.0 过的那次实测标定）对照预算与 job 超时，超 85% 退出 1，不够先加；
+  `--junitxml` 跑一次（不设 `HOROSA_SOURCE_ROOT`，同 lane 的形状），交给 `scripts/estimate_lane_budget.py`（v0.51.1-dev）：逐条耗时 × 各 lane 实测倍率（`LANE_SLOWDOWN_VS_MAINTAINER_MAC`，本机 →
+  darwin 与 linux 1.8× / windows-latest 4.1× / windows-11-arm 6.9×，按 v0.51.0 过的那次实测标定，偏保守）对照预算与 job 超时，超 85% 退出 1，不够先加；
   极圈盘（纬度 ≥66°）引擎每起一次盘 3–10 s，live 用例里别成批起。lane 跑的是从 macOS 录的金标：一律经 `tests/float_tree.py` 的
   `golden_diff` / `golden_text_diff` / `golden_text_contains` 比——只有 macOS 逐值（容差 1e-7；`VALUE_GOLDEN_HOST = sys.platform == "darwin"`），
   Windows 与 Linux 只比形状（v0.56.0：Linux 载荷 gcc/zig 编的同一份引擎同样差 ~1e-7、时刻差一秒，`os.name != "nt"` 曾把它当成录制主机）（键 / 长度 / 类型；正文去数字后同一组行、

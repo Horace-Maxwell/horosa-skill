@@ -129,7 +129,7 @@ Runtime release 采用「轻仓库 + 重 release 资产」模式；v0.38.0 起�
 
 ```bash
 # 0. 前提：main 已推送且 ci.yml 绿；上游 pin 已在上游公开远端；版本已 bump（python scripts/bump_version.py X.Y.Z → uv lock → run_ci_gates）
-#    同步过上游（或 live 用例成批增加）的版本：本机 vendored 实例 live 全套带 --junitxml 跑一次，再
+#    同步过上游（或 live 用例成批增加）的版本：本机 vendored 实例 live 全套带 --junitxml 跑一次（不设 HOROSA_SOURCE_ROOT，同 lane），再
 #    uv run python scripts/estimate_lane_budget.py <junit.xml>   # 三条 lane 的 pytest 估算 vs 预算 / job 超时；非 0 先加预算（v0.51.0 三 lane 全被杀）
 HOROSA_SOURCE_ROOT=… uv run python scripts/preflight_release.py           # 全绿；若重写了 provenance 就提交它
 git tag vX.Y.Z && git push origin vX.Y.Z
@@ -138,6 +138,7 @@ bash horosa-skill/scripts/publish_release.sh --draft --dispatch           # seed
 #      assemble 还在 tag worktree 里写 runtime_pins.json、重建 wheel 并替换草稿那份（v0.52.0 起；SHA256SUMS 算的是带钉值的 wheel）
 git add server.json && git commit -m "chore(release): pin mcpb sha" && git push   # mcpb sha 必须来自这一次 --draft 构建（打包不可复现）
 python horosa-skill/scripts/sync_windows_release.py --check --tag vX.Y.Z --draft   # 必须 [OK]；[GAP] 才是权威
+gh release edit vX.Y.Z --notes-file <说明.md>                              # 双语发布说明；还是草稿占位句的话 publish=true 一开始就被拦（v0.59.0 起）
 gh workflow run release-runtime.yml -f version=X.Y.Z -f publish=true -f run_matrix=true -f arm_nonblocking=false -f dry_run=false
 #    publish job：三条 lane 装的归档 sha == draft 资产 digest → --check → 翻 latest → dispatch completeness + release 模式矩阵
 #    mcp-registry job（v0.41.0）：翻 latest 之后才跑（草稿资产匿名 404）→ 从公开 SHA256SUMS 渲染 server.json → 已登记则跳过 → OIDC 发布
@@ -148,7 +149,7 @@ gh release view vX.Y.Z --json assets                                     # 两�
 
 要点：`publish=true` 必须带 `run_matrix=true`（resolve 直接 fail）；官方 MCP Registry 版本不可变，名字大小写必须与 GitHub owner 一致
 （`io.github.Horace-Maxwell/…`），已公开的版本补登记用 `gh workflow run publish-mcp-registry.yml -f tag=vX.Y.Z`；tag 只在 release 仍是 draft 时允许重指；每周一 04:23Z 的 schedule
-矩阵拿 main 打公开 latest（lane pytest 预算按主机：Windows 2700 s / macOS 1500 s，pytest.log 流式落盘）；
+矩阵拿 main 打公开 latest（lane pytest 预算按主机，现值在 `scripts/verify_runtime_live.py`；pytest.log 流式落盘）；
 `release-completeness.yml` 每 6 小时校资产（SBOM / mcpb 解包 + sha / wheel 零安装 / 清单 min_os / digest vs SHA256SUMS）；清单那一段是 `scripts/verify_published_release.py`（有单测，本机可对任意 tag 复跑：先下载 `runtime-manifest.json` 与 `SHA256SUMS.txt`，再 `python3 horosa-skill/scripts/verify_published_release.py --tag vX.Y.Z --repo Horace-Maxwell/horosa-skill --manifest … --sums …`）。
 矩阵 lane 没分到机器（标注「not acquired by Runner」或「lost communication」）时，同一个 6 小时任务会自动重跑它（`scripts/matrix_watch.py`，最多 4 次；`--dry-run` 可在本机看它会怎么判）；
 `release-runtime` 遇到同样情况要人工执行 `gh run rerun <run> --failed`。

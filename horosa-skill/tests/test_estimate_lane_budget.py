@@ -40,9 +40,14 @@ def test_the_suite_that_passed_the_v051_matrix_fits(tmp_path) -> None:
     assert all(row["share"] <= LIVE.PYTEST_BUDGET_WARN_FRACTION for row in rows)
 
 
-def test_the_untrimmed_v051_suite_is_flagged_on_every_lane() -> None:
-    """1558 s = the local run with the 261 s polar sweep still in it."""
-    _, problems = est.project(1558.0, LIVE, est.matrix_job_minutes())
+def test_the_v059_suite_fits_and_did_not_fit_the_budgets_before_it() -> None:
+    """1750 s = the local run of the v3.18.0 suite without the upstream-code tests the lanes skip."""
+    _, problems = est.project(1750.0, LIVE, est.matrix_job_minutes())
+    assert problems == []
+    before = SimpleNamespace(PYTEST_BUDGET_SECONDS={"nt": 7200, "posix": 3000, "linux": 3600}, EMULATED_PYTEST_EXTRA_SECONDS=4800,
+                             PYTEST_BUDGET_WARN_FRACTION=LIVE.PYTEST_BUDGET_WARN_FRACTION,
+                             LANE_SLOWDOWN_VS_MAINTAINER_MAC=LIVE.LANE_SLOWDOWN_VS_MAINTAINER_MAC)
+    _, problems = est.project(1750.0, before, 230)
     assert [p.split(":")[0] for p in problems] == ["darwin-arm64", "win32-x64", "win32-arm64", "linux-x64"]
 
 

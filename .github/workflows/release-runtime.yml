@@ -86,7 +86,7 @@ jobs:
             echo "::error::pyproject is ${PYPROJECT_VERSION} but the pipeline was asked to release ${VERSION}"; exit 1
           fi
           SEED="horosa-runtime-darwin-arm64-${TAG}.tar.gz"
-          INFO="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft,assets)"
+          INFO="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft,assets,body)"
           IS_DRAFT="$(echo "${INFO}" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["isDraft"]).lower())')"
           HAS_SEED="$(echo "${INFO}" | python3 -c "import json,sys; print(any(a['name']=='${SEED}' for a in json.load(sys.stdin)['assets']))")"
           echo "tag=${TAG} draft=${IS_DRAFT} seed_present=${HAS_SEED}"
@@ -101,6 +101,12 @@ jobs:
           echo "core_js=${CORE_JS} required=${CORE_JS_REQUIRED} present=${HAS_CORE_JS}"
           if [ "${CORE_JS_REQUIRED}" = "true" ] && [ "${HAS_CORE_JS}" != "True" ]; then
             echo "::error::${TAG} has no ${CORE_JS} — publish_release.sh --draft uploads it with the seed (step [2/9])"; exit 1
+          fi
+          # v0.59.0: publish_release.sh opens the draft with placeholder notes, and v0.57.0 and v0.58.0 went public still saying
+          # "Draft：…". Checked here, before the three-hour matrix, not at the flip.
+          HAS_NOTES="$(echo "${INFO}" | python3 -c 'import json,sys; b=(json.load(sys.stdin)["body"] or "").strip(); print(str(bool(b) and not b.startswith("Draft：")).lower())')"
+          if [ "${{ inputs.publish }}" = "true" ] && [ "${HAS_NOTES}" != "true" ]; then
+            echo "::error::${TAG} still has the placeholder release notes — gh release edit ${TAG} --notes-file <notes.md> first"; exit 1
           fi
           if [ "${{ inputs.dry_run }}" != "true" ] && [ "${IS_DRAFT}" != "true" ]; then
             echo "::error::${TAG} is already public; the pipeline only fills DRAFT releases (use dry_run=true to exercise it)"; exit 1

@@ -6,9 +6,12 @@ windows-latest 80% of 3600, windows-11-arm 78% of 5400), and each round trip cos
 test; multiplying by each lane's measured slowdown (verify_runtime_live.LANE_SLOWDOWN_VS_MAINTAINER_MAC) predicted the next
 run within ~10%.
 
-    HOROSA_CHART_SERVER_ROOT=http://127.0.0.1:8877 HOROSA_SERVER_ROOT=http://127.0.0.1:9977 \\
+    env -u HOROSA_SOURCE_ROOT HOROSA_CHART_SERVER_ROOT=http://127.0.0.1:8877 HOROSA_SERVER_ROOT=http://127.0.0.1:9977 \\
       uv run pytest -q -p no:cacheprovider --junitxml=/tmp/live.xml      # vendored instance up (start_vendored_instance.sh)
     uv run python scripts/estimate_lane_budget.py /tmp/live.xml
+
+HOROSA_SOURCE_ROOT stays unset: the lanes have no upstream checkout, and the tests that run upstream's own code (~200 s) would
+be counted against them.
 
 Exit 1 when any lane would exceed PYTEST_BUDGET_WARN_FRACTION of its budget (the share at which the lane itself starts
 printing near-budget annotations) or when the emulated lane's budget no longer fits runtime-matrix.yml's job timeout.

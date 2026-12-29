@@ -155,7 +155,7 @@ else
     --title "${TAG}" \
     --notes "Draft：seed / JS 引擎资产 / .mcpb / wheel / SBOM 已上传；Windows 半、双平台清单、SHA256SUMS 由 release-runtime.yml 补齐后转公开。发布说明请随后编辑补全。"
 fi
-echo "draft ${TAG} 就绪。"
+echo "draft ${TAG} 就绪。发布说明还是占位句的话 publish=true 会被拦：gh release edit ${TAG} --repo ${REPO} --notes-file <说明.md>"
 
 if [ "${DISPATCH}" != "1" ]; then
   echo "下一步：gh workflow run release-runtime.yml -f version=${VERSION}（或本脚本加 --dispatch）；"
