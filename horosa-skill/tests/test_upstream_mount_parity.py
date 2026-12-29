@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,8 @@ import pytest
 from app_mount import CASES, CHARTS, SAMPLES, TYPED, app_texts, differences, our_text
 from skips import needs_upstream_run
 from test_local_js_tools import requires_runtime
+
+from horosa_skill.engine.registry import TOOL_DEFINITIONS
 
 def test_the_comparison_sees_drift() -> None:
     """判据自己的对照：少一段、多一段、少一行、改一个字、数差大了都报；Java 专有的行与末位抖动不报。"""
@@ -26,6 +29,9 @@ def test_the_comparison_sees_drift() -> None:
     assert differences("x", "[甲]\n一：1.234\n二\n[乙]\n丙\n[丁]\n戊", app) == ["多段 [丁]"]
     for broken in ("[甲]\n一：1.234\n[乙]\n丙", "[甲]\n一：1.234\n两\n[乙]\n丙", "[甲]\n一：1.294\n二\n[乙]\n丙"):
         assert len(differences("x", broken, app)) == 1
+    # Java 专有的行只容「没写」：写了就要对
+    written = "[甲]\n一：1.234\n二\n真太阳时：{}\n[乙]\n丙"
+    assert differences("x", written.format("12:00"), app) == [] and len(differences("x", written.format("13:00"), app)) == 1
 
 
 @pytest.fixture(scope="module", params=list(SAMPLES))
@@ -41,6 +47,29 @@ def test_text_matches_the_app(tmp_path: Path, defaults: tuple[str, dict[str, Any
     theirs = texts[key]
     assert isinstance(theirs, str) and theirs.strip(), theirs
     found = differences(key, our_text(tmp_path, sample, key), theirs)
+    assert not found, "\n".join(found)
+
+
+# 时间算法是记录上的一项，不在「每技法设置」表里，逐项拨的时候拨不到它。乌鲁木齐：钟表与真太阳时差两小时多。
+CLOCK = {**SAMPLES["day-male"], "time": "09:30:00", "lat": "43n48", "lon": "87e36", "gpsLat": 43.8, "gpsLon": 87.6, "timeAlg": 1}
+# jieqi：上游挂载不带时间算法，恒按真太阳时排各节的四柱；skill 照用户给的。
+TIMED = [key for key in (*CHARTS, *CASES) if key != "jieqi" and "timeAlg" in TOOL_DEFINITIONS[(CASES.get(key) or CHARTS[key])[0]].input_model.model_fields]
+
+
+@pytest.fixture(scope="module")
+def by_the_clock() -> Iterator[dict[str, Any]]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(SAMPLES, "by-the-clock", CLOCK)
+        yield app_texts("by-the-clock", {key: (key, None) for key in TIMED})
+
+
+@requires_runtime
+@needs_upstream_run
+@pytest.mark.parametrize("key", TIMED)
+def test_a_clock_time_chart_matches_the_app(tmp_path: Path, by_the_clock: dict[str, Any], key: str) -> None:
+    theirs = by_the_clock[key]
+    assert isinstance(theirs, str) and theirs.strip(), theirs
+    found = differences(key, our_text(tmp_path, "by-the-clock", key), theirs)
     assert not found, "\n".join(found)
 
 

@@ -6,6 +6,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from horosa_skill.civil_calendar import _parse_date_parts
 from horosa_skill.engine import astro_snapshot as _astro_snap
 from horosa_skill.service import _clock
 from horosa_skill.errors import bilingual
@@ -821,8 +822,23 @@ def _nongli_date_line(data: Any) -> str | None:
     return f"农历：{number}年（{year}年）{leap_mark}{month}{day}" if number else f"农历：{year}年{leap_mark}{month}{day}"
 
 
+def _nongli_time_basis(payload: dict[str, Any]) -> str:
+    """/nongli/time 的农历日期与四柱按哪种时刻取（NongliController.nongliTimeAlgCode：2 春分定卯时 = 直接时间，认不出 = 真太阳时）。"""
+    return {"1": "直接时间", "2": "直接时间", "3": "平太阳时"}.get(str(payload.get("timeAlg")).strip(), "真太阳时")
+
+
+def _nongli_late_zi(basis: str, response: dict[str, Any]) -> bool:
+    """取四柱的那一刻是不是 23 点多。平太阳时档回包里只有真太阳时（差至多一刻钟）：看时柱是不是子、真太阳时靠那一天的哪头。"""
+    birth = str(response.get("birth") or "")
+    if basis != "平太阳时":
+        return bool(re.search(r"(?:^|\D)23:\d{2}", birth))
+    moment, day = _parse_date_parts(birth), _parse_date_parts(response.get("date"))
+    hour = re.search(r"\s(\d{1,2}):", birth)
+    return bool(moment and day and hour and str(response.get("time") or "").endswith("子") and (*moment, int(hour[1])) >= (*day, 12))
+
+
 def _nongli_date_lines(payload: dict[str, Any], response: Any) -> list[str]:
-    """农历行 + 换日说明。真太阳时跨了日期时（`civil_lunar`，见 enrich._attach_nongli_civil_date）按钟表日期写。"""
+    """农历行 + 换日说明。真 / 平太阳时跨了日期时（`civil_lunar`，见 enrich._attach_nongli_civil_date）按钟表日期写。"""
     if not isinstance(response, dict) or response.get("nongli"):
         return []
     shifted = "civil_lunar" in response
@@ -831,9 +847,10 @@ def _nongli_date_lines(payload: dict[str, Any], response: Any) -> list[str]:
     if line is None:
         return []
     if shifted:
-        return [line, f"换日说明：农历日期按钟表日期 {source.get('date')}；真太阳时落在 {response.get('date')}，"
-                      "年月日时干支按真太阳时计。"]
-    if re.search(r"(?:^|\D)23:\d{2}", str(response.get("birth") or "")):
+        basis = _nongli_time_basis(payload)
+        return [line, f"换日说明：农历日期按钟表日期 {source.get('date')}；{basis}落在 {response.get('date')}，"
+                      f"年月日时干支按{basis}计。"]
+    if _nongli_late_zi(_nongli_time_basis(payload), response):
         # after23NewDay 不传 = Java 缺省 1（23 点换日，见 NongliTimeInput）
         late = payload.get("after23NewDay") in (None, True, 1, "1")
         return [line, "换日说明：农历日期按零点换日（仍是当天）；日柱按 23 点换日，已是次日的日柱。" if late
@@ -847,14 +864,18 @@ def _build_nongli_snapshot_text(payload: dict[str, Any], response: dict[str, Any
         f"时区：{payload.get('zone', '—')}",
         f"经纬度：{payload.get('lon', '—')} {payload.get('lat', '—')}",
     ]
-    # 以前印「birth： / yearJieqi： / jiedelta：」原始键。
-    for key, label in (("birth", "真太阳时"), ("nongli", "农历"), ("year", "农历年干支"), ("yearJieqi", "年柱（立春界）"),
+    # 以前印「birth： / yearJieqi： / jiedelta：」原始键。`birth` 在直接时间档是钟表时；平太阳时档仍是真太阳时
+    # （BaZi.alignNongliWithTimeAlg：「birth 仍写真太阳时，避免标签与数值错配」），四柱却按平太阳时取 → 另写一行说明。
+    basis = _nongli_time_basis(payload)
+    for key, label in (("birth", "直接时间" if basis == "直接时间" else "真太阳时"), ("nongli", "农历"), ("year", "农历年干支"), ("yearJieqi", "年柱（立春界）"),
                        ("monthGanZi", "月柱"), ("dayGanZi", "日柱"), ("time", "时柱"), ("jiedelta", "节气"), ("chef", "人元司令")):
         if key == "year":
             lines.extend(_nongli_date_lines(payload, response))
         value = response.get(key) if isinstance(response, dict) else None
         if value:
             lines.append(f"{label}：{value}")
+        if key == "birth" and basis == "平太阳时":
+            lines.append("时间算法：平太阳时（只按经度差）；年月日时干支按它取，不按上一行的真太阳时")
     return _render_snapshot_text([("起盘信息", _join_lines(lines))])
 
 

@@ -139,6 +139,25 @@ class SanshiRunners:
                 normalized.append({"name": name, "yearGan": year_gan})
         return normalized
 
+    def _display_solar_time(self, nongli_request: dict[str, Any], nongli: Any, *, label: str) -> str:
+        """正文与盘图「真太阳时」一行要写的时刻（上游 resolveDisplaySolarTime，奇门页与三式合一页同一口径）。
+
+        `nongli.birth` 是**起局用的**那一刻：timeAlg=0 时就是真太阳时；直接时间档它是钟表时，要另取一份 timeAlg=0 的农历。
+        只供显示，不进起局。取不到时与上游一样写起局用的那一刻，并在 warnings 里说明。"""
+        current = str((nongli if isinstance(nongli, dict) else {}).get("birth") or "")
+        if nongli_request.get("timeAlg") in (None, 0):
+            return current
+        try:
+            solar = self._call_remote("/nongli/time", {**nongli_request, "timeAlg": 0})
+        except ToolTransportError as exc:   # 上游 catch 同：显示用的那一次失败不中断排盘
+            solar = {"error": str(exc)}
+        birth = solar.get("birth") if isinstance(solar, dict) else None
+        if birth:
+            return str(birth)
+        _degrade("%s display solar time unavailable: %s", label, solar,
+                 note=f"降级：{label}的真太阳时没取到，「真太阳时」一行写的是钟表时间（起局按直接时间，不受影响）。")
+        return current
+
     def _run_qimen_tool(self, payload: dict[str, Any]) -> dict[str, Any]:
         # 上游 DunJiaMain（:1765）`parseInt(flds.date.value.format('YYYY'))` = DateTime 的 ad × year：带符号显示年
         # （公元前 '-0500-03-21' → -500；五位年原样）。旧 int(date[:4]) 把 '-0500' 切成 -50、'10000' 切成 1000 →
@@ -155,24 +174,27 @@ class SanshiRunners:
         options = _qimen_effective_options(payload)
         time_alg = options.get("timeAlg", 0)
         nongli = payload.get("nongli")
+        nongli_request = {
+            "date": payload["date"],
+            "time": payload["time"],
+            "zone": payload["zone"],
+            "lon": payload["lon"],
+            "lat": payload["lat"],
+            "gpsLat": payload.get("gpsLat"),
+            "gpsLon": payload.get("gpsLon"),
+            # 日界/晚子时开关与 ken 权威引擎同口径：仅显式给定时发送，缺省沿用后端默认(1/1)。显式值只在顶层
+            # （入口已把 options 里的写法合上来）；options 里的是已补缺省的生效值，供 JS 标签用。
+            **_day_boundary_switches(payload),
+            "timeAlg": time_alg,
+            "ad": payload.get("ad", 1),
+        }
         if not isinstance(nongli, dict):
-            nongli = self._call_remote(
-                "/nongli/time",
-                {
-                    "date": payload["date"],
-                    "time": payload["time"],
-                    "zone": payload["zone"],
-                    "lon": payload["lon"],
-                    "lat": payload["lat"],
-                    "gpsLat": payload.get("gpsLat"),
-                    "gpsLon": payload.get("gpsLon"),
-                    # 日界/晚子时开关与 ken 权威引擎同口径：仅显式给定时发送，缺省沿用后端默认(1/1)。显式值只在顶层
-                    # （入口已把 options 里的写法合上来）；options 里的是已补缺省的生效值，供 JS 标签用。
-                    **_day_boundary_switches(payload),
-                    "timeAlg": time_alg,
-                    "ad": payload.get("ad", 1),
-                },
-            )
+            nongli = self._call_remote("/nongli/time", nongli_request)
+        # 三式合一已把显示用的真太阳时放进 context；单独的奇门与奇门择时的展示盘在这里补，正文与盘图都读它。
+        context = dict(payload["context"]) if isinstance(payload.get("context"), dict) else {}
+        if not context.get("displaySolarTime"):
+            context["displaySolarTime"] = self._display_solar_time(nongli_request, nongli, label="奇门遁甲")
+        payload = {**payload, "context": context}
 
         def _jieqi_year(target_year: int) -> Any:
             return self._call_remote(
@@ -614,15 +636,7 @@ class SanshiRunners:
                 code="tool.sanshiunited_nongli_unavailable",
                 details={"request": nongli_request},
             )
-        display_solar = str(nongli.get("birth") or "")
-        if time_alg != 0:
-            solar = self._call_remote("/nongli/time", {**nongli_request, "timeAlg": 0})
-            solar_birth = solar.get("birth") if isinstance(solar, dict) else None
-            if solar_birth:
-                display_solar = str(solar_birth)
-            else:
-                # 上游 resolveDisplaySolarTime 同样回退到当前农历 birth（此时是钟表时）；headless 把回退说出来。
-                _degrade("三式合一真太阳时显示值不可得（/nongli/time timeAlg=0 未回 birth），【起盘信息】真太阳时行按直接时间显示")
+        display_solar = self._display_solar_time(nongli_request, nongli, label="三式合一")
         chart_request = {
             key: value
             for key, value in {

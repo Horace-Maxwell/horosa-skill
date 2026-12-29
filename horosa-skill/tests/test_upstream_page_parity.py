@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from app_mount import SAMPLES, _record, _same, _sections, page_texts
+from app_mount import SAMPLES, _record, _same, _sections, comparable, page_texts
 from node_esm import run_node_esm
 from skips import needs_upstream_run
 from test_local_js_tools import make_service, requires_runtime
@@ -36,7 +36,8 @@ def _drift(ours: dict[str, list[str]], theirs: dict[str, list[str]], *, extra: s
     found = [f"缺段 [{name}]" for name in theirs if name and name not in ours and name != "可能性"]   # [可能性] 只有 Java 聚合才给
     found += [f"多段 [{name}]" for name in ours if name and name not in theirs and name not in extra]
     for name in theirs:
-        a, b = keep(ours.get(name, [])), keep(theirs[name])
+        a = keep(ours.get(name, []))
+        b = comparable(a, keep(theirs[name]))
         if name in ours and (len(a) != len(b) or not all(map(_same, a, b))):
             found.append(f"[{name}] 缺 {[x for x in b if x not in a][:3]}；多 {[x for x in a if x not in b][:3]}")
     return found

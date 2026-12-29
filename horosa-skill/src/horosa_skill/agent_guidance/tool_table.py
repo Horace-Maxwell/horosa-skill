@@ -1669,7 +1669,7 @@ _MINGLI_OPTIONS_KEYS: dict[str, dict[str, str]] = {
         "houseStartMode": "[X宿盘] 人事十二宫起法：0 八字公式（缺省；分至盘无农历时支 → 按上升赤经起，上游同一回退）| 1 ASC 起盘（段首写明上升取法，ascRaMode 在此档生效）",
     },
     "nongli_time": {
-        "timeAlg": "0 真太阳时（缺省）| 1 直接时间（/nongli/time 只认这两档，其余夹回 0）",
+        "timeAlg": "0 真太阳时（缺省）| 1 直接时间 | 3 平太阳时（2 春分定卯时 = 直接时间）",
         "cnUnifiedZone": _CN_ZONE_KEY,
     },
 }
