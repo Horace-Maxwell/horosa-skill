@@ -140,6 +140,7 @@ git add server.json && git commit -m "chore(release): pin mcpb sha" && git push 
 python horosa-skill/scripts/sync_windows_release.py --check --tag vX.Y.Z --draft   # 必须 [OK]；[GAP] 才是权威
 gh release edit vX.Y.Z --notes-file <说明.md>                              # 双语发布说明；还是草稿占位句的话 publish=true 一开始就被拦（v0.59.0 起）
 gh workflow run release-runtime.yml -f version=X.Y.Z -f publish=true -f run_matrix=true -f arm_nonblocking=false -f dry_run=false
+#    （可以省掉前一趟：`--draft` 不带 `--dispatch`，写好说明、推完 mcpb sha 后直接跑这条——同一条 run 里照样 assemble → 全矩阵 → --check --draft，任一红就不公开）
 #    publish job：三条 lane 装的归档 sha == draft 资产 digest → --check → 翻 latest → dispatch completeness + release 模式矩阵
 #    mcp-registry job（v0.41.0）：翻 latest 之后才跑（草稿资产匿名 404）→ 从公开 SHA256SUMS 渲染 server.json → 已登记则跳过 → OIDC 发布
 python horosa-skill/scripts/sync_windows_release.py --check              # 公开 latest [OK]

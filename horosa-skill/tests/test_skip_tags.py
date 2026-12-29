@@ -97,7 +97,7 @@ def test_an_untagged_skip_fails_the_run_and_tagged_ones_are_counted(tmp_path: Pa
     )
     env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(TESTS), os.environ.get("PYTHONPATH", "")])}
     done = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skips", "--rootdir", str(tmp_path),
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skips", "--rootdir", str(tmp_path), "--confcutdir", str(tmp_path),
          "-c", os.devnull, str(tmp_path / "test_probe.py")],
         capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(tmp_path), timeout=120,
     )
@@ -121,7 +121,7 @@ def test_running_upstream_code_without_the_mark_fails_even_where_it_would_work(t
     env = {key: value for key, value in os.environ.items() if key != "HOROSA_SOURCE_ROOT"}
     env["PYTHONPATH"] = os.pathsep.join([str(TESTS), env.get("PYTHONPATH", "")])
     done = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skips", "--rootdir", str(tmp_path),
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "skips", "--rootdir", str(tmp_path), "--confcutdir", str(tmp_path),
          "-c", os.devnull, str(tmp_path / "test_probe.py")],
         capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, cwd=str(tmp_path), timeout=120,
     )
