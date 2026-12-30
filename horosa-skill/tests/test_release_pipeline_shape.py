@@ -8,11 +8,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
+import textwrap
+import zipfile
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 WORKFLOWS = REPO_ROOT / ".github" / "workflows"
@@ -291,3 +298,50 @@ def test_assemble_rebuilds_the_wheel_from_the_tag_with_runtime_pins() -> None:
     assert "verify_wheel_contents.py --pinned-wheel" in assemble
     upload = assemble[assemble.index("Upload the Windows (+ Linux) half"):]
     assert 'horosa_skill-${TAG#v}-py3-none-any.whl' in upload
+
+
+PYPI = (WORKFLOWS / "publish-pypi.yml").read_text(encoding="utf-8")
+
+
+def test_pypi_uploads_only_from_a_release_tag_and_never_a_wheel_of_its_own() -> None:
+    build, publish = _job(PYPI, "build"), _job(PYPI, "publish")
+    steps = re.split(r"\n      - ", build)
+    [local_wheel] = [step for step in steps if "uv build" in step and "--sdist" not in step]
+    assert "if: ${{ !startsWith(github.ref, 'refs/tags/v') }}" in local_wheel
+    [taken] = [step for step in steps if "gh release download" in step]
+    assert "if: startsWith(github.ref, 'refs/tags/v')" in taken and steps.index(taken) < next(i for i, s in enumerate(steps) if "upload-artifact" in s)
+    assert re.search(r"if: [^\n]*startsWith\(github\.ref, 'refs/tags/v'\) && \(", publish)
+
+
+@pytest.mark.skipif(sys.platform == "win32" or not shutil.which("sha256sum"), reason="[host] the step runs on ubuntu (bash + sha256sum)")
+@pytest.mark.parametrize(("case", "ok"), [("good", True), ("no_checksums_inside", False), ("other_version", False), ("altered", False), ("not_listed", False)])
+def test_pypi_takes_the_wheel_from_the_release_page(tmp_path: Path, case: str, ok: bool) -> None:
+    """0.53.1–0.59.0 的 PyPI wheel 是从 tag 另打的，不含 data/runtime_pins.json：从 PyPI 装、走镜像下载时少一道「安装包被换过」的检查，
+    而流水线全绿。这里拿假的 `gh` 真跑工作流那一步：发布页的 wheel 原样进 dist/；没带钉值、版本不对、被改过、SHA256SUMS 没列的都拦下。"""
+    [step] = [s for s in re.split(r"\n      - ", _job(PYPI, "build")) if "gh release download" in s]
+    script = textwrap.dedent(step.split("run: |\n", 1)[1])
+    name = "horosa_skill-9.9.9-py3-none-any.whl"
+    page, work, bin_dir = tmp_path / "page", tmp_path / "work", tmp_path / "bin"
+    for folder in (page, work / "dist", bin_dir):
+        folder.mkdir(parents=True)
+    (work / "scripts").symlink_to(REPO_ROOT / "horosa-skill" / "scripts")
+    pins = {"version": "9.9.8" if case == "other_version" else "9.9.9", "core_js": {"sha256": "c"},
+            "platforms": {"darwin-arm64": {"sha256": "a"}, "win32-x64": {"sha256": "b"}}}
+    with zipfile.ZipFile(page / name, "w") as wheel:
+        wheel.writestr("horosa_skill/__init__.py", "")
+        if case != "no_checksums_inside":
+            wheel.writestr("horosa_skill/data/runtime_pins.json", json.dumps(pins))
+    listed = hashlib.sha256((page / name).read_bytes()).hexdigest()
+    (page / "SHA256SUMS.txt").write_text(f"{'0' * 64}  other.tar.gz\n" + ("" if case == "not_listed" else f"{listed}  {name}\n"))
+    if case == "altered":
+        with zipfile.ZipFile(page / name, "a") as wheel:
+            wheel.writestr("horosa_skill/extra.py", "")
+    gh = bin_dir / "gh"
+    gh.write_text('#!/bin/bash\n[ "$1 $2 $3" = "release download v9.9.9" ] || exit 9\nwhile [ "$1" != "-D" ]; do shift; done\ncp "$PAGE"/* "$2"/\n')
+    gh.chmod(0o755)
+    done = subprocess.run(["bash", "-c", script], cwd=work, capture_output=True, text=True, check=False, env={
+        "PATH": f"{bin_dir}:{os.environ['PATH']}", "PAGE": str(page), "TAG": "v9.9.9", "GITHUB_REPOSITORY": "o/r", "TMPDIR": str(tmp_path)})
+    assert (done.returncode == 0) is ok, done.stdout + done.stderr
+    assert (work / "dist" / name).exists() is ok
+    if ok:
+        assert (work / "dist" / name).read_bytes() == (page / name).read_bytes()

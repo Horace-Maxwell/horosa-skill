@@ -229,7 +229,7 @@ class NongliTimeInput(FlexibleModel):
     after23NewDay: bool | None = None
     # 晚子时时柱开关：None=不发送（沿用后端默认 1=时干按次日日干起子时）；显式 0/1 全链穿透。
     lateZiHourUseNextDay: int | bool | None = None
-    # NongliController.java:92-95：/nongli/time 只认 0/1（其余一律夹回 0=真太阳时）；平太阳时 3 不在此端点。
+    # NongliController.nongliTimeAlgCode：0 真太阳时 / 1 直接时间 / 3 平太阳时；2 春分定卯时 = 直接时间；认不出 = 真太阳时。
     timeAlg: int | None = 0
     cnUnifiedZone: bool | None = _unadvertised()
     ad: int | None = 1

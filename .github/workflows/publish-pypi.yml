@@ -10,6 +10,9 @@ name: Publish to PyPI
 #
 # 守卫：发布前 `scripts/verify_wheel_contents.py` 重建 wheel 并断言知识包/bench/闸表/Windows 模板/入口点都在
 # （wheel 装得上但缺数据 = 用户机器上首次查知识就炸）。
+#
+# wheel 用发布页那一份，不另打：包内的 runtime 校验和清单（data/runtime_pins.json）只有 release-runtime.yml 的 assemble 会写，
+# 0.53.1–0.59.0 从 tag 另打的 wheel 都没有它，从 PyPI 装、又走镜像下载的人少一道「安装包被换过」的检查。sdist 照旧从 tag 打。
 
 on:
   release:
@@ -41,9 +44,18 @@ jobs:
       - name: Verify server.json (registry rules; version lockstep with pyproject)
         working-directory: ./horosa-skill
         run: uv run --no-project python scripts/verify_server_json.py
-      - name: Build sdist + wheel
+      - name: Uploading needs a release tag
+        if: (github.event_name == 'release' || !inputs.dry_run) && !startsWith(github.ref, 'refs/tags/v')
+        run: |
+          echo "::error::${GITHUB_REF} is not a release tag; run: gh workflow run publish-pypi.yml --ref vX.Y.Z -f dry_run=false" >&2
+          exit 1
+      - name: Build the sdist
         working-directory: ./horosa-skill
-        run: uv build
+        run: uv build --sdist
+      - name: Build the wheel (dry runs off a tag only; never uploaded)
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        working-directory: ./horosa-skill
+        run: uv build --wheel
       - name: Assert the built version matches the release tag
         if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/')
         working-directory: ./horosa-skill
@@ -54,6 +66,22 @@ jobs:
             echo "pyproject version ${VERSION} != release tag ${TAG}" >&2
             exit 1
           fi
+      - name: Take the wheel from the release page (the one that carries the runtime checksums)
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: ./horosa-skill
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          WHEEL="horosa_skill-${TAG#v}-py3-none-any.whl"
+          FROM="$(mktemp -d)"
+          gh release download "${TAG}" --repo "${GITHUB_REPOSITORY}" -p "${WHEEL}" -p SHA256SUMS.txt -D "${FROM}"
+          ( cd "${FROM}" && grep -F "  ${WHEEL}" SHA256SUMS.txt | sha256sum -c - )
+          python3 scripts/verify_wheel_contents.py --pinned-wheel "${FROM}/${WHEEL}" --version "${TAG#v}"
+          cp "${FROM}/${WHEEL}" dist/
+          ls -l dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: horosa-skill-dist
@@ -62,7 +90,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.repository_owner == 'Horace-Maxwell' && (github.event_name == 'release' || inputs.dry_run == false)
+    if: github.repository_owner == 'Horace-Maxwell' && startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || inputs.dry_run == false)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

@@ -1604,6 +1604,9 @@ A global stability pass hardened these; keep them true when you touch the releva
   域外年返 null 走后端实算）；`src/shared/` 不得再出现与上游同名的自写件（allowlist 守卫）。selfcheck 用 2026 立春 04:02:08 vs 旧公式 10:16:32 做负向对照。
 - **bespoke vendor 件的每一处偏离都要在文件内标明出处与理由，并有两向测试（v0.40.0）。** `baziSnapshot.js` 的「闰闰」修法 = 只在 month 未带「闰」时加前缀，
   selfcheck 同时断言本地形状不叠字、Java 形状仍加前缀；restamp 只在逐 hunk 复核后做。
+- **`/nongli/time` 的 `birth` 是起局用的那一刻，不等于真太阳时（v0.59.1-dev）。** 直接时间档它是钟表时，平太阳时档它仍是真太阳时（四柱却按平太阳时取）。
+  要写「真太阳时」就用 `_display_solar_time`（上游 `resolveDisplaySolarTime`），标签跟着值走，别按档位名套。新技法收 `timeAlg` 的，
+  `test_clock_time_label.py` 的普查用例会自动带上它（乌鲁木齐，两档差两小时；上海只差几分钟，看不出错）。
 - **移植口径以上游读的那个键为准，测试替身按真实下发参数造（v0.40.0）。** `/nongli/time` 的 `year` 是正月初一口径干支、`yearJieqi` 才是立春
   口径——六爻以时起卦旧移植取错键；页面 getter 的兜底值不是页面缺省（`fieldVal(f,'timeAlg',1)` 的 1 从不触发，真缺省是字段种子 0）；
   「缺键透传」会翻转缺省（`after23NewDay` 缺省 1，`undefined` 被 vendored 件当 0）。stub 把纯逻辑桩死会让「六壬择时恒零命中」这类 bug 恒绿——
@@ -2108,6 +2111,8 @@ A global stability pass hardened these; keep them true when you touch the releva
   写进清单是规范外字段）；stdio 条目只许 `type`（必填）/ `command`（单个可执行名，不展开占位符）/ `args` / `env` / `cwd`；Cursor 不展开
   `${PLUGIN_ROOT}` → 一个占位符都不写，命令是 `uvx` + 钉当前版本的 wheel、精简面。VS Code / Copilot CLI / Codex / OpenHands 优先读它，
   OpenClaw / Claude Code 仍读 `.claude-plugin/`——两套并存不会重复注册。`verify_client_configs.check_agent_plugin` 锁；`bump_version` 同改两份。
+- **PyPI 上传的就是发布页那份 wheel（v0.59.1-dev）。** `publish-pypi.yml` 从发布页取它，对过 `SHA256SUMS.txt`、验过带本版 `runtime_pins.json` 才上传，
+  只许在发布 tag 上跑；sdist 照旧从 tag 打。0.53.1–0.59.0 是从 tag 另打的，没有钉值。工作流取 tag 上那份，改它从下一版起生效。
 - **发布的 wheel 是 assemble 重建的那份（v0.52.0-dev）。** `publish_release.sh --draft` 先传的 wheel 不带 `runtime_pins.json`；release-runtime.yml
   assemble 生成双平台清单后在 tag worktree 里写 pins、`uv build --wheel`、断言文件名 = `horosa_skill-<ver>-py3-none-any.whl` 并 `--pinned-wheel` 验，
   在 `sha256sum` 之前放进 `dist/runtime`，与清单一起覆盖草稿资产（SHA256SUMS 因此算的是带 pins 的那份）。`test_release_pipeline_shape.py` 锁这段形状。

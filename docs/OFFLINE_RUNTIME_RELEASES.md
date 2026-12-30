@@ -163,6 +163,7 @@ For the embedded payload manifest, see [`RUNTIME_MANIFEST_SPEC.md`](./RUNTIME_MA
 
 - 通道：`.github/workflows/publish-pypi.yml`——`release-runtime.yml` 的 publish job 翻公开后显式 dispatch（`--ref <tag>`；
   GITHUB_TOKEN 翻公开产生的 published 事件不触发它），或手动 `gh workflow run publish-pypi.yml --ref <tag>`（`dry_run=true` 只构建校验不上传）。
+  上传的 wheel 是发布页那一份（v0.59.0 的下一版起；带 `data/runtime_pins.json`，对过 `SHA256SUMS.txt`），sdist 从 tag 打；不在发布 tag 上不许上传。
   从 tag dispatch 时同样断言 pyproject 版本 == tag。PyPI 版本不可覆盖，同一版本重发会失败。认证走 PyPI Trusted Publishing（OIDC），仓库不存任何 token。
 - 授权（已完成，2026-12-02）：PyPI 上的 trusted publisher 是 owner `Horace-Maxwell`、repo `horosa-skill`、workflow `publish-pypi.yml`、
   environment `pypi`；GitHub 仓库有 environment `pypi`。改工作流文件名或 environment 名会让 publish 步骤 403。

@@ -85,7 +85,9 @@ NOT_COMPARED = {
     "mundane": "缺省宫制页面与挂载不同：跟页面，逐盘种对照在 test_upstream_page_parity.py",
 }
 # 只有 Java `/chart` 聚合才给的内容；skill 的本命盘直接问 Python 星盘服务。
-ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^真太阳时：|^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点、|(?<=\| )七政命度点(?= \|)")}
+ONLY_IN_JAVA = {"sections": {"可能性"}, "line": re.compile(r"^\| 七政命度点"), "cell": re.compile(r"、七政命度点|(?<=\| )七政命度点、|(?<=\| )七政命度点(?= \|)")}
+# 本命盘的这一行也只有 Java 给；但只容「skill 没写」，写了就照样比（原来两边都丢掉，奇门把钟表时标成「真太阳时」时对照一直是绿的）。
+_SOLAR = "真太阳时："
 EXTRA = {   # skill 比挂载多给的段
     "primarydirect": {"本命盘星与虚点"},
     "primarydirchart": {"主限法盘相位"},
@@ -118,6 +120,11 @@ def _same(ours: str, theirs: str) -> bool:
     return _FLOAT.sub("#", ours) == _FLOAT.sub("#", theirs) and all(abs(float(x) - float(y)) <= 0.002 for x, y in zip(a, b, strict=True))
 
 
+def comparable(ours: list[str], theirs: list[str]) -> list[str]:
+    """星阙那一段里拿来比的行：「真太阳时」一行只在 skill 也写了的时候比。"""
+    return theirs if any(line.startswith(_SOLAR) for line in ours) else [line for line in theirs if not line.startswith(_SOLAR)]
+
+
 def differences(key: str, ours: str, theirs: str) -> list[str]:
     mine, app = _sections(ours), _sections(theirs)
     found = [f"缺段 [{name}]" for name in app if name and name not in mine
@@ -127,6 +134,7 @@ def differences(key: str, ours: str, theirs: str) -> list[str]:
         a, b = mine.get(name), app[name]
         if a is None or name == "":
             continue
+        b = comparable(a, b)
         if len(a) != len(b):
             lost, added = [x for x in b if x not in a][:3], [x for x in a if x not in b][:3]
             found.append(f"[{name}] {len(a)} 行 / 星阙 {len(b)} 行；缺 {lost}；多 {added}")
